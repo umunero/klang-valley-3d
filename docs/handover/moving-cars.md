@@ -37,14 +37,14 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
 
 - **Four doors**, each with its lining, arm rest, handle and crank. They swing out, go a little too far and come back. Let go they fall shut, and the car trembles.
 - **Four windows** go down into the doors. A rear window stops where the wheel arch leaves no room, and the small pane behind its upright is fixed, as in the real cars.
-- **Bonnet** with its rod, below it the engine, battery, radiator, air filter and bottles. **Boot lid or tailgate**, below it the boot with the red case for the warning triangle.
+- **Bonnet** with its rod, below it the engine, battery, radiator, air filter and bottles. **Boot lid or tailgate**, below it the boot with the red case for the warning triangle. The [Saga](saga.md#the-inside-the-engine-and-the-boot) has an engine, a boot and linings of its own.
 - **Mirrors** fold, the **petrol flap** opens, the **wipers** always finish their way back.
 - **Driving:** wheels roll and steer, the steering wheel turns, the body leans in bends and dips when it brakes. Brake lamps and indicators follow. Before it drives, everything is shut.
 
 ## Weak devices
 
 - It is a **fourth shape** of a car, only for a car that really moves. The three shapes for the traffic are the same as before, to the last triangle, so the city costs nothing more.
-- At most 10,000 triangles with the glass. All parts move in the graphics chip, by one list of 23 places: a car is one piece to draw, and one more for its glass.
+- At most 10,000 triangles with the glass, only the Saga may have 22,000 (`OWN` in `tests/movingcar.test.js`): the page shows one car at a time. All parts move in the graphics chip, by one list of 23 places: a car is one piece to draw, and one more for its glass.
 - `plain: true` gives the simple shine for weak devices, as in the traffic.
 - **It is not in the city yet.** The cars in the jams ([roads.md](../roads.md#the-cars-in-the-3d-city)) have only the three simple shapes, and nothing of this is loaded there.
 
@@ -56,7 +56,9 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
 | `src/life/carmoves.js` | where the parts are in a pose. No three.js, no new lists |
 | `src/life/carmotion.js` | how they get there: doors, springs, driving |
 | `src/life/movingcar.js` | draws it |
+| `src/life/sagaparts.js` | the parts that only the Saga has |
 | `tests/movingcar.test.js` | checks every car that has `opens`, also that nothing from inside is seen while all is shut |
+| `tests/sagaparts.test.js` | checks the parts of the Saga, and that the city does not load them |
 | `tests/carskin.test.js` | checks that lamps and plates are seen whole, near and far, and that the shine of a front bumper has no upright edge |
 
 ## Clean edges
@@ -133,9 +135,26 @@ Each entry is a row of the ribbon by its x, from the hinge to the free edge. The
 of the car. `hatch`: the lid opens into the cabin. `side`: it turns around its right edge, as on the Kenari. `coupe: true` beside `opens` is for a car without rear doors, as the Satria Neo. `small`, and `slide` beside `opens`, are for a van, see [rusa.md](rusa.md). `bed` is for a pick-up, see [arena.md](arena.md). A row of the bonnet with `true` behind its column has a slanted edge from there to the next row. All the rest comes from what the table has already, and `mirrors`, `wipers` and `petrol` say themselves which pieces are theirs. The near shape
 should stay under about 6,800 triangles, because doors, engine and boot add up to 3,164.
 
+## A car with parts of its own
+
+Since 29 December 2026 the Saga has an engine, a boot, linings of the doors and small things in the cabin that no other car has. `OWN` in `carparts.js` names the file with them. Each entry stands in for what all other cars share:
+
+| Name | What it is |
+|---|---|
+| `bay`, `dim` | how little light gets to a place under the bonnet, and everywhere else, see [car-paint.md](car-paint.md#metal-vinyl-and-cloth) |
+| `metal` | the surface of the bay and of the inner sides of bonnet and boot lid |
+| `lining`, `roof` | the colours of the doors and of the roof |
+| `card`, `ends` | what is on the inner side of a door, and what one sees at the end of the dashboard with a door open |
+| `cabin` | the small things inside: dials, switches, levers, pedals, belts, grips |
+| `scuttle`, `engine`, `lids`, `boot` | the wall behind the engine, the engine, the frames in the lids, the boot |
+
+- The tools at the top of `sagaparts.js` can serve the next car too: `turned` for all that is round, `hose` for hoses and cables, `block` for boxes with round edges, `Twin` for what is on both sides. Then move them into a file of their own.
+- What stands behind the seats belongs to the boot of such a car: `carparts.js` leaves out the pieces with the names `raised` and `back`.
+- **The engine has to stay under the shut bonnet**, which is lowest in front. A test measures it: at least 1 cm.
+
 ## Guessed
 
-- **The engine, the boot and the linings of the doors** are the same simple ones for all four cars, by eye. No photos of the real ones were used.
+- **The engine, the boot and the linings of the doors** are the same simple ones for all cars but the Saga, by eye. Those of the [Saga](saga.md#the-inside-the-engine-and-the-boot) are like such a car was built then. No photos of the real ones were used, for none of them.
 - **How far things open:** doors 65 to 69 degrees, bonnet 50, tailgate 77, boot lid 72.
 - **Pulling away, braking and springs** are set by eye, not by the data of the makers.
 
@@ -145,7 +164,7 @@ should stay under about 6,800 triangles, because doors, engine and boot add up t
 
 - **Blank plates also for the 20 buses, vans and taxis** that came with 117: the wish holds for every vehicle.
 - **Two rows of light dots on the new front of the Myvi are gone:** along the lower edge of the lip, and where the paint turns into the openings. Now the first is black and the second has no shine, see
-  [Openings in a front](#openings-in-a-front) and [car-paint.md](car-paint.md#openings). The private page "Vehicle check" still shows them.
+  [Openings in a front](#openings-in-a-front) and [car-paint.md](car-paint.md#openings).
 - **Checked:** all 2,912 tests pass, `npm run build` and `npm run build:garage` work, `npm run check:stations` finds nothing new at 175 stations. All 15 cars from in front and behind, before and after. The jam at Ampang
   Park by day and at night, and the buses at Pasar Seni. The page to check the cars with 1240 × 800 and 320 × 568 points. The street before Lot 10 is as heavy as before.
 - **Not checked:** a real phone, and a computer with a graphics chip.

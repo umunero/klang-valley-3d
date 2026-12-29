@@ -8,7 +8,8 @@ import { BONE, BONES, canMove, movingShape } from '../src/life/carparts.js';
 import { MODELS, MODEL_IDS, carShape } from '../src/life/carshapes.js';
 import { NOTHING, dotAt, photo } from './carlook.js';
 
-const IDS = MODEL_IDS.filter(canMove), MOST = 10000; // triangles
+// Triangles. The first Saga has an engine, a boot and linings of its own, see sagaparts.js: only the page to check the cars shows this form, one car at a time.
+const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 22000 };
 const each = (make) => Object.fromEntries(IDS.map((id) => [id, make(id)]));
 const shapes = each((id) => movingShape({ id })), stills = each((id) => carShape({ id, lod: 0 })); // stills: the simple form for the traffic, near by
 const boneOf = (layer, i) => layer.more[i * 4 + 3];
@@ -101,8 +102,8 @@ test('what is only made for open doors and lids stays hidden while they are shut
 
 test('a moving car stays light, and every part has something to show', () => {
   for (const id of IDS) {
-    const { solid, glass } = shapes[id], n = (solid.idx.length + glass.idx.length) / 3;
-    assert.ok(n <= MOST, `${id} has ${n} triangles, at most ${MOST}`);
+    const { solid, glass } = shapes[id], n = (solid.idx.length + glass.idx.length) / 3, most = OWN[id] ?? MOST;
+    assert.ok(n <= most, `${id} has ${n} triangles, at most ${most}`);
     const seen = new Set();
     for (const layer of [solid, glass]) for (let i = 0; i < layer.pos.length / 3; i++) {
       const b = boneOf(layer, i);
@@ -215,11 +216,11 @@ test('with the bonnet open the painted edge below it is free: nothing of the ope
 });
 
 test('only what lies on the bonnet opens with it: the front below stays, with its panel and its badge', () => {
-  // Surfaces by their numbers in carshapes.js: paint and the lining below it. The Myvi has more on its bonnet: a wing of chrome and the upper half of the slim grille.
-  const more = { myvi: ['29', '30', '39', '39 painted'] };
+  // Surfaces by their numbers in carshapes.js: paint and the lining below it. The Saga has bare painted metal there instead of a lining. The Myvi has more on its bonnet: a wing of chrome and the upper half of the slim grille.
+  const lining = { saga: '39 painted' }, more = { myvi: ['29', '30', '39', '39 painted'] };
   for (const id of IDS) {
     const { solid } = shapes[id], { info, idx } = solid, found = new Set([...idx].filter((i) => boneOf(solid, i) === BONE.bonnet).map((i) => `${info[i * 4]}${info[i * 4 + 3] ? ' painted' : ''}`));
-    assert.deepEqual([...found].sort(), ['20 painted', '31', ...(more[id] ?? [])].sort(), id);
+    assert.deepEqual([...found].sort(), ['20 painted', lining[id] ?? '31', ...(more[id] ?? [])].sort(), id);
   }
 });
 

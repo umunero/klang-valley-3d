@@ -9,6 +9,9 @@ import { triangles } from '../world/build.js';
 import {
   CHROME, EDGE, FINS, GLASS, GLOSSY, INSIDE, KNOWN, LINING, PAINT, PART, Pen, RIM, SEAT, TRIM, TYRE, add, at, backwards, cross, cut, dot, known, mix, mix3, spread, sub, unit,
 } from './carshapes.js';
+import { SAGA_PARTS } from './sagaparts.js';
+
+const OWN = { saga: SAGA_PARTS }; // cars that have an engine, a boot and linings of their own. All others share the simple ones below
 
 // The parts by their numbers. Doors and windows: front right, front left, rear right, rear left. Wheels in the same order.
 export const BONE = { body: 0, wheel: 1, steering: 5, driver: 6, door: 7, glass: 11, bonnet: 15, lid: 16, wiper: 17, flap: 19, prop: 20, mirror: 21 };
@@ -36,7 +39,7 @@ class Notes extends Pen {
   }
 
   face(mat, pts, n = null, uv = null) {
-    this.list.push({ mat, pts, n, uv, now: this.now, what: this.what?.what, more: this.what?.more });
+    this.list.push({ mat, pts, n, uv: this.shaded(mat, pts, n, uv), now: this.now, what: this.what?.what, more: this.what?.more });
     return this;
   }
 }
@@ -174,7 +177,7 @@ const lined = (pts) => pts.map((p, i) => [EDGE + (i < 2 ? 0 : 0.05), p[1]]);
 
 // The shape of one car, as plain lists like those of carShape(), and joints: how each part moves, see bonesOf() in carmoves.js.
 export function movingShape({ id }) {
-  const spec = KNOWN[id], notes = new Notes(), parts = known(notes, spec, 0), { on, rows, body } = parts;
+  const spec = KNOWN[id], own = OWN[id], notes = new Notes(), parts = known(notes, spec, 0), { on, rows, body } = parts;
   // From above also the windscreen and its black border, which have no name. In front only what is there, or one would find the tail of the car through an opening.
   const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), fins: skinOf(notes.list.filter((f) => f.mat === FINS), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(spec, at0), bonnet = cover(spec.opens.bonnet, at0), lid = cover(spec.opens.lid, at0);
@@ -216,6 +219,21 @@ export function movingShape({ id }) {
     return { deep, full: deep >= high - 0.01, slot, lean };
   };
 
+  // A light lining lies 8 mm behind the paint. It ends a little before the edges of the doors and of their opening, or its rim comes through their paint as a row of light dots.
+  const shorter = (pts, bone) => {
+    const door = bone === BONE.body ? -1 : (bone - BONE.door) >> 1, ring = ways.rings[door] ?? ways.around, room = door < 0 ? 0.004 : -0.002;
+    const out = Math.sign(ring.reduce((sum, [x, y], i) => { const [x1, y1] = ring[(i + 1) % ring.length]; return sum + x * y1 - x1 * y; }, 0));
+    return pts.map(([x, y, z]) => {
+      ring.forEach(([ax, ay], i) => {
+        const [bx, by] = ring[(i + 1) % ring.length], long = Math.hypot(bx - ax, by - ay), u = ((by - ay) / long) * out, v = ((ax - bx) / long) * out; // u, v: away from the middle of the ring
+        const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long, far = (x - ax) * u + (y - ay) * v;
+        if (along < -0.01 || along > long + 0.01 || Math.abs(far) > 0.008 || (room > 0 ? far >= room : far <= room)) return;
+        x += (room - far) * u;
+        y += (room - far) * v;
+      });
+      return [x, y, z];
+    });
+  };
   for (const f of notes.list) {
     const [px, py, pz, kind] = f.now, side = pz < 0 ? 1 : 0, m = middle(f.pts), left = m[2] < 0 ? 1 : 0;
     if (kind === PART.front || kind === PART.rear) {
@@ -243,9 +261,15 @@ export function movingShape({ id }) {
       for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put(half, BONE.body); }
       continue;
     }
+    // Between the rear wheels is the boot, if the car has one of its own that is deeper than the wheel arches
+    if (own && f.what === 'under' && m[0] < ways.last[0][0] + 0.45 && m[0] > -1.45 && f.pts.some((p) => p[1] > 0.45) && f.pts.some((p) => p[2] > 0.43) && f.pts.some((p) => p[2] < -0.43)) {
+      for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put(half, BONE.body); }
+      continue;
+    }
     if (f.what === 'gate') { put(f, BONE.lid); continue; } // the inner side of the tailgate of a bed
     if (f.what === 'bonnet') { put(f, BONE.bonnet); continue; } // the edge of an opening that reaches up to it
-    if (f.what === 'under' || f.what === 'inside' || f.what === 'back') { put(f, BONE.body); continue; }
+    if (own && (f.what === 'raised' || f.what === 'back')) continue; // its boot goes on to the seats
+    if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { put(f, BONE.body); continue; }
     const i = base.indexOf(f), near = i < 0 ? home(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
       if (spec.slide && bone >= BONE.door + 2) { put(f, bone); continue; } // the pane of a sliding door is fixed
@@ -254,7 +278,13 @@ export function movingShape({ id }) {
       if (moving) { put(moving, BONE.glass + n); if (n % 2 === 0) panes[k].push(...moving.pts); }
       continue;
     }
-    put(f, bone);
+    if (!spec.lining || f.mat !== spec.lining) { put(f, bone); continue; }
+    // A narrow piece can turn over when it gets shorter: then it is left out
+    const pts = shorter(f.pts, bone), to = spread(f.pts);
+    for (let k = 2; k < pts.length; k++) {
+      const three = (list) => [list[0], list[k - 1], list[k]];
+      if (dot(spread(three(pts)), to) > 1e-9) put({ ...f, pts: three(pts), n: Array.isArray(f.n?.[0]) ? three(f.n) : f.n, uv: f.uv && three(f.uv) }, bone);
+    }
   }
   const [foot, top] = [rows[parts.foot][0], rows[parts.top][0]];
   joints.screen = unit([top[1] - foot[1], foot[0] - top[0], 0]).slice(0, 2); // which way the windscreen looks
@@ -274,10 +304,13 @@ export function movingShape({ id }) {
   };
   joints.wall = Math.min(...bonnet.hinge.slice(0, 4).map((p) => p[0]));
   joints.front = bonnet.hinge[3];
-  doorsOf({ spec, ways, both, block, joints, on, skin });
+  out.dim = own?.dim ?? null;
+  doorsOf({ spec, ways, both, block, joints, on, skin, own, out });
+  own?.cabin({ out, ways, joints, spec, on, BONE });
   if (spec.slide) Object.assign(joints.doors[1], { slide: spec.slide });
-  coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose });
+  coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose, own });
   if (spec.opens.small) bottlesOf({ out, joints, bonnet });
+  else if (own) own.engine({ out, joints, roof: (x, z) => onLid(bonnet, x, z) - 0.055, bar: () => barOf({ joints, bonnet, skin }), rod: (foot) => propOf({ out, joints, bonnet }, foot), BONE });
   else engineOf({ spec, ways, out, joints, bonnet, skin });
   flapOf({ spec, out, joints, on });
 
@@ -287,7 +320,7 @@ export function movingShape({ id }) {
 
 // ---------- doors ----------
 
-function doorsOf({ spec, ways, both, block, joints, on, skin }) {
+function doorsOf({ spec, ways, both, block, joints, on, skin, own, out }) {
   const { belt, wall, rings, front, centre, last, ground } = ways, low = ([x, y]) => y < belt(x) + 0.002;
   const [[end, high], [step]] = spec.cabin.floor, ahead = spec.cabin.floor.at(-1)[0];
   // The inner end of an edge: the lining of the door, or close behind the frame of its window
@@ -304,8 +337,11 @@ function doorsOf({ spec, ways, both, block, joints, on, skin }) {
   // The ends of the dashboard and the wall to the engine: they are only seen with a door open
   const { dash: [dx, dy] } = spec.cabin, fire = Math.max(ahead, joints.wall - 0.004), dz = wall(dx + 0.03);
   const [, hy, hz] = joints.front, y1 = Math.min(dy, hy - 0.02), z1 = Math.min(dz, hz - 0.02); // in front no higher and no wider than the hinge of the bonnet
-  both(BONE.body, SEAT, [[dx, dy - 0.192, dz], [fire, y1 - 0.192, z1], [fire, y1, z1], [dx, dy, dz]], [0, 0, 1]);
-  both(BONE.body, INSIDE, [[dx + 0.05, ground, dz], [fire, ground, z1], [fire, y1 - 0.192, z1], [dx + 0.05, dy - 0.192, dz]], [0, 0, 1]);
+  if (own) own.ends({ both, body: BONE.body, fire, ground, y1, z1, dz });
+  else {
+    both(BONE.body, SEAT, [[dx, dy - 0.192, dz], [fire, y1 - 0.192, z1], [fire, y1, z1], [dx, dy, dz]], [0, 0, 1]);
+    both(BONE.body, INSIDE, [[dx + 0.05, ground, dz], [fire, ground, z1], [fire, y1 - 0.192, z1], [dx + 0.05, dy - 0.192, dz]], [0, 0, 1]);
+  }
 
   joints.doors = (spec.coupe ? rings.slice(0, 1) : rings).map((ring, i) => {
     const bone = BONE.door + i * 2, line = (i ? centre : front).filter(low), sense = turning(ring);
@@ -314,15 +350,18 @@ function doorsOf({ spec, ways, both, block, joints, on, skin }) {
       const pts = [a, b, deep(b, LINING), deep(a, LINING)];
       both(bone, PAINT, pts, way, 1, lined(pts));
     });
-    const panel = lower(ring);
-    flat(bone, 1, INSIDE, panel, -1);
+    const panel = lower(ring), lining = own?.lining ?? INSIDE;
+    flat(bone, 1, lining, panel, -1);
     const xs = panel.map((p) => p[0]), x0 = Math.min(...xs.filter((_, k) => height(panel[k]) > -0.02)), x1 = Math.max(...xs), y = belt((x0 + x1) / 2), n = 4;
     // The upper edge, with a slit for the window. It is no longer than the door is up there: below that many reach further forward.
     const tip = Math.max(...xs.filter((_, k) => height(panel[k]) > -0.02)) - 0.01;
     for (let k = 0; k < n; k++) {
       const [a, b] = [mix(x0, tip, k / n), mix(x0, tip, (k + 1) / n)];
-      both(bone, INSIDE, [[a, belt(a), wall(a)], [b, belt(b), wall(b)], [b, belt(b), wall(b) + 0.036], [a, belt(a), wall(a) + 0.036]], [0, 1, 0], 1);
+      both(bone, lining, [[a, belt(a), wall(a)], [b, belt(b), wall(b)], [b, belt(b), wall(b) + 0.036], [a, belt(a), wall(a) + 0.036]], [0, 1, 0], 1);
     }
+    // They turn a little inside the narrowest place of the front edge, but not so far inside that the widest one would walk away.
+    const across = line.filter((p) => p[1] > 0.32).map((p) => p[2]), turns = { x: Math.max(...line.map((p) => p[0])), z: Math.max(Math.min(...across) - 0.012, Math.max(...across) - 0.108) };
+    if (own) { own.card({ out, bone, i, belt, wall, x0, x1, tip }); return turns; }
     // An arm rest with a grip, the handle, the crank for the window, and a loudspeaker or a pocket below
     const z = wall((x0 + x1) / 2) - 0.004, length = x1 - x0, rest = [x0 + length * 0.2, x0 + length * 0.68];
     block(bone, SEAT, rest[0], rest[1], y - 0.21, y - 0.165, z - 0.05, z, 1, 'xXyYz');
@@ -334,9 +373,7 @@ function doorsOf({ spec, ways, both, block, joints, on, skin }) {
     block(bone, GLOSSY, crank[0] + 0.082, crank[0] + 0.1, crank[1] - 0.009, crank[1] + 0.009, z - 0.05, z - 0.028, 1, 'xXyYz');
     const pocket = i ? null : [x0 + length * 0.12, x1 - length * 0.12];
     if (pocket) block(bone, SEAT, pocket[0], pocket[1], ground + 0.05, ground + 0.16, z - 0.035, z, 1, 'xXyYz');
-    // They turn a little inside the narrowest place of the front edge, but not so far inside that the widest one would walk away.
-    const across = line.filter((p) => p[1] > 0.32).map((p) => p[2]);
-    return { x: Math.max(...line.map((p) => p[0])), z: Math.max(Math.min(...across) - 0.012, Math.max(...across) - 0.108) };
+    return turns;
   });
 
   // The frame around both doors, a rubber seal on its inner edge, and the sill
@@ -349,7 +386,8 @@ function doorsOf({ spec, ways, both, block, joints, on, skin }) {
     // Above the windows a panel inside, from there to the lining of the roof. It stays a little below the roof, which is flat at some edges, and below the windscreen.
     if (!low(a) || !low(around[j])) {
       const far = (p, q) => { const to = add([p[0], p[1], q[2] - 0.03], way, -0.012); return [to[0], Math.min(to[1], (skin.above(to[0], to[2]) ?? Infinity) - 0.012), to[2]]; };
-      both(BONE.body, INSIDE, [lip(inner[k]), lip(inner[j]), far(around[j], inner[j]), far(a, inner[k])], [0, -0.3, -1]);
+      const tucked = (p) => add(add(lip(p), way, -0.003), [0, 0, -0.002]); // the seal covers its rim. If both ended on one line, a light panel would come through there as a row of dots.
+      both(BONE.body, own?.roof ?? INSIDE, [tucked(inner[k]), tucked(inner[j]), far(around[j], inner[j]), far(a, inner[k])], [0, -0.3, -1]);
     }
   });
   // The pillar between the doors
@@ -359,18 +397,18 @@ function doorsOf({ spec, ways, both, block, joints, on, skin }) {
     both(BONE.body, PAINT, [a, b, c, d], [0, 0, 1]);
     both(BONE.body, PAINT, [b, c, back(c), back(b)], [1, 0, 0]);
     both(BONE.body, PAINT, [a, d, back(d), back(a)], [-1, 0, 0]);
-    both(BONE.body, INSIDE, [a, b, c, d].map(back), [0, 0, -1]);
+    both(BONE.body, own?.roof ?? INSIDE, [a, b, c, d].map((p, i) => add(back(p), [i % 3 ? -0.002 : 0.002, 0, 0.002])), [0, 0, -1]); // a little inside the painted sides, for the same reason
   }
 
   // What is left of the lining in front of the doors and behind them. Below the floor behind it is the wheel housing.
-  const strip = (a, b) => both(BONE.body, INSIDE, [[a, belt(a), wall(a)], [b, belt(b), wall(b)], [b, belt(b), wall(b) + 0.042], [a, belt(a), wall(a) + 0.042]], [0, 1, 0]);
+  const lining = own?.lining ?? INSIDE, strip = (a, b) => both(BONE.body, lining, [[a, belt(a), wall(a)], [b, belt(b), wall(b)], [b, belt(b), wall(b) + 0.042], [a, belt(a), wall(a) + 0.042]], [0, 1, 0]);
   const f = front.filter(low), l = last.filter(low), fx = Math.min(...f.map((p) => p[0]));
   if (ahead > fx) {
-    flat(BONE.body, 0, INSIDE, [...f, [ahead, ground], [ahead, belt(ahead)]].map(([x, y]) => [Math.min(x, ahead), y]), -1);
+    flat(BONE.body, 0, lining, [...f, [ahead, ground], [ahead, belt(ahead)]].map(([x, y]) => [Math.min(x, ahead), y]), -1);
     strip(Math.min(f[0][0], ahead - 0.01), ahead);
   }
   const tail = cut([...l, [l.at(-1)[0], Math.min(ground, l.at(-1)[1])], [end, ground], [end, belt(end)]].map(([x, y]) => [x, y, 0]), (p) => p[1], high).at(-1);
-  if (tail) flat(BONE.body, 0, INSIDE, tail, -1);
+  if (tail) flat(BONE.body, 0, lining, tail, -1);
   strip(end, l[0][0]);
   // Without a rear door its lining belongs to the body
   if (spec.coupe) {
@@ -384,13 +422,15 @@ function doorsOf({ spec, ways, both, block, joints, on, skin }) {
 
 // ---------- bonnet and boot ----------
 
-function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose }) {
+function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose, own }) {
   const { belt, wall } = ways, [[end, high]] = spec.cabin.floor, floor = Math.max(0.3, ways.ground - 0.02), arch = Math.max(...spec.arches[0].map((p) => p[1])) + 0.02;
   // The inner side of what opens, and its edges
   const inwards = (p) => body.way(p).map((v) => -v);
   // From a piece of the outline into the opening. The outline begins at the hinge, so its way round is known.
   const inner = (edge, a, b) => { const w = cross(sub(b, a), inwards(a)), s = edge.at(-1)[0] > edge[0][0] ? 1 : -1; return w.map((v) => v * s); };
-  for (const [k, bone, mat] of [[0, BONE.bonnet, FELT], [1, BONE.lid, INSIDE]]) {
+  const metal = own?.metal; // an engine bay and a boot of bare painted metal
+  if (own) own.lids({ out, high: { bonnet: (x, z) => onLid(bonnet, x, z), lid: (x, z) => onLid(lid, x, z) }, BONE });
+  for (const [k, bone, mat] of [[0, BONE.bonnet, metal ?? FELT], [1, BONE.lid, metal ?? INSIDE]]) {
     if (k && joints.bed) continue;
     const { edge } = [bonnet, lid][k];
     // Also where there is an opening in the paint, see Panels.open(), its inner side is whole
@@ -405,7 +445,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
     }
     // Two ribs that make it stiff
     const [h, e] = [[bonnet, lid][k].hinge, [bonnet, lid][k].free];
-    if (!k) for (const c of [1, 2]) {
+    if (!k && !own) for (const c of [1, 2]) {
       const [a, b] = [h[c], e[c]].map((p) => add(p, inwards(p), 0.02)), w = 0.03;
       const rib = Array.from({ length: 6 }, (_, i) => mix(0.08, 0.92, i / 5)).map((t) => { const p = mix3(a, b, t); return [p[0], onLid(bonnet, p[0], p[2]) - 0.02, p[2]]; });
       for (let i = 1; i < rib.length; i++) {
@@ -437,14 +477,15 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
   const low = (p) => [p[0], level(p), p[2]], near = (p) => [p[0], level(p), at42(p)], down = (p) => [behind(p), floor, at42(p)];
   // Along the frame the wall is flat, so there it is one piece. It ends a little above the edge that it meets, or that would sparkle.
   const flat = (p) => p && p[2] >= 0.415 && level(p) === arch, over = (p) => add(near(p), [0, 0.002, 0]);
-  for (let i = 1, from = 0; i < bay.length; i++) {
+  if (own) { out.dim = own.bay; own.scuttle({ both, body: BONE.body, ring: bay }); }
+  for (let i = own ? 4 : 1, from = i - 1; i < bay.length; i++) {
     const [a, b] = [bay[i - 1], bay[i]], to = [b[2] - a[2], 0, a[0] - b[0]], z = Math.max(0, Math.min(a[2], b[2]) - 0.02);
     // Black close behind a radiator that one sees from in front: light paint, seen edgewise, would shine through it.
     const seen = [0, 0.25, 0.5, 0.75, 1].some((t) => [a, b].some((p) => (skin.fins(mix(level(p), p[1], t), z) ?? Infinity) - p[0] < 0.2));
-    both(BONE.body, seen ? BLACK : PAINT, [a, b, low(b), low(a)], to);
-    both(BONE.body, PAINT, [low(a), low(b), near(b), near(a)], [0, 1, 0]);
+    both(BONE.body, seen ? BLACK : metal ?? PAINT, [a, b, low(b), low(a)], to);
+    both(BONE.body, metal ?? PAINT, [low(a), low(b), near(b), near(a)], [0, 1, 0]);
     if (flat(bay[from]) && flat(b) && flat(bay[i + 1])) continue;
-    both(BONE.body, BLACK, [over(bay[from]), over(b), down(b), down(bay[from])], from < i - 1 ? [0, 0, -1] : to);
+    both(BONE.body, metal ?? BLACK, [over(bay[from]), over(b), down(b), down(bay[from])], from < i - 1 ? [0, 0, -1] : to);
     from = i;
   }
   // The same wall seen from the cabin, above no wider than the bonnet
@@ -476,7 +517,8 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
   // The boot. With a tailgate the cabin goes on to its opening, otherwise it is a tub below the lid.
   const mouth = gutter(lid.edge, PAINT, joints.hatch ? 0.035 : 0.04);
   const wallOf = (pts, mat = INSIDE) => both(BONE.body, mat, pts, unit(spread(pts)));
-  if (joints.hatch) {
+  if (own) own.boot({ out, both, mouth, belt, BONE });
+  else if (joints.hatch) {
     const back = (p) => { const y = Math.max(high, Math.min(belt(end), p[1])); return [end, y, Math.min(wall(end), p[2] >= wall(end) - 0.12 || y < p[1] ? wall(end) : p[2])]; };
     for (let i = 1; i < mouth.length; i++) {
       const [a, b] = [mouth[i - 1], mouth[i]];
@@ -505,10 +547,12 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
     out.part(BONE.body).look(FELT, [[Math.min(...x), tub, -z], [Math.max(...x), tub, -z], [Math.max(...x), tub, z], [Math.min(...x), tub, z]], [0, 1, 0]);
   }
   // Things that travel along: a tool bag, and the red case with the warning triangle that every car here has to carry
-  const bx = joints.hatch ? end - 0.02 : (lid.hinge[0][0] + lid.free[0][0]) / 2, y = high + 0.002;
-  out.part(BONE.body).box({ ...INSIDE, hex: 0x8d1f1b }, bx - 0.05, bx + 0.01, y, y + 0.05, -0.42, -0.02);
-  out.part(BONE.body).box(BLACK, bx - 0.07, bx + 0.06, y, y + 0.11, 0.14, 0.42);
-  out.part(BONE.body).box(SEAT, bx - 0.03, bx + 0.02, y + 0.11, y + 0.125, 0.2, 0.36);
+  if (!own) {
+    const bx = joints.hatch ? end - 0.02 : (lid.hinge[0][0] + lid.free[0][0]) / 2, y = high + 0.002;
+    out.part(BONE.body).box({ ...INSIDE, hex: 0x8d1f1b }, bx - 0.05, bx + 0.01, y, y + 0.05, -0.42, -0.02);
+    out.part(BONE.body).box(BLACK, bx - 0.07, bx + 0.06, y, y + 0.11, 0.14, 0.42);
+    out.part(BONE.body).box(SEAT, bx - 0.03, bx + 0.02, y + 0.11, y + 0.125, 0.2, 0.36);
+  }
 
   // A tailgate that opens to the side turns around its right edge, where it stands out furthest.
   const [x0, , z0] = lid.free.at(-1);
@@ -531,16 +575,22 @@ function onLid({ cells }, x, z) {
 
 // ---------- under the bonnet ----------
 
+// How far from the middle something may go whose front is at x: it stays behind the paint, so far, and behind the radiators that one sees through the openings in front
+function widest(skin, x, y0, y1, most, far = 0.015) {
+  const free = (z) => [0, 0.25, 0.5, 0.75, 1].every((t) => { const y = mix(y0, y1, t); return (skin.front(y, z) ?? Infinity) >= x + far && (skin.fins(y, z) ?? Infinity) >= x + 0.01; });
+  let z = 0.2;
+  while (z + 0.01 < most + 1e-9 && free(z + 0.01)) z += 0.01;
+  return z;
+}
+// The bar over the radiator that takes the lock: where its middle is, how high it ends, and how far it reaches to both sides.
+function barOf({ joints, bonnet, skin }) {
+  const x = joints.bay.x[1] - 0.03, by = Math.min(bonnet.free[0][1], bonnet.free[2][1]) - 0.05;
+  return { x, by, half: widest(skin, x + 0.012, by - 0.03, by, 0.4) };
+}
+
 // Nobody measured these: an engine across the car with what every one of them has, at the usual places, made to fit under this bonnet.
 function engineOf({ spec, ways, out, joints, bonnet, skin }) {
   const { bay } = joints, [x0, x1] = bay.x, long = x1 - x0, pen = out.part(BONE.body), roof = (x, z) => onLid(bonnet, x, z) - 0.055;
-  // How far from the middle something may go whose front is at x: it stays behind the paint, so far, and behind the radiators that one sees through the openings in front
-  const widest = (x, y0, y1, most, far = 0.015) => {
-    const free = (z) => [0, 0.25, 0.5, 0.75, 1].every((t) => { const y = mix(y0, y1, t); return (skin.front(y, z) ?? Infinity) >= x + far && (skin.fins(y, z) ?? Infinity) >= x + 0.01; });
-    let z = 0.2;
-    while (z + 0.01 < most + 1e-9 && free(z + 0.01)) z += 0.01;
-    return z;
-  };
   const place = (t) => mix(x0, x1, t), box = (mat, xa, xb, y0, y1, z0, z1) => pen.box(mat, Math.min(xa, xb), Math.max(xa, xb), y0, y1, z0, z1, 'xXYzZ'), top = (xa, xb, z0, z1) => Math.min(...[xa, xb].flatMap((x) => [roof(x, z0), roof(x, z1)]));
   // Hoses end in something, only the wide pipe for the air has a lid at its end. Caps stand on something, so they need none below.
   const hose = (mat, r, ...line) => { for (let i = 1; i < line.length; i++) pen.tube(mat, line[i - 1], line[i], r, r, 7, r > 0.02 && i === line.length - 1 ? 1 : false); };
@@ -569,7 +619,7 @@ function engineOf({ spec, ways, out, joints, bonnet, skin }) {
   hose(HOSE, 0.03, [a1 - 0.05, air - 0.08, 0.18], [a1 + 0.03, air - 0.09, 0.27], [place(0.72), Math.min(air - 0.1, roof(place(0.72), 0.27) - 0.03), 0.28]);
 
   // The radiator in front with its fan, cap and hoses, and the bar over it that takes the lock
-  const front = x1 - 0.03, tall = Math.min(top(front - 0.05, front, -0.34, 0.34), bay.floor + 0.5), wide = widest(front, bay.floor + 0.02, tall, 0.34, 0);
+  const front = x1 - 0.03, tall = Math.min(top(front - 0.05, front, -0.34, 0.34), bay.floor + 0.5), wide = widest(skin, front, bay.floor + 0.02, tall, 0.34, 0);
   box(SEAL, front - 0.045, front - 0.005, bay.floor + 0.02, tall - 0.03, -wide, wide);
   box(METAL, front - 0.055, front, tall - 0.03, tall, -wide, wide);
   pen.tube(BLACK, [front - 0.075, (bay.floor + tall) / 2, 0.02], [front - 0.045, (bay.floor + tall) / 2, 0.02], 0.13, 0.15, 14, false);
@@ -577,7 +627,7 @@ function engineOf({ spec, ways, out, joints, bonnet, skin }) {
   for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2, c = (r, d) => [front - 0.07 + d * 0.2, (bay.floor + tall) / 2 + Math.sin(t + d) * r, 0.02 + Math.cos(t + d) * r]; pen.look(HOSE, [c(0.03, -0.3), c(0.125, -0.22), c(0.125, 0.22), c(0.03, 0.3)], [-1, 0, 0]); }
   lid(CHROME, front - 0.028, tall, tall + 0.012, -0.2, 0.024);
   hose(HOSE, 0.018, [front - 0.05, tall - 0.03, 0.24], [front - 0.12, tall - 0.045, 0.22], [e1 - 0.02, cover - 0.06, 0.11]);
-  const [bar, side] = [bonnet.free[0], bonnet.free[2]], by = Math.min(bar[1], side[1]) - 0.05, half = widest(front + 0.012, by - 0.03, by, 0.4);
+  const { by, half } = barOf({ joints, bonnet, skin });
   // Its ends slant: seen edgewise they would shine through the radiator in front of them.
   const [under, over] = [by - 0.03, by].map((y) => [[front + 0.012, y, -half], [front + 0.012, y, half], [front - 0.008, y, half + 0.03], [front - 0.008, y, -half - 0.03]]);
   pen.look(PAINT, over, [0, 1, 0]);

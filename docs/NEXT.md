@@ -97,10 +97,10 @@ and the switch for notifications that stay (126), small faults of the notificati
 [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136),
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
-ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), and [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143).
+ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143), and [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144).
 
-**Finished, and waiting for the owner:** [145](https://github.com/umunero/klang-valley-3d/pull/145), the walk [where a stair begins and ends](#the-walk-mended); and two pull requests of other sessions that the leader has not looked at yet: [142](https://github.com/umunero/klang-valley-3d/pull/142), raised roads
-and footbridges that no longer end in the open (it clashes with `main` in two places of this file, nowhere else), and [144](https://github.com/umunero/klang-valley-3d/pull/144), the first Proton Saga after the notes of the owner.
+**Finished, and waiting for the owner:** [145](https://github.com/umunero/klang-valley-3d/pull/145), the walk [where a stair begins and ends](#the-walk-mended); and [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open.
+The leader has not looked at 142 yet. It clashes with `main` in two places of this file, nowhere else.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
