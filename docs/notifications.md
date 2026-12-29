@@ -46,6 +46,6 @@ To stop everything: make `server/address.js` empty again and delete the server a
   switch from the others. Until 29 December 2026 an old tab wrote back all it knew: then the trip was gone, the server forgot the device, and another tab still said "on".
 - `npm test -- tests/push.test.js`. To try all of it: `npx wrangler dev --config server/wrangler.jsonc --port 8791 --test-scheduled --var SITE:http://localhost:5190/`, then build with `PUSH=http://localhost:8791`
   in front and show it with `npx vite preview --port 5190`.
-- **Checked:** the server at Cloudflare and a real iPhone, which got a test notice through Apple (28 December 2026). Chrome on a computer with several tabs, through Google, also after the browser or
-  the server had lost the address (29 December 2026).
+- **Checked:** the server at Cloudflare and a real iPhone, which got a test notice through Apple (28 December 2026). Chrome with several tabs
+  and the server on the same computer, with real calls through Google, also after the browser or the server had lost the address (29 December 2026).
 - **Not checked:** a real Android phone, Firefox, Safari on a computer.
