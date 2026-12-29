@@ -1,6 +1,7 @@
 // The settings and help screens.
 
 import './map.css';
+import { startAgain } from '../core/device.js';
 import { DRIVING, nextLevel, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
 import { reportLink } from './notices.js';
@@ -49,7 +50,7 @@ export function settingsScreen(ui) {
 
   // Picture quality only takes effect in a freshly loaded page. "Automatic" may have found another level for the next visit by itself.
   const before = settings.level;
-  const reload = button('button.kv-btn.kv-btn--main', { hidden: true }, () => location.reload(), 'Reload now');
+  const reload = button('button.kv-btn.kv-btn--main', { hidden: true }, () => startAgain(), 'Reload now');
   const quality = choice('Picture quality', LEVELS, before, (level) => {
     save({ level });
     tellLevel();

@@ -54,11 +54,20 @@ function chipName() {
   }
 }
 
+// Loads the page anew, or with another address. From now on nobody may send the browser back in its history: Chrome would forget about the
+// loading (tried on 28 December 2026). See src/ui/back.js.
+export const leaving = { now: false };
+
+export function startAgain(address) {
+  leaving.now = true;
+  if (address) location.assign(address);
+  else location.reload();
+}
+
 // Starts the page again, this time with the city in any case.
 export function tryCity() {
   write('sessionStorage', WISH, true);
-  if (read('sessionStorage', WISH)) location.reload();
-  else location.assign('?3d');
+  startAgain(read('sessionStorage', WISH) ? '' : '?3d');
 }
 
 // Gives one of FLAT if this device should start without the city, otherwise null.
@@ -84,8 +93,7 @@ export async function whyFlat({ asked = false, force = false } = {}) {
 // the lesson and the map.
 export function goFlat() {
   save({ weak: true });
-  if (/[?&]3d\b/.test(location.search)) location.assign('?2d');
-  else location.reload();
+  startAgain(/[?&]3d\b/.test(location.search) ? '?2d' : '');
 }
 
 // Did the last visit end with a crash?

@@ -56,6 +56,7 @@ export class Check {
 
   stop(why = '') {
     this.stopped ??= why;
+    this.ui.back.changed();
   }
 
   async start() {
