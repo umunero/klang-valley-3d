@@ -182,6 +182,78 @@ test('at the inside of a sharp corner no rail sticks out over the way, also wher
   }
 });
 
+// See corners() in src/world/roads.js. Stairs turn sharply, and close to a corner there can be one more point: where an opening begins or the solid part ends.
+test('also close to a sharp corner the steps go up to the sides, and no piece of them lies over another one', () => {
+  const look = (name, pts, back, more = []) => {
+    const line = back ? pts.toReversed() : pts, stairs = piece(-1, -1, line.flatMap(([x, z]) => [x, z]), { cls: ROAD.steps, width: 2.4, lift: Float32Array.from(line, (p) => p[2]) });
+    const { pos, idx, a } = buildRoads(tileOf([stairs, ...more]), flat, 2, null).mesh, kind = (v) => (a[v * 4 + 3] & 0xffff) >> 8, sides = [], steps = [];
+    for (let v = 0; v < pos.length / 3; v++) (kind(v) === SURFACE.concrete ? sides : kind(v) === SURFACE.steps ? steps : []).push([...pos.subarray(v * 3, v * 3 + 3)]);
+    for (const [x, y, z] of steps) {
+      if (y < 0.1) continue;
+      const here = sides.filter(([p, , q]) => Math.hypot(p - x, q - z) < 0.002).map(([, h]) => h);
+      assert.ok(Math.min(...here) < y + 0.002 && Math.max(...here) > y - 0.06, `${name}: at ${x.toFixed(2)}, ${z.toFixed(2)}, ${y.toFixed(2)} m high, there is no side`);
+    }
+    let area = 0;
+    for (let i = 0; i < idx.length; i += 3) {
+      const [p, q, r] = [0, 1, 2].map((k) => idx[i + k] * 3);
+      if (kind(p / 3) === SURFACE.steps) area += Math.abs((pos[q] - pos[p]) * (pos[r + 2] - pos[p + 2]) - (pos[q + 2] - pos[p + 2]) * (pos[r] - pos[p])) / 2;
+    }
+    return { steps, over: area - 2.4 * pts.slice(1).reduce((l, [x, z], i) => l + Math.hypot(x - pts[i][0], z - pts[i][1]), 0) };
+  };
+  for (const turn of [35, 62, 90]) for (const side of [-1, 1]) for (const back of [false, true]) {
+    const a = (turn * side * Math.PI) / 180, dx = Math.cos(a), dz = Math.sin(a), slope = 0.65, name = `a turn of ${turn * side}${back ? ', from above' : ''}`;
+    for (const after of [-1.6, -0.9, -0.3, 0.3, 0.9, 1.6]) {
+      const high = SOLID[1] - after * slope;
+      const near = `${name}, solid up to ${after} m behind it`, { steps, over } = look(near, [[-high / slope, 0, 0], [0, 0, high], [dx * 6, dz * 6, high + 6 * slope]], back);
+      assert.ok(Math.abs(over) < 0.02, `${near}: ${over.toFixed(2)} m² of the steps lie over others`);
+      for (let i = 0; i < steps.length; i += 2) { // one cut from the left to the right: it goes through the middle where the way is as high as that
+        const [[ax, y, az], [bx, , bz]] = [steps[i], steps[i + 1]], d = (y - high) / slope;
+        assert.ok(Math.hypot((ax + bx) / 2 - (d < 0 ? d : dx * d), (az + bz) / 2 - (d < 0 ? 0 : dz * d)) < 0.02, `${near}: a cut ${y.toFixed(2)} m high is not over the middle`);
+      }
+    }
+    // The corner is close to the foot, and a path leads on to the lowest steps from the left, from the right or from both sides
+    for (const last of [0.7, 1.3, 1.6]) for (const m of [0.3, 0.5, 0.7, 0.9]) for (const [from, to] of [[0, 9], [-9, 0], [-9, 9]]) {
+      const path = piece(-1, -1, [dx * last * m - dz * from, dz * last * m + dx * from, dx * last * m - dz * to, dz * last * m + dx * to], { cls: ROAD.path, width: 0.5 });
+      const near = `${name}, ${last} m from the foot, with a path at ${m} from ${from} to ${to}`, { steps, over } = look(near, [[-5, 0, (last + 5) * slope], [0, 0, last * slope], [dx * last, dz * last, 0]], back, [path]);
+      if (last > 1) assert.ok(Math.abs(over) < 0.02, `${near}: ${over.toFixed(2)} m² of the steps lie over others`);
+      // Here the way ends beside the corner: on the outside it ends square, or there would be a gap to the way that goes on
+      else assert.ok(steps.some(([x, , z]) => Math.hypot(x - dx * last - dz * side * 1.2, z - dz * last + dx * side * 1.2) < 0.002), `${near}: its end is not square`);
+    }
+  }
+});
+
+// Up to SOLID a way stands on walls, and there one more goes across below it, see front() in raise(). As at -413, -398, where that is close behind a corner.
+const turned = ({ pos, idx, dir, a }) => ({ pos: pos.map((v, i) => (i % 3 === 1 ? -v : v)), idx: idx.map((_, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]]), dir: dir.map((v, i) => (i % 4 === 1 ? -v : v)), a }); // upside down: above() then tells what one sees from below
+test('where the solid part of a way ends close to a corner, there is an underside or a wall all around below every place of it', () => {
+  const near = [[0, 0], [0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06]];
+  for (const [what, more, turns, slope] of [['stairs', { cls: ROAD.steps, width: 2.4 }, [30, 60, 90, 120], 0.5], ['a footpath', { cls: ROAD.path, width: 2.2 }, [45, 90], 0.3], ['a road', { width: 7 }, [20, 45], 0.1]]) {
+    const solid = SOLID[more.cls ? 1 : 0], half = more.width / 2, reach = half * 2 + 0.3;
+    for (const turn of turns) for (const side of [-1, 1]) for (const after of [-1.3, -0.4, 0.05, 0.4, 0.9, 1.6]) for (const back of [false, true]) {
+      // It comes up along x to the corner at 0, 0 and is SOLID high `after` metres behind it. Before `sure` it stands on walls in any case.
+      const a = (turn * side * Math.PI) / 180, dx = Math.cos(a), dz = Math.sin(a), high = solid - after * slope, foot = -high / slope, on = half + 8, inner = half * Math.tan(Math.abs(a) / 2), sure = Math.min(after, 0) - inner - 0.1;
+      const pts = [[foot, 0, 0], [0, 0, high], [dx * on, dz * on, high + on * slope]], line = back ? pts.toReversed() : pts;
+      const e = piece(-1, -1, line.flatMap(([x, z]) => [x, z]), { ...more, lift: Float32Array.from(line, (p) => p[2]) }), name = `${what}, a turn of ${turn * side}, solid up to ${after} m behind it${back ? ', from above' : ''}`;
+      for (const plain of [false, true]) {
+        const { mesh } = buildRoads(tileOf([e]), flat, 2, null, plain), look = looks(mesh), up = above([mesh, 0, 0]), down = above([turned(mesh), 0, 0]);
+        const floor = (x, z) => up(x, z).filter(([, kind]) => kind !== SURFACE.concrete).at(-1)?.[0] ?? Infinity; // the lowest one
+        for (let x = -reach; x < reach; x += half * 0.37) for (let z = -reach; z < reach; z += half * 0.37) {
+          const h = floor(x, z), y = h * 0.5;
+          if (h < 0.3 || near.some(([p, q]) => floor(x + p, z + q) === Infinity)) continue; // not below it, or at its very edge
+          if ((x > sure || Math.abs(z) > half) && near.some(([p, q]) => down(x + p, z + q).length)) continue; // the underside begins 4 cm behind the wall across
+          for (let v = 0; v < 360; v += 15) {
+            const ux = Math.cos((v * Math.PI) / 180), uz = Math.sin((v * Math.PI) / 180);
+            if (look(x + ux * 40, z + uz * 40, x, z, y) < Infinity) continue;
+            const over = [400, 2000].some((n) => Array.from({ length: n }, (_, i) => (i * 40) / n).some((d) => up(x + ux * d, z + uz * d).at(-1)?.[0] < y + 0.1)); // from there one looks on to its lower part from above
+            assert.ok(over, `${name}${plain ? ', weak' : ''}: a hole at ${x.toFixed(2)}, ${z.toFixed(2)}, below a floor ${h.toFixed(2)} m high, seen from ${v}°`);
+          }
+        }
+      }
+      const { solids } = bodies([e]), far = Math.max(after, inner) + half + 2, held = walk(solids, flat, [[dx * far, dz * far], [sure - 0.4, 0]]);
+      assert.ok(Math.hypot(held.x - sure + 0.4, held.z) > 0.5, `${name}: one gets in below it`);
+    }
+  }
+});
+
 test('beside a street of the same height a ramp has no rail, and one begins where it is a step higher', () => {
   const street = piece(0, 1, [-60, 0, 80, 0], { width: 9 }), ramp = piece(2, 3, [-10, 4, 70, 12], { width: 4.6, lift: Float32Array.of(0, 4) }), { walls } = bodies([street, ramp]);
   for (let i = 0; i < walls.length; i += 6) {
