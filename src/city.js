@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { rest } from './core/chores.js';
 import { ChipTime } from './core/chiptime.js';
-import { cityIsFine, cityRuns, goFlat, keepPlace, tooMuch } from './core/device.js';
+import { cityIsFine, cityRuns, goFlat, keepPlace, startAgain, tooMuch } from './core/device.js';
 import { CRISP, costOf, drawSteps, enlarged, firstStep, lighten, workSteps } from './core/looks.js';
 import { clamp } from './core/math.js';
 import { Pace } from './core/pace.js';
@@ -290,8 +290,8 @@ const CITY = {
     this.lost = true;
     if (this.running) keepPlace(this.whereabouts());
     if (!document.hidden) tooMuch(this.level);
-    if (!this.running) location.reload();
-    else if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true });
+    if (!this.running) startAgain();
+    else if (document.hidden) document.addEventListener('visibilitychange', () => startAgain(), { once: true });
   },
 
   // This device cannot show the city smoothly. The lesson and the map run well everywhere.
@@ -313,7 +313,7 @@ const CITY = {
     if (this.asked || this.ui?.covers || this.ui?.intro.open) return;
     this.asked = true;
     await this.ui.choose('The picture stopped, because the graphics chip gave up.', [{ text: 'Go on where you were', note: 'The page loads again, with a simpler picture' }], true);
-    location.reload();
+    startAgain();
   },
 
   whereabouts() {

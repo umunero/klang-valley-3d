@@ -16,7 +16,7 @@ function page({ ready = true } = {}) {
   const went = [], input = { free: true, pressed: new Set(), hit: (k) => input.pressed.delete(k), lock: () => (input.mouse = true), unlock: () => (input.mouse = false) };
   const game = { input, player: { x: 5, z: 6 }, go: async (place) => void went.push(place), running: true };
   const part = () => ({ told: new Set(), list: () => [], nodes: () => [], rows: () => [], load() {} });
-  const ui = { game, root: new Node(), notices: part(), finder: part(), trips: part(), push: {}, touch: { on: true, let: 0, release: () => ui.touch.let++ }, current: null, chooser: null };
+  const ui = { game, root: new Node(), notices: part(), finder: part(), trips: part(), push: {}, touch: { on: true, let: 0, release: () => ui.touch.let++ }, back: { changed() {} }, current: null, chooser: null };
   const start = (ui.intro = new Start(ui));
   clearInterval(start.show(new Promise(() => {})) && start.timer);
   if (ready) start.loaded();
