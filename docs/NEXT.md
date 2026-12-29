@@ -873,14 +873,6 @@ What stays:
 - At the top of some escalators the ceiling of the floor below reaches over the last steps. One sees it only from below.
 - On a stair the next step hides a part of the soft dark spot under him, because the spot is one flat piece (`src/life/darkspots.js`). It was so before, too.
 
-### The foot of ramps and footbridges, and ends in the open: built, not in `main` yet
-
-**The foot of many ramps and footbridges hung in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. Now they have both from the ground on:
-[pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), [handover/ramps.md](handover/ramps.md).
-
-**Some raised roads and footbridges ended in the open.** The traveller walked off them, and from the side one saw a road that stops in the air. Now a rail stands there, or the way comes down to the ground, or it goes on to the
-wall of the house in front of it, in the whole city. It is on the branch `claude/laughing-newton-rh8cb9`, which stands on pull request 137: [handover/ends.md](handover/ends.md).
-
 ### Corners of footbridges: open
 
 - **The outside of the corner at the top of raised stairs is open** at 487 places of the whole map, and at 125 of them one falls more than 3 m, for example at 591, -292 and -1016, 181. The way to mend it is known.
@@ -890,3 +882,13 @@ wall of the house in front of it, in the whole city. It is on the branch `claude
 All three with their places: [handover/ends.md](handover/ends.md#what-is-left).
 
 **Done when** nobody falls at the corners and beside the doors, and `npm run check:stations` shows nothing new.
+
+### The foot of ramps and footbridges, and ends in the open: built, not in `main` yet
+
+**The foot of many ramps and footbridges hung in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. Now they have both from the ground on:
+[pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), [handover/ramps.md](handover/ramps.md).
+
+**Some raised roads and footbridges ended in the open.** The traveller walked off them, and from the side one saw a road that stops in the air. Now a rail stands there, or the way comes down to the ground, or it goes on to the
+wall of the house in front of it, in the whole city. It is on the branch `claude/laughing-newton-rh8cb9`, which stands on pull request 137: [handover/ends.md](handover/ends.md).
+
+**Done when** pictures of these places show the ramps on the ground.
