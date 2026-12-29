@@ -5,7 +5,7 @@
 import { Build, KIND, triangles } from '../world/build.js';
 
 // Surfaces of our own, painted by carPaint() below.
-const K = { paint: 20, head: 21, tail: 22, stop: 23, left: 24, right: 25, plate: 26, dark: 27, tyre: 28, metal: 29, trim: 30, inside: 31, cloth: 32, sign: 33, lamp: 34, helmet: 35, lit: 36, clear: 37 };
+const K = { paint: 20, head: 21, tail: 22, stop: 23, left: 24, right: 25, plate: 26, dark: 27, tyre: 28, metal: 29, trim: 30, inside: 31, cloth: 32, sign: 33, lamp: 34, helmet: 35, lit: 36, clear: 37, fins: 38, deep: 39 };
 
 // What a vertex belongs to, so the graphics card can move it.
 const PART = { body: 0, rear: 1, front: 2, steering: 3, driver: 4, fork: 5 };
@@ -35,6 +35,11 @@ const TURN_R = { hex: 0xb8741f, kind: K.right };
 const PLATE = { hex: 0x121315, kind: K.plate };
 const REVERSE = { hex: 0xc9ccca, kind: K.metal };
 const CLEAR = { hex: 0xc3cbd0, kind: K.clear }; // the cover of a lamp that is never on
+// What lies in an opening carries its own shade, because the soft shade in corners is not there on every device: the first number of uv, 0 in the light to 1 where none gets in.
+const DEEP = { hex: 0x1d1f22, kind: K.deep };
+const SHADED = { hex: 0xffffff, kind: K.deep, tint: 1 }; // paint there. It has no shine: on a strip of 4 mm the sun would be a row of white dots
+const BAR = { hex: 0x414448, kind: K.deep }; // black plastic that the sun has bleached a little
+const FINS = { hex: 0x3c3f42, kind: K.fins }; // the radiator behind the openings in front
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -102,9 +107,10 @@ export class Pen {
       b.more = [q[0], q[1], q[2], a[3]];
     } else b.more = [0, 0, 0, 0];
     if (mat.kind === K.head || mat.kind === K.clear) {
-      // The middle of the reflector that belongs to this part of the cover, and its size instead of uv, see lampInside().
-      const mid = pts.reduce((s, p) => add(s, p, 1 / pts.length), [0, 0, 0]), side = Math.sign(mid[2]) || 1;
-      const bowl = this.bowls.find(([x, y, z, w, h, reach = 1.1]) => Math.abs(mid[0] - x) < 0.35 && Math.abs(mid[1] - y) < h * reach && Math.abs(Math.abs(mid[2]) - z) < w * reach);
+      // The middle of the reflector that belongs to this part of the cover, and its size instead of uv, see lampInside(). A round lens that lies on the cover
+      // comes with a uv of its own. It may be cut at a fold of the nose, and all its parts belong to the reflector.
+      const mid = pts.reduce((s, p) => add(s, p, 1 / pts.length), [0, 0, 0]), side = Math.sign(mid[2]) || 1, least = uv ? 1 : 0;
+      const bowl = this.bowls.find(([x, y, z, w, h, reach = 1.1]) => Math.abs(mid[0] - x) < 0.35 && Math.abs(mid[1] - y) < h * Math.max(reach, least) && Math.abs(Math.abs(mid[2]) - z) < w * Math.max(reach, least));
       if (bowl) {
         const [x, y, z, w, h, , clear] = bowl;
         b.more = [...this.move([x, y, z * side]), 0];
@@ -146,7 +152,7 @@ export class Pen {
     return this;
   }
 
-  // Joins rings of points (all as long) into a smooth closed skin, lids on both ends.
+  // Joins rings of points (all as long) into a smooth closed skin, lids on both ends. caps: false without lids, -1 only at the first ring, 1 only at the last one.
   skin(mat, rings, { caps = true, closed = true } = {}) {
     const n = rings[0].length, m = closed ? n : n - 1;
     const centres = rings.map((r) => r.reduce((s, p) => add(s, p, 1 / n), [0, 0, 0]));
@@ -171,14 +177,12 @@ export class Pen {
         this.face(mat, pts, ns);
       }
     }
-    if (caps) {
-      this.look(mat, rings[0], [-axis[0], -axis[1], -axis[2]]);
-      this.look(mat, rings[rings.length - 1], axis);
-    }
+    if (caps && caps !== 1) this.look(mat, rings[0], [-axis[0], -axis[1], -axis[2]]);
+    if (caps && caps !== -1) this.look(mat, rings[rings.length - 1], axis);
     return this;
   }
 
-  // A round bar between two points.
+  // A round bar between two points. caps: see skin().
   tube(mat, a, b, r0, r1 = r0, sides = 6, caps = true) {
     const w = unit(sub(b, a));
     const u = unit(cross(Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], w));
@@ -326,14 +330,14 @@ function trunk(pen, mat, z, rings, n = 8) {
   })));
 }
 
-const limb = (pen, mat, a, b, r0, r1) => pen.tube(mat, a, b, r0, r1, 6);
+const limb = (pen, mat, a, b, r0, r1, caps = true) => pen.tube(mat, a, b, r0, r1, 6, caps);
 
-// Someone sitting behind a steering wheel: hips at (x, y), head at headY.
+// Someone sitting behind a steering wheel: hips at (x, y), head at headY. What ends inside the body has no lid there.
 function driver(pen, x, y, headY, z, hand, wheelR = 0.18) {
   pen.part(PART.driver);
   const sh = headY - 0.2;
   trunk(pen, SHIRT, z, [[x + 0.04, y, 0.13, 0.17], [x - 0.02, y + (sh - y) * 0.5, 0.11, 0.16], [x - 0.06, sh - 0.03, 0.12, 0.21], [x - 0.05, sh + 0.05, 0.07, 0.12]]);
-  limb(pen, SKIN, [x - 0.04, sh + 0.02, z], [x - 0.02, headY - 0.05, z], 0.05, 0.048);
+  limb(pen, SKIN, [x - 0.04, sh + 0.02, z], [x - 0.02, headY - 0.05, z], 0.05, 0.048, false);
   ball(pen, SKIN, x - 0.005, headY, z, 0.095, 0.115, 0.082, 8, 5);
   ball(pen, HAIR, x - 0.03, headY + 0.03, z, 0.102, 0.105, 0.092, 8, 4);
   for (const s of [-1, 1]) {
@@ -341,7 +345,7 @@ function driver(pen, x, y, headY, z, hand, wheelR = 0.18) {
     const elbow = add(mix3(shoulder, grip, 0.45), [0, -0.12, s * 0.05]);
     limb(pen, SHIRT, shoulder, elbow, 0.055, 0.042);
     limb(pen, SKIN, elbow, grip, 0.038, 0.026);
-    limb(pen, PANTS, [x + 0.03, y + 0.02, z + s * 0.1], [x + 0.42, y + 0.08, z + s * 0.12], 0.085, 0.062);
+    limb(pen, PANTS, [x + 0.03, y + 0.02, z + s * 0.1], [x + 0.42, y + 0.08, z + s * 0.12], 0.085, 0.062, 1);
   }
   pen.part(PART.body);
 }
@@ -658,8 +662,8 @@ function ends(pen, spec, lod) {
   }
   P(1, TRIM, -w * 0.55, w * 0.55, f.low[0], f.low[1], 0.015);
   P(-1, TRIM, -w * 0.6, w * 0.6, spec.sill[0][1] + 0.004, r.low, 0.015);
-  P(1, PLATE, -0.21, 0.21, f.plate - 0.062, f.plate + 0.062, 0.03, 0.001);
-  P(-1, PLATE, -0.22, 0.22, r.plate - 0.075, r.plate + 0.075, 0.026, 0.001);
+  P(1, PLATE, -0.21, 0.21, f.plate - 0.062, f.plate + 0.062, 0.03);
+  P(-1, PLATE, -0.22, 0.22, r.plate - 0.075, r.plate + 0.075, 0.026);
 }
 
 function mirrors(pen, spec, lod) {
@@ -909,25 +913,35 @@ const curve = (a, b, c, t) => mix3(mix3(a, b, t), mix3(b, c, t), t);
 // Which way a flat piece looks, and how big it is: twice its area.
 const spread = (p) => p.reduce((n, _, i) => (i > 1 ? add(n, cross(sub(p[i - 1], p[0]), sub(p[i], p[0]))) : n), [0, 0, 0]);
 
+// How flat a piece with four corners is when it is cut from its first corner to its third: 1 flat, 0 folded by 90 degrees, less: turned over.
+const foldOf = ([a, b, c, d]) => dot(unit(spread([a, b, c])), unit(spread([a, c, d])));
+
 // Pieces of a body that share their corners. Where two of them meet at a small angle they look the same way there, so the light runs on
 // from one to the next. Only the right side is made, the left side is its mirror image.
 const wordOf = (sharp, p) => (typeof sharp === 'function' ? sharp(p) : sharp || '');
 class Panels {
-  constructor() {
+  constructor(skin = false) {
+    this.skin = skin; // is it the body itself, or something that lies on it?
     this.faces = [];
     this.rail = []; // the edge of the ribbon where the sides begin, see between()
     this.ends = new Map();
     this.gaps = []; // pairs of points: the lines between doors, lids and wings
     this.lines = new Map(); // which of them a corner lies on
     this.true = null; // which way the body itself looks at a place on its right side. Then the light on the sides follows that, not their few big pieces, see frameOf().
+    this.holes = []; // see open()
   }
 
   // One flat piece, its corners counter-clockwise as seen from outside. sharp: the light does not run on from it to its neighbours. A word: only to those with the same word. A function gives the word of each corner.
   add(mat, pts, uv = null, sharp = false) {
     const real = pts.map((p, i) => Math.hypot(...sub(p, pts[(i + 1) % pts.length])) > 1e-4);
     if (real.includes(false)) [pts, uv] = [pts.filter((_, i) => real[i]), uv?.filter((_, i) => real[i])];
-    // A piece with four corners is drawn as two triangles from its first corner on. Where one of them would turn over it begins one corner later.
-    if (pts.length === 4 && dot(spread(pts.slice(0, 3)), spread([pts[0], pts[2], pts[3]])) < 0) [pts, uv] = [[...pts.slice(1), pts[0]], uv && [...uv.slice(1), uv[0]]];
+    // A piece with four corners is drawn as two triangles from its first corner on. Where one of them would turn over it begins one corner later. A piece of the body
+    // also does so where they are folded sharply and from the next corner on it is nearly flat: else one of them may look at the ground, and one looks through it into
+    // the car. What lies on the body has to follow its folds.
+    if (pts.length === 4) {
+      const later = [...pts.slice(1), pts[0]], one = foldOf(pts);
+      if (one < 0 || (this.skin && one < 0.5 && foldOf(later) > 0.7)) [pts, uv] = [later, uv && [...uv.slice(1), uv[0]]];
+    }
     const n = spread(pts);
     if (pts.length < 3 || Math.hypot(...n) < 1e-6) return;
     this.faces.push({ mat, pts, uv, n, to: unit(n), sharp }, { mat: mat.twin ?? mat, pts: turnOver(pts.map(mirror)), uv: uv && turnOver(uv), n: mirror(n), to: unit(mirror(n)), sharp });
@@ -1014,14 +1028,18 @@ class Panels {
   }
 
   // Where gaps run along two edges of a piece of paint, it shows only one of them, and the other line is half as wide as the rest. So a piece with four corners is
-  // cut in two between them, and a triangle takes the other diagonal together with the one behind its third edge. Then each has one gap.
+  // cut in two between them, and a triangle takes the other diagonal together with the one behind its third edge. Then each has one gap. Where a gap runs across a piece
+  // with four corners, that is cut in two along it, or the line would not be drawn at all.
   turn() {
     const gap = (a, b) => this.touched(a).some((line) => this.touched(b).includes(line)), along = (pts) => pts.map((p, i) => gap(p, pts[(i + 1) % pts.length]));
     const two = (pts) => along(pts).filter(Boolean).length > 1, plain = ({ mat, pts, uv, sharp }, corners) => mat === PAINT && pts.length === corners && !uv && !sharp;
     // The right side only, add() makes the left one again
     const right = this.faces.filter((_, i) => i % 2 === 0).flatMap((f) => {
-      if (!plain(f, 4) || !two(f.pts)) return [f];
+      if (!plain(f, 4)) return [f];
       const [a, b, c, d] = f.pts, on = along(f.pts);
+      if (gap(b, d)) return [[b, c, d], [b, d, a]].map((pts) => ({ ...f, pts }));
+      if (!two(f.pts) && !gap(a, c)) return [f];
+      if (gap(a, c)) return [[a, b, c], [a, c, d]].map((pts) => ({ ...f, pts }));
       return ((on[0] && on[1]) || (on[2] && on[3]) ? [[b, c, d], [b, d, a]] : [[a, b, c], [a, c, d]]).map((pts) => ({ ...f, pts }));
     });
     for (const f of right) {
@@ -1059,12 +1077,141 @@ class Panels {
     }
   }
 
+  // An opening in the paint at one end of the car (1 in front, -1 behind), for the near shape: the paint inside of an outline is left out, all around it keeps its shape and its light.
+  //   ring: the outline on the right side, places are [z, y]. The left side gets the same. It may go over the middle of the car.
+  //   parts: the outline has to be convex. If it is not, the numbers of its corners in convex parts, which touch each other.
+  //   made(edges): draws what one sees in it, once the paint is drawn. edges: all pieces of the outline on the right side, in its order, each as long as it lies on one piece of paint: its number, and
+  //   for both ends the place p, which way the paint looks there, n, and the way into the opening, into. So the edge of the opening can go on from the paint without a gap, see rim(). As seen from
+  //   outside the second end comes counter-clockwise after the first one.
+  open(end, ring, made, parts = [ring.map((_, i) => i)]) {
+    // As seen from outside, counter-clockwise
+    let flat = ring.map(([z, y]) => [-end * z, y]), order = ring.map((_, i) => i), first = 0;
+    if (flat.reduce((sum, [u, v], i) => { const [a, b] = flat[(i + 1) % flat.length]; return sum + u * b - a * v; }, 0) < 0) [flat, order, first] = [backwards(flat), backwards(order), 1];
+    const many = flat.length, side = flat.map(([u, v], i) => { const [a, b] = flat[(i + 1) % many], far = Math.hypot(a - u, b - v); return [(v - b) / far, (a - u) / far]; });
+    // At a corner the way into the opening is that of both edges, and longer, so that a line beside the outline is as far from one as from the other
+    const inner = side.map((b, i) => { const a = side[(i + many - 1) % many], k = 1 + a[0] * b[0] + a[1] * b[1]; return [(a[0] + b[0]) / k, (a[1] + b[1]) / k]; });
+    const into = ({ p, n }, i) => {
+      const at = [-end * p[2], p[1]], corner = [i, (i + 1) % many].find((k) => Math.hypot(at[0] - flat[k][0], at[1] - flat[k][1]) < 1e-5);
+      const [u, v] = Math.abs(p[2]) < 1e-6 ? [0, 1 / side[i][1]] : corner === undefined ? side[i] : inner[corner]; // in the middle of the car it meets its mirror image
+      return [(end * u * n[2] - v * n[1]) / n[0], v, -end * u]; // along the paint
+    };
+    this.holes.push({
+      end, made, ring, edges: [], into, name: (i) => order[(i + first) % many], box: [0, 1].flatMap((k) => [Math.min(...flat.map((p) => p[k])), Math.max(...flat.map((p) => p[k]))]),
+      parts: parts.map((part) => { const own = order.map((k, i) => [k, i]).filter(([k]) => part.includes(k)).map(([, i]) => i); return { ring: own.map((i) => flat[i]), edge: own.map((i, k) => (own[(k + 1) % own.length] === (i + 1) % many ? i : -1)) }; }),
+    });
+  }
+
   draw(pen) {
     this.meet();
-    for (const { mat, pts, uv, to, sharp } of this.faces) {
-      pen.face(mat, pts, pts.map((p) => (sharp === true ? to : this.way(p, to, wordOf(sharp, p)))), uv ?? (mat === PAINT ? this.marks(pts) : null));
+    this.faces.forEach(({ mat, pts, uv, to, sharp }, i) => {
+      const dirs = pts.map((p) => (sharp === true ? to : this.way(p, to, wordOf(sharp, p)))), marks = uv ?? (mat === PAINT ? this.marks(pts) : null);
+      const holes = mat === PAINT ? this.holes.filter(({ end, box: [u0, u1, v0, v1] }) => to[0] * end > 0.1 && [u0, -u1].some((u) => pts.some((p) => -end * p[2] > u) && pts.some((p) => -end * p[2] < u + u1 - u0)) && pts.some((p) => p[1] > v0) && pts.some((p) => p[1] < v1)) : [];
+      if (!holes.length) pen.face(mat, pts, dirs, marks);
+      if (!holes.length || i % 2) return; // the left side is the mirror image, see add()
+      let left = pts.slice(2).map((_, k) => [0, k + 1, k + 2].map((c) => ({ p: pts[c], n: dirs[c], uv: marks[c] })));
+      for (const { end, edges, parts, into, name } of holes) for (const { ring, edge } of parts) left = left.flatMap((piece) => {
+        const cutOut = without(piece, ring, ([, y, z]) => [-end * z, y]);
+        for (const [k, a, b] of cutOut?.edges ?? []) if (edge[k] >= 0) edges.push({ nr: name(edge[k]), ends: [a, b].map((c) => ({ p: c.p, n: unit(c.n), into: into(c, edge[k]) })) });
+        return cutOut ? cutOut.left : [piece];
+      });
+      for (const piece of left) twice(pen, PAINT, piece.map((c) => c.p), piece.map((c) => unit(c.n)), piece.map((c) => c.uv));
+    });
+    for (const { made, ring, edges } of this.holes) {
+      const far = ({ nr, ends: [{ p }] }) => Math.hypot(p[2] - ring[nr][0], p[1] - ring[nr][1]), gap = (a, b) => Math.hypot(...sub(a.p, b.p)), tiny = ({ ends }) => gap(...ends) < 2e-4;
+      // Where a corner of the outline lies nearly on the edge of a piece of paint, a tiny piece is left between both. Its neighbour takes its place.
+      for (const { nr, ends } of edges.filter(tiny)) for (const other of edges) if (other.nr === nr && !tiny(other)) for (const i of [0, 1]) if (gap(other.ends[i], ends[1 - i]) < 1e-6) other.ends[i] = ends[i];
+      made(edges.filter((e) => !tiny(e)).sort((a, b) => a.nr - b.nr || far(a) - far(b)));
     }
   }
+}
+// A piece of the right side and its mirror image
+const twice = (pen, mat, pts, dirs, uv = null) => { pen.face(mat, pts, dirs, uv); pen.face(mat, turnOver(pts.map(mirror)), turnOver(dirs.map(mirror)), uv && turnOver(uv)); };
+
+// A triangle without what lies inside of a convex outline. Its corners are { p, n, uv }, flat(p): where a place lies in the plane of the outline. Both go round counter-clockwise there.
+// left: the triangles that are left. edges: the parts of the outline that lie on it, each with the number of its edge and both ends. Nothing if the outline does not touch the triangle.
+function without(piece, ring, flat) {
+  const side = (a, b, c) => { const v = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), far = Math.hypot(b[0] - a[0], b[1] - a[1]); return Math.abs(v) < 1e-7 * far ? 0 : v / far; };
+  const share = (a, b, t) => ({ p: mix3(a.p, b.p, t), n: mix3(a.n, b.n, t), uv: [mix(a.uv[0], b.uv[0], t), mix(a.uv[1], b.uv[1], t)] }), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // What both share: the triangle is cut at one edge of the outline after the other. on: the edge of the outline that begins at a corner, or -1
+  let both = piece.map((c) => ({ ...c, on: -1 }));
+  for (let i = 0; i < ring.length && both.length; i++) {
+    const out = both.map((c) => side(ring[i], ring[(i + 1) % ring.length], flat(c.p)));
+    both = both.flatMap((c, k) => {
+      const next = (k + 1) % both.length, [a, b] = [out[k], out[next]], middle = () => share(c, both[next], a / (a - b));
+      if (a >= 0) return b < 0 ? [c, { ...middle(), on: i }] : [a || b ? c : { ...c, on: i }];
+      return b > 0 ? [{ ...middle(), on: c.on }] : [];
+    });
+  }
+  both = both.filter((c, k) => far(flat(c.p), flat(both[(k + 1) % both.length].p)) > 1e-6);
+  const at = both.map((c) => flat(c.p)), size = at.reduce((sum, [u, v], i) => { const [a, b] = at[(i + 1) % at.length]; return sum + u * b - a * v; }, 0), many = both.length;
+  if (many < 3 || size < 1e-7) return null;
+  // Where it touches the edge of the triangle: how far on the way round, 0 to 3
+  const tri = piece.map((c) => flat(c.p)), round = at.map((q) => {
+    const corner = tri.findIndex((t) => far(t, q) < 1e-6), edge = corner < 0 ? tri.findIndex((t, i) => !side(t, tri[(i + 1) % 3], q)) : corner;
+    return corner < 0 && edge >= 0 ? edge + far(tri[edge], q) / far(tri[edge], tri[(edge + 1) % 3]) : edge;
+  });
+  const touch = round.flatMap((v, k) => (v >= 0 ? [k] : [])), left = [];
+  const add3 = (list) => { const flats = list.map((c) => flat(c.p)); for (const t of triangles(flats)) { const [a, b, c] = t.map((k) => flats[k]), s = side(a, b, c); if (s) left.push((s > 0 ? t : [t[0], t[2], t[1]]).map((k) => list[k])); } };
+  // From one of these places to the next: along the edge of the triangle, and back along the outline
+  touch.forEach((k, n) => {
+    const to = touch[(n + 1) % touch.length], steps = (to - k + many) % many || many, inner = Array.from({ length: steps - 1 }, (_, i) => both[(k + i + 1) % many]), end = round[to] > round[k] ? round[to] : round[to] + 3, corners = [];
+    for (let c = Math.floor(round[k]) + 1; c < end - 1e-9; c++) corners.push(piece[c % 3]);
+    if (inner.length || corners.length) add3([both[k], ...corners, ...(steps === many ? [both[k]] : [both[to]]), ...backwards(inner)]);
+  });
+  if (!touch.length) { // all of it lies inside: a cut leads from a corner to the outline
+    const k = at.reduce((best, q, i) => (far(q, tri[0]) < far(at[best], tri[0]) ? i : best), 0);
+    add3([...piece, piece[0], both[k], ...backwards([...both.slice(k + 1), ...both.slice(0, k)]), both[k]]);
+  }
+  return { left, edges: both.flatMap((c, k) => (c.on < 0 ? [] : [[c.on, c, both[(k + 1) % many]]])) };
+}
+
+// A bar across an opening, on both sides of the car. line: places from the middle outwards. form: its outline from above to below, each corner with how far ahead of the line and how far above it that is,
+// where it looks there, ahead and up, and how deep it lies in the shade, see DEEP.
+function slat(pen, mat, line, form) {
+  const ahead = line.map((p, i) => { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]]; return i ? unit([b[2] - a[2], 0, a[0] - b[0]]) : [1, 0, 0]; });
+  const at2 = (i, k) => add(line[i], [form[k][0], form[k][1], 0]), way = (i, k) => unit(add([0, form[k][3], 0], ahead[i], form[k][2]));
+  const shade = (k) => [form[k][4] ?? 0, 0];
+  for (let i = 1; i < line.length; i++) for (let k = 1; k < form.length; k++) twice(pen, mat, [at2(i, k), at2(i - 1, k), at2(i - 1, k - 1), at2(i, k - 1)], [way(i, k), way(i - 1, k), way(i - 1, k - 1), way(i, k - 1)], [shade(k), shade(k), shade(k - 1), shade(k - 1)]);
+}
+
+// The edge of an opening, see Panels.open(): strips along its outline, from the paint inwards. steps: where the next line runs, how far into the opening and how far back, or back to which x. mat: what the
+// strip up to there is made of. look: how much it looks into the opening at its first and at its second line, 0 is ahead like the paint. So a strip from 0 to 1 is round. For paint less than 1: what looks
+// away from the viewer would mirror the whole sky. shade: how deep the two lines lie in the shade, see DEEP. high(x, z): no place lies higher.
+// Gives back the last line, in pieces like the edges.
+function rim(pen, edges, steps, high = () => 9) {
+  const same = (a, b) => Math.hypot(...sub(a, b)) < 1e-6, way = ({ n, into }, t) => unit(mix3(n, unit(into), t));
+  return steps.reduce((line, { mat, wide, deep = 0, x = null, look, shade = [0, 0] }) => {
+    const next = edges.map(({ ends }) => ends.map(({ p, into }) => { const q = add(p, into, wide), at = x instanceof Function ? x(q) : x ?? q[0] - Math.sign(p[0]) * deep; return [at, Math.min(q[1], high(at, q[2])), q[2]]; }));
+    // In a sharp corner the line beside a short piece would run backwards. There it begins where both sides meet.
+    const reach = edges.map(({ ends }) => ends.map(({ into }) => Math.hypot(...into)));
+    const back = () => edges.findIndex(({ ends: [a, b] }, i) => { const [p, q] = next[i]; return !same(p, q) && (q[1] - p[1]) * (b.p[1] - a.p[1]) + (q[2] - p[2]) * (b.p[2] - a.p[2]) <= 0; });
+    for (let i = back(), tries = 0; i >= 0 && tries < 50; i = back(), tries++) {
+      const from = reach[i][0] > reach[i][1] ? 0 : 1, to = edges[i].ends[1 - from].p, [place, far] = [next[i][from], reach[i][from]];
+      edges.forEach(({ ends }, k) => ends.forEach(({ p }, j) => { if (same(p, to)) [next[k][j], reach[k][j]] = [place, far]; }));
+    }
+    edges.forEach(({ ends: [a, b] }, i) => {
+      const all = [[line[i][0], a, 0], [line[i][1], b, 0], [next[i][1], b, 1], [next[i][0], a, 1]], own = all.filter(([p], k) => !same(p, all[(k + 1) % 4][0])), pts = own.map(([p]) => p);
+      if (own.length > 2 && Math.hypot(...spread(pts)) > 1e-7) twice(pen, mat, pts, own.map(([, end, k]) => way(end, look[k])), own.map(([[, y],, k]) => (mat === PAINT ? [9, y] : [shade[k], 0])));
+    });
+    return next;
+  }, edges.map(({ ends }) => ends.map(({ p }) => p)));
+}
+
+// What lies between two lines that run beside each other from the middle of the car outwards. out: where it looks.
+function between(pen, mat, a, b, out, shade) {
+  for (let i = 0, j = 0; i < a.length - 1 || j < b.length - 1;) {
+    const first = j === b.length - 1 || (i < a.length - 1 && a[i + 1][2] < b[j + 1][2]), pts = first ? [a[i], a[i + 1], b[j]] : [a[i], b[j + 1], b[j]];
+    twice(pen, mat, dot(spread(pts), out) > 0 ? pts : backwards(pts), Array(3).fill(out), Array(3).fill([shade, 0]));
+    if (first) i++; else j++;
+  }
+}
+
+// A shape that stands out of the body on both sides of its middle, smooth all over: rings say which points belong to each of its pieces.
+function relief(pen, mat, points, rings) {
+  const ways = points.map(() => [0, 0, 0]);
+  for (const ring of rings) { const way = unit(spread(ring.map((i) => points[i]))); for (const i of ring) ways[i] = add(ways[i], way); }
+  points.forEach((p, i) => { if (Math.abs(p[2]) < 1e-6) ways[i][2] = 0; });
+  for (const ring of rings) twice(pen, mat, ring.map((i) => points[i]), ring.map((i) => unit(ways[i])));
 }
 const spot = (p) => p.map((v) => Math.round(v * 4096.3)).join();
 // How far a point of either side is from the line between two points of the right side. on: the line runs on beyond both of them.
@@ -1152,6 +1299,8 @@ const bowOf = ({ bow }, x) => (bow instanceof Function ? bow(x) : bow);
 //   the distance "crest" from the hub, and nothing from "edge" on. All three by the angle, see around(). turns: at which angles both lines get a point.
 //   ribbon: every row with its middle (x, y), the end of its flat part (x, y, z), where that part folds (a share of z), and where it meets the
 //   side of the car (x, y). A row may also say where the corner between both is pulled to (x, y, z), or 0: both are so near that there is no round corner. bow: one number for all rows, or a function of x.
+//   shares: rows whose two points on the round corner do not lie at one and two thirds of it: the row, and how far on the way from the flat part to the side each of them is. So the seam
+//   of a bonnet that runs through such a point can be straight.
 //   rows: the places along the middle where bonnet, windscreen, roof and rear window begin or end.
 //   opens: what moves in the shape for moving cars, see carparts.js. bonnet, lid (tailgate or boot lid): rows of the ribbon from the hinge to the free edge, each with the
 //   last column that belongs to it from there on (3: the flat part, 6: to the side of the car). hatch: the lid opens into the cabin. small: there is only a small lid in front that opens so far, with two bottles below it, because the engine is under the seats. side: it turns around its right edge.
@@ -1178,10 +1327,11 @@ function frameOf(spec, lod) {
     if (lod === 1) return [middle, onRibbon(r, fold, bow), edge, side];
     const corner = r.length > 9 ? r.slice(8, 11) : [mix(r[2], r[6], 0.15), mix(r[3], r[7], 0.2), side[2]];
     if (r.length === 10) return [middle, onRibbon(r, fold / 2, bow), onRibbon(r, fold, bow), edge, side, side, side];
-    return [middle, onRibbon(r, fold / 2, bow), onRibbon(r, fold, bow), edge, curve(edge, corner, side, 1 / 3), curve(edge, corner, side, 2 / 3), side];
+    const [, first, second] = spec.shares?.find(([x]) => x === r[0]) ?? [0, 1 / 3, 2 / 3];
+    return [middle, onRibbon(r, fold / 2, bow), onRibbon(r, fold, bow), edge, curve(edge, corner, side, first), curve(edge, corner, side, second), side];
   });
   return {
-    spec, lod, near: lod === 0, flat: 3 - lod, kept, on, ribbon, row, rows, rim: rows.map((r) => r.at(-1)), body: new Panels(), black: new Panels(), glass: new Panels(),
+    spec, lod, near: lod === 0, flat: 3 - lod, kept, on, ribbon, row, rows, rim: rows.map((r) => r.at(-1)), body: new Panels(true), black: new Panels(), glass: new Panels(),
     front: row(marks.front), begin: row(marks.begin), foot: row(marks.foot), top: row(marks.top), head: row(marks.head), rear: row(marks.rear), high: until(marks.high), low: row(marks.low),
     arches: spec.arches.map((line) => kept(line).map(on)), windows: spec.windows.map((line, i) => [...kept(line), ...(i ? [] : kept(spec.step ?? []))].map(on)), step: kept(spec.step ?? []).length, corner: kept(spec.corner.map((p) => (p.length > 2 ? p : [...p, 1]))).map(on),
     joints: joints.map((line) => kept(line).map(on)),
@@ -1312,17 +1462,20 @@ function panelsOf(parts) {
 //   body (x, z). If they are not the same everywhere: how much the lower heights are those at the wheel, how high the upper edge is, and how far
 //   the edge looks aside.
 //   levels: a height, or how far below the upper edge, and how far the bumper steps back there, ahead and aside. Two numbers in place of one: at the end of the
-//   car and at the wheel. wheel(y): where it ends at the wheel. hole: the air intake or the place of the number plate. lamp: an indicator.
+//   car and at the wheel. wheel(y): where it ends at the wheel. hole: the air intake or the place of the number plate, deep: so far it goes in
+//   near by, own: near by its paint is whole, and the car cuts its opening itself, see Panels.open(). lamp: an indicator.
 //   joined: its upper edge is the first or last row of the ribbon and runs on over the joint to the wheel arch. So bend has as many points as both, and one more.
 //   ledge: so far from the middle the bumper is a step below the tailgate: the paint between the last two levels has a light of its own, which runs on along the step.
 //   fade: at its outer end that light runs on into the corner of the bumper, instead of ending there.
+//   crease: the level where a step ends that runs along the whole bumper. Its paint has a light of its own, so its two edges stay sharp all the way.
+//   lip: near by the lowest strip is black. It looks down, and as paint its edge caught the sky: a row of light dots.
 function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arches, joints, body }) {
   const dark = (pts, out) => {
     const real = pts.filter((p, k) => spot(p) !== spot(pts[(k + 1) % pts.length]));
     if (real.length > 2) pen.look(TRIM, real, out);
   };
   const across = (line, out) => line.slice(1).forEach((p, k) => dark([line[k], p, mirror(p), mirror(line[k])], out([line[k][0], line[k][1], 0])));
-  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, ledge, fade, bend, levels }, i) => {
+  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, ledge, fade, crease, lip, bend, levels }, i) => {
     const step = fade ? (p) => (Math.abs(p[2]) < ledge - 0.02 ? 'ledge' : Math.abs(p[2]) < ledge + 0.02 ? 'end' : '') : 'ledge', next = fade && kept(bend)[1 + kept(bend).findIndex((p) => p[1] === ledge)]?.[1];
     const seam = joined && [...rows.at(i ? -1 : 0), ...joints[i], arches[i].at(-1)];
     const edge = bend.map(([x, z]) => [x, z]).sort((p, q) => p[0] - q[0]), points = kept(bend), all = kept(levels);
@@ -1334,13 +1487,31 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
       if (j === points.length - 1 || (px - stop) * end < 0) return [stop, y, at(edge, stop) - both(narrow, 1)];
       return [px, y, z - both(narrow) * aside - (z === hole?.z ? hole.narrow * clamp01((hole.high - y) / (hole.high - hole.low)) : 0)];
     }));
+    // Along some levels the paint folds sharply only in one part. There every corner decides once for the pieces all around it, or the light would have an edge across the
+    // bumper that the bumper itself has not. Only near: in the simple shapes a level is too coarse for it.
+    const cells = rise.slice(1).map((row, r) => row.slice(1).map((_, c) => spread([rise[r][c], rise[r][c + 1], row[c + 1], row[c]]))), turns = new Map();
+    for (let r = 1; near && r < cells.length; r++) {
+      const folds = cells[r].map((n, c) => (Math.min(Math.hypot(...n), Math.hypot(...cells[r - 1][c])) > 1e-5 ? dot(unit(n), unit(cells[r - 1][c])) : null)), real = folds.filter((v) => v !== null);
+      if (real.every((v) => v < 0.4) || real.every((v) => v >= 0.4)) continue;
+      rise[r].forEach((p, c) => {
+        const own = [folds[c - 1], folds[c]].filter((v) => v !== null && v !== undefined), sharp = own.reduce((n, v) => n + v, 0) < 0.4 * own.length;
+        if (sharp || own.some((v) => v < 0.4)) for (const q of [p, mirror(p)]) turns.set(spot(q), sharp ? 'fold' : 'end');
+      });
+    }
     // Seen from outside the pieces go up in front and down behind.
     const net = (part, what, sharp) => (end > 0 ? body.net(part, what, sharp) : body.net(backwards(part), (r, c) => what(part.length - r, c), sharp && ((r, c) => sharp(part.length - r, c))));
     net(rise, (r, c) => {
       const y0 = rise[r - 1][0][1], y1 = rise[r][0][1], z = points[c][1];
-      if (lod < 2 && hole && y0 >= hole.low && y1 <= hole.high && z <= hole.z) return near && hole.deep ? null : hole.mat;
+      if (lod < 2 && hole && y0 >= hole.low && y1 <= hole.high && z <= hole.z) return near && hole.own ? PAINT : near && hole.deep ? null : hole.mat;
+      if (near && lip && r === 1) return TRIM;
       return lod < 2 && lamp && y1 === lamp.y && z === lamp.z ? BLINK : PAINT;
-    }, (r, c) => r === rise.length - 1 && (points[c][1] <= ledge || points[c][1] === next) && step);
+    }, (r, c) => {
+      if (crease && all[r][0] === crease) return 'crease';
+      if (r === rise.length - 1 && (points[c][1] <= ledge || points[c][1] === next)) return step;
+      const [under, over] = [r - 1, r].map((k) => rise[k].slice(c - 1, c + 1).flatMap((p) => [spot(p), spot(mirror(p))]));
+      if (crease || ![...under, ...over].some((k) => turns.has(k))) return false;
+      return (p) => { const k = spot(p), word = turns.get(k) ?? ''; return word === 'fold' && !under.includes(k) ? '' : word; };
+    });
     if (near && hole?.deep) {
       const n = points.filter((p) => p[1] <= hole.z).length, inside = rise.filter((r) => r[0][1] >= hole.low && r[0][1] <= hole.high).map((r) => r.slice(0, n));
       const deep = inside.map((r) => r.map((p) => add(p, [-end * hole.deep, 0, 0])));
@@ -1485,16 +1656,17 @@ function outsideOf(pen, parts) {
   const { spec, near, on, body, black, glass } = parts;
   pen.ends = [...body.faces, ...glass.faces].flatMap(({ pts }) => pts.slice(2).map((p, i) => [pts[0], pts[i + 1], p])).filter((t) => Math.abs(t[0][0]) > 1);
   pen.sheets = {};
-  // What lies on the body at one end: places are [z, y].
+  // What lies on the body at one end: places are [z, y]. Four of them are drawn as two triangles. Over a fold of the body the line between these should lie on the fold: it
+  // runs from the first place to the third, but where the places have to be turned round (in front those that begin at the lower inner corner) from the last to the second.
   const lay = (end, mat, ring, out, uv = null) => {
     let pts = ring.map(([z, y]) => [skinX(pen, spec, end, z, y) + end * out, y, z]);
     if (dot(spread(pts), [end, 0, 0]) < 0) [pts, uv] = [backwards(pts), uv && backwards(uv)];
     black.add(mat, pts, uv);
   };
-  // A number plate at one end, h: half its height. back: how much further back its lower edge is. w: half its width. What stands on it: see FIRST_PLATES.
-  const text = (FIRST_PLATES.indexOf(spec.plate) + 1) * 10, plate = (end, x, y, h, back = 0, w = 0.25) => {
+  // A number plate at one end, h: half its height. back: how much further back its lower edge is. w: half its width. All plates are blank, see carPaint().
+  const plate = (end, x, y, h, back = 0, w = 0.25) => {
     const p = [[end * (x - back), y - h, -w], [end * (x - back), y - h, w], [end * x, y + h, w], [end * x, y + h, -w]];
-    pen.look(PLATE, p, [end, 0, 0], p.map(([, py, pz]) => [text + 0.501 - (end * pz) / w / 2, (py - y + h) / h / 2]));
+    pen.look(PLATE, p, [end, 0, 0]);
     if (near && !back) pen.box(TRIM, end * (x - 0.007) - 0.006, end * (x - 0.007) + 0.006, y - h - 0.004, y + h + 0.004, -w - 0.004, w + 0.004);
     if (!near || !back) return;
     const frame = p.map(([px, py, pz], i) => [px - end * 0.004, py + (i < 2 ? -0.004 : 0.004), pz * 1.016]);
@@ -1613,10 +1785,11 @@ function flaps(pen, { on, body, black }, lump, places, long = 0.083) {
 // Shapes that several cars put on their ends with lay(), so far in front of the body: places are [z, y].
 function drawing(lay, out) {
   const round = (z, y, a, b, n) => Array.from({ length: n }, (_, i) => [z + Math.cos((i / n) * Math.PI * 2) * a, y + Math.sin((i / n) * Math.PI * 2) * b]);
-  // What lies over a fold of the body is cut there, at a distance z from the middle or at a height y.
+  // What lies over a fold of the body is cut there, or the body comes through it. zs: at a distance z from the middle, or along a line between two places. ys: at a height y.
+  const beside = ([z0, y0], [z1, y1]) => ([z, y]) => ((z1 - z0) * (y - y0) - (y1 - y0) * (z - z0)) / Math.hypot(z1 - z0, y1 - y0);
   const bent = (end, mat, ring, zs, ys = [], far = out, uv = null) => {
     let parts = [ring];
-    for (const [k, v] of [...zs.map((z) => [0, z]), ...ys.map((y) => [1, y])]) parts = parts.flatMap((part) => cut(part, (p) => p[k], v));
+    for (const [along, v] of [...zs.map((z) => (Array.isArray(z) ? [beside(...z), 0] : [(p) => p[0], z])), ...ys.map((y) => [(p) => p[1], y])]) parts = parts.flatMap((part) => cut(part, along, v));
     for (const part of parts) lay(end, mat, part, far, uv && part.map(uv));
   };
   // A slim bar along a line, told by its lower edge
@@ -1729,7 +1902,7 @@ export function known(pen, spec, lod) {
 // measured on photos of real cars, see docs/handover/kancil.md.
 const KANCIL = {
   bowls: [[1.535, 0.632, 0.485, 0.111, 0.0665]],
-  len: 3.365, wide: 1.405, plate: '1st Kancil', r: 0.261, tyre: 0.155, axles: [1.07, -1.21], track: [0.5975, 0.5975],
+  len: 3.365, wide: 1.405, r: 0.261, tyre: 0.155, axles: [1.07, -1.21], track: [0.5975, 0.5975],
   // The driver, and the lower edge of the windows
   seat: -0.1, seatZ: 0.32, belt: [[-1.4, 0.91], [-0.5, 0.905], [-0.12, 0.892], [0.654, 0.88]],
   width: [[-1.45, 0.676], [-1.2, 0.694], [-0.8, 0.7], [-0.3, 0.7025], [0.3, 0.7025], [0.8, 0.699], [1.1, 0.69], [1.3, 0.672], [1.42, 0.642]],
@@ -1857,7 +2030,7 @@ function kancilSmall(pen, parts) {
 // cars, see docs/handover/saga.md.
 const SAGA = {
   bowls: [[1.97, 0.662, 0.521, 0.129, 0.055, 1]],
-  len: 4.28, wide: 1.635, plate: 'PROTON 1', r: 0.289, tyre: 0.155, axles: [1.29, -1.09], track: [0.695, 0.67],
+  len: 4.28, wide: 1.635, r: 0.289, tyre: 0.155, axles: [1.29, -1.09], track: [0.695, 0.67],
   seat: 0, seatZ: 0.34, belt: [[-1.4, 0.93], [-1.043, 0.92], [-0.133, 0.886], [0.65, 0.86]],
   width: [
     [-1.95, 0.739], [-1.86, 0.751], [-1.567, 0.77], [-1.307, 0.783], [-1.05, 0.797], [-0.613, 0.802], [-0.23, 0.805], [0.017, 0.805], [0.27, 0.802],
@@ -2047,7 +2220,7 @@ function sagaSmall(pen, parts) {
 // cars, see docs/handover/wira.md.
 const WIRA = {
   bowls: [[2.06, 0.607, 0.49, 0.164, 0.05, 1]],
-  len: 4.36, wide: 1.69, plate: 'WIRA 1.6XLi', r: 0.288, tyre: 0.185, axles: [1.37, -1.13], track: [0.725, 0.73],
+  len: 4.36, wide: 1.69, r: 0.288, tyre: 0.185, axles: [1.37, -1.13], track: [0.725, 0.73],
   seat: -0.02, seatZ: 0.35, belt: [[-1.4, 0.93], [-1.117, 0.918], [-0.178, 0.897], [0.74, 0.8765]],
   width: [
     [-1.97, 0.7665], [-1.88, 0.7847], [-1.78, 0.8019], [-1.68, 0.813], [-1.58, 0.8222], [-1.48, 0.8282], [-1.38, 0.8302], [-1.08, 0.8272], [-0.78, 0.8267],
@@ -2311,7 +2484,7 @@ function wiraSmall(pen, parts) {
 // other places were measured on photos of real cars, see docs/handover/myvi.md.
 const MYVI = {
   bowls: [[1.6, 0.7725, 0.619, 0.062, 0.062, 4, true], [1.74, 0.374, 0.556, 0.034, 0.034, 2.5, true], [-1.68, 0.965, 0.64, 0.04, 0.04, 0.9, true], [-1.68, 0.862, 0.644, 0.041, 0.041, 0.9, true]],
-  len: 3.72, wide: 1.665, plate: 'Myvi', r: 0.2915, tyre: 0.175, axles: [1.145, -1.295], track: [0.7275, 0.7325],
+  len: 3.72, wide: 1.665, r: 0.2915, tyre: 0.175, axles: [1.145, -1.295], track: [0.7275, 0.7325],
   seat: -0.1, seatZ: 0.35, belt: [[-1.475, 1.0488], [-1.133, 1.0448], [-0.317, 1.0166], [0.58, 0.9752]],
   width: [[-1.635, 0.7121], [-1.475, 0.7526], [-1.275, 0.7801], [-0.975, 0.7878], [-0.275, 0.8256], [0.425, 0.8261], [0.745, 0.8195], [1.025, 0.8041], [1.325, 0.7742], [1.505, 0.7468]],
   lean: [[0.3, 0.956], [0.41, 0.9694], [0.5, 0.9839], [0.65, 1], [0.8, 0.9928], [0.9, 0.9723], [0.95, 0.9504], [1, 0.9139], [1.1, 0.8929], [1.28, 0.8365], [1.4, 0.7875], [1.5, 0.7375]],
@@ -2384,9 +2557,9 @@ const MYVI = {
   lined: ([x, y]) => x < 0.94 && x > -1.72 && y + x * 0.035 > 0.945,
   bumpers: [
     {
-      end: 1, joined: true, wheel: (y) => at([[0.2299, 1.491], [0.2945, 1.502], [0.352, 1.496], [0.4125, 1.487], [0.473, 1.469], [0.5305, 1.439], [0.5799, 1.397], [0.6212, 1.349]], y), hole: { z: 0.48, low: 0.3278, high: 0.4437, narrow: 0, deep: 0.06, mat: TRIM },
+      end: 1, joined: true, wheel: (y) => at([[0.2138, 1.491], [0.2945, 1.502], [0.352, 1.496], [0.4125, 1.487], [0.473, 1.469], [0.5305, 1.439], [0.5799, 1.397], [0.6212, 1.349]], y), lip: true, hole: { z: 0.48, low: 0.3278, high: 0.4437, narrow: 0, own: true, mat: TRIM },
       bend: [[1.86, 0, 1, 0, 0, 0, 2], [1.852, 0.1925, 1, 0, 0, 0, 0], [1.818, 0.385, 0.97, 0, 0, 1, 1], [1.785, 0.48, 0.92, 0, 0, 1, 2], [1.682, 0.651, 0.68, 0, 0, 1, 0], [1.605, 0.728, 0.48, 0, 0, 1, 0], [1.53, 0.778, 0.28, 0, 0, 1, 1], [1.465, 0.815, 0.05, 0, 0, 1, 0], [1.345, 0.8325, 0, 0, 0, 1, 2]],
-      levels: [[[0.2521, 0.2138], 0.035, [0.02, 0.03], 2], [0.3278, 0, 0, 1], [0.4437, 0, 0, 1], [0.6051, 0, 0, 2], [0.7, 0, 0, 2]],
+      levels: [[[0.2521, 0.2138], 0.035, [0.02, 0.03], 2], [[0.2585, 0.2215], 0.0155, [0.009, 0.013], 0], [[0.283, 0.248], 0.0105, [0.006, 0.009], 0], [[0.289, 0.254], 0.021, [0.012, 0.017], 0], [0.3278, 0, 0, 1], [0.4437, 0, 0, 1], [0.6051, 0, 0, 2], [0.7, 0, 0, 2]],
     },
     {
       end: -1, joined: true, ledge: 0.5, wheel: (y) => at([[0.2461, -1.645], [0.2915, -1.64], [0.351, -1.631], [0.4095, -1.62], [0.4679, -1.6], [0.5224, -1.569], [0.5708, -1.526], [0.6061, -1.48]], y),
@@ -2443,7 +2616,7 @@ const REFLECTOR = { hex: 0x8c201c, kind: K.metal }; // as red as a tail lamp, bu
 function myviOutside(pen, { lod, near, on, row, rows, black, body }, { lay, plate, lump, mirrors }) {
   const around = (z, y, rad, n = 8) => Array.from({ length: n }, (_, i) => [z + Math.cos(((i + 0.5) / n) * Math.PI * 2) * rad, y + Math.sin(((i + 0.5) / n) * Math.PI * 2) * rad]);
   if (lod === 2) {
-    lay(1, HEAD, [[0.47, 0.71], [0.7, 0.77], [0.69, 0.88], [0.52, 0.87]], 0.03, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
+    lay(1, HEAD, [[0.47, 0.71], [0.7, 0.77], [0.69, 0.88], [0.54, 0.87]], 0.03, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
     lay(-1, TAIL, [[0.57, 1.035], [0.67, 1.03], [0.63, 1.2], [0.56, 1.25]], 0.02);
     return;
   }
@@ -2462,37 +2635,22 @@ function myviOutside(pen, { lod, near, on, row, rows, black, body }, { lay, plat
 
   // The grille is black, slim, and wider above. Its upper edge is that of the bonnet, so a part of it lies on the bonnet's lowest strip.
   const [middle, half, fold] = rows[0].map((p) => p[1]), seam = (z) => at([[0, middle], [rows[0][1][2], half], [rows[0][2][2], fold]], z);
-  if (near) {
-    lay(1, TRIM, [[0, 0.611], [0.095, 0.614], [0.1925, 0.6225], [0.1925, seam(0.1925)], [0, middle]], out);
-    lay(1, TRIM, [[0.1925, 0.6225], [0.295, 0.6293], [0.343, 0.6475], [0.3722, 0.6757], [0.385, seam(0.385)], [0.1925, seam(0.1925)]], out);
-    lay(1, TRIM, [[0, middle], [0.1925, seam(0.1925)], [0.1925, 0.7055], [0, 0.7005]], out);
-    lay(1, TRIM, [[0.1925, seam(0.1925)], [0.385, seam(0.385)], [0.385, 0.715], [0.28, 0.7105], [0.1925, 0.7055]], out);
-    lay(1, TRIM, [[0.385, seam(0.385)], [0.41, 0.708], [0.385, 0.715]], out);
-    lay(1, REVERSE, [[0, 0.6535], [0.1925, 0.6595], [0.1925, 0.6685], [0, 0.6625]], 0.012);
-    lay(1, REVERSE, [[0.1925, 0.6595], [0.365, 0.67], [0.375, 0.6785], [0.1925, 0.6685]], 0.012);
-    // On the edge of the bonnet a chrome wing with an oval badge. Its lower half mirrors the road.
-    for (const ring of [[[0, 0.7065], [0.014, 0.711], [0.03, 0.734], [0, 0.752]], [[0.03, 0.734], [0.075, 0.7455], [0.075, 0.752], [0, 0.752]], [[0.075, 0.7455], [0.185, 0.7575], [0.075, 0.752]]]) lay(1, DULL, ring, 0.01);
-    for (const ring of [[[0, 0.752], [0.075, 0.752], [0.075, 0.759], [0, 0.759]], [[0.075, 0.752], [0.185, 0.7575], [0.182, 0.7635], [0.075, 0.759]]]) lay(1, CHROME, ring, 0.01);
-    lay(1, DULL, [[0, 0.7305], [0.018, 0.7335], [0.031, 0.745], [0.018, 0.7575], [0, 0.761]], 0.016);
-    lay(1, CHROME, [[0, 0.7355], [0.013, 0.738], [0.022, 0.7455], [0.013, 0.753], [0, 0.7555]], 0.018);
-  } else lay(1, TRIM, [[0, 0.611], [0.3, 0.63], [0.385, 0.692], [0, middle]], out);
+  if (near) myviGrille(pen, body, seam, rows[0][2][2]);
+  else lay(1, TRIM, [[0, 0.611], [0.3, 0.63], [0.385, 0.692], [0, middle]], out);
 
-  // The bumper: at both ends of the opening a clear fog lamp in a black frame, and in it two bars, 4 cm in front of its back
-  const fog = [[0.48, 0.4437], [0.531, 0.4316], [0.566, 0.4115], [0.619, 0.3812], [0.642, 0.3399], [0.651, 0.3096], [0.487, 0.3116]], eye = ([z, y]) => [clamp01(0.34 + (z - 0.546) * 4.5), clamp01(0.5 + (y - 0.37) * 9)];
-  if (near) {
-    bent(1, TRIM, fog, [], [0.3278]);
-    for (const part of cut([[0.492, 0.4325], [0.53, 0.4205], [0.56, 0.402], [0.607, 0.375], [0.628, 0.338], [0.636, 0.3215], [0.498, 0.3235]], (p) => p[1], 0.3278)) lay(1, HEAD, part, 0.008, part.map(eye));
-    for (const y of [0.353, 0.393]) for (const [a, b] of [[0, 0.1925], [0.1925, 0.478]]) {
-      lay(1, TRIM, block(a, b, y, y + 0.01), 0.04);
-      const [p, q] = [a, b].map((z) => [skinX(pen, MYVI, 1, z, y + 0.01) + 0.04, y + 0.01, z]);
-      black.add(TRIM, [p, add(p, [-0.025, 0, 0]), add(q, [-0.025, 0, 0]), q]);
-    }
-  } else lay(1, HEAD, [fog[0], fog[3], fog[5], fog[6]], out, [fog[0], fog[3], fog[5], fog[6]].map(eye));
+  // The bumper: at both ends of the opening a clear fog lamp
+  const fog = [[0.48, 0.4437], [0.619, 0.3812], [0.651, 0.3096], [0.487, 0.3116]];
+  if (near) myviOpening(pen, body);
+  else lay(1, HEAD, fog, out, fog.map(([z, y]) => [clamp01(0.34 + (z - 0.546) * 4.5), clamp01(0.5 + (y - 0.37) * 9)]));
   // Its lower edge meets the opening. Near by the frame of the plate does that.
   plate(1, near ? 1.875 : 1.867, near ? 0.502 : 0.5, near ? 0.055 : 0.057, near ? -0.009 : 0);
+  if (near) { // its frame goes back to the bumper
+    pen.look(TRIM, [[1.871, 0.561, -0.254], [1.871, 0.561, 0.254], [1.838, 0.561, 0.254], [1.838, 0.561, -0.254]], [0, 1, 0]);
+    for (const s of [-1, 1]) pen.look(TRIM, [[1.88, 0.443, s * 0.254], [1.871, 0.561, s * 0.254], [1.838, 0.561, s * 0.254], [1.838, 0.443, s * 0.254]], [0, 0, s]);
+  }
   // In the head lamp the indicator in the lower inner corner; its round reflector is one of the bowls. The tail lamps are red above. Below, behind clear glass, the indicator and the reversing lamp
   if (near) {
-    disc(1, BLINK, 0.475, 0.727, 0.028, 8, 0.008);
+    disc(1, BLINK, 0.475, 0.727, 0.028, 12, 0.008);
     disc(-1, CLEAR, 0.64, 0.965, 0.044, 12, 0.007);
     disc(-1, BLINK, 0.64, 0.965, 0.028, 8, 0.011);
     disc(-1, CLEAR, 0.644, 0.862, 0.045, 12, 0.007);
@@ -2525,6 +2683,59 @@ function myviOutside(pen, { lod, near, on, row, rows, black, body }, { lay, plat
   }
 }
 
+// The slim grille between bumper and bonnet: one opening in the paint of both. In the bumper it is a slot with a bar of chrome in it. What lies on the lowest strip of the bonnet moves with that, so it is no
+// slot: something black, a little deeper than the paint. seam(z): the lower edge of the bonnet. fold: how far out both meet.
+function myviGrille(pen, body, seam, fold) {
+  const skin = (z, y) => skinX(pen, MYVI, 1, z, y), top = (z) => [skin(z, seam(z)), seam(z), z], back = ([, , z]) => skin(z, seam(z) - 0.002) - 0.022, columns = [0, 0.1925, fold], roll = { mat: SHADED, wide: 0.003, deep: 0.0045, look: [0, 0.57], shade: [0.35, 0.7] };
+  const ring = [[-0.1, 0.611], [0, 0.611], [0.1925, 0.6215], [0.27, 0.6273], [0.313, 0.6337], [0.337, 0.643], [0.355, 0.656], [fold, seam(fold)], [0.41, 0.708], [0.385, 0.715], [0.28, 0.7105], [0.1908, 0.7055], [0, 0.7005], [-0.1, 0.7005]];
+  body.open(1, ring, (edges) => {
+    pen.name('bonnet');
+    const line = rim(pen, edges.filter(({ nr }) => nr > 6), [{ ...roll, shade: [0.4, 0.85] }]).flat().sort((a, b) => a[2] - b[2]).filter((q, i, list) => !i || q[2] - list[i - 1][2] > 1e-5);
+    between(pen, DEEP, columns.map(top), line, unit([0.9, 0.44, 0]), 0.3);
+    pen.name('under');
+    rim(pen, edges.filter(({ nr }) => nr < 7), [roll, { mat: DEEP, wide: 0.011, deep: 0.004, look: [0.2, 0.45], shade: [0, 0.3] }, { mat: DEEP, wide: 0.012, x: back, look: [1, 1], shade: [0.3, 0.9] }], (x, z) => seam(z) - 0.0005 - 0.55 * (skin(z, seam(z)) - x)); // below the edge of the bumper, which slopes down under the bonnet
+    for (const [a, b] of [[0, 1], [1, 2]].map((pair) => pair.map((i) => columns[i]))) {
+      const deep = (z, y, more = 0) => [back([0, 0, z]) + more, y, z];
+      twice(pen, DEEP, [top(a), top(b), deep(b, seam(b) - 0.013), deep(a, seam(a) - 0.013)], Array(4).fill(unit([0.4, -0.9, 0])), [[0.6, 0], [0.6, 0], [0.95, 0], [0.95, 0]]);
+      twice(pen, FINS, [deep(b, 0.606), deep(a, 0.606), deep(a, seam(a) - 0.013), deep(b, seam(b) - 0.013)], Array(4).fill([1, 0, 0]), [[9, 0.606], [9, 0.606], [9, seam(a) - 0.013], [9, seam(b) - 0.013]]); // only tubes, no fins
+    }
+    // The bar is half round. Its end bends back into the edge of the slot.
+    slat(pen, CHROME, [[0, 0.658, 0], [0.1925, 0.664, 0], [0.338, 0.6724, 0], [0.363, 0.6742, 0.009]].map(([z, y, deep]) => [skin(z, y) - deep, y, z]), [[-0.012, 0.0058, 0.3, 1], [-0.003, -0.0022, 1, 0.1], [-0.01, -0.0055, 0.3, -1]]);
+    pen.name('body');
+  }, [[0, 1, 12, 13], [1, 2, 11, 12], [2, 3, 4, 5, 6, 7, 9, 10, 11], [7, 8, 9]]);
+
+  // On the edge of the bonnet a chrome wing with a ridge along it, and on that an oval badge: a round ring, and what it holds bulges out a little
+  const on = ([z, y, out]) => [skin(z, y) + out, y, z], wing = [[0, 0.7065, 0], [0.014, 0.711, 0], [0.03, 0.734, 0], [0.075, 0.7455, 0], [0.185, 0.7575, 0], [0, 0.738, 0.008], [0.03, 0.7465, 0.0075], [0.075, 0.752, 0.006], [0.1838, 0.7605, 0.002], [0, 0.759, 0], [0.075, 0.759, 0], [0.182, 0.7635, 0]].map(on);
+  relief(pen, DULL, wing, [[0, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 8, 4]]);
+  relief(pen, CHROME, wing, [[6, 5, 9, 10, 7], [7, 10, 11, 8]]);
+  const oval = (share, out) => Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * Math.PI; return on([0.031 * share * Math.cos(a), 0.7458 + 0.0153 * share * Math.sin(a), out]); }), band = (from) => Array.from({ length: 6 }, (_, i) => [i, i + 7, i + 8, i + 1].map((k) => k + from));
+  relief(pen, CHROME, [...oval(1, 0.002), ...oval(0.86, 0.0135), ...oval(0.7, 0.0105)], [...band(0), ...band(7)]);
+  relief(pen, DULL, [...oval(0.7, 0.0105), on([0, 0.7458, 0.0135])], Array.from({ length: 6 }, (_, i) => [i, 7, i + 1]));
+}
+
+// The wide opening of the bumper: two thick bars and the radiator behind them, and at each end a fog lamp in a black socket. The paint turns inwards all around.
+function myviOpening(pen, body) {
+  const skin = (z, y) => skinX(pen, MYVI, 1, z, y), BACK = 1.742, cover = (z) => skin(z, 0.36) - 0.0185, ring = [[-0.1, 0.3278], [0.4685, 0.3278], [0.483, 0.3116], [0.64, 0.3098], [0.65, 0.3165], [0.642, 0.3399], [0.629, 0.3645], [0.608, 0.3885], [0.531, 0.4316], [0.48, 0.4437], [-0.1, 0.4437]];
+  body.open(1, ring, (edges) => {
+    const from = (a, b) => edges.filter(({ nr }) => nr >= a && nr <= b), roll = { mat: SHADED, wide: 0.004, deep: 0.007, look: [0, 0.57], shade: [0.35, 0.7] }, wall = (from, to) => ({ mat: DEEP, wide: 0.004, x: BACK, look: [1, 1], shade: [from, to] });
+    // Below: paint and the floor. Around the lamp: paint and a frame that slants back to the glass. This paint has no shine, see SHADED. Above it is black from the start: behind the lower edge of the
+    // plate a line of paint would be a row of dots.
+    const frame = { mat: DEEP, wide: 0.0125, x: ([, , z]) => cover(z) - 0.0005, look: [0.45, 0.65], shade: [0.1, 0.5] };
+    rim(pen, from(0, 0), [roll, wall(0.3, 0.92)]);
+    rim(pen, from(1, 6), [roll, frame]);
+    rim(pen, from(7, 8), [{ ...roll, shade: [0.4, 0.85] }, frame]);
+    rim(pen, from(9, 9), [{ ...roll, mat: DEEP, shade: [0.3, 0.7] }, wall(0.7, 0.96)]);
+    // The glass of the lamp, a little larger than the frame leaves free
+    const glass = [...[2, 3, 4, 5, 6, 7, 8].map((k) => from(k, k)[0].ends[1]), from(8, 8).at(-1).ends[0]].map(({ p, into }) => { const [, y, z] = add(p, into, 0.011); return [cover(z), y, z]; }), ahead = unit(spread(glass)), flip = ahead[0] < 0;
+    twice(pen, HEAD, flip ? backwards(glass) : glass, glass.map(() => (flip ? ahead.map((v) => -v) : ahead)), glass.map(() => [0, 0]));
+    // The post between the opening and the lamp
+    const post = [[0.4695, null], [0.4695, 0.0072], [0.4845, 0.0072], [0.501, 0.0168]].map(([z, deep], i) => [i < 2 ? 0.326 : 0.3135, 0.441].map((y) => [deep === null ? BACK : skin(z, y) - deep, y, z]));
+    post.slice(1).forEach(([a, b], i) => { const [c, d] = post[i]; twice(pen, i ? BAR : DEEP, [a, c, d, b], Array(4).fill([[0, 0, -1], [0.92, 0, 0.38], [0.6, 0, 0.8]][i]), [[[0.4, 0], [0.95, 0], [0.95, 0], [0.4, 0]], null, null][i] ?? Array(4).fill([0.15 * i, 0])); });
+    for (const y of [0.358, 0.398]) slat(pen, BAR, [0, 0.1925, 0.385, 0.472].map((z) => [skin(z, y), y, z]), [[-0.05, 0.007, 0, 1, 0.9], [-0.017, 0.009, 0.5, 1, 0.45], [-0.01, 0.001, 1, 0, 0], [-0.02, -0.008, 0.5, -1, 0.6]]); // from below nobody looks at them
+    twice(pen, FINS, [[BACK, 0.31, 0.5], [BACK, 0.31, 0], [BACK, 0.46, 0], [BACK, 0.46, 0.5]], Array(4).fill([1, 0, 0]), [[0.5, 0.31], [0, 0.31], [0, 0.46], [0.5, 0.46]]);
+  }, [[0, 1, 9, 10], [1, 2, 3, 4, 5, 6, 7, 8, 9]]);
+}
+
 // What one only sees near by: wipers, aerial, the name, the flap for the petrol and those for the tow hook.
 function myviSmall(pen, parts) {
   wipers(pen, parts, [0.72, -0.04]);
@@ -2533,9 +2744,9 @@ function myviSmall(pen, parts) {
   // Round covers for the tow hook, with a dark line around: in front on the right, at the back on the left
   for (const [end, z, y, rad] of [[1, 0.42, 0.521, 0.024], [-1, -0.48, 0.538, 0.0275]]) {
     const place = (a) => { const p = [z + Math.cos(a) * rad, y + Math.sin(a) * rad]; return [skinX(pen, MYVI, end, ...p) + end * 0.003, p[1], p[0]]; }, centre = [skinX(pen, MYVI, end, z, y) + end * 0.003, y, z];
-    for (let i = 0; i < 8; i++) {
-      const piece = [place((i * Math.PI) / 4), place(((i + 1) * Math.PI) / 4), centre];
-      pen.look(PAINT, piece, [end, 0, 0], piece.map((p) => [p === centre ? rad : 0, p[1]]));
+    for (let i = 0; i < 12; i++) {
+      const piece = [place((i * Math.PI) / 6), place(((i + 1) * Math.PI) / 6), centre];
+      pen.look(PAINT, piece, [end, 0, 0], piece.map((p) => [p === centre ? rad : 0.0012, p[1]]));
     }
   }
   // Below the panel the plate lies in a hollow: its lower edge looks up, and its sides look inwards.
@@ -2682,9 +2893,9 @@ const BEZZA = {
 
 function bezzaOutside(pen, { lod, near, on, rows, row, black, body }, { lay, plate, lump, mirrors }) {
   if (lod === 2) {
-    lay(1, HEAD, [[0.44, 0.66], [0.7, 0.72], [0.7, 0.82], [0.4, 0.765]], 0.03, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
+    lay(1, HEAD, [[0.44, 0.66], [0.7, 0.75], [0.7, 0.82], [0.4, 0.765]], 0.015, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
     lay(1, TRIM, [[0, 0.61], [0.42, 0.7], [0, 0.745]], 0.02);
-    lay(-1, TAIL, [[0.51, 0.88], [0.7, 0.9], [0.6, 1.05]], 0.012);
+    lay(-1, TAIL, [[0.51, 0.88], [0.7, 0.9], [0.6, 1.05]], 0.026);
     return;
   }
   const out = near ? 0.004 : 0.01;
@@ -2861,9 +3072,9 @@ const AXIA = {
 function axiaOutside(pen, parts, { lay, plate, lump, mirrors }) {
   const { lod, near, on, rows, black, body } = parts;
   if (lod === 2) {
-    lay(1, HEAD, [[0.56, 0.665], [0.7, 0.72], [0.67, 0.9], [0.46, 0.785]], 0.05, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
+    lay(1, HEAD, [[0.56, 0.665], [0.7, 0.784], [0.67, 0.9], [0.46, 0.776]], 0.015, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
     lay(1, TRIM, [[0, 0.632], [0.55, 0.65], [0.43, 0.77], [0, 0.77]], 0.02);
-    lay(-1, TAIL, [[0.52, 0.74], [0.7, 0.84], [0.62, 1.01]], 0.012);
+    lay(-1, TAIL, [[0.52, 0.74], [0.7, 0.84], [0.62, 1.01]], 0.017);
     return;
   }
   const out = near ? 0.004 : 0.01, { round, bent, bar, badge } = drawing(lay, out);
@@ -2880,10 +3091,10 @@ function axiaOutside(pen, parts, { lay, plate, lump, mirrors }) {
   const hollow = [[0.552, 0.375], [0.58, 0.352], [0.68, 0.39], [0.712, 0.425], [0.73, 0.5], [0.735, 0.565], [0.69, 0.555], [0.62, 0.48]];
   if (near) {
     bent(1, TRIM, hollow, [0.6, 0.68, 0.722], [0.475], 0.005);
-    for (const [a, b, y] of [[0.585, 0.703, 0.415], [0.615, 0.713, 0.46]]) bar(DULL, [[a, y], [0.68, y + 0.018], [b, y + 0.028]], 0.009, 0.01);
+    for (const line of [[[0.585, 0.415], [0.6, 0.418], [0.68, 0.433], [0.703, 0.443]], [[0.615, 0.46], [0.68, 0.478], [0.713, 0.488]]]) bar(DULL, line, 0.009, 0.01);
     for (const y of [0.345, 0.41]) bar(DULL, [[0, y], [half, y], [0.39, y]], 0.012, 0.03);
   } else bent(1, TRIM, [hollow[0], hollow[1], hollow[3], hollow[5], hollow[7]], [0.6], [], 0.012);
-  plate(1, 1.8245, 0.54, 0.055);
+  plate(1, 1.8245, 0.528, 0.055); // it hangs over the edge of the opening: a strip of paint that is only millimetres wide would be a row of dots
 
   // The indicators: in front in the upper outer corner of the lamps, at the back in the upper half of the clear field, above the reversing lamp
   bent(1, BLINK, round(0.655, 0.862, 0.024, 0.024, near ? 10 : 4), [], [], near ? 0.008 : 0.014);
@@ -3029,9 +3240,9 @@ const VIVA_SPOILER = [[[-1.56, 1.44, 0], [-1.548, 1.438, 0.25], [-1.52, 1.43, 0.
 function vivaOutside(pen, parts, { lay, plate, lump, mirrors }) {
   const { lod, near, on, row, rows, black, body } = parts;
   if (lod === 2) {
-    lay(1, HEAD, [[0.38, 0.655], [0.65, 0.705], [0.61, 0.85], [0.44, 0.79]], 0.05, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
+    lay(1, HEAD, [[0.39, 0.655], [0.65, 0.73], [0.61, 0.85], [0.43, 0.754]], 0.015, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
     lay(1, TRIM, [[0, 0.64], [0.35, 0.645], [0.39, 0.75], [0, 0.75]], 0.02);
-    lay(-1, TAIL, [[0.56, 0.78], [0.67, 0.78], [0.54, 1.3]], 0.012);
+    lay(-1, TAIL, [[0.555, 1.0], [0.655, 0.985], [0.52, 1.36]], 0.012);
     return;
   }
   const out = near ? 0.004 : 0.01, { round, bent, bar, badge } = drawing(lay, out);
@@ -3042,7 +3253,7 @@ function vivaOutside(pen, parts, { lay, plate, lump, mirrors }) {
   if (near) {
     bar(DULL, [[0, 0.668], [half, 0.67], [0.335, 0.672]], 0.012, 0.012);
     bent(1, PAINT, [[0, 0.7], [0.08, 0.705], [0.2, 0.725], [0.375, 0.735], [0.39, 0.753], [0, 0.753]], [half, 0.28], [], 0.008);
-    badge(1, 0.722, 0.013);
+    badge(1, 0.722, 0.013, [0.757]);
   }
   // The bumper: a wide opening with a bar, and beside it a hollow at each side
   if (near) bar(PAINT, [[0, 0.375], [half, 0.375], [0.42, 0.375]], 0.022, 0.02);
@@ -3161,7 +3372,7 @@ const SAVVY = {
   lined: ([x, y]) => x < 1 && x > -1.68 && y + x * 0.05 > (x > 0.5 ? 0.86 : 0.868),
   bumpers: [
     {
-      end: 1, joined: true, wheel: (y) => at([[0.215, 1.425], [0.33, 1.425], [0.4, 1.41], [0.46, 1.385], [0.52, 1.34]], y), hole: { z: 0.34, low: 0.29, high: 0.415, narrow: 0.05, deep: 0.05, mat: TRIM },
+      end: 1, joined: true, crease: 0.425, wheel: (y) => at([[0.215, 1.425], [0.33, 1.425], [0.4, 1.41], [0.46, 1.385], [0.52, 1.34]], y), hole: { z: 0.34, low: 0.29, high: 0.415, narrow: 0.05, deep: 0.05, mat: TRIM },
       bend: [[1.855, 0, 1, 0, 0, 0, 2], [1.85, 0.17, 1, 0, 0, 0, 0], [1.835, 0.34, 0.99, 0, 0, 0, 1], [1.79, 0.52, 0.92, 0, 0, 0.3, 2], [1.715, 0.635, 0.75, 0, 0, 0.7, 0], [1.63, 0.69, 0.5, 0, 0, 1, 0], [1.53, 0.735, 0.25, 0, 0, 1, 1], [1.43, 0.775, 0.05, 0, 0, 1, 0], [1.34, 0.797, 0, 0, 0, 1, 2]],
       levels: [[0.215, 0.05, [0.04, 0.03], 2], [0.25, 0.018, [0.015, 0.01], 0], [0.29, 0.03, 0.014, 1], [0.415, 0.03, 0.014, 1], [0.425, 0, 0, 0], [[0.54, 0.5], 0, 0, 2], [0.7, 0, 0, 2]],
     },
@@ -3202,7 +3413,7 @@ function savvyOutside(pen, parts, { lay, plate, lump, mirrors }) {
   if (near) {
     bent(1, PAINT, [[0, 0.6], [0.014, 0.6], [0.088, 0.718], [0, 0.718]], [], [], 0.012);
     bar(DULL, [[0, 0.571], [half, 0.592], [0.28, 0.6], [0.355, 0.612]], 0.01, 0.008);
-    badge(1, 0.675, 0.018);
+    badge(1, 0.675, 0.018, [0.715]);
     // two slats at each side
     for (const y of [0.645, 0.68]) bar(TRIM, [[0.05 + (y - 0.6) * 0.62, y], [half, y], [0.35, y]], 0.008, 0.012);
   }
@@ -3351,12 +3562,12 @@ function gen2Outside(pen, parts, { lay, plate, lump, mirrors }) {
   if (near) {
     // two slats, and the badge
     for (const y of [0.62, 0.652]) bar(DULL, [[0, y], [half, y], [0.225, y], [y > 0.64 ? 0.298 : 0.255, y]], 0.006, 0.016);
-    badge(1, 0.634, 0.018);
+    badge(1, 0.634, 0.018, [0.644]);
   }
   // Two round reflectors in each head lamp, the outer one twice as big
   if (near) for (const [z, y, w, h, n] of [[0.625, 0.65, 0.066, 0.062, 18], [0.49, 0.643, 0.038, 0.036, 12]]) {
-    bent(1, DULL, round(z, y, w + 0.007, h + 0.007, n), [0.59, 0.66], [], 0.008);
-    bent(1, HEAD, round(z, y, w, h, n), [0.59, 0.66], [], 0.013, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
+    bent(1, DULL, round(z, y, w + 0.007, h + 0.007, n), [[[0.606, 0.585], [0.643, 0.715]]], [0.649], 0.008);
+    bent(1, HEAD, round(z, y, w, h, n), [[[0.606, 0.585], [0.643, 0.715]]], [0.649], 0.013, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
   }
   bent(1, BLINK, round(0.4, 0.607, 0.024, 0.022, near ? 10 : 4), [], [], near ? 0.01 : 0.014);
   plate(1, near ? 2.1645 : 2.166, 0.46, 0.055);
@@ -3446,7 +3657,7 @@ const WAJA = {
     [[-0.84, 0.25, 1], [-0.842, 0.35, 0], [-0.852, 0.42, 1], [-0.882, 0.51, 0], [-0.932, 0.58, 1], [-1.002, 0.637, 0], [-1.082, 0.67, 1], [-1.172, 0.687, 0], [-1.222, 0.69, 1], [-1.302, 0.682, 0], [-1.352, 0.665, 1]],
   ],
   joints: [[[1.83, 0.615, 0]], [[-1.95, 0.69, 1], [-1.8, 0.684, 0], [-1.58, 0.677, 0]]],
-  opens: { bonnet: [[1.065, 3], [2.088]], lid: [[-1.7, 3], [-2.176]] },
+  opens: { bonnet: [[1.065, 3], [2.04, 4, true], [2.088]], lid: [[-1.7, 3], [-2.176]] },
   windows: [
     [[0.6, 0.978, 2], [0.598, 1.083, 1], [0.498, 1.145, 0], [0.398, 1.2, 0], [0.298, 1.253, 1], [0.198, 1.295, 0], [0.098, 1.321, 1], [-0.02, 1.34, 0], [-0.212, 1.346, 2], [-0.13, 0.988, 2]],
     [[-0.225, 0.99, 2], [-0.282, 1.343, 2], [-0.55, 1.341, 0], [-0.775, 1.335, 1], [-0.825, 1.318, 0], [-0.865, 1.287, 2], [-0.935, 1.19, 0], [-1.0, 1.1, 1], [-1.05, 1.03, 0], [-1.06, 1.0, 2]],
@@ -3500,11 +3711,11 @@ function wajaOutside(pen, parts, { lay, plate, lump, mirrors }) {
     for (const y of [0.648, 0.676, 0.704, 0.732, 0.757]) bar(DULL, [[y < 0.68 ? 0.07 : 0.03 + (y - 0.655) * 1.1, y], [fold, y], [0.345 + (y - 0.62) * 0.2, y]], 0.005, 0.007);
     bar(CHROME, [[0, 0.646], [0.056, 0.664], [0.1, 0.728], [0.143, 0.768]], 0.014, 0.018);
     bar(CHROME, [[0, 0.629], [fold, 0.629], [0.35, 0.629]], 0.012, 0.012);
-    badge(1, 0.735, 0.02);
+    badge(1, 0.735, 0.02, [0.705, 0.775]);
   }
   plate(1, near ? 2.2425 : 2.244, 0.522, 0.055);
   // In the bumper at each side: the indicator, and below it a small fog lamp
-  bent(1, BLINK, [[0.53, 0.443], [0.69, 0.443], [0.712, 0.503], [0.56, 0.503]], near ? [0.61, 0.685] : [], near ? [0.481] : [], near ? 0.005 : 0.024);
+  bent(1, BLINK, [[0.53, 0.443], [0.69, 0.443], [0.712, 0.503], [0.56, 0.503]], near ? [0.61, 0.685] : [0.61], near ? [0.481] : [], near ? 0.005 : 0.024);
   if (near) {
     bent(1, TRIM, [[0.5, 0.378], [0.64, 0.378], [0.688, 0.44], [0.527, 0.44]], [0.61], [], 0.006);
     bent(1, HEAD, round(0.585, 0.409, 0.028, 0.026, 10), [0.61], [], 0.011, ([z, y]) => [0.34 + (z - 0.585) * 5, 0.5 + (y - 0.409) * 10]);
@@ -3547,7 +3758,7 @@ function wajaSmall(pen, parts) {
 // The saloon of 2010 to 2015. Length, width, height and wheelbase are those of the data sheets, all other places were measured on a picture of three sides, see
 // docs/handover/inspira.md.
 const INSPIRA = {
-  bowls: [[2.0, 0.683, 0.655, 0.066, 0.056, 0.5], [2.08, 0.66, 0.55, 0.034, 0.032, 0.5], [2.13, 0.345, 0.585, 0.044, 0.044, 1.2, true]],
+  bowls: [[2.0, 0.681, 0.655, 0.066, 0.05, 0.5], [2.08, 0.66, 0.55, 0.034, 0.032, 0.5], [2.13, 0.345, 0.585, 0.044, 0.044, 1.2, true]],
   len: 4.57, wide: 1.76, r: 0.326, tyre: 0.205, axles: [1.3175, -1.3175], track: [0.762, 0.762],
   seat: -0.1, seatZ: 0.37, belt: [[-1.24, 1.085], [-0.345, 1.04], [-0.235, 1.035], [0.54, 1.0], [0.84, 0.94]],
   width: [[-2.05, 0.68], [-1.97, 0.735], [-1.87, 0.782], [-1.75, 0.82], [-1.6, 0.851], [-1.45, 0.87], [-1.3175, 0.876], [-1, 0.87], [1, 0.87], [1.3175, 0.876], [1.45, 0.87], [1.6, 0.85], [1.765, 0.812], [1.87, 0.775], [2.0, 0.7]],
@@ -3608,7 +3819,7 @@ const INSPIRA = {
     [[-0.955, 0.185, 1], [-0.957, 0.33, 0], [-0.972, 0.43, 1], [-1.0, 0.52, 0], [-1.05, 0.6, 1], [-1.12, 0.66, 0], [-1.21, 0.702, 1], [-1.3175, 0.715, 0], [-1.41, 0.702, 1], [-1.5, 0.66, 0], [-1.57, 0.6, 1], [-1.625, 0.535, 1]],
   ],
   joints: [[[1.72, 0.652, 0]], [[-1.865, 0.79, 0], [-1.8, 0.68, 1], [-1.71, 0.585, 0]]],
-  opens: { bonnet: [[1.17, 3], [2.25]], lid: [[-1.77, 3], [-2.19]] },
+  opens: { bonnet: [[1.17, 3], [2.17, 4, true], [2.25]], lid: [[-1.77, 3], [-2.19]] },
   windows: [
     [[0.54, 1.0, 2], [0.55, 1.15, 1], [0.45, 1.213, 0], [0.35, 1.262, 0], [0.25, 1.302, 1], [0.15, 1.335, 0], [0.05, 1.36, 1], [-0.05, 1.38, 0], [-0.15, 1.393, 0], [-0.265, 1.402, 2], [-0.235, 1.035, 2]],
     [[-0.345, 1.04, 2], [-0.365, 1.405, 2], [-0.55, 1.405, 0], [-0.7, 1.395, 1], [-0.85, 1.372, 0], [-0.98, 1.33, 1], [-1.09, 1.273, 0], [-1.185, 1.208, 2], [-1.235, 1.16, 0], [-1.25, 1.12, 1], [-1.24, 1.085, 2]],
@@ -3650,7 +3861,7 @@ function inspiraOutside(pen, parts, { lay, plate, lump, mirrors }) {
   if (lod === 2) {
     lay(1, HEAD, [[0.46, 0.61], [0.72, 0.615], [0.72, 0.75], [0.45, 0.685]], 0.012, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
     lay(1, TRIM, [[0, 0.565], [0.31, 0.575], [0.34, 0.675], [0, 0.688]], 0.014);
-    lay(-1, TAIL, [[0.37, 0.92], [0.71, 0.88], [0.69, 0.99]], 0.012);
+    lay(-1, TAIL, [[0.57, 0.86], [0.765, 0.9], [0.6, 1.02]], 0.012);
     return;
   }
   const out = near ? 0.004 : 0.01, { round, bent, bar, badge } = drawing(lay, out), fog = [[0.42, 0.268], [0.7, 0.268], [0.7, 0.3], [0.67, 0.385], [0.645, 0.4], [0.425, 0.4]];
@@ -3665,11 +3876,11 @@ function inspiraOutside(pen, parts, { lay, plate, lump, mirrors }) {
   }
   // In each head lamp a big and a small reflector, and the indicator at its inner end
   bent(1, BLINK, [[0.436, 0.67], [0.452, 0.622], [0.505, 0.614], [0.505, 0.692]], [], near ? [0.64] : [], near ? 0.006 : 0.014);
-  if (near) for (const [z, y, w, h, n] of [[0.655, 0.683, 0.066, 0.056, 12], [0.55, 0.66, 0.034, 0.032, 8]]) {
-    bent(1, DULL, round(z, y, w + 0.006, h + 0.006, n), [0.62, 0.7], [], 0.008);
-    bent(1, HEAD, round(z, y, w, h, n), [0.62, 0.7], [], 0.013, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
+  if (near) for (const [z, y, w, h, n, folds] of [[0.655, 0.681, 0.066, 0.05, 12, [0.608, [[0.611, 0.668], [0.733, 0.693]]]], [0.55, 0.66, 0.034, 0.032, 8, [[[0.427, 0.64], [0.611, 0.668]]]]]) {
+    bent(1, DULL, round(z, y, w + 0.006, h + 0.006, n), folds, [], 0.008);
+    bent(1, HEAD, round(z, y, w, h, n), folds, [], 0.013, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
   }
-  plate(1, near ? 2.295 : 2.29, 0.455, 0.055);
+  plate(1, near ? 2.295 : 2.29, 0.443, 0.055); // over the edge of the opening, as on the Axia
   if (!near) bent(1, TRIM, [[0, 0.265], [0.25, 0.265], [0.285, 0.39], [0, 0.39]], [], [], 0.014);
   // The dark hollows beside the intake, with the round fog lamps
   bent(1, TRIM, fog, near ? [0.46, 0.61] : [0.61], near ? [0.39] : [], near ? 0.006 : 0.014);
@@ -3765,7 +3976,7 @@ const KENARI = {
     [[-0.905, 0.23, 1], [-0.91, 0.35, 0], [-0.932, 0.43, 1], [-0.975, 0.5, 0], [-1.035, 0.56, 1], [-1.12, 0.602, 0], [-1.227, 0.615, 1], [-1.31, 0.606, 0], [-1.365, 0.588, 1]],
   ],
   joints: [[[1.43, 0.61, 0]], [[-1.47, 0.62, 0]]],
-  opens: { bonnet: [[1.12, 3], [1.645]], lid: [[-1.435, 3], [-1.6465]], hatch: true, side: true },
+  opens: { bonnet: [[1.12, 3], [1.605, 4, true], [1.645]], lid: [[-1.435, 3], [-1.6465]], hatch: true, side: true },
   windows: [
     [[0.69, 0.985, 2], [0.675, 1.132, 1], [0.62, 1.195, 0], [0.52, 1.293, 0], [0.42, 1.385, 1], [0.33, 1.448, 0], [0.24, 1.487, 1], [0.1, 1.51, 0], [-0.05, 1.525, 0], [-0.225, 1.535, 2], [-0.19, 1.018, 2]],
     [[-0.285, 1.022, 2], [-0.32, 1.54, 2], [-0.6, 1.545, 0], [-0.925, 1.545, 1], [-0.948, 1.52, 2], [-0.985, 1.12, 1], [-0.99, 1.045, 2]],
@@ -3809,7 +4020,7 @@ function kenariOutside(pen, parts, { lay, plate, lump, mirrors }) {
   if (lod === 2) {
     lay(1, HEAD, [[0.35, 0.645], [0.65, 0.645], [0.64, 0.79], [0.36, 0.785]], 0.012, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
     lay(1, TRIM, [[0, 0.635], [0.34, 0.635], [0.34, 0.785], [0, 0.785]], 0.012);
-    lay(-1, TAIL, [[0.56, 0.87], [0.65, 0.87], [0.52, 1.49]], 0.012);
+    drawing(lay, 0.012).bent(-1, TAIL, [[0.56, 0.87], [0.65, 0.87], [0.52, 1.49]], [], [1.055]);
     return;
   }
   const out = near ? 0.004 : 0.01, { round, bent, bar, badge } = drawing(lay, out);
@@ -3819,8 +4030,8 @@ function kenariOutside(pen, parts, { lay, plate, lump, mirrors }) {
     for (const y of [0.675, 0.728]) bar(DULL, [[0.055, y], [0.238, y], [0.335, y]], 0.008, 0.008);
     badge(1, 0.735, 0.009);
     for (const [z, y, w, h, n] of [[0.572, 0.717, 0.078, 0.074, 16], [0.412, 0.713, 0.06, 0.06, 12]]) {
-      bent(1, DULL, round(z, y, w + 0.006, h + 0.006, n), [0.445, 0.55, 0.61], [], 0.006);
-      bent(1, HEAD, round(z, y, w, h, n), [0.445, 0.55, 0.61], [], 0.01, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
+      bent(1, DULL, round(z, y, w + 0.006, h + 0.006, n), [0.521, 0.63], [], 0.006);
+      bent(1, HEAD, round(z, y, w, h, n), [0.521, 0.63], [], 0.01, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
     }
   }
   // The bumper: a wide opening with two bars, and a dark hollow with the indicator at each side
@@ -3878,7 +4089,7 @@ function kenariSmall(pen, parts) {
 // The hatchback with three doors of 2006. Length, width, height, wheelbase and tyres are those of the data sheets, all other places were measured on a drawing of
 // Getoutlines, which is too short in front of and behind the wheels, see docs/handover/satria-neo.md.
 const NEO = {
-  bowls: [[1.82, 0.708, 0.482, 0.05, 0.045, 0.9], [1.74, 0.738, 0.63, 0.062, 0.056, 0.9]],
+  bowls: [[1.82, 0.708, 0.482, 0.05, 0.045, 0.9], [1.74, 0.736, 0.63, 0.062, 0.05, 0.9]],
   len: 3.905, wide: 1.71, r: 0.3007, tyre: 0.195, axles: [1.1115, -1.3285], track: [0.735, 0.735],
   seat: -0.24, seatZ: 0.36, belt: [[-1.42, 1.068], [-0.7, 1.036], [-0.555, 1.025], [0.495, 0.982], [0.64, 0.95]],
   width: [[-1.95, 0.665], [-1.85, 0.742], [-1.75, 0.79], [-1.65, 0.82], [-1.5, 0.845], [-1.3285, 0.855], [-1.05, 0.85], [0.85, 0.85], [1.1115, 0.855], [1.3, 0.85], [1.45, 0.832], [1.6, 0.798], [1.7, 0.762], [1.8, 0.715], [1.95, 0.6]],
@@ -3937,7 +4148,7 @@ const NEO = {
     [[-0.957, 0.212, 1], [-0.96, 0.33, 0], [-0.98, 0.43, 1], [-1.02, 0.515, 0], [-1.08, 0.59, 1], [-1.16, 0.645, 0], [-1.24, 0.672, 1], [-1.3285, 0.683, 0], [-1.42, 0.672, 1], [-1.48, 0.648, 0], [-1.53, 0.62, 1]],
   ],
   joints: [[[1.51, 0.636, 0]], [[-1.6, 0.695, 0]]],
-  opens: { bonnet: [[0.92, 3], [1.862]], lid: [[-1.24, 3], [-1.9]], hatch: true },
+  opens: { bonnet: [[0.92, 3], [1.79, 4, true], [1.862]], lid: [[-1.24, 3], [-1.9]], hatch: true },
   windows: [
     [[0.495, 0.982, 2], [0.485, 1.02, 1], [0.4, 1.068, 0], [0.3, 1.12, 0], [0.2, 1.168, 1], [0.1, 1.213, 0], [0, 1.252, 1], [-0.1, 1.29, 0], [-0.25, 1.319, 1], [-0.4, 1.328, 0], [-0.555, 1.33, 2], [-0.555, 1.025, 2]],
     [[-0.715, 1.037, 2], [-0.703, 1.29, 2], [-0.82, 1.293, 0], [-1.0, 1.28, 1], [-1.12, 1.258, 0], [-1.2, 1.215, 1], [-1.29, 1.155, 0], [-1.36, 1.097, 2], [-1.368, 1.066, 2]],
@@ -3988,9 +4199,9 @@ function neoOutside(pen, parts, { lay, plate, lump, mirrors }) {
   if (near) {
     badge(1, 0.695, 0.008);
     // Two round reflectors in each head lamp
-    for (const [z, y, w, h, n] of [[0.63, 0.738, 0.062, 0.056, 14], [0.482, 0.708, 0.05, 0.045, 12]]) {
-      bent(1, DULL, round(z, y, w + 0.005, h + 0.005, n), [0.5, 0.585, 0.64], [], 0.006);
-      bent(1, HEAD, round(z, y, w, h, n), [0.5, 0.585, 0.64], [], 0.01, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
+    for (const [z, y, w, h, n] of [[0.63, 0.736, 0.062, 0.05, 14], [0.482, 0.708, 0.05, 0.045, 12]]) {
+      bent(1, DULL, round(z, y, w + 0.005, h + 0.005, n), [0.575, 0.676], [], 0.006);
+      bent(1, HEAD, round(z, y, w, h, n), [0.575, 0.676], [], 0.01, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
     }
     for (const y of [0.29, 0.33]) bar(DULL, [[0, y], [0.33, y]], 0.008, -0.03);
   }
@@ -4153,7 +4364,7 @@ function rusaOutside(pen, parts, { lay, plate, lump, mirrors }) {
   }
   // The indicators sit in the bumper, under the lamps
   bent(1, BLINK, [[0.42, 0.605], [0.58, 0.605], [0.58, 0.645], [0.43, 0.645]], [], [], near ? 0.013 : 0.016);
-  plate(1, near ? 1.946 : 1.951, 0.37, 0.053);
+  plate(1, near ? 1.946 : 1.951, 0.366, 0.053);
   // The back: lamps that go on over the tailgate, and the plate in a hollow between them
   bent(-1, TAIL, [[0.45, 0.76], [0.618, 0.76], [0.618, 1.005], [0.56, 0.985], [0.475, 0.92], [0.45, 0.87]], near ? [0.546] : [0.546], near ? [0.89] : [], near ? 0.006 : 0.013);
   bent(-1, BLINK, [[0.645, 0.76], [0.722, 0.76], [0.722, 0.87], [0.645, 0.87]], [], [], near ? 0.01 : 0.016);
@@ -4205,7 +4416,7 @@ const ARENA = {
     [2.184, 0.65, 2.15, 0.652, 0.33, 0.7, 1.787, 0.632, 2.0, 0.655, 0.768, 0],
     [2.165, 0.703, 2.118, 0.702, 0.43, 0.72, 1.784, 0.655, 1.955, 0.728, 0.74, 1],
     // the bonnet
-    [2.115, 0.753, 2.05, 0.738, 0.55, 0.75, 1.775, 0.722, 1.9, 0.752, 0.735, 0],
+    [2.115, 0.753, 2.035, 0.738, 0.55, 0.75, 1.775, 0.722, 1.9, 0.752, 0.735, 0],
     [2.0, 0.8, 1.92, 0.768, 0.64, 0.8, 1.71, 0.77, 1.81, 0.775, 0.745, 1],
     [1.8, 0.847, 1.73, 0.812, 0.675, 0.82, 1.6, 0.8, 0],
     [1.5, 0.896, 1.43, 0.865, 0.7, 0.84, 1.36, 0.838, 1],
@@ -4257,7 +4468,7 @@ const ARENA = {
     [[-0.862, 0.265, 1], [-0.864, 0.34, 0], [-0.88, 0.42, 1], [-0.92, 0.508, 0], [-0.98, 0.582, 1], [-1.06, 0.638, 0], [-1.14, 0.666, 1], [-1.2155, 0.675, 0], [-1.3, 0.666, 1], [-1.38, 0.64, 0], [-1.445, 0.605, 1]],
   ],
   joints: [[[1.72, 0.605, 0]], [[-1.75, 0.605, 0]]],
-  opens: { bonnet: [[1.17, 3], [2.165]], lid: [[-2.168, 3], [-2.07]] },
+  opens: { bonnet: [[1.17, 3], [2.0, 4, true], [2.165]], lid: [[-2.168, 3], [-2.07]] }, shares: [[2.115, 0.2, 2 / 3]],
   windows: [
     [[0.74, 0.92, 2], [0.74, 0.985, 1], [0.6, 1.082, 0], [0.45, 1.178, 1], [0.32, 1.25, 0], [0.22, 1.29, 0], [0.1, 1.312, 1], [-0.188, 1.324, 2], [-0.108, 0.932, 2]],
     [[-0.202, 0.955, 2], [-0.264, 1.306, 2], [-0.328, 1.306, 1], [-0.342, 1.285, 2], [-0.332, 1.24, 0], [-0.3, 1.11, 1], [-0.272, 1.01, 0], [-0.25, 0.957, 2]],
@@ -4284,7 +4495,7 @@ const ARENA = {
   seams: ({ rows, rim, row, joints, arches }) => {
     const lens = row(2.165), lid = row(1.17), top = row(-2.07), lamp = row(-2.162), low = row(-2.167), end = rows.length - 1, k = (from, to) => rows.slice(from, to + 1).map((r) => r[3]);
     return [
-      rows[0], rows[lens], k(0, lens), [rows[lens][4], ...k(lens + 1, lid)], rows[lid].slice(0, 4), rim.slice(0, lens + 1), [rim[0], ...joints[0], arches[0].at(-1)], // bonnet, head lamps, and the front bumper
+      rows[0], rows[lens], k(0, lens), [rows[lens][4], rows[lens + 1][4], ...k(lens + 2, lid)], rows[lid].slice(0, 4), rim.slice(0, lens + 1), [rim[0], ...joints[0], arches[0].at(-1)], // bonnet, head lamps, and the front bumper
       k(top, end), rows[end], rim.slice(lamp, low + 1), rows[lamp].slice(3), rows[low].slice(3), [rim[end], ...joints[1], arches[1].at(-1)], // the tailgate, the tail lamps, and the rear bumper
     ];
   },
@@ -4296,15 +4507,17 @@ const ARENA = {
 function arenaOutside(pen, parts, { lay, plate, lump, mirrors }) {
   const { lod, near, on, black, body } = parts;
   if (lod === 2) {
-    lay(1, HEAD, [[0.36, 0.605], [0.72, 0.605], [0.72, 0.69], [0.42, 0.7]], 0.014, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
+    lay(1, HEAD, [[0.36, 0.605], [0.72, 0.605], [0.72, 0.69], [0.42, 0.7]], 0.018, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
     lay(1, TRIM, [[0, 0.37], [0.58, 0.37], [0.6, 0.5], [0, 0.5]], 0.012);
     lay(-1, TAIL, [[0.665, 0.63], [0.74, 0.63], [0.74, 0.89], [0.665, 0.89]], 0.026);
     return;
   }
   const out = near ? 0.004 : 0.01, { round, bent, bar, badge } = drawing(lay, out);
-  // The grille between the lamps, with two bars that lean outwards
-  bent(1, TRIM, [[0, 0.61], [0.285, 0.61], [0.315, 0.683], [0, 0.683]], near ? [0.235] : [], near ? [0.65] : [], near ? 0.004 : 0.011);
-  if (near) {
+  // The grille between the lamps, with two bars that lean outwards. Above the bend of the nose its folds run slantwise.
+  if (!near) lay(1, TRIM, [[0, 0.61], [0.285, 0.61], [0.315, 0.683], [0, 0.683]], 0.011);
+  else {
+    bent(1, TRIM, [[0, 0.61], [0.285, 0.61], [0.301, 0.65], [0, 0.65]], [0.115, 0.231]);
+    bent(1, TRIM, [[0, 0.65], [0.301, 0.65], [0.315, 0.683], [0, 0.683]], [[[0.115, 0.65], [0.155, 0.703]], [[0.231, 0.65], [0.31, 0.703]]]);
     bent(1, PAINT, [[0.066, 0.606], [0.104, 0.606], [0.15, 0.688], [0.108, 0.688]], [], [0.65], 0.009);
     for (const y of [0.63, 0.658]) bar(DULL, [[0.125, y], [0.24, y], [0.285, y]], 0.005, 0.007);
     badge(1, 0.657, 0.012, [0.65]);
@@ -4547,7 +4760,7 @@ function busInside(pen, W, X) {
 
 // A number plate that is flat on an end.
 function plate(pen, x, e, y, z, w = 0.22, h = 0.066) {
-  pen.face(PLATE, [[x, y - h, z + e * w], [x, y - h, z - e * w], [x, y + h, z - e * w], [x, y + h, z + e * w]], [e, 0, 0], [[0.001, 0], [1.001, 0], [1.001, 1], [0.001, 1]]);
+  pen.face(PLATE, [[x, y - h, z + e * w], [x, y - h, z - e * w], [x, y + h, z - e * w], [x, y + h, z + e * w]], [e, 0, 0]);
 }
 
 const LORRY = { len: 7, wide: 2.2, r: 0.41, axles: [2.52, -1.75], tyre: 0.24 };
@@ -4920,26 +5133,6 @@ const DOTS = [
 const bits = DOTS.map((d) => [...d].reduce((v, ch, i) => (ch === '#' ? v | (1 << i) : v), 0));
 const G = (ch) => LETTERS.indexOf(ch);
 
-// What stands on the plates of the old cars: every car of a model carries the plate of the very first one. Where they are from: docs/handover/wira.md and myvi.md.
-export const FIRST_PLATES = ['PROTON 1', '1st Kancil', 'WIRA 1.6XLi', 'Myvi'];
-// Letters that only they have.
-const MORE = {
-  O: '.###.#...##...##...#.###.', '.': '....................#....', i: '#.........#....#....#....', l: '#....#....#....#....#....',
-  t: '#....###..#....#....##...', n: '.....###..#..#.#..#.#..#.', c: '......###.#....#.....###.', y: '.....#..#..###....#.###..',
-  v: '.....#...##...#.#.#...#..',
-};
-const COLUMNS = 50; // so many dots are next to each other on a plate
-// Their dots as numbers: five rows from the top, and two numbers for each row. A letter is as wide as it needs, with one empty column before the next one.
-const first = FIRST_PLATES.flatMap((text) => {
-  const columns = [];
-  for (const ch of text) {
-    const dots = MORE[ch] ?? DOTS[G(ch)] ?? '', own = [0, 1, 2, 3, 4].map((x) => [0, 1, 2, 3, 4].map((y) => dots[y * 5 + x] === '#'));
-    columns.push([], ...(dots ? own.filter((c) => c.includes(true)) : [[]]));
-  }
-  const left = Math.floor((COLUMNS - columns.length + 1) / 2) - 1; // the first column is empty
-  return [0, 1, 2, 3, 4].flatMap((y) => [0, 1].map((half) => Array.from({ length: COLUMNS / 2 }, (_, x) => (columns[x + (half * COLUMNS) / 2 - left]?.[y] ? 1 << x : 0)).reduce((a, b) => a + b)));
-});
-
 // Functions the paint needs; goes above the main part of the shader, below CAR_TOP or PLAIN_TOP of carshine.js.
 export const CAR_GLSL = /* glsl */ `
 const int WORDS[17] = int[17](${[...'TUBELESS RADIAL  '].map(G).join(', ')});
@@ -4970,24 +5163,6 @@ float tyre(vec3 q) {
   return 1.0 + (ring * 0.7 + ink * 1.1) * (1.0 - smoothstep(0.012, 0.03, w));
 }
 float pick(float seed, float k, float n) { return floor(hash(vec3(seed, k, 4.7)) * n * 0.999); }
-// A Malaysian number plate: two or three letters and four numbers.
-float plateText(vec2 uv, float seed) {
-  float x = (uv.x - 0.04) / 0.92 * 8.0;
-  int k = int(floor(x));
-  if (k < 0 || k > 7 || k == 3) return 0.0;
-  int c;
-  if (k == 0) c = pick(seed, 0.0, 3.0) > 0.5 ? ${G('W')} : ${G('V')};
-  else if (k < 3) c = ${G('A')} + int(pick(seed, float(k), ${G('Y') - G('A') + 1}.0));
-  else c = int(pick(seed, float(k), 10.0));
-  return letter(c, vec2((fract(x) - 0.08) / 0.84, (uv.y - 0.17) / 0.66));
-}
-const int FIRST[${first.length}] = int[${first.length}](${first.join(', ')});
-// The plate of the first car of a model, n: which of FIRST_PLATES, counted from 1.
-float firstText(vec2 uv, int n) {
-  ivec2 d = ivec2(floor(vec2((uv.x - 0.04) / 0.92 * ${COLUMNS}.0, (0.83 - uv.y) / 0.66 * 5.0)));
-  if (d.x < 0 || d.x >= ${COLUMNS} || d.y < 0 || d.y > 4) return 0.0;
-  return float((FIRST[((n - 1) * 5 + d.y) * 2 + d.x / ${COLUMNS / 2}] >> (d.x % ${COLUMNS / 2})) & 1);
-}
 // The signs: 0 taxi, 1 bus with its route, 2 the route alone.
 float signText(vec2 uv, int what, float seed) {
   int n = what == 0 ? 5 : what == 1 ? 7 : 3;
@@ -5003,6 +5178,9 @@ float signText(vec2 uv, int what, float seed) {
 }
 `;
 
+// The distance to the gap is counted from this number at the edges of doors and lids, see lined() in carparts.js.
+export const EDGE = -20;
+
 // state: GLSL for (brake 0..1, indicator -1 0 1, lamps 0..1, number of the car). metallic: GLSL for 1 where the paint is metallic, else 0.
 // What shines is only named here, carLight() in carshine.js does the rest.
 // skin: GLSL for the place on the car in metres. For what turns with a wheel it is the place from its axle, and 1 is the radius of the wheel.
@@ -5016,11 +5194,14 @@ export const carPaint = (state, metallic, skin) => `
     diffuseColor.rgb = base;
     float dark = max(uNight, 0.0);
     if (k == ${K.paint}) {
-      // Clear coat, the gaps of doors and bonnet, road dust low down.
+      // Clear coat, the gaps of doors and bonnet, road dust low down. The edge of what opens begins darker than the gap, because the sun may shine straight on it, and all
+      // of it is dark where one looks along it: else single light dots of it are seen through the gap when all is shut.
+      bool edge = vM.x < ${EDGE / 2}.0;
       float fw = fwidth(vM.x) + 1e-4;
-      float gap = (1.0 - smoothstep(0.0035, 0.0035 + fw, abs(vM.x))) * clamp(0.012 / fw, 0.0, 1.0);
+      float gap = (1.0 - smoothstep(0.0035, 0.0035 + fw, edge ? vM.x - (${EDGE}.0) : abs(vM.x))) * clamp(0.012 / fw, 0.0, 1.0);
+      if (edge) gap = max(gap, 1.0 - smoothstep(0.1, 0.3, abs(dot(normalize(vNormal), normalize(vViewPosition)))));
       float dust = 1.0 - smoothstep(0.2, 0.66, vM.y);
-      diffuseColor.rgb = mix(base, vec3(0.13, 0.105, 0.08), dust * 0.32) * (1.0 - gap * 0.82);
+      diffuseColor.rgb = mix(base, vec3(0.13, 0.105, 0.08), dust * 0.32) * (1.0 - gap * (edge ? 0.97 : 0.82));
       coat = (1.0 - dust * 0.45) * (1.0 - gap);
       flake = ${metallic} * vInfo.w / 255.0 * (1.0 - gap);
     } else if (k == ${K.head}) {
@@ -5046,14 +5227,10 @@ export const carPaint = (state, metallic, skin) => `
       float on = step(0.5, car.y * (k == ${K.left} ? -1.0 : 1.0)) * step(fract(uTime * 1.5), 0.5);
       burn = vec3(1.0, 0.46, 0.02) * on * 2.4;
     } else if (k == ${K.plate}) {
-      // The tens say what stands on it: 0 a number of its own, otherwise the plate of the first car of its model.
-      int which = int(vM.x / 10.0);
-      vec2 uv = vec2(mod(vM.x, 10.0), vM.y);
-      float far = smoothstep(0.5, 1.4, fwidth(uv.x) * 48.0);
-      float ink = mix(which > 0 ? firstText(uv, which) : plateText(uv, car.w), 0.11, far);
-      diffuseColor.rgb = mix(base, vec3(0.62), ink);
+      // Blank: the owner wants neither words nor numbers on the plates.
+      diffuseColor.rgb = base;
       glow += diffuseColor.rgb * car.z * dark * 0.25;
-      gloss = 0.12;
+      coat = 0.4;
     } else if (k == ${K.dark}) {
       diffuseColor.rgb = base * 0.6;
       coat = vPaint.r < 0.1 ? 0.5 : 1.0;
@@ -5064,6 +5241,19 @@ export const carPaint = (state, metallic, skin) => `
       mirror = 0.8;
     } else if (k == ${K.trim}) {
       gloss = 0.07;
+    } else if (k == ${K.deep}) {
+      float left = 1.0 - clamp(vM.x, 0.0, 1.0);
+      diffuseColor.rgb = base * left;
+      gloss = 0.07 * left;
+    } else if (k == ${K.fins}) {
+      // A radiator: flat tubes across the car, 9 mm from one to the next, and between them thin sheet that runs up and down. From further away one only sees the tubes, then an even grey.
+      vec2 q = vM / vec2(0.0032, 0.009), w = fwidth(q);
+      float up = fract(q.y), wave = abs(up - 0.5) * 2.0, tube = smoothstep(0.62 - w.y, 0.62 + w.y, wave);
+      float sheet = smoothstep(0.25, 0.75, abs(fract(q.x + wave * 0.5) - 0.5) * 2.0);
+      sheet = mix(sheet, 0.5, smoothstep(0.15, 0.5, w.x));
+      tube = mix(tube, 0.38, smoothstep(0.25, 0.7, w.y));
+      diffuseColor.rgb = base * mix(0.18 + 0.24 * sheet, 0.75, tube);
+      gloss = 0.0;
     } else if (k == ${K.inside}) {
       diffuseColor.rgb = base * 0.85;
       gloss = 0.0;

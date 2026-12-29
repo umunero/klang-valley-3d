@@ -94,8 +94,8 @@ function bus(pen, lod) {
     for (const [y, mat] of [[1.45, TAIL], [1.3, STOP], [1.15, s > 0 ? RIGHT : LEFT], [1.0, METAL]]) if (lod < 2 || mat === TAIL) lamp(skin, 'rear', s * 1.025, y, 0.055, mat, { ring: null, n: near ? 10 : 6 });
     if (lod < 2) hatched(skin, ...(s > 0 ? [0.42, 1.0] : [-1.0, -0.42]), 0.5, 0.63);
   }
-  plate(skin, 'front', 'RAPID 831', [0, 0.495], { high: 0.13, wide: 0.52 });
-  plate(skin, 'rear', 'RAPID 831', [0, 0.77], { high: 0.13, wide: 0.52 });
+  plate(skin, 'front', [0, 0.495], { high: 0.13, wide: 0.52 });
+  plate(skin, 'rear', [0, 0.77], { high: 0.13, wide: 0.52 });
 
   // The small orange lamps on the sides; the front ones blink.
   for (const [where, s] of [['left', LEFT], ['right', RIGHT]]) if (lod < 2) skin.lay(where, rect(3.29, 3.42, 0.96, 1.04), s, { out: 0.012 });

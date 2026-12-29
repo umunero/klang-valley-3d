@@ -47,10 +47,14 @@ What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended)
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
 
-**New: every train has its own inside** (28 December 2026; "i saw the interior had issue"). One could look through the trains at every way into the next car and beside the benches, poles stood in each other or ended in the air, and he walked
+**New: every train has its own inside** (28 December 2026; "i saw the interior had issue"; in `main` and online since 29 December, 15:03, [117](https://github.com/umunero/klang-valley-3d/pull/117) with [135](https://github.com/umunero/klang-valley-3d/pull/135)). One could look through the trains at every way into the next car and beside the benches, poles stood in each other or ended in the air, and he walked
 through them. Now the trains of every line have the seats, poles, handles, ceilings and lamps of the real ones, after photos, and he walks around the poles. **Seven buses stand at the hub of Pasar Seni** ("Place the buses"), at the platforms of
-their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody gets in. [Pull request 135](https://github.com/umunero/klang-valley-3d/pull/135), with all of [117](https://github.com/umunero/klang-valley-3d/pull/117) in it; it comes into `main` when the owner says so.
+their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody gets in.
 [handover/trains.md](handover/trains.md#the-inside-28-december-2026), [handover/road-vehicles.md](handover/road-vehicles.md#buses-at-a-hub)
+
+**Finished, not in `main` yet: blank number plates and repaired cars** (29 December 2026; "i look at the front part still feeling like plastic"; [124](https://github.com/umunero/klang-valley-3d/pull/124), joined with the newest `main` as [136](https://github.com/umunero/klang-valley-3d/pull/136)).
+No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. The Myvi has a front with real depth: a sample, the other 14 wait
+for the owner's word. A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
@@ -118,8 +122,8 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
   code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
   Since 28 December 2026 there is one exception, wished by the owner: [cars in the jams](roads.md#the-cars-in-the-3d-city) of 22 roads.
-- **Fifteen real cars with moving parts** (28 December 2026): Kancil, Saga, Wira, Myvi, and new the [Bezza](handover/bezza.md), the [Axia](handover/axia.md), the [Viva](handover/viva.md), the [Savvy](handover/savvy.md), the [Gen-2](handover/gen2.md), the [Waja](handover/waja.md), the [Inspira](handover/inspira.md), the [Kenari](handover/kenari.md), the [Satria Neo](handover/satria-neo.md), the [Rusa](handover/rusa.md), a van with sliding doors, and the [Arena](handover/arena.md), a pick-up with an open bed: doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. See
-  [moving-cars.md](handover/moving-cars.md).
+- **Fifteen real cars with moving parts** (28 December 2026): Kancil, Saga, Wira, Myvi, and new the [Bezza](handover/bezza.md), the [Axia](handover/axia.md), the [Viva](handover/viva.md), the [Savvy](handover/savvy.md), the [Gen-2](handover/gen2.md), the [Waja](handover/waja.md), the [Inspira](handover/inspira.md), the [Kenari](handover/kenari.md), the [Satria Neo](handover/satria-neo.md), the [Rusa](handover/rusa.md), a van with sliding doors, and the [Arena](handover/arena.md), a pick-up with an open bed: doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. There the owner checks
+  which cars are right. Only four of them were compared with photos so far. Since 29 December 2026 all number plates are blank, a wish of the owner, and small faults at lamps, grilles, bumpers and gaps are repaired. The [Myvi](handover/myvi.md#the-front-that-is-not-flat) has a front with depth: openings with bars, a lip, a raised badge. It is a sample, the other 14 wait for the owner's word. See [moving-cars.md](handover/moving-cars.md).
 - **Traffic on the map**: roads with jams and accidents, with the names and links of those who say so. The jams of a working day are a simulation. It works in the 3D city and in the light version, and also
   without internet after the first visit. In the 3D city cars stand on these roads. [roads.md](roads.md)
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
@@ -172,7 +176,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,417 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,912 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.

@@ -58,7 +58,7 @@ function colours(skin) {
   skin.cut('front', lod < 2 ? BUMPER : whole([[0, 0.777], [0.85, 0.926], [1.16, 1.056], [1.24, 0.988], [1.22, 0.2], [0, 0.2]]), BLUE);
 }
 
-function bus(pen, lod, { number = '750', to = 'SEKSYEN 2', reg = 'RAPID 750' } = {}) {
+function bus(pen, lod, { number = '750', to = 'SEKSYEN 2' } = {}) {
   const near = !lod;
   const skin = new Skin({
     ends: [-L, L],
@@ -108,8 +108,8 @@ function bus(pen, lod, { number = '750', to = 'SEKSYEN 2', reg = 'RAPID 750' } =
     if (lod === 2) skin.lay('rear', rect(s * 0.8 - 0.07, s * 0.8 + 0.07, 0.9, 1.04), STOP, { out: 0.03 });
   }
   skin.lay('rear', rect(-0.1, 0.1, 2.6, 2.66), STOP, { out: 0.02 });
-  plate(skin, 'front', reg, [0.006, 0.426], { high: 0.105, wide: 0.49 });
-  plate(skin, 'rear', reg, [0, 0.76], { high: 0.105, wide: 0.49 });
+  plate(skin, 'front', [0.006, 0.426], { high: 0.105, wide: 0.49 });
+  plate(skin, 'rear', [0, 0.76], { high: 0.105, wide: 0.49 });
   // The oval lamps over the front wheels blink.
   for (const [where, s] of [['left', LEFT], ['right', RIGHT]]) if (lod < 2) skin.lay(where, round(2.977, 1.03, 0.075, near ? 10 : 6, 0.033), s, { out: near ? 0.012 : 0.02 });
   if (lod < 2) skin.lay('front', round(0, 0.642, 0.09, near ? 14 : 8), METAL, { out: near ? 0.008 : 0.02 });

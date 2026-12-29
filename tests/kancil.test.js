@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   BRAKE, DISTANCES, asBig, evenLines, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents, noGaps,
-  noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  noHeavierThanOthers, plainOnWeakDevices, platesFree, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 test('it is as long, wide and high as the real one', () => asBig('kancil', { length: 3.365, width: 1.405, height: 1.415 }));
@@ -56,7 +56,7 @@ test('a third brake lamp shines behind the rear window', () => {
   assert.ok(lamp.length > 0 && lamp.every(({ at }) => at[0] < -1.4 && at[1] > 0.88 && at[1] < 1 && Math.abs(at[2]) < 0.1), `${lamp.length} points`);
 });
 
-test('one can read the number plates from outside', () => platesReadable('kancil', [0.39, 0.39]));
+test('both number plates are there, and nothing lies over them', () => platesFree('kancil', [0.39, 0.39]));
 
 test('dark lines run around the doors, the bonnet and the tailgate', () => {
   const wrong = [], { on: line, crossed } = lines('kancil');

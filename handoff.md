@@ -2,7 +2,7 @@
 
 Written on 28 December 2026, because the owner wants to stop here. Branch `claude/confident-albattani-4kriop`,
 [pull request 117](https://github.com/umunero/klang-valley-3d/pull/117). The session that built it is archived: whoever goes on starts from this page.
-**On 29 December 2026 it was joined with the newest `main` ("Join 117") on the branch `main-q0kjph`: [pull request 135](https://github.com/umunero/klang-valley-3d/pull/135).** It is not online yet: the owner decides.
+**On 29 December 2026 it was joined with the newest `main` ("Join 117") on the branch `main-q0kjph`: [pull request 135](https://github.com/umunero/klang-valley-3d/pull/135), in `main` and online since 15:03.**
 The other parts of this page, about the picture quality and about the walkway at Pasar Seni, are from other sessions.
 
 ## Done on this branch
@@ -14,7 +14,7 @@ The other parts of this page, about the picture quality and about the walkway at
   [road-vehicles.md](docs/handover/road-vehicles.md#buses-at-a-hub).
 - **20 buses, vans and taxis** as models, each with its photos and what is guessed: [road-vehicles.md](docs/handover/road-vehicles.md). In the city only the seven above are to be seen. All of them are in a
   showroom: `npm run build:showroom`. The owner has it as a private page, up to date with this branch.
-- The number plates are made up: "car plate no need follow".
+- The number plates were made up here: "car plate no need follow". Since 29 December 2026 they are blank like those of all vehicles, a later wish of the owner: [wira.md](docs/handover/wira.md#number-plates).
 
 For everybody who puts something turned into the city: `meshOf()` in `src/world/built.js` is only for things that are never turned, and it chooses itself what is drawn. After a merge that made the windows of
 the buses black. They make their meshes themselves now, like trains and cars, and `tests/standing.test.js` watches over it.
@@ -48,14 +48,13 @@ Nothing.
 
 ## Questions for the owner
 
-1. Shall pull request 117 be merged? Then the trains and the buses go online.
-2. Is the inside of the trains what you meant? If something else is wrong: which line, and best a screenshot.
-3. Photos, if you have any: an empty car of the Shah Alam Line, the front window of any train from inside, the end car of the Monorail, a bus of line 780.
-4. Shall buses or taxis stand at other places too? For taxis somebody has to say where a rank is.
+1. Is the inside of the trains what you meant? If something else is wrong: which line, and best a screenshot.
+2. Photos, if you have any: an empty car of the Shah Alam Line, the front window of any train from inside, the end car of the Monorail, a bus of line 780.
+3. Shall buses or taxis stand at other places too? For taxis somebody has to say where a rank is.
 
 ## Next step
 
-It is joined with `main` in [pull request 135](https://github.com/umunero/klang-valley-3d/pull/135), and the owner decides whether it goes online. On a computer with a graphics chip: `npm run check:devices` before and after.
+On a computer with a graphics chip: `npm run check:devices` before and after.
 
 ---
 

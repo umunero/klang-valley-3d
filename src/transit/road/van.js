@@ -6,15 +6,14 @@
 // No photo shows the seats well, nor the floor from below: they are made plain. What is too small to be read stands there as strokes.
 
 import { K, driver, steeringWheel, wheel } from '../../life/carshapes.js';
-import { HEAD, RAPID, dark, inside, matt, paint, tinted, wheels } from './fittings.js';
-import { word, wordWidth } from './letters.js';
+import { BLACK_PLATE, HEAD, RAPID, dark, inside, matt, paint, tinted, wheels } from './fittings.js';
 import { Skin, at, both, grown, rect, round, stroke, whole } from './skin.js';
 
 const FRONT = 1.504, REAR = -1.606, R = 0.345, HALF = 0.956; // the axles, the wheels, half the width
 const LOW = 0.851, BELT = 1.283; // here the blue begins: in front and behind
 const RED = paint(0xc2190f), { blue: BLUE, white: WHITE } = RAPID, BLACK = dark(), GAP = matt(0x15171a), CLEAR = tinted(0x1a2226, 0.4), SMOKE = tinted(0x10161a, 0.68);
 const INK = matt(0x18256c), SCARLET = matt(0xc8211c), PALE = matt(0xeef0f1), CHROME = { hex: 0xc3c8cb, kind: K.metal }, TRIM = { hex: 0x939a9d, kind: K.metal };
-const FOLD = paint(0x0e2560), SEAM = paint(0x74100b), LINE = matt(0x0d0e0f); // thin lines of shade on blue and on red, joints and plates
+const FOLD = paint(0x0e2560), SEAM = paint(0x74100b), LINE = matt(0x0d0e0f); // thin lines of shade on blue and on red, joints
 const TAIL = { hex: 0xb01c1c, kind: K.tail }, turn = (s, hex) => ({ hex, kind: s > 0 ? K.right : K.left });
 
 // ---------- a body that leans ----------
@@ -269,11 +268,6 @@ function name(skin, where, text, [a, b], y, high, ink, { set = LOGO, bold = 0.2,
     x += (wide + gap) * k;
   }
 }
-// The number of the plate in the letters of letters.js, fitted in the same way.
-function number(skin, where, text, [a, b], y, high, look) {
-  const wide = (narrow) => wordWidth(text, high, { ...look, narrow }), narrow = (Math.abs(b - a) - wide(0)) / (wide(1) - wide(0));
-  put(skin, where, word(where, text, [a, y], high, { ...look, narrow }), PALE, { out: look.out });
-}
 // "Easy, Flexible, Efficient" with a dot between the words. a, b: where it begins and ends.
 function motto(skin, where, [a, b], y, high) {
   for (const [text, from, to] of [['Easy', 0, 0.19], ['Flexible', 0.258, 0.576], ['Efficient', 0.645, 1]]) {
@@ -318,7 +312,7 @@ function face(skin, near) {
   skin.lay('front', whole([[0, 0.665], [0.465, 0.665], [0.492, 0.515], [0, 0.515]]), GAP);
   put(skin, 'front', round(0, 0.93, 0.098, near ? 14 : 8, 0.061), CHROME, { out: near ? 0.012 : 0.045 });
   put(skin, 'front', round(0, 0.93, 0.084, near ? 14 : 8, 0.048), INK, { out: near ? 0.015 : 0.055 });
-  put(skin, 'front', rect(-0.205, 0.24, 0.362, 0.495), LINE, { out: 0.025 });
+  put(skin, 'front', rect(-0.205, 0.24, 0.362, 0.495), BLACK_PLATE, { out: 0.025 });
   name(skin, 'front', 'rapid', [0.37, 0.095], 1.252, 0.044, SCARLET, { bold: 0.3, slant: 0.38, pale: 0xd98683 });
   name(skin, 'front', 'KL', [0.083, -0.036], 1.252, 0.044, INK, { bold: 0.33, slant: 0.38 });
   name(skin, 'front', 'On-Demand', [0.372, -0.342], 1.151, 0.062, INK, { set: ROUND, bold: 0.28, slant: 0.15 });
@@ -346,7 +340,7 @@ function back(skin, near) {
   }
   skin.lay('rear', [[0.252, 1.948], [0.281, 1.936], [0.3, 1.91], [-0.248, 1.907], [-0.23, 1.935], [-0.203, 1.947]], { hex: 0x6e1112, kind: K.stop });
   skin.lay('rear', near ? BAR : [[-0.578, 1.08], [0.586, 1.072], [0.45, 1.016], [-0.41, 1.012]], TRIM, { out: near ? 0.03 : 0.04 });
-  put(skin, 'rear', rect(-0.222, 0.208, 0.75, 1.025), LINE, { out: near ? 0.018 : 0.03 });
+  put(skin, 'rear', rect(-0.222, 0.208, 0.75, 1.025), BLACK_PLATE, { out: near ? 0.018 : 0.03 });
   name(skin, 'rear', 'rapidKL', [-0.337, 0.052], 2.101, 0.07, PALE, { bold: 0.25, slant: 0.25, pale: 0xda9a9c });
   name(skin, 'rear', 'On-Demand', [-0.338, 0.358], 1.985, 0.076, PALE, { set: ROUND, bold: 0.27, slant: 0.05, pale: 0xda9a9c });
 }
@@ -380,10 +374,9 @@ function pin(skin, x, y, w, h) {
 
 function small(skin) {
   const strokes = matt(0x3c4a63);
-  // The front: the bright line around the grille, bars, the plate, sensors, folds of the bumper, papers behind the glass.
+  // The front: the bright line around the grille, bars, sensors, folds of the bumper, papers behind the glass.
   thin(skin, 'front', [[-0.46, 1.0], [-0.424, 0.846], [0, 0.846], [0.424, 0.846], [0.46, 1.0]], 0.014, CHROME);
   for (const y of [0.632, 0.592, 0.552]) skin.lay('front', rect(-0.47, 0.47, y - 0.007, y + 0.007), matt(0x3a3d40), { out: 0.006 });
-  number(skin, 'front', 'RAPID 212', [0.205, -0.17], 0.39, 0.075, { bold: 0.17, out: 0.027 });
   for (const s of [-1, 1]) {
     const at = (ring) => ring.map(([a, b]) => [s * a, b]);
     for (const [y, a, b] of [[0.958, 0.115, 0.452], [0.904, 0.12, 0.438]]) skin.lay('front', at([[a, y - 0.011], [b, y - 0.011], [b, y + 0.011], [a, y + 0.011]]), CHROME, { out: 0.006 });
@@ -397,8 +390,7 @@ function small(skin) {
   }
   put(skin, 'front', [rect(-0.755, -0.68, 1.585, 1.63), rect(-0.765, -0.67, 1.505, 1.573)], matt(0x9fb0ba));
 
-  // The rear: the plate, the words, the sign of the company, stickers, the edge of the lamps, the joints of the door.
-  for (const [text, a, b, y] of [['RAPID', -0.11, 0.1, 0.9], ['212', -0.054, 0.074, 0.803]]) number(skin, 'rear', text, [a, b], y, 0.072, { bold: 0.18, out: 0.024 });
+  // The rear: the words, the sign of the company, stickers, the edge of the lamps, the joints of the door.
   motto(skin, 'rear', [-0.733, -0.153], 1.159, 0.036);
   put(skin, 'rear', round(0.036, 1.173, 0.07, 10, 0.042), PALE);
   put(skin, 'rear', round(0.036, 1.173, 0.05, 10, 0.038), INK, { out: 0.006 });

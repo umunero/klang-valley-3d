@@ -43,9 +43,9 @@ const PANES = {
 const HATCH = [[4.527, 4.83], [4.9, 5.29], [5.335, 5.685]];
 const ABOVE = JOINTS.slice(1).map((x, i) => [x + 0.04, JOINTS[i] - 0.04]);
 
-// number, to, reg: what its displays and its number plates say.
-function bus(pen, lod, { number = '600', to = 'PUCHONG UTAMA', reg = 'VGN 2850' } = {}) {
-  const near = !lod, says = { number, to, reg }, out = near ? 0.008 : 0.02, flat = near ? 0.1 : 0; // near there is no edge in the middle of the front and of the rear
+// number, to: what its displays say.
+function bus(pen, lod, { number = '600', to = 'PUCHONG UTAMA' } = {}) {
+  const near = !lod, says = { number, to }, out = near ? 0.008 : 0.02, flat = near ? 0.1 : 0; // near there is no edge in the middle of the front and of the rear
   const skin = new Skin({
     ends: [-6.028, 6],
     side: WIDE,
@@ -185,7 +185,7 @@ function name(skin, where, [a, b], high, inks = [RED_INK, BLUE_INK]) {
 }
 
 // The front: the display between the two windscreens, the white panel with the name and three round lamps on each side.
-function front(skin, near, out, { number, to, reg }) {
+function front(skin, near, out, { number, to }) {
   const { lod } = skin;
   skin.lay('front', rect(-0.787, 0.787, 2.572, 2.835), dark(0x191b1e), { out: near ? 0.003 : 0.01 });
   route(skin, 'front', number, to, [0.03, 2.607], { high: 0.21, dot: 0.0137, inks: [RED_LED, AMBER], gap: 11 });
@@ -199,10 +199,10 @@ function front(skin, near, out, { number, to, reg }) {
   }
   const strip = (points) => both(...stroke(points, 0.032));
   if (lod < 2) skin.lay('front', strip(TRAY.slice(4)), { ...SILVER, hex: 0x7c8489 }, { out: near ? 0.006 : 0.014 });
-  if (!near) return plate(skin, 'front', '', [0, 0.371], { high: 0.15, wide: 0.558 });
+  if (!near) return plate(skin, 'front', [0, 0.371], { high: 0.15, wide: 0.558 });
   skin.lay('front', strip(TRAY.slice(0, 5)), LINER);
   skin.lay('front', rect(-0.279, 0.279, 0.296, 0.446), GAP, { out: 0.006 });
-  plate(skin, 'front', reg, [0, 0.371], { high: 0.115, wide: 0.54 });
+  plate(skin, 'front', [0, 0.371], { high: 0.115, wide: 0.54 });
   wheelchair(skin, 'front', [-0.929, 2.709], 0.165);
   // The edges of the black part, the grooves of the white panel and of the bumper, the name of the maker, the two small lamps on the roof.
   line(skin, 'front', [[-1.13, 3.092], [1.13, 3.092]], 0.014, LINER);
@@ -227,7 +227,7 @@ function front(skin, near, out, { number, to, reg }) {
 }
 
 // The rear: a black panel over the whole upper deck with the window, four lamps, the display and the grille of the engine. Below it all is blue.
-function rear(skin, near, out, { number, reg }) {
+function rear(skin, near, out, { number }) {
   const { lod } = skin;
   for (const s of [-1, 1]) {
     const orange = { ...(s > 0 ? RIGHT : LEFT), hex: 0xd8861c }, red = { ...STOP, hex: 0xb02024 }, tail = { ...TAIL, hex: 0xb02024 }, rim = matt(0x4a2c2c);
@@ -242,9 +242,9 @@ function rear(skin, near, out, { number, reg }) {
   }
   skin.lay('rear', rect(-0.122, 0.122, 1.724, 1.748), STOP, { out: 0.03, uv: 'box' });
   if (lod < 2) skin.lay('rear', [[[-0.872, 1.672], [-0.774, 1.474], [-0.03, 1.474], [-0.028, 1.676]], [[0.029, 1.672], [0.03, 1.474], [0.783, 1.474], [0.87, 1.672]]], GAP);
-  if (!near) return plate(skin, 'rear', '', [-0.02, 0.516], { high: 0.145, wide: 0.56 });
+  if (!near) return plate(skin, 'rear', [-0.02, 0.516], { high: 0.145, wide: 0.56 });
   skin.lay('rear', rect(-0.3, 0.26, 0.444, 0.588), GAP, { out: 0.006 });
-  plate(skin, 'rear', reg, [-0.02, 0.516], { high: 0.115, wide: 0.54 });
+  plate(skin, 'rear', [-0.02, 0.516], { high: 0.115, wide: 0.54 });
   for (const [a, b] of [[-1.062, -0.403], [-0.35, 0.333], [0.393, 1.045]]) {
     skin.lay('rear', rect(a, b, 1.994, 2.392, 0.02, 1), matt(0x0a0b0c));
     for (let y = 2.03; y < 2.38; y += 0.045) skin.lay('rear', rect(a + 0.015, b - 0.015, y, y + 0.018), LINER, { out: 0.007 });

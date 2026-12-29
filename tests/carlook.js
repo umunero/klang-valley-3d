@@ -8,15 +8,16 @@ import { Fleet, carShapes } from '../src/life/fleet.js';
 
 export const DISTANCES = ['near', 'middle', 'far'];
 // The surfaces by their numbers in carshapes.js. Paint counts as body only where it takes the colour of the car.
-const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal' }; // 37: a clear cover without a light, chrome is behind it
+const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal', 38: 'black', 39: 'black' }; // 37: a clear cover without a light, chrome is behind it. 38: a radiator, 39: plastic in the shade of an opening
 const WINDOW = 0x222c34; // the dark colour of a window that one cannot look through
-export const BRAKE = 23; // lamps and plates by their numbers
-const LEFT = 24, RIGHT = 25, PLATE = 26;
+export const BRAKE = 23, PLATE = 26; // lamps and plates by their numbers
+const LEFT = 24, RIGHT = 25;
 const WHEELS = { rear: 1, front: 2 }, STEERING = 3, DRIVER = 4; // the parts of a shape that move, and the driver
 
 function surface({ info, paint }, i) {
   const what = SURFACE[info[i * 4]] ?? 'other';
   if (what === 'paint' && info[i * 4 + 3] > 0) return 'body';
+  if (info[i * 4] === 39 && info[i * 4 + 3] > 0) return 'shaded'; // paint that turns into an opening
   if (what === 'dark') return ((paint[i * 4] << 16) | (paint[i * 4 + 1] << 8) | paint[i * 4 + 2]) === WINDOW ? 'window' : 'black';
   if (what === 'metal' && paint[i * 4] > paint[i * 4 + 1] * 3) return 'reflector'; // red, but without a light of its own
   return what;
@@ -96,6 +97,40 @@ const FROM = {
   front: (z, y) => [[6, y, z], [-1, 0, 0]], back: (z, y) => [[-6, y, z], [1, 0, 0]], top: (x, z) => [[x, 6, z], [0, -1, 0]],
 };
 export const sees = (shape, side, a, b) => first(shape, ...FROM[side](a, b))?.what ?? 'nothing';
+
+// A photo without perspective, 1080 x 760 dots, each of them 5 mm wide: which piece of a list comes first? The middle of the car is in the middle of the
+// picture, the road 95 cm above its lower edge. turn: 0 in front of the car, then around it. up: how much from above. Both are angles.
+export const DOT = 0.005, NOTHING = -9;
+const DOTS = 1080, ROWS = 760, LOW = 0.95;
+export const dotAt = (i) => [(i % DOTS) * DOT - (DOTS * DOT) / 2, Math.floor(i / DOTS) * DOT - LOW]; // metres in the picture: to the right, and up
+// wanted: is this piece in the photo? It gets the number of its first corner. near: how near the first piece is, in metres. who: where its corners begin in the list.
+export function photo({ pos, idx }, wanted, turn, up = 0) {
+  const c = Math.cos(turn), s = Math.sin(turn), cu = Math.cos(up), su = Math.sin(up);
+  const near = new Float32Array(DOTS * ROWS).fill(NOTHING), who = new Int32Array(DOTS * ROWS).fill(-1), p = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length; i += 3) {
+    const ahead = pos[i] * c + pos[i + 2] * s;
+    p[i] = (pos[i] * s - pos[i + 2] * c) / DOT + DOTS / 2;
+    p[i + 1] = (pos[i + 1] * cu - ahead * su + LOW) / DOT;
+    p[i + 2] = ahead * cu + pos[i + 1] * su;
+  }
+  for (let t = 0; t < idx.length; t += 3) {
+    if (!wanted(idx[t])) continue;
+    const a = idx[t] * 3, b = idx[t + 1] * 3, d = idx[t + 2] * 3, ax = p[a], ay = p[a + 1], ux = p[b] - ax, uy = p[b + 1] - ay, wx = p[d] - ax, wy = p[d + 1] - ay;
+    const size = ux * wy - uy * wx, x1 = Math.max(ax, p[b], p[d]), y1 = Math.max(ay, p[b + 1], p[d + 1]);
+    if (size <= 1e-6) continue; // it looks away
+    for (let y = Math.ceil(Math.min(ay, p[b + 1], p[d + 1])); y <= y1; y++) {
+      for (let x = Math.ceil(Math.min(ax, p[b], p[d])); x <= x1; x++) {
+        const j = ((x - ax) * wy - (y - ay) * wx) / size, k = (ux * (y - ay) - uy * (x - ax)) / size;
+        if (j < 0 || k < 0 || j + k > 1) continue;
+        const i = y * DOTS + x, far = p[a + 2] + j * (p[b + 2] - p[a + 2]) + k * (p[d + 2] - p[a + 2]);
+        if (far <= near[i]) continue;
+        near[i] = far;
+        who[i] = t;
+      }
+    }
+  }
+  return { near, who };
+}
 
 function box(points) {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
@@ -201,25 +236,15 @@ export function indicatorsOnTheirSide(id, end) {
   }
 }
 
-// heights: of the number plates, front and back. The tens of the first number say what stands on it, see platesOf().
-export function platesReadable(id, heights) {
+// heights: of the number plates, front and back. That nothing stands on them: tests/carplates.test.js
+export function platesFree(id, heights) {
   for (const lod of [0, 1]) {
-    for (const [side, end, y] of [['front', 1, heights[0]], ['back', -1, heights[1]]]) {
-      const [left, middle, right] = [end * 0.2, 0, end * -0.2].map((z) => first(look(id, lod), ...FROM[side](z, y)));
-      assert.ok([left, middle, right].every((hit) => hit?.piece.corners[0].kind === PLATE), `${DISTANCES[lod]}, ${side}: a plate`);
-      const [a, b, c] = [left, middle, right].map((hit) => hit.u % 10);
-      assert.ok(a > 0 && a < b && b < c && c < 1, `${DISTANCES[lod]}, ${side}: the letters run from ${a.toFixed(2)} to ${c.toFixed(2)}`);
+    for (const [side, y] of [['front', heights[0]], ['back', heights[1]]]) {
       const covered = [];
       for (let z = -0.24; z < 0.25; z += 0.04) for (let up = -0.048; up < 0.05; up += 0.004) if (sees(look(id, lod), side, z, y + up) !== 'plate') covered.push(`${z.toFixed(2)} ${(y + up).toFixed(3)}`);
-      assert.deepEqual(covered, [], `${DISTANCES[lod]}, ${side}: something lies over the plate`);
+      assert.deepEqual(covered, [], `${DISTANCES[lod]}, ${side}: no plate, or something lies over it`);
     }
   }
-}
-
-// What stands on the number plates of a model, near and in the middle distance: the numbers of the texts in FIRST_PLATES, and 0 where every car has
-// a number of its own.
-export function platesOf(id) {
-  return new Set([0, 1].flatMap((lod) => look(id, lod).points.filter((p) => p.kind === PLATE).map((p) => Math.floor(p.uv[0] / 10))));
 }
 
 // The side of a car is round. A place between two others must not lie deeper than the straight line between them, or the light shows a dent.

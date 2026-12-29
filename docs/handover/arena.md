@@ -25,7 +25,8 @@ await test.look({ from: [-4.7, 2.4, 3.4], to: [-0.4, 0.7, 0], hours: 11, fov: 38
 - `bench: [null, …]`: there is no rear seat.
 - `tests/arena.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps, and that the bed is open and deep. `tests/movingcar.test.js` checks that the tailgate lies flat when
   it is open and does not touch the bumper.
-- Triangles: about 6,030 near, 778 in the middle, 144 far away, and about 8,320 with everything that moves.
+- The edge of the bonnet runs down beside the head lamp in a slanted line, see `opens`. For that `shares` moves the two points on the round corner in one row of the ribbon: the gap has to go through them.
+- Triangles: about 6,020 near, 776 in the middle, 144 far away, and about 7,970 with everything that moves.
 
 ## Sizes
 
@@ -52,9 +53,10 @@ drawing is not in this repository. The credit stands in [NOTICE.md](../../NOTICE
 - **Left out on purpose:** the logos and the names. The badge is a plain oval of chrome.
 - **Simpler:** the wide flares over the rear wheels, the line below the edge of the bed, and the folds on the bonnet are left out. The head lamps have straight edges.
 - **Not built:** the spare wheel below the bed, and covers for the bed.
-- **Number plate:** ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 
 ## Where it was looked at
 
 On 28 December 2026 in a hidden Chrome without a graphics chip: by day, and by night with lamps, near and from the middle distance, in silver, red, blue and white, and with doors, windows, bonnet and
-tailgate open. It was compared with the drawing, not with a photo. How smooth many of these cars run was not measured.
+tailgate open. It was compared with the drawing, not with a photo. How smooth many of these cars run was not measured. On 29 December 2026 again, after small repairs at the bonnet, the grille and the
+front bumper.

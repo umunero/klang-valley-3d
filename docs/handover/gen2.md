@@ -54,7 +54,7 @@ From the front the drawing has the roof up to 4 cm further in than the view from
 ## Not like the real one
 
 - **Left out on purpose:** the logos. The badges are plain ovals of chrome.
-- **Number plate:** the plate of the very first Gen-2 was not found, so it gets ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **Simpler:** the two lines along the doors and the second line around the wheel arches are left out. Weak devices draw the car from far away like the saloon, as they do with all real cars.
 - **Not built:** the rear spoiler of the dearer ones, and the later front.
 

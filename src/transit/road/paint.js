@@ -1,12 +1,12 @@
 // The paint of the buses that stand at a platform, see standing.js. It gives the surfaces of a vehicle the same look as carPaint() in life/carshapes.js gives
-// those that drive, but it knows no brake, no indicator and no number plate made up on the graphics chip. So its program is short, and the page
+// those that drive, but it knows no brake and no indicator. So its program is short, and the page
 // does not have to load the shapes of all cars for it.
 
 import { glassMaterial, richMaterial } from '../../world/materials.js';
 
 // The numbers of the surfaces in the lists of a vehicle, as in K of life/carshapes.js. tests/standing.test.js compares them.
-export const SURFACES = { paint: 20, head: 21, tail: 22, stop: 23, left: 24, right: 25, dark: 27, tyre: 28, metal: 29, trim: 30, inside: 31, cloth: 32, lamp: 34, lit: 36 };
-const { paint, head, tail, stop, left, right, dark, tyre, metal, trim, inside, lamp, lit } = SURFACES;
+export const SURFACES = { paint: 20, head: 21, tail: 22, stop: 23, left: 24, right: 25, plate: 26, dark: 27, tyre: 28, metal: 29, trim: 30, inside: 31, cloth: 32, lamp: 34, lit: 36 };
+const { paint, head, tail, stop, left, right, plate, dark, tyre, metal, trim, inside, lamp, lit } = SURFACES;
 
 const COLOUR = /* glsl */ `
 int k = int(vInfo.x + 0.5);
@@ -52,6 +52,10 @@ if (k == ${paint}) {
   if (k == ${tail}) glow += vec3(1.0, 0.045, 0.02) * (0.06 + 0.55 * late);
 } else if (k == ${left} || k == ${right}) {
   gloss = 0.5;
+} else if (k == ${plate}) {
+  // Blank, as in carPaint(). Without a little gloss a black one looks like a hole. After dark a lamp shines on it.
+  gloss = 0.2;
+  glow += base * late * 0.25;
 }`;
 
 // The sun glints on clear coat and glossy parts.

@@ -181,11 +181,11 @@ const STANDING = {
 const AHEAD = 1.5; // the pole stands beside the front door, this far behind the front of the bus
 const GAP = 0.35; // between the bus and the kerb
 
-// See `buses` in stations/README.md. The number plates are made up. weak: weak devices show it too. They build only its bay on platforms B and C, see hub().
+// See `buses` in stations/README.md. weak: weak devices show it too. They build only its bay on platforms B and C, see hub().
 export const BUSES = ISLANDS.flatMap((island, i) => island.units.flatMap(([name, z], k) => {
   if (!STANDING[name]) return [];
   const [id, [long, wide, high], how] = STANDING[name], [x, at] = spot(island, GAP + wide / 2, z - AHEAD + long / 2);
-  return [{ id, how: { ...how, number: SIGNS[name].route, reg: `RAPID ${SIGNS[name].route}` }, x, z: at, turn: island.turn - Math.PI / 2, long, wide, high, weak: i < 2 && !k }];
+  return [{ id, how: { ...how, number: SIGNS[name].route }, x, z: at, turn: island.turn - Math.PI / 2, long, wide, high, weak: i < 2 && !k }];
 }));
 
 // ---------- the pieces ----------

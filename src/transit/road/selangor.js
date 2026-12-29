@@ -24,7 +24,7 @@ const rim = (x, n, r = 0.63) => Array.from({ length: n + 1 }, (_, i) => [x + Mat
 export const selangor = {
   id: 'selangor', name: 'Smart Selangor bus in Shah Alam, Higer KLQ6129G', ...like,
   make: (pen, lod) => bus(pen, lod, {
-    base: paint(0xb2401a), plate: 'RAPID 436', route: ['SA05', 'SMK BUKIT'], unit: 0xa8161e, cover: 0xd9dbda, seats: 0x2f4a7a,
+    base: paint(0xb2401a), route: ['SA05', 'SMK BUKIT'], unit: 0xa8161e, cover: 0xd9dbda, seats: 0x2f4a7a,
     band: { left: [...TOP.left, ...LOW, [5.5, LINE]], right: [...TOP.right, ...LOW, [5.72, LINE]] },
     colours(skin) {
       const far = lod === 2, cuts = lod ? [-6.1, -0.92, 2.4, 6.1] : [-6.1, -3.4, -0.92, 2.4, 4.1, 6.1];

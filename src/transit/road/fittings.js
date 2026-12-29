@@ -149,11 +149,10 @@ export function lamp(skin, where, a, b, r, mat = HEAD, { ring = SILVER, n = 12, 
   skin.lay(where, [round(a, b, r, n)], mat, { out: (out ?? [0.003, 0.012, 0.03][skin.lod]) + 0.002, uv: 'box' });
 }
 
-// A number plate with letters: black with white ones, taxis white with black ones.
-export function plate(skin, where, text, [a, b], { high = 0.11, wide = null, back = matt(0x0d0e0f), ink = matt(0xe6e8e6), out = 0.012 } = {}) {
-  const w = wide ?? Math.max(0.44, wordWidth(text, high * 0.62, { bold: 0.16 }) + 0.09);
-  skin.lay(where, [rect(a - w / 2, a + w / 2, b - high / 2, b + high / 2)], back, { out });
-  if (!skin.lod) skin.lay(where, word(where, text, [a, b - high * 0.31], high * 0.62, { bold: 0.16, middle: true }), ink, { out: out + 0.002 });
+// A number plate: black, on taxis white. It is blank like those of all vehicles, a wish of the owner: see docs/handover/wira.md.
+export const BLACK_PLATE = { hex: 0x0d0e0f, kind: K.plate }, WHITE_PLATE = { hex: 0xe4e6e5, kind: K.plate };
+export function plate(skin, where, [a, b], { high, wide, mat = BLACK_PLATE, out = 0.012 }) {
+  skin.lay(where, [rect(a - wide / 2, a + wide / 2, b - high / 2, b + high / 2)], mat, { out });
 }
 
 // A thin line on the skin: gaps of flaps and doors, rubbers.

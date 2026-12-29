@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   DISTANCES, asBig, evenLines, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents,
-  noGaps, noHeavierThanOthers, noStreaks, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  noGaps, noHeavierThanOthers, noStreaks, plainOnWeakDevices, platesFree, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 const SIZE = { length: 4.17, width: 1.62, height: 1.525 };
@@ -53,7 +53,7 @@ test('alloy wheels with ten openings, five of them wide and five narrow', () => 
 
 test('each indicator is on its own side', () => indicatorsOnTheirSide('bezza', 1.4));
 
-test('one can read the number plates from outside', () => platesReadable('bezza', [0.505, 0.86]));
+test('both number plates are there, and nothing lies over them', () => platesFree('bezza', [0.505, 0.86]));
 
 test('dark lines run around the doors, the bonnet and the boot lid, and between the bumpers and the wings', () => {
   const wrong = [], { on, crossed } = lines('bezza'), near = (side, x, y) => Array.from({ length: 25 }, (_, i) => on(side, x + (i - 12) * 0.001, y)).includes(true);

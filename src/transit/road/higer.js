@@ -65,8 +65,8 @@ export function bus(pen, lod, look) {
     if (lod < 2) hatched(skin, ...(s > 0 ? [0.42, 1.06] : [-1.06, -0.42]), 0.42, 0.55);
   }
   skin.lay('rear', rect(-0.09, 0.09, 2.7, 2.78), STOP, { out: 0.03 });
-  plate(skin, 'front', look.plate, [0, 0.373], { high: 0.13, wide: 0.52 });
-  plate(skin, 'rear', look.plate, [0, 0.62], { high: 0.13, wide: 0.52 });
+  plate(skin, 'front', [0, 0.373], { high: 0.13, wide: 0.52 });
+  plate(skin, 'rear', [0, 0.62], { high: 0.13, wide: 0.52 });
 
   if (near) {
     // Along the front: the strip of the maker, the joints of the bumper.
@@ -136,9 +136,9 @@ export const like = { length: 12, width: 2.55, height: 3.2, radius: R, front: FR
 
 export const higer = {
   id: 'higer', name: 'Rapid KL bus, Higer KLQ6129G', ...like,
-  // number, to, reg: what its displays and its number plates say.
-  make: (pen, lod, { number = '751', to = 'PASAR SENI', reg = 'RAPID 478' } = {}) => bus(pen, lod, {
-    base: BLUE, plate: reg, route: [number, to], unit: RED.hex, cover: 0xa9adad, seats: 0x2f4a7a,
+  // number, to: what its displays say.
+  make: (pen, lod, { number = '751', to = 'PASAR SENI', } = {}) => bus(pen, lod, {
+    base: BLUE, route: [number, to], unit: RED.hex, cover: 0xa9adad, seats: 0x2f4a7a,
     colours(skin) {
       // The roof, the corners in front and the frame of the rear window are red. On the sides from the front: red, white with the name, on the right a leaning red stripe, then blue. Low down all is blue.
       const LOW = 0.765, lean = (x) => [[x, LINE], [x + 0.53, LOW]], field = (a, b) => [lean(a)[0], lean(a)[1], lean(b)[1], lean(b)[0]];

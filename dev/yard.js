@@ -1,0 +1,374 @@
+// The yard of the garage: one real car in 3D and everything that it can do. The page around it is garage.js.
+//
+//   const yard = openYard(holder);   throws where the browser cannot draw in 3D
+//   yard.put('saga', movingShape({ id: 'saga' }), 0xe4e2dc);   yard.look('tail');   yard.night(true);
+//
+// It draws only when something has changed, so that a phone stays cool while somebody reads.
+
+import * as THREE from 'three';
+import { LEVELS } from '../src/core/settings.js';
+import { CarMotion } from '../src/life/carmotion.js';
+import { MODELS } from '../src/life/carshapes.js';
+import { MovingCar } from '../src/life/movingcar.js';
+import { CityLight } from '../src/world/citylight.js';
+import { Picture } from '../src/world/picture.js';
+import { shared, tune, useNoise } from '../src/world/shade.js';
+import { makeShopArt } from '../src/world/shopart.js';
+import { Sky } from '../src/world/sky.js';
+import { noise } from '../src/world/spots.js';
+import { OPENS, PLACES, TILT, fit, outline, outside, slide } from './places.js';
+
+const SIGHT = 38, INSIDE = 68; // degrees, of the whole height of the picture
+const DAY = 15, NIGHT = 21; // hours
+const GAP = 0.3; // metres: nearer than that nobody comes to the car
+
+export function openYard(holder, { still = false, calm = false, each = () => {} } = {}) {
+  const quality = LEVELS.medium, renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, preserveDrawingBuffer: still });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  holder.append(renderer.domElement);
+  renderer.shadowMap.enabled = true;
+  const picture = new Picture(renderer, quality), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(SIGHT, 1, 0.05, 70000);
+  useNoise(noise());
+  makeShopArt();
+  const sky = new Sky(scene, renderer, quality);
+  sky.view = quality.view;
+  const light = new CityLight(renderer, scene, { shadows: false }), open = new THREE.DataTexture(Uint8Array.of(255, 20, 0, 255), 1, 1);
+  open.needsUpdate = true;
+  shared.uOpen.value = open;
+  shared.uReach.value = quality.reach;
+
+  // A yard of concrete with joints every 5 m, and a painted bay. Its triangles are small near the car and grow outwards: with two that reach over the whole
+  // yard the depth was so coarse that the ground hid the lower part of the tyres when one looked from low down.
+  const ground = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2), spots = ground.attributes.position;
+  for (let i = 0; i < spots.count; i++) spots.setXYZ(i, 1500 * spots.getX(i) ** 3, 0, 1500 * spots.getZ(i) ** 3);
+  const land = new THREE.Mesh(ground, tune(new THREE.MeshLambertMaterial(), 'garage-yard', {
+    vertexTop: 'varying vec2 vP;', vertex: 'vP = position.xz;', top: 'varying vec2 vP;',
+    color: `vec2 w = fwidth(vP);
+      float joint = max(band(vP.x / 5.0 + 0.5, -0.003, 0.003, w.x / 5.0), band(vP.y / 5.0 + 0.5, -0.003, 0.003, w.y / 5.0));
+      float bay = max(once(abs(vP.y), 1.5, 1.6, w.y) * step(abs(vP.x), 2.8), once(vP.x, -2.8, -2.7, w.x) * step(abs(vP.y), 1.6));
+      vec3 stone = vec3(0.27, 0.262, 0.245) * (0.72 + 0.4 * texture2D(uNoise, vP * 0.21).r + 0.2 * texture2D(uNoise, vP * 0.031).b);
+      diffuseColor.rgb = mix(stone * (1.0 - joint * 0.5), vec3(0.6), bay * 0.8);`,
+  }));
+  land.receiveShadow = true;
+  scene.add(land);
+
+  let car = null, old = null, motion = null, hours = DAY, shownHours = -1, wide = 0, high = 0, tour = null, round = null, last = 0;
+  // turn, up: see PLACES. far: metres from the place one looks at: along (forward), aim (up), out (to the right).
+  const eye = { turn: 0.62, up: 0.2, far: 6.6, aim: 0.7, along: 0, out: 0, inside: false }, goal = { ...eye };
+  // place: the view of PLACES that the eye goes to or stands at, there: has it arrived. free: somebody has come closer or gone back, else the whole car stays in the picture. opened: what a view has opened
+  let place = null, there = false, name = '', free = false, opened = null;
+
+  // ---------- looking ----------
+
+  const tall = Math.tan((SIGHT * Math.PI) / 360), broad = () => tall * Math.max(0.3, holder.clientWidth / Math.max(1, holder.clientHeight)); // half of what one sees, 1 m away
+  const whole = (at) => fit(car.now, broad(), tall, at);
+  // Doors and lids that stand open belong to the car. True when others are open than before.
+  function openedNow() {
+    const { doors, bonnet, lid } = motion.want, was = car.open;
+    car.open = (doors[0] || doors[1] || doors[2] || doors[3] ? 1 : 0) + (bonnet ? 2 : 0) + (lid ? 4 : 0);
+    for (let i = 0; i < 3; i++) car.now[i + 1] = car.open & (1 << i) ? car.edges[i] : null;
+    return car.open !== was;
+  }
+
+  function aimAt({ turn, up, at, see }) {
+    goal.turn = turn;
+    goal.up = up;
+    if (!at) return void whole(goal);
+    [goal.along, goal.aim, goal.out] = at;
+    goal.far = Math.max(1.3, see / 2 / broad(), (see * 0.62) / 2 / tall);
+  }
+  // where: a name of PLACES. now: at once, without a way there.
+  function look(where, now = calm || still) {
+    if (!car) return;
+    const { want } = motion, next = PLACES[where](car.model, car.joints);
+    tour = null;
+    if (opened && opened !== next.open) want[opened] = 0;
+    opened = next.open && want[next.open] < 0.5 ? next.open : opened === next.open ? opened : null;
+    if (next.open) want[next.open] = 1;
+    name = where;
+    place = next;
+    there = false;
+    free = !!next.see;
+    if (next.inside) {
+      Object.assign(eye, { inside: true, turn: next.turn, up: next.up });
+      place = null;
+      return;
+    }
+    if (eye.inside) now = true;
+    eye.inside = false;
+    if (now) {
+      aimAt(place);
+      Object.assign(eye, goal, { inside: false });
+    }
+  }
+  // Glides to where one wants to look, the short way around.
+  const WAYS = ['turn', 'up', 'far', 'aim', 'along', 'out'];
+  function glide(dt) {
+    if (!openedNow() && there && holder.clientWidth === wide && holder.clientHeight === high) return;
+    aimAt(place);
+    const k = 1 - Math.exp(-dt * 7);
+    eye.turn += Math.round((goal.turn - eye.turn) / (Math.PI * 2)) * Math.PI * 2;
+    there = true;
+    for (const key of WAYS) {
+      const left = goal[key] - eye[key], near = Math.abs(left) < 1e-3;
+      eye[key] += near ? left : left * k;
+      there &&= near;
+    }
+  }
+  // Somebody turns the car or comes closer by hand.
+  function turnBy(x, y) {
+    if (!car) return;
+    if (tour && !round) tour = null;
+    place = null;
+    if (!eye.inside) name = '';
+    eye.turn += x;
+    eye.up = Math.max(eye.inside ? -0.6 : TILT[0], Math.min(TILT[1], eye.up + y));
+    if (free) clear();
+    else if (!eye.inside) { openedNow(); const { far } = eye; whole(eye); eye.far = Math.max(eye.far, far); } // no coming and going while it turns
+  }
+  // The eye never goes into the car.
+  const clear = () => { eye.far = Math.max(eye.far, outside(car.model, eye, GAP)); };
+  // Comes closer (k below 1) or goes back. x, y: the place in the picture that stays where it is, -1 to 1 to the right and up.
+  function closer(k, x = 0, y = 0) {
+    if (!car || eye.inside) return;
+    if (tour && !round) tour = null;
+    place = null;
+    name = '';
+    free = true;
+    const { far } = eye, skin = outside(car.model, eye);
+    eye.far = Math.min(30, skin + Math.max(GAP, (far - skin) * k));
+    move(x * broad() * (far - eye.far), y * tall * (far - eye.far));
+  }
+  // What one looks at stays on the car.
+  function move(across, upward) {
+    const m = car.model, most = (v, half) => Math.max(-half, Math.min(half, v));
+    slide(eye, across, upward);
+    eye.along = most(eye.along, m.length / 2);
+    eye.aim = Math.max(0, Math.min(m.height, eye.aim));
+    eye.out = most(eye.out, m.width / 2);
+    clear();
+  }
+
+  function stand() {
+    const { x, z, turn, pose } = motion, w = holder.clientWidth, h = holder.clientHeight;
+    car.group.position.set(x, 0, z);
+    car.group.rotation.y = -turn;
+    const c = Math.cos(turn), s = Math.sin(turn);
+    if (eye.inside) {
+      const e = car.model.eye, a = turn - eye.turn;
+      camera.position.set(x + e.x * c - e.z * s, e.y + pose.lift, z + e.x * s + e.z * c);
+      camera.fov = INSIDE;
+      camera.lookAt(camera.position.x + Math.cos(a) * Math.cos(eye.up), camera.position.y - Math.sin(eye.up), camera.position.z + Math.sin(a) * Math.cos(eye.up));
+    } else {
+      const px = x + c * eye.along - s * eye.out, pz = z + s * eye.along + c * eye.out, a = turn + eye.turn, flat = Math.cos(eye.up) * eye.far;
+      camera.fov = SIGHT;
+      camera.position.set(px + Math.cos(a) * flat, Math.max(0.15, eye.aim + Math.sin(eye.up) * eye.far), pz + Math.sin(a) * flat);
+      camera.lookAt(px, eye.aim, pz);
+    }
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+  }
+
+  // ---------- drawing ----------
+
+  function draw() {
+    const w = holder.clientWidth, h = holder.clientHeight;
+    if (!car || !w || !h) return;
+    if (w !== wide || h !== high) {
+      [wide, high] = [w, h];
+      renderer.setSize(w, h);
+      picture.resize(w, h);
+      if (!free && !place && !tour && !eye.inside) whole(eye);
+    }
+    stand();
+    sky.clouds.update(1 / 60, 40, -0.02);
+    if (hours !== shownHours) sky.set(shownHours = hours);
+    shared.uEye.value.set(motion.x, 0, motion.z);
+    shared.uTime.value = motion.time;
+    // At the wheel the driver would sit in front of the eye.
+    const { driver } = motion.pose;
+    if (eye.inside) motion.pose.driver = 0;
+    car.show(motion.pose, motion.state);
+    motion.pose.driver = driver;
+    light.update(motion.x, 0, motion.z, sky.dir, 1);
+    sky.follow(motion.x, 0, motion.z);
+    picture.draw(scene, camera);
+    // Only now: the programs of the graphics chip stay because the new car uses them already.
+    old?.dispose();
+    old = null;
+  }
+
+  // Is anything else than in the last picture? The numbers are kept, so that this makes nothing new at every picture.
+  const seen = new Float64Array(48);
+  let slot = 0, other = false, more = 0; // more: so many pictures in any case
+  const is = (v) => {
+    if (Math.abs(seen[slot] - v) > 1e-5) { seen[slot] = v; other = true; }
+    slot++;
+  };
+  function changed() {
+    const { pose: p, state: s } = motion;
+    slot = 0;
+    other = more > 0 || s.signal !== 0; // the indicators blink
+    if (more > 0) more--;
+    is(eye.turn); is(eye.up); is(eye.far); is(eye.aim); is(eye.along); is(eye.out); is(eye.inside ? 1 : 0);
+    is(motion.x); is(motion.z); is(motion.turn); is(hours); is(car.hex); is(holder.clientWidth); is(holder.clientHeight);
+    for (let i = 0; i < 4; i++) { is(p.doors[i]); is(p.windows[i]); }
+    is(p.bonnet); is(p.lid); is(p.mirrors); is(p.flap); is(p.wipe); is(p.steer); is(p.roll); is(p.lean); is(p.dip); is(p.lift); is(p.driver);
+    is(s.brake); is(s.signal); is(s.lights);
+    return other;
+  }
+  // Pictures that are still to come after something new: the sky gets its clouds in a few steps.
+  const again = () => { more = 12; };
+
+  function step(dt) {
+    if (!car) return;
+    if (tour) guide(dt);
+    else if (place) glide(dt);
+    if (round) drive(); else if (!tour || keys.size) hands();
+    motion.engine = !!round || Math.abs(motion.speed) > 0.05;
+    motion.update(dt);
+  }
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (car && !still) {
+      step(dt);
+      if (changed()) draw();
+      each();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- the tour and the round ----------
+
+  // Everything once, one after the other: [seconds from the start, what happens].
+  function show() {
+    const w = motion.want;
+    motion.ready();
+    w.windows.fill(0);
+    eye.inside = false;
+    free = true;
+    place = opened = null;
+    name = '';
+    const list = [
+      [0.4, () => { w.doors[0] = 1; }], [1.0, () => { w.doors[2] = 1; }], [1.6, () => { w.doors[1] = 1; }], [2.2, () => { w.doors[3] = 1; }],
+      [4.2, () => w.windows.fill(1)], [7.4, () => w.windows.fill(0)], [10.2, () => { w.doors[2] = w.doors[3] = 0; }], [10.7, () => { w.doors[0] = w.doors[1] = 0; }],
+      [12.2, () => { w.bonnet = 1; }], [16.4, () => { w.bonnet = 0; }], [18.2, () => { w.lid = 1; }], [21.8, () => { w.lid = 0; }], [23.4, () => { w.flap = w.mirrors = 1; }], [25.4, () => { w.flap = w.mirrors = 0; }],
+      [27, () => { motion.wiping = true; motion.state.lights = 1; }], [29.6, () => { motion.wiping = false; }], [30.4, () => { round = circuit(); }],
+    ];
+    const views = [[0, 0.95, 0.24, 6.6, 0.7], [6, 1.5, 0.2, 6, 0.75], [11.4, 0.45, 0.4, 5, 0.8], [13.5, 0.4, 0.6, 3.5, 0.75, 0.9], [17, 0.6, 0.35, 5.4, 0.8], [18.4, 2.8, 0.4, 4, 0.85, -0.8], [22.5, 2.6 * Math.sign(car.joints.flap?.side ?? 1), 0.25, 5.4, 0.8], [26, 0.45, 0.22, 5, 0.9], [30, 0.8, 0.3, 9, 0.6]];
+    return { t: 0, next: 0, list, views };
+  }
+  function guide(dt) {
+    tour.t += dt;
+    while (tour.next < tour.list.length && tour.list[tour.next][0] <= tour.t) tour.list[tour.next++][1]();
+    const { views } = tour, i = views.findLastIndex((v) => v[0] <= tour.t), k = 1 - Math.exp(-dt * 1.6), narrow = Math.max(1, (1.25 * tall) / broad());
+    for (const [n, key] of ['turn', 'up', 'far', 'aim', 'along'].entries()) eye[key] += ((views[i][n + 1] ?? 0) * (key === 'far' ? narrow : 1) - eye[key]) * k;
+    eye.out -= eye.out * k;
+    if (tour.next === tour.list.length && !round) tour = null;
+  }
+
+  // A round over the yard, back to the painted bay: straight on, a circle to the right, and a stop. First everything is shut.
+  const circuit = () => ({ stage: 0, from: 0 });
+  function drive() {
+    const m = motion;
+    if (round.stage === 0) {
+      if (!m.ready()) return;
+      m.pose.driver = 1;
+      round = { stage: 1, x: m.x, z: m.z, turn: m.turn };
+    }
+    // The way: 14 m ahead, half a circle of 7 m, 28 m back, another half circle, and 14 m to where it began.
+    const R = 7, L = 14, c = Math.cos(round.turn), s = Math.sin(round.turn), dx = m.x - round.x, dz = m.z - round.z, a = dx * c + dz * s, b = dz * c - dx * s, head = m.turn - round.turn;
+    const legs = [[a > L, 0, 0], [a < L && b > R, 1, 0], [a < -L, Math.PI, 2 * R], [a > -L && b < R, 1, 0], [a > -0.75, Math.PI * 2, 0]], [done, to, line] = legs[round.stage - 1];
+    if (round.stage % 2 === 0) m.steer = Math.atan(m.base / R) / 0.58 * (1 + (m.speed / 8) ** 2) * 1.04;
+    else { const off = (round.stage === 3 ? -(b - line) : b - line); m.steer = Math.max(-1, Math.min(1, ((to - head) - Math.atan(off * 0.35)) * 2.2)); }
+    const bend = round.stage % 2 === 0, near = round.stage === 5 ? Math.max(0, -0.35 - a) : 99, top = Math.min(bend ? 5.6 : 9, Math.sqrt(near * 2 * 2.6), round.stage === 1 && a > 6 ? 6 : 99, round.stage === 3 && a < -6 ? 6 : 99);
+    m.gas = m.speed < top - 0.3 ? 1 : 0;
+    m.brake = m.speed > top + 0.2 ? Math.min(0.75, (m.speed - top) * 0.6) : 0;
+    if (done) round.stage++;
+    if (round.stage > 5 || (round.stage === 5 && near < 0.02)) {
+      m.gas = m.steer = 0;
+      m.brake = 1;
+      if (m.speed < 0.01) { m.brake = 0; m.turn = round.turn; round = null; }
+      else round.stage = 5;
+    }
+  }
+
+  // ---------- keys and fingers ----------
+
+  const keys = new Set(), on = (k) => (keys.has(k) ? 1 : 0);
+  function hands() {
+    const go = on('w') - on('s');
+    motion.steer = on('d') - on('a');
+    motion.brake = on(' ');
+    motion.gas = go && motion.ready() ? go : 0;
+  }
+  const TURNS = { arrowleft: [-0.12, 0], arrowright: [0.12, 0], arrowup: [0, 0.08], arrowdown: [0, -0.08] };
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, dialog') || !car) return;
+    if (e.target === holder && TURNS[k]) turnBy(...TURNS[k]);
+    else if (e.target === holder && (k === '+' || k === '=')) closer(0.85);
+    else if (e.target === holder && k === '-') closer(1.18);
+    else if ('wasd'.includes(k) || (k === ' ' && e.target === holder)) {
+      if (k !== ' ') tour = round = null;
+      keys.add(k);
+    } else return;
+    e.preventDefault();
+  });
+  addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+
+  // One finger turns the car, two come closer and move what one looks at.
+  const fingers = new Map(), pair = () => { const [p, q] = [...fingers.values()]; return { x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, gap: Math.max(1, Math.hypot(p[0] - q[0], p[1] - q[1])) }; };
+  const inPicture = (x, y) => { const r = holder.getBoundingClientRect(); return [((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2]; };
+  holder.addEventListener('pointerdown', (e) => { holder.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); });
+  holder.addEventListener('pointermove', (e) => {
+    const was = fingers.get(e.pointerId);
+    if (!was) return;
+    const before = fingers.size > 1 && pair();
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (before) {
+      const after = pair(), metres = car && (2 * tall * (eye.far - outside(car.model, eye))) / Math.max(1, holder.clientHeight); // for each dot of the screen
+      closer(before.gap / after.gap, ...inPicture(after.x, after.y));
+      if (car && !eye.inside) move((before.x - after.x) * metres, (after.y - before.y) * metres);
+    } else turnBy((e.clientX - was[0]) * 0.006, (e.clientY - was[1]) * 0.005);
+  });
+  for (const kind of ['pointerup', 'pointercancel']) holder.addEventListener(kind, (e) => fingers.delete(e.pointerId));
+  holder.addEventListener('wheel', (e) => { e.preventDefault(); closer(Math.exp(Math.max(-250, Math.min(250, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0012), ...inPicture(e.clientX, e.clientY)); }, { passive: false });
+  renderer.domElement.addEventListener('webglcontextrestored', () => { shownHours = -1; again(); });
+
+  requestAnimationFrame(frame);
+
+  return {
+    eye, look, step, draw, turnBy, closer,
+    put(id, shape, hex) {
+      if (car) {
+        old?.dispose();
+        old = car;
+        old.group.removeFromParent();
+      }
+      motion = new CarMotion(id);
+      car = new MovingCar(scene, shape, { color: hex, shadows: true });
+      car.hex = hex;
+      car.now = [outline(shape), null, null, null];
+      car.edges = Object.keys(OPENS).map((part) => outline(shape, part));
+      tour = round = opened = null;
+      again();
+      look('corner', true);
+    },
+    paint(hex) { car.color(hex); car.hex = hex; },
+    night(on) { hours = on ? NIGHT : DAY; again(); },
+    tour(on = true) { round = null; tour = on ? show() : null; },
+    round(on = true) { tour = null; if (on) { round = circuit(); if (free || eye.inside) look('corner'); } else round = null; },
+    get motion() { return motion; },
+    get car() { return car; },
+    get model() { return MODELS[car?.model.id]; },
+    get name() { return name; }, // the view that was chosen last, '' when somebody has turned the car since
+    get dark() { return hours === NIGHT; },
+    get touring() { return !!tour; },
+    get driving() { return !!round; },
+    get busy() { return !!(tour || round); },
+  };
+}

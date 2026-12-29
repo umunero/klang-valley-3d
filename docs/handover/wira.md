@@ -6,9 +6,17 @@ It is made in code. No model and no picture of others is in it.
 **On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Wira is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
-## Number plates with a story
+## Number plates
 
-The owner wished on 27 December 2026 that every Saga, Kancil and Wira carries the number plate of the very first car of its model. All other vehicles have numbers of their own.
+**All number plates are blank, a wish of the owner of 29 December 2026:** the black plate is there, without a word and without a number. That holds for every vehicle: the 15 real cars,
+the generic ones, buses, lorries and motorbikes. Nothing writes on a plate any more, see `K.plate` in `carPaint()` in `src/life/carshapes.js`; `tests/carplates.test.js` keeps it so.
+The buses, vans and taxis of [road-vehicles.md](road-vehicles.md) get theirs from `plate()` in `src/transit/road/fittings.js`, black or white and blank, too; `tests/road-vehicles.test.js` looks at each of them from in front and from behind.
+
+Below a front plate there is no strip of paint that is only millimetres wide: from a few metres away it is a row of light dots, and on a blank plate that looks like writing. So on the Axia and the
+Inspira the plate now hangs 12 mm lower, over the edge of the opening, and on the Rusa 4 mm lower.
+
+For two days it was different. From 27 December 2026 on every Saga, Kancil and Wira carried the plate of the very first car of its model, then also the [Myvi](myvi.md#number-plate), and all others
+had numbers of their own. The texts and the code that painted them are in the history of the repository, in commit `fc561e4`. What was found out about the plates of the first cars:
 
 | Car | Plate | Its story |
 | --- | --- | --- |
@@ -22,10 +30,6 @@ The owner wished on 27 December 2026 that every Saga, Kancil and Wira carries th
   [in 2017](https://paultan.org/2017/01/20/gallery-perodua-has-come-a-long-way-since-1993/),
   [the launch of the Wira](https://www.wapcar.my/news/the-proton-wira-was-launched-28-years-ago-changing-malaysias-automotive-landscape-28345).
   About the numbers with PROTON: [Platehaus](https://www.platehaus.my/special-series/PROTON).
-- A little different in the game: the real plate of the Saga has small letters, and on the photo of 1985 the 1 stands below the word. On the one of the Kancil "1st" is smaller.
-- `FIRST_PLATES` in `src/life/carshapes.js` holds the texts, `plate` in the table of a car names its own. There is room for 50 dots in one line: a letter is up to 5 dots wide, with
-  one free dot before it. Small letters that are not there yet go into `MORE`. `tests/carplates.test.js` reads the letters from the numbers
-  that go to the graphics chip. How it paints them is not tested: look at a picture after a change.
 
 ## Look at it
 
@@ -46,7 +50,7 @@ await test.look({ from: [7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 - `src/life/carshapes.js`, from "the first Proton Wira" on. `WIRA` is the table with all places, `wiraOutside` puts on lamps, plates, strips, handles and mirrors, `wiraSmall` what
   one only sees near by. `WIRA_COLORS` are the colours. What all three old cars share stands above the Kancil, from "old cars of Malaysia" on.
-- Triangles: 6,474 near, 768 in the middle, 138 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
+- Triangles: 6,458 near, 768 in the middle, 138 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
   no more than the heaviest of the other cars has: 778 and 144.
 - It took 5.6 kB (compressed). Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/wira.test.js` checks size, wheels, lamps, the gaps, what one sees at 97 places, and that the sides have no dents. The checks that all old cars have to pass are in
