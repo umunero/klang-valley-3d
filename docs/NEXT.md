@@ -76,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:18.
+Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:50.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -98,7 +98,7 @@ and the switch for notifications that stay (126), small faults of the notificati
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), and [fronts with depth for all 15 real cars](handover/moving-cars.md) (140).
 
-**Finished, and waiting for the owner,** both on the branch `main-q0kjph`: ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137)). It comes from another
+**Finished, and waiting for the owner,** both in [pull request 143](https://github.com/umunero/klang-valley-3d/pull/143): ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137)). It comes from another
 session, the leader looked at it and joined it with `main`, together with a small repair for weak devices. And [the walk of the avatar](handover/avatar.md#his-walk-29-december-2026): each shoe stays where it comes down.
 **Not joined yet:** [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open. It stands on 137.
 
@@ -879,12 +879,12 @@ What stays:
 "Fix the feet first", the owner said on 29 December 2026, before the next version goes online. His shoes stood on the right ground now, but the walk itself was still wrong: **the shoe that stood slid forward,** about 45 cm with every step, on a stair
 both shoes hovered over the steps for more than half of the time, and the dark spot under him was cut by the next step. Now each shoe has a place of its own in the city: it comes down there, stays until the body has gone over it, and goes on to the
 next one, on a stair to a step on which it fits. With that come steps about as long and as quick as those of real people, two steps of a stair at a time, hips that go up and down softly, a dark spot under each shoe, and the sound of a step when the shoe
-touches the ground. He is as quick as before. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026). Not in `main` yet, on the branch `main-q0kjph`.
+touches the ground. He is as quick as before. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026). Not in `main` yet, see [143](https://github.com/umunero/klang-valley-3d/pull/143).
 
 ### The foot of ramps and footbridges: built, waits for the owner
 
 **The foot of many ramps and footbridges hung in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. Now the sides and the rails begin on the ground,
-in the whole city: [handover/ramps.md](handover/ramps.md). Not in `main` yet, on the branch `main-q0kjph` ([137](https://github.com/umunero/klang-valley-3d/pull/137)). What is left stands [there](handover/ramps.md#what-is-left).
+in the whole city: [handover/ramps.md](handover/ramps.md). Not in `main` yet, see [137](https://github.com/umunero/klang-valley-3d/pull/137) and [143](https://github.com/umunero/klang-valley-3d/pull/143). What is left stands [there](handover/ramps.md#what-is-left).
 
 ## 17. Faults in and before the tunnels
 
