@@ -54,7 +54,7 @@ their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody
 
 **New: blank number plates and repaired cars** (29 December 2026; "i look at the front part still feeling like plastic"; in `main` and online since 15:48, [124](https://github.com/umunero/klang-valley-3d/pull/124) with [136](https://github.com/umunero/klang-valley-3d/pull/136)).
 No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. The Myvi has a front with real depth. **Finished, not in `main` yet:**
-such a front for the other 14 real cars too ("Build the other 14"), on the branch `claude/zealous-darwin-xhi7hw`. A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
+such a front for the other 14 real cars too ("Build the other 14"), pull request [140](https://github.com/umunero/klang-valley-3d/pull/140). A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
 
 **Finished, not in `main` yet: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; [82](https://github.com/umunero/klang-valley-3d/pull/82), with today's `main` in [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
 the floor of another tunnel hung in the air, at 51 places. Now it does nowhere. And where a tunnel begins one saw the sky through the ground: now a wall with a round opening stands there, at all 26 mouths.
