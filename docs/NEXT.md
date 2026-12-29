@@ -894,6 +894,9 @@ touches the ground. He is as quick as before. How it works, what was measured an
 **A fault of this new walk was online for less than three hours:** before the first step down a stair his hips sank deep, as if he squatted, and where a stair begins and ends the shoes slid by up to 6 cm when he walked. The leader found it after going online: the ends of the stairs had
 been left out of the tests. It is mended, with two new tests, in `main` and online since 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)): [the numbers](handover/avatar.md#his-walk-29-december-2026).
 
+**A second fault is online since 143:** when he walks down raised stairs of the map, he stays up in the air at about every third of them, up to 11 m high. It was found while 142 was joined with the newest `main`; 142 has nothing to do with it. Mended on 30 December 2026,
+with two new tests, on the branch `claude/inspiring-cannon-ewmrkg`, which stands on [147](https://github.com/umunero/klang-valley-3d/pull/147): [what was wrong](handover/avatar.md#his-walk-29-december-2026). Not in `main` yet.
+
 ### The foot of ramps and footbridges: done
 
 **The foot of many ramps and footbridges hung in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. Now the sides and the rails begin on the ground,

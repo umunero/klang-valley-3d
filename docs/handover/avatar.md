@@ -157,6 +157,23 @@ The numbers are from 24 starts for each line, on the same stair:
 
 In `main` and online since 29 December 2026, 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)). Measured in the real page, walking, at the ends of the stairs at Ampang Park and Maharajalela: with 143 the hips sank to 45 cm at worst and a shoe slid by up to 16.3 cm, now it is 56 cm and 1.6 cm.
 
+**Down the raised stairs of the map, mended on 30 December 2026.** Since [143](https://github.com/umunero/klang-valley-3d/pull/143) there was one more fault: at 118 of the 361 raised stairs within 4 km of the Petronas Towers he stayed up in the
+air when he walked or ran down, up to 11 m high and for up to 23 seconds, while the place where he is went down the stair. The reason: at the head of these stairs the flat joint of the footbridge reaches about a metre over the stair, so the first
+step is 45 to 70 cm high. The body goes over such a step, but the feet took it for the end of the floor. They looked for the ground from their own last print, and on a slope every next place is even lower: so they never found it again.
+No test saw it, because the made-up stairs of the tests and those of the stations have no such step.
+
+- Every search for the ground begins at the floor that carries the body now, and goes on and back from there (`look()` in `soles.js`).
+- A foot that would stand more than 30 cm higher or lower than the body goes there looks again from the floor of the body (`beside()`).
+- A floor that is too high for a step is a wall (`onto()`). Before, one foot climbed up when he walked against the side of a low ramp, whose inside is solid.
+
+| In the real streets, tiles within 4 km. His hips are "wrong" under 30 cm and over 110 cm above his floor | Before | Now |
+| --- | --- | --- |
+| Walks down 361 raised stairs, walking and running, three starts each: wrong for more than half a second | 432 of 2,232 | 5 of 2,232 |
+| The longest of these times | 23 s | 0.8 s |
+| Straight at 1,156 low sides of ramps and stairs: wrong for more than half a second | 748 | 0 |
+
+On level ground, ramps, kerbs and the stairs of stations all numbers of the tests stay the same, and it asks for the ground as often as before. Two new tests in `tests/feet.test.js` hold it; both fail with the code before.
+
 It costs 7 to 10 microseconds a picture in the cloud, before 4 to 8, and makes no new lists or objects. It asks for the ground less often than before, 0.6 to 2.7 times a picture and not 4 times. Tried with 12, 20, 30, 60 and 120
 pictures a second and with an uneven rhythm. `tests/feet.test.js` looks at all this without pictures.
 
@@ -165,6 +182,9 @@ What stays:
 - When he turns on a stair, the shoe that stands can move by up to 5 cm in one picture, and a shoe can be deep in a step for a fifth of a second: up to 17 cm walking, and up to 38 cm when he runs down and turns right round. With 143 it was 8 cm, and 52 and 47 cm.
 - For a moment the edge of a shoe can still be in a step: at most 4 cm walking and running on stairs and escalators (more than 3 cm in about 1 of 100 pictures), 6 cm at their ends, and up to 9 cm as fast as he can.
 - At the foot of a real stair he still dips by about 10 cm now and then, in 2 of 42 starts. On the made-up stair of the tests he does not. Why is not known yet.
+- The high step at the head of many raised stairs of the map is in the streets, not in the walk: at 161 of those 361 stairs it is more than 45 cm. He goes down it with one deep bend of the knees. It belongs to the corners of footbridges,
+  [job 16](../NEXT.md#16-faults-in-the-streets-of-the-whole-city).
+- When he comes to a wall or a rail, a shoe is in it for about half a second, up to 30 cm deep. When he goes on pushing, it is not.
 - At a walk he goes up and down by 8.6 cm (as a man of 1.77 m). Real people do so by about 7 to 8 cm with such long steps. That is worked out from the length of their legs, not looked up.
 - He goes up a stair as quickly as on level ground, so he takes two steps at a time also when he walks. Slower would look more like a real person, but it would change how one plays: a question for the owner.
 - Nobody has seen it on a real phone yet, and how smooth it is cannot be measured in the cloud.

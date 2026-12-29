@@ -51,6 +51,7 @@ Around 190 stations and landmarks the shoes were in the ground on 32,135 m², no
 **New: another walk for the avatar** (29 December 2026, "Fix the feet first"; in `main` and online since 20:51, [143](https://github.com/umunero/klang-valley-3d/pull/143)). The shoe that stood slid forward, about 45 cm with every step, and on stairs both shoes hovered over the steps for more than half of the time. Now a shoe that stands stays where it is until the body has gone over it,
 on level ground, at kerbs and on stairs. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
 At first he sank as if he squatted before the first step down a stair, and at the ends of a stair the shoes slid a little. That is mended, in `main` and online since 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)).
+And when he walks down raised stairs of the map, he stays up in the air at about every third of them. That is mended since 30 December 2026, too, but not in `main` yet: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
 
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
@@ -202,7 +203,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,997 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,999 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
