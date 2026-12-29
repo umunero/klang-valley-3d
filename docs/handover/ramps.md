@@ -63,7 +63,7 @@ All of it is in `src/world/roads.js`.
 
 ## Checked
 
-- `tests/feet.test.js` guards it: with made-up roads, footpaths and stairs on flat ground, on slopes and over a fold of the ground (sides, rails, getting on at the foot, not through the sides, openings, ends of rails, sharp corners, the end of the solid part),
+- `tests/ramp-sides.test.js` guards it: with made-up roads, footpaths and stairs on flat ground, on slopes and over a fold of the ground (sides, rails, getting on at the foot, not through the sides, openings, ends of rails, sharp corners, the end of the solid part),
   also from far away and as weak devices see them, and with six tiles of the city.
 - Somebody walked on to every ramp, footbridge and stairs of the whole map from the foot, 13,160 ways, with the walls that stop the avatar, before and after.
 - Around all 175 stations: every place that one can walk to from an exit, before and after. `npm run check:stations` shows nothing new.

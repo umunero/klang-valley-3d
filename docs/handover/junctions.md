@@ -69,7 +69,7 @@ instead of 24, in the background.
 - **37 raised junctions keep a step of over 25 cm** within 6 km, for example at 3662, 2454 and 3217, -3500: there the map gives their roads different heights.
 - **Side streets without a pavement** have a kink of 10 to 30 cm in the edge at some junctions, for example at 4377, -2263 and -3430, -3067.
 - **Pavements and kerbs that lie on a road:** beside 152 roads within 3 km, for 314 m in all, for example at -83, 1047. Some footpaths of the map lie on a junction, too.
-- **The foot of many ramps and footbridges hung in the air like a sheet of paper**, without sides and without a rail. Since 29 December 2026 they have both: [feet.md](feet.md).
+- **The foot of many ramps and footbridges hung in the air like a sheet of paper**, without sides and without a rail. Since 29 December 2026 they have both: [ramps.md](ramps.md).
 
 ## Checked
 
