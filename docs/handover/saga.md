@@ -72,7 +72,8 @@ x forward from the middle of the car, y up, z to the side:
 
 ## The inside, the engine and the boot
 
-29 December 2026. The owner looked at this car on the [page to check the cars](moving-cars.md#the-page-to-check-the-cars), wrote down six faults and said "do the saga first". The other 14 cars wait until the owner likes this one.
+29 December 2026. The owner looked at this car on the [page to check the cars](moving-cars.md#the-page-to-check-the-cars), wrote down six faults and said "do the saga first". The other 14 cars wait until the owner likes this one. What they still have of these faults (measured on
+29 December 2026): a second black layer behind both number plates, and the older, duller rims, on all 14; on the Wira the aerial also begins 17 mm above the roof.
 
 | What the owner wrote | What it was | Now |
 | --- | --- | --- |
