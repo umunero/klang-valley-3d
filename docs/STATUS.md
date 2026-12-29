@@ -47,9 +47,9 @@ What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended)
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
 
-**New: every train has its own inside** (28 December 2026; "i saw the interior had issue"). One could look through the trains at every way into the next car and beside the benches, poles stood in each other or ended in the air, and he walked
+**New: every train has its own inside** (28 December 2026; "i saw the interior had issue"; in `main` and online since 29 December, 15:03, [117](https://github.com/umunero/klang-valley-3d/pull/117) with [135](https://github.com/umunero/klang-valley-3d/pull/135)). One could look through the trains at every way into the next car and beside the benches, poles stood in each other or ended in the air, and he walked
 through them. Now the trains of every line have the seats, poles, handles, ceilings and lamps of the real ones, after photos, and he walks around the poles. **Seven buses stand at the hub of Pasar Seni** ("Place the buses"), at the platforms of
-their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody gets in. [Pull request 135](https://github.com/umunero/klang-valley-3d/pull/135), with all of [117](https://github.com/umunero/klang-valley-3d/pull/117) in it; it comes into `main` when the owner says so.
+their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody gets in.
 [handover/trains.md](handover/trains.md#the-inside-28-december-2026), [handover/road-vehicles.md](handover/road-vehicles.md#buses-at-a-hub)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in

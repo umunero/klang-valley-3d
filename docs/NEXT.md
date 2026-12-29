@@ -93,11 +93,11 @@ the guide takes these doors where that is shorter (112), two more cars, a Rusa a
 the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), cars in the jams of 22 roads (119), and the first street that looks real, [Jalan Panggong](places/jalanpanggong.md) (120). Since 29 December
 [roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121), also at [junctions](handover/junctions.md) (122), the back button of the phone from the 3D city to the guide (125), and saved trips
 and the switch for notifications that stay (126), small faults of the notifications repaired (131), [shoes that stand on the ground and on the steps](#the-feet-mended) (132),
-and [pavements that end where the other road begins](handover/pavements.md) (129, with 133).
+[pavements that end where the other road begins](handover/pavements.md) (129, with 133), [an own inside for the trains of every line](handover/trains.md#the-inside-28-december-2026) and
+[seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135).
 
-**Finished, and waiting for the owner:** [the insides of all trains](handover/trains.md#the-inside-28-december-2026) and [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) ([pull request 135](https://github.com/umunero/klang-valley-3d/pull/135), with all of [117](https://github.com/umunero/klang-valley-3d/pull/117) in it);
-the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
-**Open pull request of another session:** [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars.
+**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Open pull requests of other sessions:** [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars; [134](https://github.com/umunero/klang-valley-3d/pull/134), Google's 3D city is only looked at.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
