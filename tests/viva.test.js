@@ -31,7 +31,7 @@ const PLACES = [
   ['side', 1.55, 0.73, 'head lamp', 1], ['side', 1.45, 0.8, 'head lamp', 1], ['side', -1.45, 1.23, 'red lamp', 1], ['side', -1.53, 0.85, 'red lamp', 1], ['side', 1.6, 0.58, 'body', 2], ['side', -1.65, 0.5, 'body', 2],
   // The front: the grille with the badge, the lamps beside it, the plate, a wide opening and a dark hollow at each side of it
   ['front', 0.5, 0.75, 'head lamp', 2], ['front', 0.62, 0.8, 'head lamp', 1], ['front', 0.25, 0.655, 'black', 1], ['front', 0.2, 0.675, 'metal', 0], ['front', 0, 0.722, 'metal', 0], ['front', 0.2, 0.74, 'body', 0], ['front', 0.44, 0.71, 'amber', 1],
-  ['front', 0, 0.512, 'plate', 1], ['front', 0.35, 0.52, 'body', 2], ['front', 0.3, 0.42, 'black', 1], ['front', 0.2, 0.386, 'body', 0], ['front', 0.57, 0.37, 'black', 1], ['front', 0.5, 0.26, 'body', 1],
+  ['front', 0, 0.512, 'plate', 1], ['front', 0.35, 0.52, 'body', 2], ['front', 0.3, 0.42, 'black', 1], ['front', 0.2, 0.386, 'shaded', 0], ['front', 0.57, 0.37, 'black', 1], ['front', 0.5, 0.26, 'body', 1],
   ['front', 0, 0.85, 'body', 2], ['front', 0, 1.25, 'window', 2], ['front', 0.45, 1.15, 'window', 1], ['front', 0.1, 1.46, 'body', 2], ['front', 0.8, 1.06, 'body', 1],
   // The back: the glass with a frame in the colour of the car below a spoiler, high lamps beside it, and the plate in a hollow of the tailgate
   ['back', 0, 1.2, 'window', 2], ['back', 0.4, 1.2, 'window', 1], ['back', 0.5, 1.2, 'body', 1], ['back', 0, 1.46, 'body', 1], ['back', 0, 1.42, 'black', 1], ['back', 0.575, 1.2, 'red lamp', 1], ['back', 0.66, 0.97, 'red lamp', 1],

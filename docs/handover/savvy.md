@@ -26,7 +26,8 @@ await test.look({ from: [-4.2, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The tail lamps reach far in, so the tailgate gets narrower there. The rows of the ribbon follow that.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/savvy.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,300 near, 778 in the middle, 144 far away.
+- Triangles: 6,620 near, 778 in the middle, 144 far away. With everything that moves 9,580, the limit is 10,000.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille with two black bars, a bright one along its lower edge and the V with the badge before it, an opening in the bumper with a bar and the radiator behind it, and round fog lamps in black rings. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also the bar in the bumper.
 
 ## Sizes
 
