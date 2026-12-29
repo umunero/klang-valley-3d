@@ -89,4 +89,5 @@ Nearly all of it is in `src/world/roads.js`.
 - The leader joined it with the `main` of 29 December, 17:20, and checked again. Of the 478 raised ways within 4 km that begin on the ground 1,013 m of 9,217 m had no side where they are up to 2 m high, now 254 m,
   and within 300 m of a station 111 m instead of 549 m. At the twelve longest places of the rest pictures show no hole: another road lies beside at the same height, or the station has drawn its own sides.
   The avatar walked up and down six stairs at Ampang Park, Pasar Seni, Bandaraya, Titiwangsa, Maharajalela and Bangsar in the real page, and got stuck nowhere.
+  `npm run check:stations` shows nothing new, and the views before Lot 10 have about 1 % more triangles, on "medium" and on "lowest".
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
