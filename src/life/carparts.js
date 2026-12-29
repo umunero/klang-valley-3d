@@ -200,6 +200,8 @@ export function movingShape({ id }) {
     const far = apart(p, t);
     return far < best[0] ? [far, bone] : best;
   }, [Infinity, BONE.body])[1];
+  // Nothing opens with the bonnet that lies no higher than its free edge, even if the bonnet is the nearest part: on the Saga the panel between the lamps and the badge on it.
+  const free = bonnet.free.map((p) => [p[2], p[1]]), below = (p) => p[1] < at(free, Math.abs(p[2])) + 0.001;
 
   // ---- the windows of the doors ----
 
@@ -244,7 +246,7 @@ export function movingShape({ id }) {
     if (f.what === 'gate') { put(f, BONE.lid); continue; } // the inner side of the tailgate of a bed
     if (f.what === 'bonnet') { put(f, BONE.bonnet); continue; } // the edge of an opening that reaches up to it
     if (f.what === 'under' || f.what === 'inside' || f.what === 'back') { put(f, BONE.body); continue; }
-    const i = base.indexOf(f), bone = i < 0 ? home(m) : homes[i];
+    const i = base.indexOf(f), near = i < 0 ? home(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
       if (spec.slide && bone >= BONE.door + 2) { put(f, bone); continue; } // the pane of a sliding door is fixed
       const n = bone - BONE.door, k = n >> 1, moving = k ? clip(f, (p) => p[0] - barAt(p[1]) + 0.004) : f, still = k ? clip(f, (p) => barAt(p[1]) - p[0] - 0.004) : null;

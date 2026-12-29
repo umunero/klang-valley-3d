@@ -5379,6 +5379,9 @@ const G = (ch) => LETTERS.indexOf(ch);
 export const CAR_GLSL = /* glsl */ `
 const int WORDS[17] = int[17](${[...'TUBELESS RADIAL  '].map(G).join(', ')});
 const int FONT[${bits.length}] = int[${bits.length}](${bits.join(', ')});
+// Dust of the road on the paint: how much at this height, 1 right at the road, and the colour of the paint with so much of it.
+float dustAt(float y) { return 1.0 - smoothstep(0.2, 0.66, y); }
+vec3 dusty(vec3 paint, float dust) { return mix(paint, vec3(0.13, 0.105, 0.08), dust * 0.32); }
 // 1 where the letter has a dot. q: place in the letter, 0 to 1 from the bottom left.
 float letter(int c, vec2 q) {
   if (c < 0 || q.x < 0.0 || q.x >= 1.0 || q.y < 0.0 || q.y >= 1.0) return 0.0;
@@ -5442,8 +5445,8 @@ export const carPaint = (state, metallic, skin) => `
       float fw = fwidth(vM.x) + 1e-4;
       float gap = (1.0 - smoothstep(0.0035, 0.0035 + fw, edge ? vM.x - (${EDGE}.0) : abs(vM.x))) * clamp(0.012 / fw, 0.0, 1.0);
       if (edge) gap = max(gap, 1.0 - smoothstep(0.1, 0.3, abs(dot(normalize(vNormal), normalize(vViewPosition)))));
-      float dust = 1.0 - smoothstep(0.2, 0.66, vM.y);
-      diffuseColor.rgb = mix(base, vec3(0.13, 0.105, 0.08), dust * 0.32) * (1.0 - gap * (edge ? 0.97 : 0.82));
+      float dust = dustAt(vM.y);
+      diffuseColor.rgb = dusty(base, dust) * (1.0 - gap * (edge ? 0.97 : 0.82));
       coat = (1.0 - dust * 0.45) * (1.0 - gap);
       flake = ${metallic} * vInfo.w / 255.0 * (1.0 - gap);
     } else if (k == ${K.head}) {
@@ -5484,11 +5487,11 @@ export const carPaint = (state, metallic, skin) => `
     } else if (k == ${K.trim}) {
       gloss = 0.07;
     } else if (k == ${K.deep}) {
-      // Paint there has the metal of the paint around it, but no clear coat: on an edge of a few millimetres the sun in the coat would be a row of white dots.
-      float left = 1.0 - clamp(vM.x, 0.0, 1.0);
-      diffuseColor.rgb = base * left;
+      // Paint there (own) is as dark as the paint around it, with its metal and its dust, but without its clear coat: on an edge of a few millimetres the sun in the coat would be a row of white dots.
+      float left = 1.0 - clamp(vM.x, 0.0, 1.0), own = vInfo.w / 255.0;
+      diffuseColor.rgb = dusty(base, dustAt(${skin}.y) * own) * left * (1.0 - 0.2 * own);
       gloss = 0.07 * left;
-      flake = ${metallic} * vInfo.w / 255.0;
+      flake = ${metallic} * own;
     } else if (k == ${K.fins}) {
       // A radiator: flat tubes across the car, 9 mm from one to the next, and between them thin sheet that runs up and down. From further away one only sees the tubes, then an even grey.
       vec2 q = vM / vec2(0.0032, 0.009), w = fwidth(q);

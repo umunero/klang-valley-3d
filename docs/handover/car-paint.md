@@ -41,11 +41,11 @@ It is for all vehicles, also the old ones, the bus and the motorbikes. One sees 
 
 New on 29 December 2026 for the fronts of the 15 real cars, see [how they are made](moving-cars.md#openings-in-a-front):
 
-- **`K.deep`:** black plastic in an opening, or paint there (`tint: 1`), which keeps the metal of the paint but not the clear coat. The first number of `uv` says how deep in the shade a corner lies, from 0 to 1. The soft shade in corners is only drawn on the
+- **`K.deep`:** black plastic in an opening, or paint there (`tint: 1`), which has the metal and the dust of the paint around it, but not its clear coat. The first number of `uv` says how deep in the shade a corner lies, from 0 to 1. The soft shade in corners is only drawn on the
   level `high`, and not while the pictures are slow. Without a shade of its own an opening looked like a grey strip on all other devices. So look at a new one with and without `corners`.
 - **`K.fins`:** a radiator, worked out for each dot: a flat tube every 9 mm and fine fins between them. The numbers of `uv` are metres, across and up. With 9 as the first number there are only tubes, for a narrow gap.
 - **Paint that turns into an opening** looks away by 53 degrees at its inner edge (`look: [0, 0.57]` in `rim`). At 39 degrees the light line on the edge is lost. It is `SHADED`: with the clear coat of the paint the sun was a row of white dots
-  on so small an edge, at 9 and at 11 o'clock, and without the metal of the paint the edge was brighter than what is around it, like an outline.
+  on so small an edge, at 9 and at 11 o'clock, and without the metal and the dust of the paint the edge was brighter than what is around it, like an outline, and so was the painted bar of the Viva.
 - **Number plates** of all vehicles have a little gloss now (`coat = 0.4`): a blank plate without it looked like a hole.
 
 ## Not known

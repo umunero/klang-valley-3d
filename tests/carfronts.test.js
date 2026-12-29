@@ -257,10 +257,10 @@ test('the deeper a piece lies in an opening, the darker it is', () => {
   assert.deepEqual(wrong, []);
 });
 
-test('paint that turns into an opening has the metal of the paint around it, but no clear coat', () => {
-  // With the coat the sun would be a row of white dots on so small an edge, without the metal the edge would be a bright line around the opening.
+test('paint that turns into an opening has the metal and the dust of the paint around it, but no clear coat', () => {
+  // With the coat the sun would be a row of white dots on so small an edge, without metal and dust the edge would be a bright line around the opening.
   const paint = carPaint('STATE', 'METALLIC', 'SKIN'), from = paint.indexOf(`k == ${DEEP})`), part = paint.slice(from, paint.indexOf('} else if', from));
-  assert.ok(from > 0 && part.includes('flake = METALLIC * vInfo.w'));
+  assert.ok(from > 0 && part.includes('own = vInfo.w / 255.0') && part.includes('flake = METALLIC * own;') && part.includes('dustAt(SKIN.y) * own'));
   assert.ok(!/\b(coat|mirror|lens) =/.test(part), part);
   for (const light of [carLight('SKIN', 'WAY', 'BOWL'), plainLight('SKIN', 'BOWL')]) assert.ok(light.includes('if (coat + mirror + flake > 0.001)'), 'metal without a coat gets its light too');
 });

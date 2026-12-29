@@ -103,13 +103,14 @@ They are made of these simpler ones:
 - **An outline follows a line of the body exactly, or stays clearly beside it**, more than 1 mm. Between a fold and an outline that nearly lies on it a splinter of paint is left, and its light is wrong.
 - **A narrow strip of paint that looks down** below a sharp edge is a row of light dots from some metres away. Make it black, like the lower side of the lip of the Myvi (`lip` in `bumpersOf()`).
 - **No strip of paint of a few millimetres** beside or below a number plate or between two openings: from a few metres away it is a row of light dots. The edge there is `dark`.
-- **Paint that turns inwards is `SHADED`, not `PAINT`**: it has the metal of the paint around it, but no clear coat. In the coat of so small a round edge the sun is a row of white dots.
+- **Paint that turns inwards is `SHADED`, not `PAINT`**: it has the metal and the dust of the paint around it, but no clear coat. In the coat of so small a round edge the sun is a row of white dots.
 - **A slat in a hollow bends where the floor of the hollow does** (`folds`): give its line a corner there, or the floor comes through it.
 - **Where an opening gets narrow at its outer end**, the radiator is cut aslant, or its corner stands in the paint. `mouth` does that itself.
 - **One looks into some grilles from above, over the bonnet.** Bars there are closed behind (`CLOSED`), and a badge in front of an opening has a back (`free` in `emblem`).
 - **Under the bonnet** all pieces stay below the edge of the bumper, which slopes down behind the gap. An opening right below that edge needs a `high` made with `under`, so that its upper wall slopes too, or the wall lies as a black wedge on the
   painted edge when the bonnet is open. The felt below the bonnet keeps away from its free edge. The walls of the engine room right behind a radiator that one sees are black, and what
-  is painted there keeps 1 cm away from what one sees of it (`src/life/carparts.js`). Look at it with the bonnet open.
+  is painted there keeps 1 cm away from what one sees of it (`src/life/carparts.js`). What lies on the body has no name of its own and moves with the part that is nearest, but never with the bonnet if it lies below its free edge. Look at it with
+  the bonnet open.
 - **Both sides of a piece are drawn.** One that is wound the wrong way looks right in a picture: only the tests see it.
 - `tests/carfronts.test.js` checks all 15 fronts. A new car needs a line in its table `FRONTS`.
 - **Room:** the fronts took 222 to 522 triangles each near by. With everything that moves the Myvi has 9,992 now, the Gen-2 and the Inspira 9,956, and 10,000 is the limit. The Arena has most room: 1,634.
