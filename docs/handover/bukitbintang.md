@@ -197,8 +197,9 @@ Fahrenheit 88 48.6 · Starhill 48.2 · gate of Pavilion 48.6 · east end of Pavi
 
 ## 5. Lot 10 and the ground before it
 
-The south half of the west side, the round glass end and the food houses are measured well. The north front was only looked at; how far it stands from
-Pintu D is measured, see [13](#the-passage-to-lot-10-measured-on-26-december-2026).
+The south half of the west side, the round glass end and the food houses are measured well. So is the north front since 28 December 2026
+([5.5](#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026)); how far it stands from Pintu D is in
+[13](#the-passage-to-lot-10-measured-on-26-december-2026).
 
 ### 5.1 West side, south half: the green and pink steps (z 1305 to 1353)
 
@@ -262,16 +263,34 @@ north, and its top is a planted terrace.
   one large frame. The upper right corner of the frame is cut off at a slant. A line of white light runs about 1 m inside its edge. The
   green tiles and the red strips are still there on both sides. The finished look is not known.
 
-### 5.5 North front to Jalan Bukit Bintang (looked at, not measured)
+### 5.5 North front to Jalan Bukit Bintang (measured on 28 December 2026)
 
-- Top: green tiles with the same two red strips at the same heights, letters "Lot 10" near the round corner.
-- Below, from left (east) to right: a black board with a yellow frame, about 6 × 16 m (Don Don Donki); a green steel canopy with slats
-  and below it a yellow wall painting, about 9 × 5 m; a wall of salmon-brown panels, 2.2 × 3 m each; a round glass lift tower, about 3 m
-  wide, 4 floors, steel rings; then the white folded metal of the corner.
-- Entrance: a sloped canopy of glass in green steel (panes 1.2 × 1.5 m) that hangs on thin rods. Below it a high hall: two round columns,
-  1.6 m thick and 10 m high, in white metal with holes; dark mirror ceiling with thin lines of light; a white frame of about 8 × 8 m
-  with a screen above the door; green shining script letters "Lot10"; left a brick shop with red-white awnings, right a shop with a
-  wooden frame. Ground: pinkish granite, 0.9 × 0.9 m.
+Until 28 December 2026 it was only looked at, and in the game it was one straight wall with painted shop windows. The owner saw the mistake: "not fully flat
+on the connection between pintu d and lot 10 entrance". **The wall bends back to a deep bay, and the door of the mall is at its end.**
+
+Measured in the videos d-D8xe8sRhU (20 December 2026, 15:40 to 15:56) and FbHauh5I8aA (22–23 December 2026, 22:33 to 22:46) and in the photo `Lot 10 and
+BBMRT entrance D structure (211030).jpg` (30 October 2021). The place of the camera comes from points that are known: Pintu D and the straight wall. Good to
+about 0.5 m along the front, 0.3 m across it and 0.4 m for the columns [M]. Built on the same day in `lot10door.js`.
+
+In the frame of Pintu D ([13](#13-pintu-d)): x towards the monorail, z towards the road, the straight wall at z −9.7. **h** is the height over the floor before
+the door (H = h + 2.05). Left and right are those of somebody who comes out of Pintu D.
+
+| Part | Where | What |
+| --- | --- | --- |
+| Bay | x −13.05 to 3.35, back to z −15.4 | 16.4 m wide, 5.7 m deep. The floor goes in without a step. Ceiling at h 9.3: a dark mirror with thin lines of light |
+| Door | Frame x −7.77 to −2.22, opening x −7.42 to −2.58, front z −15.4, 1 m deep | Pale panels with level joints only (h 1.9, 3.15, 4.4, 5.8, 7.05), top at h 7.78. 1 m further back a screen (h 5.84 to 7.42) and a green band. From there (h 4.98) a dark ceiling comes down inwards to h 3.55 at z −18.4, with four lines of light. Before it the letters "Lot10" (x −6.4 to −3.9, h 3.4 to 4.6), in pink, green or blue. A teal banner at z −18.4, h 2.45 to 3.43. Behind it an open way into the mall, no doors |
+| Two round columns | (−8.8, −11.25) and (−1.1, −11.15), 1.1 m thick | Pale metal with small holes, a grey foot of 0.1 m, rings at h 2.35, 4.7 and 7.05. A person fits between the left one and the shop |
+| Left shop, sweet potatoes | Bent outwards: circle round (−14.75, −16.1), radius 6.75 | Window to h 3.2, about 0.4 m further back. Awnings with dark red stripes from h 3.2 down to 2.35, 0.55 m out. Brick with the white name to h 4.4, metal panels in greens and dark red to 5.8, above that glass with a red zigzag |
+| Right shop, bubble tea | Bent outwards: circle round (2.64, −15.57), radius 4.6, then straight at z −10.97 | Warm glass to h 4.4, panels that stand out 0.4 m to h 5.8, above that glass with a grey zigzag. Before it a round kiosk, middle (0.75, −11), radius 1.1, with white ribs and a bent screen (h 2.6 to 4). Beside it, x 1.9 to 3.35: posters, a dark board "Japan Rail Dining, Level 4", a door |
+| Pier | x 3.35 to 4.1, to h 10.1 | Grey to h 3.55, above that olive at the side and pink in front |
+| Round glass tower | Middle (5.4, −11), radius 1.4 | Dark blue-green glass to h 17.2, steel rings at h 7.7, 12.4 and 17.2. The white folded metal begins **after** it, at x 7, from h 9.2 to 18 |
+| Canopy | x −9.7 to 5.5, h 10.1 at the wall, 10.7 at its edge (z −4.2) | Glass in green steel, a beam and a line of light every 1.35 m, on thin rods from h 14. Towards Pavilion it slopes down (51°) to h 5.3, then a low canopy goes on to x −22.6 |
+| Wall towards Pavilion | x −26.1 to −13.85 | A yellow painting x −23.1 to −14.05, h 0 to 4.2. A round sign at x −12.5, h 4. A light box at x −23.7, 1.7 m out, h 2.2 to 4.2. The red gate of the food court x −26 to −24 |
+| Over all that | To h 17.9, then the green with its two red strips | Panels of 1.2 × 2.7 m, from grey-beige in the east to olive green. A black board with a yellow frame (Don Don Donki) x −22.3 to −16.5, h 5.6 to 17.75. A big screen x −28.2 to −22.6, h 5 to 16.6 |
+
+- **There is no name over this front.** "Lot 10" hangs only over the round corner: about 10 m long, H 25.65 to 29.95.
+- In December 2026 the round tower and the corner are behind green nets.
+- The floor looks beige in the videos. Ours is the pink granite that the owner approved, see [13](#the-passage-to-lot-10-measured-on-26-december-2026).
 
 ### 5.6 The square before the corner (z 1210 to 1305)
 
@@ -844,7 +863,7 @@ From two photos of 2017 with two different cameras, each by its straight lines; 
 | What | Real [M] | In the game until `bf80710` | Now |
 | --- | --- | --- | --- |
 | Front of the high floor, on whose edge people sit | 2.4 to 2.6 | 1.5 | 1.5 |
-| Wall of Lot 10, straight along the whole opening | **7.3** | **3.9** | **7.3** |
+| Wall of Lot 10, in 2017 straight along the whole opening | **7.3** | **3.9** | **7.3** |
 | Free way between them | 4.8 | 2.4 | 5.8 |
 
 **Built on the same day**, after a simple plan that the owner approved ("Plan 6 OK, build it"): the wall and the round corner are `TURN` in `lot10.js`; `corners` in `shared/stations.js` puts the
@@ -857,7 +876,9 @@ The plan leaves Pintu D as it is, also its high floor. The owner looked at it in
 - The high floor has its four steps at **both** ends, also towards the monorail.
 - Ground: dark stone, 0.7 to 0.8 m wide along the house, up to 0.7 m before the high floor, and everywhere between the steps and the ramp; then pinkish granite in slabs of
   0.6 m up to the shops.
-- Who comes out of the opening looks straight at a shop door of Lot 10 (ZARA in 2017): dark grey metal, tall windows, flat dark canopies.
+- Who came out of the opening in 2017 looked straight at a shop door of Lot 10 (ZARA): dark grey metal, tall windows, flat dark canopies. **That is gone.** Today the wall
+  opens there to a bay with the door of the mall ([5.5](#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026)). The 7.3 m hold for the straight wall on
+  both sides of it. Built on 28 December 2026: `lot10door.js`, and `through` in `shared/stations.js` cuts the bay out of the house of the map.
 - Between the wall with the adverts and the road stands a hedge.
 
 The owner said that it was wrong. It was built new on 24 December and is in `main`: a long glass box beside Lot 10 at (3.57, 1219.42), turned by
@@ -910,6 +931,7 @@ So that nobody builds from an old photo what is gone:
 | Place | What stood when |
 | --- | --- |
 | Lot 10, terrace | about 2004 a blue band, no white metal · 2017 and 2018 white corner with H&M, food houses with yellow frames, Starbucks below the bands · June 2024 green corrugated house, Jipinhe, PAYGOPLUS · 31 May 2026 bamboo wall and brick house |
+| Lot 10, north front | 2017 a straight wall, a shop door of ZARA across from Pintu D · 30 October 2021 the green canopy, the round glass tower and the black board are there · December 2026 the bay with the door of the mall, green nets over the tower |
 | Lot 10, corner | until June 2026 white folded metal · 9 October 2026 empty behind green boards · 22–23 December 2026 cloth and cream panels |
 | Sungei Wang | covered walk 2012 · gold front and triangles 2018 to 2019 (opened September 2019) · November 2024 a printed board where the screen is since July 2026 |
 | Bridge | February 2020 green glass roof and orange rails · since 2021 grey steel |
@@ -930,13 +952,13 @@ races, Le Tour de Langkawi, the parades of 31 August.
 
 | Video | Date | What to look at |
 | --- | --- | --- |
-| **FbHauh5I8aA** | 22–23 December 2026, **the newest** | 16:00–19:24 along Sungei Wang, 18:48 its door, 19:36–20:24 lane and Redland, 21:06 McDonald's screen, 21:14 and 21:48 Lot 10's corner, 22:42 door of Lot 10, 24:00 Fahrenheit 88 |
+| **FbHauh5I8aA** | 22–23 December 2026, **the newest** | 16:00–19:24 along Sungei Wang, 18:48 its door, 19:36–20:24 lane and Redland, 21:06 McDonald's screen, 21:14 and 21:48 Lot 10's corner, 22:33–22:46 door of Lot 10 and the bay before it, 24:00 Fahrenheit 88 |
 | **tp7C1zGHAPE** | 7 June 2026, **best walk by day** | 0:00–0:56 fountain, Starhill, Fahrenheit 88, 1:10–1:25 Pavilion, 1:40–2:30 Fahrenheit's front, 3:20–7:05 crossing and Lot 10, 6:55 red board from below, 7:37 entrance A, 8:40–9:56 lane and Gate A/B, 10:00–10:05 Lot 10's south side |
 | **cPDGcFQH-Zw** | 31 May 2026, ride | 10:23–10:55 both platforms, 29:08–29:15 food houses from the train, 29:44 over the crossing |
 | **FG-e_MfhKSM** | 6 December 2026, **the whole way on the bridges** | 0:00 door of Sungei Wang, 0:20 ramp, 0:42 bridge, 0:55 steps, 1:00 walkway with stairs, 1:39 way into Lot 10, 1:51 east stairs, 2:41 entrance C |
 | **d6GFPoF8gLM** | August 2026, station outside and inside | 0:01 platform, 0:36 bridge over the track, **0:47 track from above**, 1:30 east hall, 1:58 walkways, 3:34 west hall and entrance A |
 | **QcU9qGSqA6I** | 15 August 2026, day to night | 4:00–5:04 Starhill and Fahrenheit 88, 7:12–8:00 stones before Starhill, 7:26 Pavilion's east side, 12:26 Pintu D, 12:42 square of Lot 10, 13:46–14:29 crossing with red board, 14:50 WOLO |
-| **d-D8xe8sRhU** | 20 December 2026 | 8:45, 10:12 Fahrenheit's canopy straight on, 13:06, 16:00 Pintu D and the painted wall of Lot 10, 17:27 Starhill, 27:36 |
+| **d-D8xe8sRhU** | 20 December 2026 | 8:45, 10:12 Fahrenheit's canopy straight on, 13:06, 15:40–16:00 Pintu D, the painted wall of Lot 10 and the bay before its door, 17:27 Starhill, 27:36 |
 | 0YTEeoRWCdc | 3 December 2026 | the crossing from above, speeded up |
 | gRlbBJZUwHI | 15 December 2026 | the box of screens before Lot 10, from four sides |
 | C1EMLprSt4c | 27 July 2026 | 0:03, 40:47, 47:03, 50:11, 59:35 |
@@ -1242,7 +1264,7 @@ Seen on 25 December 2026, from all sides.
 **Not sure, the sources differ:** height of the halls (west 57.5, east 58.4) · width of Pavilion's gate (12 or 17 m) · whether the 132 m walk is the way before Sungei Wang or that with Gate A/B ·
 places of the food house roofs (± 3 m) · size of the screen on the gold wall · what hides below the cream block on the stairs to Lot 10 (an escalator?).
 
-**Not known:** the finished corner of Lot 10 · height of its spiral ramp · its north front in metres · ridge of the station roof (read off pictures, ±0.5 m) · number of steps of the two street stairs · lamps of the monorail at night
+**Not known:** the finished corner of Lot 10 · height of its spiral ramp · ridge of the station roof (read off pictures, ±0.5 m) · number of steps of the two street stairs · lamps of the monorail at night
 in numbers · how far the net walkway goes to the south · where the two narrow flights end inside Lot 10 · whether KUAFOOD and the screens of PAYGOPLUS still stood in December
 2026 · the west side of the red board in 2026 · lifts inside the station · how the lower door of Sungei Wang joins the lobby above.
 
