@@ -88,6 +88,9 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 - **Notifications on real phones** (28 and 29 December 2026): an iPhone got the first test notice, an Android phone the second one, about 40 seconds after it was put online. The Android phone had
   missed the first one. The reason was found on the phone itself: notifications were switched on in Chrome, and a few minutes later Klang Valley 3D was installed as an app. The app needs a permission of
   its own, see [notifications.md](notifications.md#how-it-works). What is still open: job 11 in [NEXT.md](NEXT.md#11-saved-trips-with-a-warning).
+- **Five small faults of the notifications are repaired** (29 December 2026, the owner: "Repair all five"). The start page now says when they have stopped and what to do, and they come back by themselves
+  with the internet. A way on foot has no switch, the words below the switch name all that our server keeps, and the server keeps its signed pass for Apple. Tried in a hidden Chrome with the sizes
+  320 × 568, 390 × 844 and 1280 × 800, with the server's own code on the same computer and real calls through Google. **Not tried on a real phone, and not with Apple.**
 - **Saved trips and the switch for notifications stay** (29 December 2026): a tab that was still open wrote back its old copy of all settings, and the switch said "on" although nothing could come. That was
   found while looking for the reason above. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
   [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, and on the Android phone.

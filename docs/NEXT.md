@@ -22,7 +22,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the rest is open |
-| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | a word of the owner, a real phone | light | built, [notifications](notifications.md) came on an iPhone and an Android phone; open: five small faults |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | a real phone | light | built, [notifications](notifications.md) came on an iPhone and an Android phone; open: a tap on one, and three more looks |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
@@ -644,17 +644,11 @@ Open, to look at on a real phone:
 
 - The pop-up. And a tap on a notification: it should open Klang Valley 3D.
 - Does a notification also come after the app was swiped away, and after the phone was started anew?
+- The red hint on an Android phone where Klang Valley 3D was installed after notifications were switched on in Chrome.
 
-Open, to repair. The owner has not decided on these yet:
-
-1. **Installed later.** Who switches on in Chrome on Android and installs Klang Valley 3D afterwards gets nothing until the button is tapped again, in the app, see
-   [how it works](notifications.md#how-it-works). The start page should say so when `settings.push` is there, but `Notification.permission` is `default`.
-2. **No internet.** When a device needs a new address and has no internet at that moment, the page tries again when somebody comes back to it, not when the internet comes back (`online`).
-3. **Too many passes for Apple.** Apple asks servers not to make a new signed pass more often than
-   [once an hour](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers). `send()` in `server/post.js` makes one in every minute in
-   which it wakes somebody: with more than 40 devices on a line that is several in a row. It should keep the pass.
-4. **Only a way on foot is saved**, such as KL Sentral to Muzium Negara: the switch says "on", but there is no line to hear of, and the server keeps nothing.
-5. **The words under the switch** say that the server only knows the lines. It also keeps the address that wakes the device, and when the device last came by.
+**Five small faults are repaired** (29 December 2026, the owner: "Repair all five"). The start page says when notifications have stopped, for example because the app was installed later, and what to do.
+They come back by themselves with the internet. The server keeps its signed pass, as Apple wants it. A way on foot has no switch. And the words below the switch name all that the server keeps.
+How it works now: [notifications.md](notifications.md#how-it-works).
 
 ## 12. Play without internet
 
