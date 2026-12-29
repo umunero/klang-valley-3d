@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)) and the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132)) are mended and in `main`; open: the foot of ramps and footbridges |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)) and the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132)) are mended and in `main`; the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) waits for the owner |
 
 ## Who does what
 
@@ -76,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 16:44.
+Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:50.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -94,10 +94,13 @@ the picture quality by how it really ran (115), a way back from the 3D city to t
 [roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121), also at [junctions](handover/junctions.md) (122), the back button of the phone from the 3D city to the guide (125), and saved trips
 and the switch for notifications that stay (126), small faults of the notifications repaired (131), [shoes that stand on the ground and on the steps](#the-feet-mended) (132),
 [pavements that end where the other road begins](handover/pavements.md) (129, with 133), [an own inside for the trains of every line](handover/trains.md#the-inside-28-december-2026) and
-[seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), and [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136).
+[seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136),
+[tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
+[its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), and [fronts with depth for all 15 real cars](handover/moving-cars.md) (140).
 
-**Finished, and waiting for the owner:** [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), 82), joined with the newest `main` in [pull request 138](https://github.com/umunero/klang-valley-3d/pull/138).
-**Open pull requests of other sessions:** [137](https://github.com/umunero/klang-valley-3d/pull/137), ramps, footbridges and stairs with sides from the ground on. Not looked at by the leader yet.
+**Finished, and waiting for the owner,** both in [pull request 143](https://github.com/umunero/klang-valley-3d/pull/143): ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137)). It comes from another
+session, the leader looked at it and joined it with `main`, together with a small repair for weak devices. And [the walk of the avatar](handover/avatar.md#his-walk-29-december-2026): each shoe stays where it comes down.
+**Not joined yet:** [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open. It stands on 137.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -737,7 +740,8 @@ The owner on 28 December 2026: "create a goal on the main docs, all the building
 - **Buildings:** the outlines of the map as blocks with flat or pitched roofs, about as high as the real ones ([job 10](#10-buildings-like-the-real-ones)). A program for the graphics chip paints their fronts
   (`src/world/facade.js`): windows with depth and rooms behind them, shops behind covered walkways, balconies, air-con units, stains of rain. That is one general look for each kind of building.
   Fronts like the real ones exist only at the stations that were built after photos.
-- **The avatar:** one traveller, a body in one piece with 27 bones, made in code, with painted clothes and skin, at most 6,000 triangles ([handover/avatar.md](handover/avatar.md)).
+- **The avatar:** one traveller, a body in one piece with 27 bones, made in code, with painted clothes and skin, at most 6,000 triangles ([handover/avatar.md](handover/avatar.md)). [His walk](handover/avatar.md#his-walk-29-december-2026) is
+  worked out, too, not recorded from real people as in the first example below: a shoe that stands stays where it is, on the pavement and on each step of a stair.
 
 **Two examples of the owner**
 
@@ -838,7 +842,7 @@ triangles for its streets. How it works, what is left and how it was checked: [h
 | --- | --- | --- |
 | Shoes in the paving of stations, malls and landmarks | the file of a place drew its paving, but the walker only knew the land | `src/world/underfoot.js` looks through what was drawn: what lies flat and on average not more than 36 cm over the land carries him. No file has to tell it any more |
 | Shoes in the kerb stones of small streets | they were drawn, but not told | `roads.js` tells them like pavements |
-| Shoes in the steps of all stairs | for the body a stair is a smooth slope, or he would go up in jerks | the body still goes smoothly, but each shoe stands on the step that is drawn, see [his feet](handover/avatar.md#his-feet-on-stairs-and-paving-29-december-2026) |
+| Shoes in the steps of all stairs | for the body a stair is a smooth slope, or he would go up in jerks | the body still goes smoothly, but each shoe stands on the step that is drawn, see [his walk](handover/avatar.md#his-walk-29-december-2026) |
 | Shoes in or over a raised road where it leaves the land | its edges lie on the land there, but its floor was level from side to side | the floor has the same four corners as the road, `lifts` in `roads.js` |
 | Shoes in the corners of raised junctions, and in ramps over a fold of the ground | the floors there were straight strips | the triangles that are drawn there are floors, too, `tops` in `roads.js` |
 | Shoes in the footbridges and stairs to Lot 10 and Sungei Wang, up to 27 cm | the file of the street draws them higher than the floor of the map, and could not tell it | it can now: `t.floor(corners)`, see [the files of places](../src/stations/README.md) |
@@ -867,21 +871,24 @@ to Sungei Wang a piece of the floor lay over the first of the four steps with ye
 
 What stays:
 
-- **When he walks, his shoes glide a little, also on level ground.** That is the walk itself, see [what is known of the avatar](handover/avatar.md). It belongs to job 15.
 - Where two raised roads or two stairs of a footbridge meet, a shoe can still be some centimetres in the floor or over it.
 - At the top of some escalators the ceiling of the floor below reaches over the last steps. One sees it only from below.
-- On a stair the next step hides a part of the soft dark spot under him, because the spot is one flat piece (`src/life/darkspots.js`). It was so before, too.
 
-### The foot of ramps and footbridges: open
+### The walk: mended, waits for the owner
 
-**The foot of many ramps and footbridges hangs in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. More in
-[handover/junctions.md](handover/junctions.md#what-is-left).
+"Fix the feet first", the owner said on 29 December 2026, before the next version goes online. His shoes stood on the right ground now, but the walk itself was still wrong: **the shoe that stood slid forward,** about 45 cm with every step, on a stair
+both shoes hovered over the steps for more than half of the time, and the dark spot under him was cut by the next step. Now each shoe has a place of its own in the city: it comes down there, stays until the body has gone over it, and goes on to the
+next one, on a stair to a step on which it fits. With that come steps about as long and as quick as those of real people, two steps of a stair at a time, hips that go up and down softly, a dark spot under each shoe, and the sound of a step when the shoe
+touches the ground. He is as quick as before. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026). Not in `main` yet, see [143](https://github.com/umunero/klang-valley-3d/pull/143).
 
-**Done when** pictures of these places show the ramps on the ground.
+### The foot of ramps and footbridges: built, waits for the owner
+
+**The foot of many ramps and footbridges hung in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. Now the sides and the rails begin on the ground,
+in the whole city: [handover/ramps.md](handover/ramps.md). Not in `main` yet, see [137](https://github.com/umunero/klang-valley-3d/pull/137) and [143](https://github.com/umunero/klang-valley-3d/pull/143). What is left stands [there](handover/ramps.md#what-is-left).
 
 ## 17. Faults in and before the tunnels
 
-Five faults, all of them old: a train of KLIA Transit that drives through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni, grass on the tracks where they begin to go down, a black sky at Ampang Park, and
-the ragged ends of the underground halls. Where they are: [handover/tunnels.md](handover/tunnels.md#open).
+Six faults, all of them old: a train of KLIA Transit that drives through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni, grass on the tracks where they begin to go down, a blue strip on the walls of the
+cuttings, a black sky at Ampang Park, and the ragged ends of the underground halls. Where they are, and how the first steps could look: [handover/tunnels.md](handover/tunnels.md#open).
 
-**Done when** pictures from the front window show none of them.
+**Done when** pictures from the front window, and from above on "lowest", show none of them.

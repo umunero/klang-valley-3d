@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { LANDMARKS } from '../shared/landmarks.js';
 import { SITES } from '../shared/stations.js';
 import { whole } from '../src/core/chores.js';
-import { SIZE } from '../src/life/avatar-dress.js';
+import { DarkSpots } from '../src/life/darkspots.js';
+import { touches } from '../src/life/gait.js';
 import { Marker } from '../src/life/marker.js';
 import { peopleMaterials } from '../src/life/people.js';
 import { Player } from '../src/life/player.js';
@@ -140,64 +141,176 @@ test('where the lowest steps of a stair lie under the land, the shoes stand on t
   }
 });
 
-// A stair of 14 m and somebody who walks on it. slope: of the floor, high: of a step.
-const LONG = 14, FROM = 6;
+// A stair of 14 m, or a ramp (high: 0), with level ground before and behind it, and somebody who walks on it. slope: of the floor, high: of a step.
+const LONG = 14, FROM = 6, FRAME = 1 / 60;
 function stair(slope, high) {
-  const b = new Build(), rise = LONG * slope, n = Math.round(rise / high), floors = [];
+  const b = new Build(), rise = LONG * slope, n = high ? Math.round(rise / high) : 0, floors = [];
   if (n) b.steps(FROM, FROM + LONG, 0, rise, -3, 3, high);
-  for (const [x0, y0, x1, y1] of [[-10, 0, FROM, 0], [FROM, 0, FROM + LONG, rise], [FROM + LONG, rise, 40, rise]]) floors.push(x0, -3, y0, x1, -3, y1, x1, 3, y1, x0, -3, y0, x1, 3, y1, x0, 3, y0);
+  for (const [x0, y0, x1, y1] of [[-70, 0, FROM, 0], [FROM, 0, FROM + LONG, rise], [FROM + LONG, rise, 40, rise]]) floors.push(x0, -30, y0, x1, -30, y1, x1, 30, y1, x0, -30, y0, x1, 30, y1, x0, 30, y0);
   const mine = new Solids({ terrain: { at: () => -50 }, tiles: new Map(), near: [] });
-  mine.add(10, 0, 40, [], floors, [], [], [], [], whole(underfoot(b, 0, 0, 0, { floors })).steps);
+  mine.add(10, 0, 90, [], floors, [], [], [], [], whole(underfoot(b, 0, 0, 0, { floors })).steps);
   Object.assign(mine, { push: (x, z) => ({ x, z, hit: false }), dry: () => 1, sinks: () => false, aloft: () => false, open: () => false });
   const seen = (x) => (x < FROM ? 0 : x >= FROM + LONG ? rise : n ? ((Math.floor(((x - FROM) / LONG) * n + 1e-9) + 1) * rise) / n : (x - FROM) * slope);
   return { solids: mine, seen };
 }
-function walk({ solids: mine, seen }, up, input, { feet = true, seconds = 8 } = {}) {
-  const player = new Player(new THREE.Scene(), peopleMaterials(), { shadows: false }), m = player.avatar.rig.matrices, from = up ? 3.4 : FROM + LONG + 2.2, dt = 1 / 60, out = [];
-  player.place(from, mine.floor(from, 0, 99, 0), 0, up ? 0 : Math.PI);
-  for (let k = 0; k < seconds / dt; k++) {
-    player.walk(dt, { x: 0, y: input }, up ? -Math.PI / 2 : Math.PI / 2, { run: false, jump: false, solids: mine });
+// A pavement that lies so high over the road, from FROM on, 4 m wide
+function pavement(high) {
+  const floors = [[-60, -30, 0, 90, -30, 0, 90, 30, 0], [-60, -30, 0, 90, 30, 0, -60, 30, 0]].flat(), [a, b] = [FROM, FROM + 4];
+  const mine = new Solids({ terrain: { at: () => 0 }, tiles: new Map(), near: [] });
+  mine.add(10, 0, 90, [], floors, [], [], [], [[a, -30, high, a, 30, high, b, 30, high], [a, -30, high, b, 30, high, b, -30, high]].flat(), []);
+  Object.assign(mine, { push: (x, z) => ({ x, z, hit: false }), dry: () => 1, sinks: () => false, aloft: () => false, open: () => false });
+  return { solids: mine, seen: (x) => (x >= a && x < b ? high : 0) };
+}
+// How far a place of a shoe is over what is drawn there, or in it: then the shortest way out counts, up or to the side.
+const over = (seen) => ([x, h]) => {
+  if (h >= seen(x)) return h - seen(x);
+  let d = 0.002;
+  while (d < seen(x) - h && seen(x - d) > h && seen(x + d) > h) d += 0.002;
+  return -d;
+};
+// What one sees at every picture: the heel, the ball and the tip of both shoes in the world, how high the hips are in the body, and whether a foot stands.
+const PLACES = [['foot', -0.062], ['toe', 0.135], ['toe', 0.218]];
+function play({ solids: mine }, input, { from = 0, z = 0, turn = 0, seconds = 8, feet = true } = {}) {
+  const spots = new DarkSpots(new THREE.Scene()), player = new Player(new THREE.Scene(), peopleMaterials(), { shadows: false, spots }), { rig } = player.avatar, m = rig.matrices, out = [];
+  player.place(from, mine.floor(from, z, 99, 0), z, turn);
+  for (let k = 0; k < seconds / FRAME; k++) {
+    const { y = 0, yaw = -Math.PI / 2, run = false } = input(k * FRAME);
+    player.walk(FRAME, { x: 0, y }, yaw, { run, jump: false, solids: mine });
     if (!feet) player.solids = null;
-    player.draw(dt);
-    // How high heel and tip of both shoes are over what is drawn there
-    const over = ['L', 'R'].map((s) => Math.min(...[[`foot${s}`, -0.062], [`toe${s}`, 0.218]].map(([bone, ahead]) => {
-      const o = B[bone] * 12, z = s === 'L' ? -0.09 : 0.09;
-      return player.y + m[o + 4] * ahead + m[o + 6] * z + m[o + 7] - seen(player.x + m[o] * ahead + m[o + 2] * z + m[o + 3]);
-    })));
-    if (player.x > FROM + 1.5 && player.x < FROM + LONG - 1.5) out.push({ over, body: Float32Array.from(m) });
+    player.draw(FRAME);
+    const shoes = ['L', 'R'].map((s) => PLACES.map(([bone, ahead]) => {
+      const o = B[bone + s] * 12, side = s === 'L' ? -0.09 : 0.09;
+      return [player.x + m[o] * ahead + m[o + 2] * side + m[o + 3], player.y + m[o + 4] * ahead + m[o + 6] * side + m[o + 7], player.z + m[o + 8] * ahead + m[o + 10] * side + m[o + 11]];
+    }));
+    const h = B.hips * 12, dark = [0, 1, 2].map((i) => [...spots.rows.array.subarray(i * 4, i * 4 + 4)].map((v, n) => v + (n < 3 ? [player.x, player.y, player.z][n] : 0)));
+    out.push({ x: player.x, y: player.y, step: player.step, shoes, hips: m[h + 5] * 0.93 + m[h + 7], stands: rig.soles.feet.map((f) => f.air === 0), body: Float32Array.from(m), dark });
   }
   return out;
 }
+const west = (y, run) => () => ({ y, run, yaw: Math.PI / 2 }), east = (y, run) => () => ({ y, run });
+const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+const STAIRS = [['a stair', 0.63, 0.17], ['an escalator', 0.577, 0.21], ['low steps', 0.3, 0.15]];
 
 test('going up and down, no shoe goes into a step, and one foot stands on the stair', (t) => {
-  for (const [name, slope, high] of [['a stair', 0.63, 0.17], ['an escalator', 0.577, 0.21], ['low steps', 0.3, 0.15]]) for (const up of [true, false]) for (const [how, input] of [['walking', 0.5], ['running', 1]]) {
-    const all = walk(stair(slope, high), up, input), deep = all.flatMap(({ over }) => over.map((v) => Math.max(0, -v))), mean = deep.reduce((a, b) => a + b, 0) / deep.length, most = Math.max(...deep);
-    const high1 = all.map(({ over }) => Math.max(0, Math.min(...over))), hovers = high1.reduce((a, b) => a + b, 0) / high1.length, what = `${name} ${up ? 'up' : 'down'}, ${how}`;
-    t.diagnostic(`${what}: in a step ${cm(mean)}, at most ${cm(most)}; the lower shoe ${cm(hovers)} over it`);
-    assert.ok(all.length > 100 && mean < 0.006 && most < 0.12, `${what}: ${cm(mean)}, at most ${cm(most)}`);
-    assert.ok(hovers < 0.055, `${what}: ${cm(hovers)} over the steps`);
+  for (const [name, slope, high] of STAIRS) for (const up of [true, false]) for (const [how, y] of [['walking', 0.5], ['running', 1]]) {
+    const s = stair(slope, high), all = [0, 1, 2, 3].flatMap((i) => play(s, (up ? east : west)(y), { from: up ? 3.4 - i * 0.41 : FROM + LONG + 2.2 + i * 0.41, turn: up ? 0 : Math.PI, seconds: y < 1 ? 10 : 5.5 })).filter(({ x }) => x > FROM + 1.5 && x < FROM + LONG - 1.5);
+    const lows = all.map(({ shoes }) => shoes.map((f) => Math.min(...f.map(over(s.seen))))), deep = lows.flat().map((v) => Math.max(0, -v)), most = Math.max(...deep), hovers = mean(lows.map((v) => Math.max(0, Math.min(...v)))), what = `${name} ${up ? 'up' : 'down'}, ${how}`;
+    t.diagnostic(`${what}: in a step ${cm(mean(deep))}, at most ${cm(most)}; the lower shoe ${cm(hovers)} over it`);
+    assert.ok(all.length > 400 && mean(deep) < 0.002 && most < 0.07, `${what}: ${cm(mean(deep))}, at most ${cm(most)}`);
+    assert.ok(hovers < (y < 1 ? 0.01 : 0.03), `${what}: ${cm(hovers)} over the steps`);
+  }
+});
+
+test('up a kerb and down from it, no shoe goes into the pavement, and the body goes softly', (t) => {
+  const s = pavement(0.15);
+  for (const [how, y] of [['walking', 0.5], ['running', 1]]) for (const edge of [FROM, FROM + 4]) {
+    const runs = [0, 1, 2, 3, 4, 5].map((i) => play(s, east(y), { from: edge - 3 - i * 0.27, seconds: y < 1 ? 4 : 2.5 }).filter(({ x }) => Math.abs(x - edge) < 1.6));
+    const lows = runs.flat().map(({ shoes }) => shoes.map((f) => Math.min(...f.map(over(s.seen))))), deep = lows.flat().map((v) => Math.max(0, -v)), jerk = Math.max(...runs.flatMap((all) => all.slice(2).map(({ y: h, hips }, k) => Math.abs(h + hips - 2 * (all[k + 1].y + all[k + 1].hips) + all[k].y + all[k].hips))));
+    const what = `${how} ${edge === FROM ? 'up' : 'down'}`, most = Math.max(...deep), often = deep.filter((v) => v > 0.02).length / deep.length;
+    t.diagnostic(`${what}: at most ${cm(most)} in it, more than 2 cm in ${(often * 100).toFixed(1)} % of the pictures, the hips ${cm(jerk)}`);
+    assert.ok(most < 0.05 && often < 0.01 && jerk < 0.025, `${what}: ${cm(most)}, the hips ${cm(jerk)}`);
+  }
+});
+
+test('whoever pushes against a wall walks on the spot, with the shoes before it', () => {
+  const ground = stair(0, 0), WALL = 3, BODY = 0.32; // the body stops so far before a wall, see player.js
+  ground.solids.push = (x, z) => ({ x: Math.min(x, WALL - BODY), z, hit: x > WALL - BODY });
+  for (const [what, y, run] of [['walking', 0.5, false], ['running', 1, false], ['as fast as he can', 1, true]]) {
+    const all = play(ground, east(y, run), { from: -1, seconds: 6 }).slice(-120), tip = Math.max(...all.flatMap(({ shoes }) => shoes.flat().map(([x]) => x)));
+    assert.ok(tip < WALL, `${what}: a shoe is ${cm(tip - WALL)} in the wall`);
+    assert.ok(new Set(all.map(({ stands }) => String(stands))).size > 1, `${what}: the feet still go up and down`);
   }
 });
 
 test('standing on a stair, both shoes lie on a step', () => {
   for (let i = 0; i < 12; i++) {
-    const s = stair(0.63, 0.17), player = new Player(new THREE.Scene(), peopleMaterials(), { shadows: false }), m = player.avatar.rig.matrices, x = 9 + i * 0.09, turn = i * 0.8;
-    player.place(x, s.solids.floor(x, 0, 99, 0), 0, turn);
-    for (let k = 0; k < 40; k++) {
-      player.walk(1 / 60, { x: 0, y: 0 }, 0, { run: false, jump: false, solids: s.solids });
-      player.draw(1 / 60);
-    }
-    for (const side of ['L', 'R']) {
-      const [heel, tip] = [[`foot${side}`, -0.062], [`toe${side}`, 0.218]].map(([bone, ahead]) => { const o = B[bone] * 12, z = side === 'L' ? -0.09 : 0.09; return player.y + m[o + 4] * ahead + m[o + 6] * z + m[o + 7] - s.seen(player.x + m[o] * ahead + m[o + 2] * z + m[o + 3]); });
-      assert.ok(Math.min(heel, tip) > -0.012 && Math.min(heel, tip) < 0.012, `turned by ${turn.toFixed(1)}, ${side}: heel ${cm(heel)}, tip ${cm(tip)}`);
-    }
+    const s = stair(0.63, 0.17), { shoes } = play(s, () => ({ yaw: 0 }), { from: 9 + i * 0.09, turn: i * 0.8, seconds: 0.7 }).at(-1);
+    shoes.forEach((f, k) => {
+      const [heel, , tip] = f.map(([x, y]) => y - s.seen(x));
+      assert.ok(Math.min(heel, tip) > -0.012 && Math.min(heel, tip) < 0.012, `turned by ${(i * 0.8).toFixed(1)}, ${'LR'[k]}: heel ${cm(heel)}, tip ${cm(tip)}`);
+    });
   }
 });
 
-test('on level ground nothing changes: the body moves as if it felt no ground', () => {
-  const s = stair(0, 1), [a, b] = [true, false].map((feet) => walk(s, true, 0.5, { feet, seconds: 6 }));
-  a.forEach(({ body }, i) => body.forEach((v, k) => assert.ok(Math.abs(v - b[i].body[k]) < 1e-5, `picture ${i}`)));
-  assert.ok(SIZE < 1 && a.length > 100);
+// Everything that somebody does with a keyboard or a stick
+const level = stair(0, 0), steps = stair(0.63, 0.17), WAYS = [
+  ['walking', level, east(0.5), { from: -60 }], ['running', level, east(1), { from: -60 }], ['as fast as he can', level, east(1, true), { from: -66 }],
+  ['walking, stopping', level, (t) => ({ y: t % 2.3 < 1.2 ? 0 : 0.5 }), { from: -60 }], ['running, stopping', level, (t) => ({ y: t % 2.3 < 1.2 ? 0 : 1 }), { from: -60 }],
+  ['walking, turning', level, (t) => ({ y: 0.5, yaw: Math.floor(t / 0.83) * 1.9 }), { from: -20 }], ['running in a circle', level, (t) => ({ y: 1, yaw: t * 2.4 }), { from: -20 }],
+  ['up a ramp', stair(0.12, 0), east(0.5), { from: 1 }], ['up a stair', steps, east(0.5), { from: 1, seconds: 14 }], ['down a stair', steps, west(0.5), { from: 24, turn: Math.PI, seconds: 14 }], ['along a stair', steps, (t) => ({ y: 0.5, yaw: t % 3 < 1.5 ? 0.4 : -2.7 }), { from: 12, turn: 1.2 }],
+];
+
+test('a shoe that stands does not slide', (t) => {
+  for (const [what, ground, input, more] of WAYS) {
+    const all = play(ground, input, more), slides = [];
+    for (let k = 1; k < all.length; k++) for (let i = 0; i < 2; i++) {
+      // It rolls over the heel, the ball or the tip: one of them stays where it is.
+      if (all[k].stands[i] && all[k - 1].stands[i]) slides.push(Math.min(...PLACES.map((_, n) => Math.hypot(...[0, 1, 2].map((r) => all[k].shoes[i][n][r] - all[k - 1].shoes[i][n][r])))));
+    }
+    slides.sort((a, b) => a - b);
+    const most = slides.at(-1), nearly = slides[Math.floor(slides.length * 0.97)], none = all.filter(({ stands }) => !stands[0] && !stands[1]).length / all.length;
+    t.diagnostic(`${what}: ${(mean(slides) * 1000).toFixed(2)} mm a picture, 97 of 100 under ${(nearly * 1000).toFixed(1)} mm, at most ${cm(most)}; no shoe on the ground ${(none * 100).toFixed(0)} % of the time`);
+    assert.ok(mean(slides) < 0.0006 && nearly < 0.006 && most < 0.04, `${what}: ${cm(nearly)}, at most ${cm(most)}`);
+    if (/walking|up a/.test(what)) assert.ok(none < 0.01, `${what}: whoever walks always has a foot on the ground`);
+    if (/running in|as fast/.test(what)) assert.ok(none > 0.3 && none < 0.65, `${what}: whoever runs flies between two steps, for ${none.toFixed(2)} of the time`);
+  }
+});
+
+test('and the body does not jerk', (t) => {
+  for (const [what, ground, input, more] of WAYS) {
+    const all = play(ground, input, more), jerks = all.slice(2).map(({ hips }, k) => Math.abs(hips - 2 * all[k + 1].hips + all[k].hips)), most = Math.max(...jerks), usual = Math.sqrt(mean(jerks.map((v) => v * v)));
+    t.diagnostic(`${what}: the hips ${cm(usual)}, at most ${cm(most)}`);
+    assert.ok(usual < 0.007 && most < 0.05, `${what}: ${cm(usual)}, at most ${cm(most)}`);
+  }
+});
+
+// The prints: which foot landed at which picture, and where.
+const prints = (all) => all.flatMap(({ stands, shoes }, k) => (k ? [0, 1].filter((i) => stands[i] && !all[k - 1].stands[i]).map((i) => ({ i, k, x: shoes[i][1][0], y: shoes[i][1][1] })) : []));
+
+test('his steps are as long and as quick as those of people: walking, running, as fast as he can', (t) => {
+  for (const [what, ground, input, more, long, often] of [[...WAYS[0], 0.72, 2.4], [...WAYS[1], 1.25, 2.95], [...WAYS[2], 1.73, 4.4]]) {
+    const all = prints(play(ground, input, more)).slice(4), l = mean(all.slice(1).map(({ x }, n) => x - all[n].x)), f = (all.length - 1) / ((all.at(-1).k - all[0].k) * FRAME);
+    t.diagnostic(`${what}: steps of ${cm(l)}, ${f.toFixed(2)} a second`);
+    assert.ok(all.slice(1).every(({ i }, n) => i !== all[n].i), 'left and right in turn');
+    assert.ok(Math.abs(l - long) < 0.06 && Math.abs(f - often) < 0.15, `${what}: ${l.toFixed(2)} m, ${f.toFixed(2)} a second`);
+  }
+});
+
+test('on a stair every foot gets over the same number of steps', (t) => {
+  for (const [name, slope, high] of STAIRS.slice(0, 2)) for (const up of [true, false]) for (const [how, y] of [['walking', 0.5], ['running', 1]]) {
+    const rise = Math.round((LONG * slope) / high), all = prints(play(stair(slope, high), (up ? east : west)(y), { from: up ? 2 : FROM + LONG + 4, turn: up ? 0 : Math.PI, seconds: y < 1 ? 11 : 6 })).filter(({ x }) => x > FROM + 2.5 && x < FROM + LONG - 1.5);
+    const many = all.slice(1).map((p, n) => Math.abs(Math.round(((p.y - all[n].y) * rise) / (LONG * slope)))), usual = many.toSorted((a, b) => a - b)[many.length >> 1];
+    t.diagnostic(`${name} ${up ? 'up' : 'down'}, ${how}: ${many.join(' ')}`);
+    assert.ok(many.length > 4 && many.filter((n) => n !== usual).length <= 1, `${name} ${up ? 'up' : 'down'}, ${how}: ${many.join(' ')}`);
+  }
+});
+
+test('one hears a step when a shoe touches the ground', () => {
+  for (const [what, ground, input, more] of WAYS.slice(0, 3)) {
+    const all = play(ground, input, more), heard = all.flatMap(({ step }, k) => (k && touches(step) !== touches(all[k - 1].step) ? [k] : [])).slice(3), seen = prints(all).map(({ k }) => k).slice(3);
+    assert.ok(heard.length > 10 && Math.abs(heard.length - seen.length) < 2);
+    for (const k of heard.slice(1, -1)) assert.ok(seen.some((n) => Math.abs(n - k) < 2), `${what}: a sound at picture ${k}, but no shoe`);
+  }
+});
+
+test('a dark spot lies under each shoe, dark when it stands; the wide one is not cut by the steps of a stair', () => {
+  for (const [what, ground, input, more] of [WAYS[0], WAYS[8], WAYS[9]]) for (const { shoes, stands, dark, x } of play(ground, input, more).slice(60)) for (let i = 0; i < 2; i++) {
+    const [px, py, pz, much] = dark[i + 1], [heel, , tip] = shoes[i], stairs = /stair/.test(what) && x > FROM + 1.5 && x < FROM + LONG - 1.5;
+    assert.ok(Math.hypot(px - (heel[0] + tip[0]) / 2, pz - (heel[2] + tip[2]) / 2) < 0.12, `${what}: the spot is under the shoe`);
+    if (stands[i]) assert.ok(much > 0.9 && Math.abs(py - Math.min(heel[1], tip[1])) < 0.03, `${what}: ${much.toFixed(2)}, ${cm(py - Math.min(heel[1], tip[1]))} from the sole`);
+    if (stairs) assert.ok(dark[0][3] < 0.05, `${what}: no wide spot`);
+    else if (!/stair/.test(what)) assert.ok(dark[0][3] > 0.95);
+  }
+});
+
+test('in a train, where he feels no ground, he walks as he does on level ground', () => {
+  for (const y of [0.5, 1]) {
+    const [a, b] = [true, false].map((feet) => play(level, east(y), { from: -60, seconds: 5, feet })), joint = (m, bone, x, h, z) => [0, 4, 8].map((r) => m[B[bone] * 12 + r] * x + m[B[bone] * 12 + r + 1] * h + m[B[bone] * 12 + r + 2] * z + m[B[bone] * 12 + r + 3]);
+    for (const [bone, x, h, z, near] of [['hips', 0, 0.93, 0, 0.03], ['shinL', 0, 0.49, -0.09, 0.08], ['shinR', 0, 0.49, 0.09, 0.08], ['footL', 0, 0.085, -0.09, 0.04], ['footR', 0, 0.085, 0.09, 0.04]]) {
+      const most = Math.max(...a.slice(120).map(({ body }, k) => { const [p, q] = [body, b[k + 120].body].map((m) => joint(m, bone, x, h, z)); return Math.hypot(...p.map((v, n) => v - q[n])); }));
+      assert.ok(most < near, `${y < 1 ? 'walking' : 'running'}, ${bone}: ${cm(most)}`);
+    }
+  }
 });
 
 test('the arrows of the guide and its ring lie over the paving, however high it is', () => {

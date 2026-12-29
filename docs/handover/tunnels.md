@@ -47,8 +47,11 @@ All of these are older than this work.
 - **KL Sentral, KLIA Transit:** a train to KLIA T2 begins at the platform of the other track. Right behind the station it goes over to its own, from -2850, 2687 to -2886, 2709, and there is no tunnel for that: it drives through
   the wall and for about 40 m through black nothing.
 - **Pasar Seni, Kelana Jaya Line:** the paving and the stairs of a footpath lie across the cutting right before the mouth at -1850, 1401, as high as the front window.
-- **Where tracks begin to go down,** the ground opens one point of the map too late: about 8 m of grass lie on the tracks, for example at Pasar Seni, UPM and Stadium Shah Alam. See `trenches()` in
-  [scripts/lib/site.mjs](../../scripts/lib/site.mjs). At some places a narrow strip of the ground also
-  hangs in the cutting along a wall, for example near Taman Equine and Maluri.
+- **A blue strip on the walls of the cuttings,** also on the new walls round the mouths. It is seen from above, for example at Taman Equine, Semantan and Kuchai, and it is widest on "lowest". The map files bring the openings over
+  the tracks (`trenches()` in [scripts/lib/site.mjs](../../scripts/lib/site.mjs)), but the ground is not cut there: its picture is only see-through, with a soft edge that looks like water, see `makeTile()` in
+  [src/world/make.js](../../src/world/make.js). The openings for stairs are cut out of its shape (`world.holes`, `world.cuts`).
+- **Where tracks begin to go down,** the opening begins one point of the map too late: about 8 m of grass lie on the tracks, for example at Pasar Seni, UPM and Stadium Shah Alam.
+- **A way to mend both, not tried:** give the openings over the tracks to `world.cuts` when the tracks are laid, as pieces without a dent, one for every 10 m, and begin one point earlier. That also cuts flat footpaths, so the one at
+  Pasar Seni may go, too. First look which streets cross a cutting without a bridge in the map: they would get a gap.
 - **Ampang Park, Kelana Jaya Line:** the sky is black for the last 40 m of the open cutting. The light in a train (`travel.light`) goes by the map, and there the tunnel is longer than the one that is drawn.
 - **At the end of underground halls** the round tube stands a little way in the square hall, with black gaps beside it, for example at Bukit Bintang, Tun Razak Exchange, Masjid Jamek and KL Sentral.

@@ -41,8 +41,10 @@ road. Both are gone, and with them pavements that lay across side roads. In `mai
 
 **New: his shoes stand on the ground** (29 December 2026, "Fix the feet"; in `main` and online since 12:44, [132](https://github.com/umunero/klang-valley-3d/pull/132)). Before stations, malls and landmarks the traveller stood in the paving, at Stadium Negara up to 32 cm deep, and on every stair his shoes
 went through the steps. Now he stands on what one sees: paving, kerb stones, and each foot on its own step. Also mended: the courtyard of the temple at Pasar Seni, which did not follow the land, the floor of raised roads where they leave the land, and the stairs of the bridges to Lot 10 and Sungei Wang.
-Around 190 stations and landmarks the shoes were in the ground on 32,135 m², now on 135 m². His shoes still glide a little when he walks: that is the walk itself, a job for the new avatar.
-What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended).
+Around 190 stations and landmarks the shoes were in the ground on 32,135 m², now on 135 m². What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended).
+
+**New: another walk for the avatar** (29 December 2026, "Fix the feet first"; not in `main` yet, [143](https://github.com/umunero/klang-valley-3d/pull/143)). The shoe that stood slid forward, about 45 cm with every step, and on stairs both shoes hovered over the steps for more than half of the time. Now a shoe that stands stays where it is until the body has gone over it,
+on level ground, at kerbs and on stairs. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
 
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
@@ -53,12 +55,20 @@ their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody
 [handover/trains.md](handover/trains.md#the-inside-28-december-2026), [handover/road-vehicles.md](handover/road-vehicles.md#buses-at-a-hub)
 
 **New: blank number plates and repaired cars** (29 December 2026; "i look at the front part still feeling like plastic"; in `main` and online since 15:48, [124](https://github.com/umunero/klang-valley-3d/pull/124) with [136](https://github.com/umunero/klang-valley-3d/pull/136)).
-No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. The Myvi has a front with real depth. **Finished, not in `main` yet:**
-such a front for the other 14 real cars too ("Build the other 14"), pull request [140](https://github.com/umunero/klang-valley-3d/pull/140). A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
+No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. All 15 have a front with real
+depth ("Build the other 14"; in `main` and online since 17:18, [140](https://github.com/umunero/klang-valley-3d/pull/140)). A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
 
-**Finished, not in `main` yet: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; [82](https://github.com/umunero/klang-valley-3d/pull/82), with today's `main` in [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
+**New: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; in `main` and online since 16:48, [82](https://github.com/umunero/klang-valley-3d/pull/82) with [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
 the floor of another tunnel hung in the air, at 51 places. Now it does nowhere. And where a tunnel begins one saw the sky through the ground: now a wall with a round opening stands there, at all 26 mouths.
 [handover/tunnels.md](handover/tunnels.md)
+
+**New: Lot 10 has its real front across from Pintu D** (29 December 2026; "not fully flat on the connection between pintu d and lot 10 entrance"; in `main` and online since 17:07, [139](https://github.com/umunero/klang-valley-3d/pull/139)). It was one straight wall with painted shop windows. Now
+the wall bends back to a deep bay with two round columns, a curved shop on each side and the door of the mall, and one can walk in at the door for 8.5 m. The sizes are measured in films and a photo, good to about half a metre. The leader looked at it
+by day, at 21 o'clock and on "lowest", walked in and out, and opened the online page. Not checked: a real phone. [handover/bukitbintang.md](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026)
+
+**New: ramps, footbridges and stairs stand on the ground** (29 December 2026; "Join 137"; not in `main` yet, [137](https://github.com/umunero/klang-valley-3d/pull/137) with [143](https://github.com/umunero/klang-valley-3d/pull/143)). The lowest piece of many ramps and stairs hung in the
+air like a sheet of paper, without sides and without a rail, also close to stations like Titiwangsa, Bangsar, Sultan Ismail, Pasar Seni and Ampang Park. Now the sides and the rails begin on the ground. The leader compared 48 places before and after,
+walked up and down six stairs at stations, and mended small bright dots on the rails of weak devices. Not checked: a real phone, and how smooth it is. [handover/ramps.md](handover/ramps.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
@@ -180,7 +190,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,932 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,956 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
@@ -254,7 +264,7 @@ The next steps are in [NEXT.md](NEXT.md).
   on a computer in the cloud that has no graphics chip: no error, but nobody could see how smooth it is. Firefox on the Mac and real phones are still missing, see job 8 in [NEXT.md](NEXT.md).
 - Nobody has ridden along every line from end to end with all new stations and trains.
 - **Tunnels:** none runs into another one any more, a test looks at all of them. How deep they really lie between the stations is not known, see [Tun Razak Exchange](places/trx.md#the-tunnels-around-the-station).
-  Five older faults in and before tunnels are [still open](handover/tunnels.md#open).
+  Six older faults in and before tunnels are [still open](handover/tunnels.md#open).
 - The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
 - **Ways that went through a river before:** from the KLCC park to Kampung Baru the guide now walks 2.3 km, because it does not know high bridges with a roof such as
   the Pintasan Saloma. From the south to Batu 11 Cheras it leads over the motorway, the only bridge that the map has there, and ends some 25 m before the

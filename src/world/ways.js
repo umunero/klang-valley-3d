@@ -3,7 +3,7 @@
 
 import { AREA, COVERED, ONEWAY, ROAD } from '../../shared/kinds.js';
 import { clamp } from '../core/math.js';
-import { SOLID, columnSpots } from './roads.js';
+import { OVER, SOLID, columnSpots } from './roads.js';
 import { shoresOf } from './shores.js';
 
 const STEP = 16; // longest piece between two points of the net
@@ -14,7 +14,7 @@ const FIELD = 10; // side of the squares open ground is divided into
 const OPEN = 1.9; // how long a metre feels there
 const APART = 20; // metres between two points of the finished way
 const CELL = 14;
-const LOW = 0.15; // a path this much above the ground can only be left at its ends
+const LOW = OVER; // a path this much above the ground can only be left at its ends
 const STEP_UP = 0.55; // people get up a step as high as this, see walk() in src/life/player.js
 
 // How long a metre feels on each kind of road, compared with a quiet street.
