@@ -779,7 +779,7 @@ Seen on 28 December 2026 while Jalan Panggong was built. Both were old, and both
 ### The roads: mended
 
 "Fix the roads", the owner said on 28 December 2026. It was one fault that had been seen, grass in the road at bends. Looking at the streets from above showed more of the same kind, so all of them are mended together.
-It is all in `src/world/roads.js`, the map files stay as they are.
+It is all in `src/world/roads.js`, the map files stay as they are. In `main` since 29 December 2026 ([pull request 121](https://github.com/umunero/klang-valley-3d/pull/121)).
 
 | What one saw | Why | What the code does now |
 | --- | --- | --- |
@@ -791,7 +791,7 @@ It is all in `src/world/roads.js`, the map files stay as they are.
 | Light brown junctions, and a step in them where one of the roads climbs | dust in their colour, and one height for all of the junction | asphalt like the roads, and every road arrives at its own height |
 | A pavement right across a side road, or a whole piece of it missing | other roads were only looked for at the points of a road | they are looked for every 4 m, and then exactly, `parts()` |
 | A thin line of grass between two roads side by side | no room for a kerb there, so nothing was drawn | asphalt closes the gap, as wide as it is, `fill()` |
-| No pavement at the corners of many junctions | a piece there could only be seen from below | `corner()` turns it round, and goes on straight where no road leaves |
+| No pavement at the corners of many junctions | a piece there could only be seen from below | `turning()` turns it round, and goes on straight where no road leaves |
 | A hole in the floor at the bend of a bridge | both floors ended square, too | a short piece of floor closes it |
 
 | Measured from above | Online before | Now |
@@ -811,10 +811,16 @@ covered lane in front of a mall; a white line can stop where two roads run into 
 
 `tests/bends.test.js` looks at nine tiles from above. The version that was online before fails all of its seven tests.
 
+**[Pull request 122](https://github.com/umunero/klang-valley-3d/pull/122) goes on from there.** At 9,326 junctions of the whole map the ground still showed in the road, now at 61. Raised junctions have a floor without holes, and rails around them at nearly all
+places. Where a wide road meets a narrow one there is no step in the kerb and no gap in the rail. It costs 1 of 100 more triangles and about 9 ms more for each tile. How it works, what is left and how it was checked:
+[handover/junctions.md](handover/junctions.md) and [handover/bends.md](handover/bends.md). `tests/junctions.test.js` and `tests/turns.test.js` guard it.
+
 ### The feet: open
 
 - **The traveller stands in the ground up to the ankles** where the file of a place lays paving higher than the land and does not tell it: 12 to 32 cm under the porch of Stadium Negara (Merdeka), 9 to 22 cm before Berjaya
   Times Square (Imbi), 8 cm at the river (Masjid Jamek), 5 cm at Maluri, 4 cm at Bukit Bintang. Since 28 December there is `t.raise(corners, up)` for it, see [the README of the stations](../src/stations/README.md).
   Jalan Panggong uses it. The courtyard of the temple at Pasar Seni is worse: its floor is level and the land is not, so it lies half a metre too high on one side and below the grass on the other.
+- **The foot of many ramps and footbridges hangs in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. More in
+  [handover/junctions.md](handover/junctions.md#what-is-left).
 
-**Done when** pictures of these places show the shoes on the ground.
+**Done when** pictures of these places show the shoes and the ramps on the ground.
