@@ -162,10 +162,10 @@ test('the openings in front go in, and the paint turns into them', () => {
     const deep = (ahead(z, beside).x - ahead(z, y).x) * 1000;
     if (ahead(z, beside).what !== 'body' || deep < least) wrong.push(`${what}: ${deep.toFixed(0)} mm behind the paint`);
   }
-  // Below an opening the edge of the paint is round and looks up, or it would be a sheet of paper
+  // Below an opening the edge of the paint is round and looks up, or it would be a sheet of paper. It is paint without its shine: on a strip of 4 mm the sun would be a row of white dots
   for (const [z, edge] of [[0.2, 0.6221], [0.29, 0.6303], [0.1, 0.3278], [0.4, 0.3278], [0.56, 0.3107]]) {
     const [round, flat] = [edge + 0.0015, edge - 0.012].map((y) => ahead(z, y));
-    if (round.what !== 'body' || flat.what !== 'body' || round.up < flat.up + 0.3) wrong.push(`the edge at ${z} ${edge}: ${round.what} ${round.up.toFixed(2)}, below it ${flat.what} ${flat.up.toFixed(2)}`);
+    if (round.what !== 'shaded' || flat.what !== 'body' || round.up < flat.up + 0.3) wrong.push(`the edge at ${z} ${edge}: ${round.what} ${round.up.toFixed(2)}, below it ${flat.what} ${flat.up.toFixed(2)}`);
   }
   assert.deepEqual(wrong, []);
 });
