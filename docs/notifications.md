@@ -8,10 +8,14 @@ closed: once when it is announced and once when it begins. **Only notices that t
 ## How it works
 
 1. The browser gives the page an address that wakes this device. It belongs to Google, Apple, Mozilla or Microsoft.
-2. The page sends this address and the lines of the saved trips, such as `KJ`, to our server.
+2. The page sends this address and the lines of the saved trips, such as `KJ`, to our server. Once a day, when it is open, it asks whether the server still knows the device.
 3. The server reads `notices.json` every minute. GitHub may hand out an old copy for about ten minutes after a change.
 4. When something new stands there, the server wakes the devices of that line, 40 in a minute. With many devices that takes a while: 1,000 need 25 minutes.
 5. The device fetches the news and shows them.
+6. When Google or the others answer that an address does not exist any more, the server deletes it and writes that into its log. When Klang Valley 3D is opened there on another day, the device
+   gets a new address by itself.
+
+**The switch only says "on" when the browser really has such an address.** The page looks at that whenever it is opened or comes back to the front.
 
 **What the server knows:** the address, the lines, and when the device last came by. No name, no trip, no station. Who switches it off is deleted at once, who does not come back for a year as well.
 Because the server does not know the trip, a notification can be about another part of the line. The pop-up looks at the trip itself.
@@ -38,7 +42,10 @@ To stop everything: make `server/address.js` empty again and delete the server a
 
 - `server/post.js` does the work, `server/index.js` is the door, `server/wrangler.jsonc` the settings. It shares `src/transit/notices.js` and `src/transit/saved.js` with the page.
 - `src/ui/push.js` is the switch, the end of `src/offline/sw.js` shows the notification. Both only live in the finished site, not in `npm run dev`.
+- Klang Valley 3D may be open in several tabs. `save()` in `src/core/settings.js` only writes what was changed in its own tab, and `catchUp()` in `src/ui/trips.js` takes over the trips and the
+  switch from the others. Until 29 December 2026 an old tab wrote back all it knew: then the trip was gone, the server forgot the device, and another tab still said "on".
 - `npm test -- tests/push.test.js`. To try all of it: `npx wrangler dev --config server/wrangler.jsonc --port 8791 --test-scheduled --var SITE:http://localhost:5190/`, then build with `PUSH=http://localhost:8791`
   in front and show it with `npx vite preview --port 5190`.
-- **Checked** on 28 December 2026 with the server on the own computer and Chromium: switch on, a new notice, the notification, switch off. The address of the device was made up.
-- **Not checked:** the server at Cloudflare, a call through Google or Apple, a real phone.
+- **Checked:** the server at Cloudflare and a real iPhone, which got a test notice through Apple (28 December 2026). Chrome on a computer with several tabs, through Google, also after the browser or
+  the server had lost the address (29 December 2026).
+- **Not checked:** a real Android phone, Firefox, Safari on a computer.

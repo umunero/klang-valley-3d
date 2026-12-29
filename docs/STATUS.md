@@ -77,6 +77,9 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 - **Back to the guide** (28 December 2026, the owner: "i cannot go back to the guide"): the button "Guide", or the key G, leads from the 3D city to the first page with the lesson, the saved trips and the
   switch for notifications. "Back to the 3D city", the cross or Escape lead on from the same spot, also in a train and on a led trip. It is `comeBack()` in `src/ui/start.js`. Tried on imitated phones,
   on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone itself still leaves the site.
+- **Saved trips and the switch for notifications stay** (29 December 2026): a real phone said "Notifications are on", but the server did not know it any more. Most likely a tab that was still open
+  had written back its old copy of all settings. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
+  [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, not yet on a real Android phone.
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
