@@ -1,6 +1,6 @@
 // Saved trips: the list on the start page and in the lesson, and the pop-up when a notice touches one of them.
 
-import { save, settings } from '../core/settings.js';
+import { save, settings, takeOver } from '../core/settings.js';
 import { MOST, keyOf, opened, packed, sameTrip, tidy } from '../transit/saved.js';
 import { el, setText, show, tap } from './dom.js';
 import { icon } from './icons.js';
@@ -27,8 +27,17 @@ export class Trips {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return;
       ui.notices.load();
+      this.catchUp();
       this.look();
     });
+    addEventListener('storage', () => this.catchUp()); // another tab has saved something
+  }
+
+  // What was saved, deleted or switched in another tab counts here as well.
+  catchUp() {
+    if (!takeOver('trips', 'seen', 'push')) return;
+    this.list = tidy(settings.trips);
+    for (const run of this.told) run();
   }
 
   // ---------- save and delete ----------
@@ -55,15 +64,21 @@ export class Trips {
   }
 
   add(from, to, route) {
-    if (this.list.length >= MOST) return void this.ui.toast(`You have ${MOST} saved trips`, 'Delete one of them first');
-    const { lines } = this.ui.finder;
-    const ids = route.legs.filter((g) => g.kind === 'ride').map((g) => lines[g.line].id);
+    this.catchUp();
+    const { finder } = this.ui, ids = route.legs.filter((g) => g.kind === 'ride').map((g) => finder.lines[g.line].id);
+    const trip = packed(from, to, ids, finder), others = this.others(trip);
+    if (others.length >= MOST) return void this.ui.toast(`You have ${MOST} saved trips`, 'Delete one of them first');
     this.saw(this.ui.notices.along(route).map(keyOf)); // these stand beside the button
-    return this.write([...this.list, packed(from, to, ids, this.ui.finder)]);
+    return this.write([...others, trip]);
   }
 
   drop(trip) {
-    this.write(this.list.filter((t) => t !== trip));
+    this.catchUp();
+    this.write(this.others(trip));
+  }
+
+  others(trip) {
+    return this.list.filter((t) => !sameTrip(t, trip));
   }
 
   // A button that saves a trip and takes it back. ask: gives { from, to, route } of the trip that is shown.
@@ -151,6 +166,7 @@ export class Trips {
   // What is not in the file any more is forgotten, so that the list stays short.
   saw(keys) {
     if (!keys.length) return;
+    takeOver('seen');
     const now = this.ui.notices.list().map(keyOf);
     save({ seen: [...new Set([...this.seen.filter((key) => now.includes(key)), ...keys])] });
   }

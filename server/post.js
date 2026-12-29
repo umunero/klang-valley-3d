@@ -2,8 +2,8 @@
 // there, it wakes the devices that asked for that line. It sends them no words: the device then fetches the news itself, see
 // src/offline/sw.js.
 //
-// What it knows of a device: the address at Google, Apple, Mozilla or Microsoft that wakes it, the lines, and the week it was last
-// seen. No name, no trip, no station.
+// What it knows of a device: the address at Google, Apple, Mozilla or Microsoft that wakes it, the lines, and when it was last seen.
+// No name, no trip, no station.
 
 import { current, timeText } from '../src/transit/notices.js';
 import { keyOf } from '../src/transit/saved.js';
@@ -64,7 +64,7 @@ export class Post {
     return row;
   }
 
-  // A device says which lines it wants to hear of. No lines: it is deleted.
+  // A device says which lines it wants to hear of. No lines: it is deleted. again: it was here before, so it should still be on the list.
   async write(request) {
     if (request.headers.get('Origin') !== new URL(this.site).origin) return [{ error: 'Only from Klang Valley 3D' }, 403];
     let wish;
@@ -74,13 +74,14 @@ export class Post {
     } catch {
       wish = null;
     }
-    const { address, lines } = wish ?? {};
+    const { address, lines, again } = wish ?? {};
     if (!goodAddress(address) || !Array.isArray(lines) || lines.length > 12 || !lines.every((l) => /^[A-Z]{2}$/.test(l))) return [{ error: 'Not understood' }, 400];
     if (!lines.length) {
       this.run('DELETE FROM devices WHERE address = ?', address);
       return [{ lines }];
     }
     const [known] = this.run('SELECT 1 FROM devices WHERE address = ?', address);
+    if (!known && again) return [{ lines, gone: true }]; // deleted in send(): this address wakes nobody, it needs another one
     if (!known && this.run('SELECT COUNT(*) AS n FROM devices')[0].n >= MOST) return [{ error: 'Full' }, 503];
     this.run('INSERT INTO devices (address, lines, seen) VALUES (?, ?, ?) ON CONFLICT (address) DO UPDATE SET lines = excluded.lines, seen = excluded.seen',
       address, ` ${[...new Set(lines)].sort().join(' ')} `, this.now());
@@ -157,12 +158,12 @@ export class Post {
           signal: AbortSignal.timeout(10000),
         });
         ({ status } = res);
-        if (res.ok || status === 404 || status === 410) await res.body?.cancel();
+        if (res.ok) await res.body?.cancel();
         else console.warn('push', new URL(address).host, status, (await res.text()).slice(0, 200)); // why Google or Apple said no
       } catch (err) {
         console.warn('push', err.message);
       }
-      if (status === 404 || status === 410) this.run('DELETE FROM devices WHERE address = ?', address); // switched off there
+      if (status === 404 || status === 410) this.run('DELETE FROM devices WHERE address = ?', address); // no such device any more
       else if (status >= 200 && status < 300) {
         this.run('UPDATE devices SET due = 0, tries = 0 WHERE address = ? AND due = ?', address, due);
         return true;
