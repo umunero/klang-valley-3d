@@ -142,7 +142,7 @@ In a train and in the viewer nothing is asked of the ground: there he walks in t
 | How far a shoe goes into the edge of a kerb of 20 cm, at most, walking and running | 6.6 and 11.0 cm | 5.0 and 3.0 cm |
 | How far his shoes are in a wall that he goes on pushing against, walking and running | 10 and 14 cm | 0 |
 
-It costs 7 to 10 microseconds a picture in the cloud, before 6 to 8, and makes no new lists or objects. It asks for the ground less often than before, 0.5 to 2.5 times a picture and not 4 times. Tried with 12, 20, 30, 60 and 120
+It costs 6 to 10 microseconds a picture in the cloud, before 4 to 8, and makes no new lists or objects. It asks for the ground less often than before, 0.5 to 2.5 times a picture and not 4 times. Tried with 12, 20, 30, 60 and 120
 pictures a second and with an uneven rhythm. `tests/feet.test.js` looks at all this without pictures.
 
 What stays:
