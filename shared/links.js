@@ -79,7 +79,7 @@ const ENDS = [
   { at: [-2039.7, -948.7], off: 0, to: [-2052.1, -948.4] }, { at: [-2000.7, -982.1], off: 2, from: [-2012.4, -980.8], steps: [-2003, -978.6] },
   { at: [-1992, -983.1], off: 2, from: [-1986.5, -986], steps: [-1986.9, -976.3] },
   // Bandaraya
-  { at: [-1891.7, 230.2], off: 0, to: [-1893.4, 229.8, 11] }, { at: [-1891, 194.8], off: 0, to: [-1888.2, 197.7, 10.7] },
+  { at: [-1891.7, 230.2], off: 0, to: [-1893.4, 229.8, 11] }, { at: [-1891, 194.8], off: 0, to: [-1887.1, 198.8, 10.7] },
   // Taman Suntex
   { at: [5745.4, 9530.8], off: 0, steps: [5736.7, 9535.1] },
   // Bandar Tun Hussein Onn
@@ -166,6 +166,8 @@ const ENDS = [
   { at: [-765.1, 44541.1], off: 0, steps: [-755.6, 44542.9] }, { at: [-903.7, 44634.8], off: 0, steps: [-903.1, 44644.4] },
   // Imbi: over the road in the west
   { at: [-339.5, 1753.9], off: 0, steps: [-331, 1749.4] },
+  // Far from all stations: 2 m of stairs at the corner of a long footbridge, that lead down to nothing
+  { at: [-17467.3, 2705.3] },
 ];
 // Where such a bridge reaches the side of a raised hall there is a door, by the code of the station: u: along the platforms, side: of the hall,
 // wide: as wide as the bridge. Between two stairs a door is right in the middle, or its gates stand too close to one of them. bridge: its sign says so. Doors that the file of a station has are not here, see `doors` in src/stations/README.md.
@@ -175,6 +177,12 @@ const DOORWAYS = {
   MR3: [door(0, 1)], MR11: [door(0, -1), door(-11.7, 1)],
 };
 export const doorwaysOf = ({ codes }) => Object.values(codes).flatMap((c) => DOORWAYS[c] ?? []);
+// Ends of raised ways where one goes on although the map shows nothing there. No rail stands across them, see src/world/ends.js. Those that `to` above
+// leads to a hall or a platform are not here, nor are the ways of a station itself, see `links` in stations.js.
+export const MEETS = [
+  [-4298.7, 4281.8], // Abdullah Hukum: the top of exit B
+  [-67.1, 1650.8], // Imbi: the wall of Berjaya Times Square
+];
 // In front of those steps no tree stands: strips [x, z, to x, to z, wide], from half way down to 8 m beyond their foot.
 export const LANDINGS = ENDS.flatMap(({ at: [x, z], steps, to, from = to ?? [x, z] }) => {
   if (!steps) return [];
@@ -251,6 +259,7 @@ function mendEnds(tile) {
     if (steps) tile.roads.push(put({ ...e, cls: ROAD.steps, a: -1, b: -1, ta: 0, tb: 0 }, [line.at(-1), [steps[0] - ox, steps[1] - oz, 0]]));
     put(e, line);
     Object.assign(e, first ? { a: -1, ta: 0 } : { b: -1, tb: 0 });
+    if (to && !steps) e.meets = (e.meets ?? 0) | (first ? 1 : 2); // it is not loose any more, see closeEnds() in src/world/ends.js
   }
   if (![...BARE, ...LOWER].some(mine)) return;
   const c = tile.columns, list = []; // a new list: the old one belongs to the data of the map

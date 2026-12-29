@@ -690,15 +690,16 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   }
 
   // The rail of a raised road at one place: x, z its inside, ex, ez its outside, nx, nz away from the road, y: the height of the floor, up: how
-  // high it stands above that, down: the height where the edge below it ends. The corners of its outside, its top and its inside come one after the other.
-  function parapet(x, z, ex, ez, nx, nz, y, up, down, along) {
+  // high it stands above that, down: the height where the edge below it ends, foot: so far its inside goes down below the floor. The corners of its outside, its top
+  // and its inside come one after the other.
+  function parapet(x, z, ex, ez, nx, nz, y, up, down, along, foot = 0.02) {
     const code = SURFACE.concrete << 8;
     const v = put(ex, down, ez, nx, 0, nz, 0, along, y - down, code);
     put(ex, y + up, ez, nx, 0, nz, y + up - down, along, y - down, code);
     put(ex, y + up, ez, 0, 1, 0, 0, along, 0, code);
     put(x, y + up, z, 0, 1, 0, 0.3, along, 0, code);
     put(x, y + up, z, -nx, 0, -nz, up, along, 0, code);
-    put(x, y - 0.02, z, -nx, 0, -nz, 0, along, 0, code);
+    put(x, y - foot, z, -nx, 0, -nz, 0.02 - foot, along, 0, code);
     return v;
   }
 
@@ -798,7 +799,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         newest[3] = newest[7] = s[i];
         newest[9] = nx;
         newest[10] = nz;
-        newest[11] = h[i];
+        newest[11] = e.bare & (s[i] * 2 < s[n - 1] ? 1 : 2) ? Math.max(h[i], 2 * LEVEL) : h[i]; // it came down in the open, see ends.js: no pavement for its last half metre
         if (i) between(places.n - PLACE);
         places.room(PLACE);
         places.a.set(newest, places.n);
@@ -1076,7 +1077,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (const k of [0, 1]) {
       // At a point of the line: its middle, the edge of the floor, and the outside of the rail
       const place = (i) => {
-        const [ix, iz, nx, nz] = rim(line, i, k, half + extra(line, i, k));
+        let [ix, iz, nx, nz] = rim(line, i, k, half + extra(line, i, k));
+        if (e.shut & (i ? 2 : 1) && (!i || i === n - 1)) { // to the rail across the end, see shut(). That stands a hair further out than the floor ends, or its edge would shine through
+          const j = i ? i - 1 : 1, l = Math.hypot(x[i] - x[j], z[i] - z[j]) || 1;
+          ix += ((x[i] - x[j]) / l) * 0.005;
+          iz += ((z[i] - z[j]) / l) * 0.005;
+        }
         return { h: h[i], s: s[i], mx: x[i], mz: z[i], nx, nz, ix, iz, y: height(i, ix, iz), ox1: ix + nx * 0.3, oz1: iz + nz * 0.3 };
       };
       const spots = Array.from({ length: n }, (_, i) => place(i));
@@ -1142,6 +1148,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     if (own) return;
     if (e.roofed) canopy(e, line, half);
     const outer = (k, i) => [sides[k][i].ix + sides[k][i].nx * wide, sides[k][i].iz + sides[k][i].nz * wide];
+    if (e.shut & 1) shut(0, 1);
+    if (e.shut & 2) shut(n - 1, n - 2);
+    if (walls && e.stop) for (const i of [0, n - 1]) if (e.stop & (i ? 2 : 1)) walls.push(...outer(0, i), ...outer(1, i), sides[0][i].y - 0.4, sides[0][i].y + 2); // one sees the wall of a house there
     // The underside. It is folded along the same line as the surface above it.
     let prev = -1;
     const w = half + wide;
@@ -1169,6 +1178,22 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       put(ax, top, az, nx, 0, nz, top - low, 0, top - low, code);
       mesh.quad(v, v + 1, v + 2, v + 3);
       if (walls) walls.push(ax, az, bx, bz, low, top - 0.25);
+    }
+
+    // The way stops in the air at its point i, see ends.js. `from` is the point before it. The rail goes round the end, and so does what closes the way below it.
+    function shut(i, from) {
+      const l = Math.hypot(x[i] - x[from], z[i] - z[from]) || 1, dx = (x[i] - x[from]) / l, dz = (z[i] - z[from]) / l, turned = i ? 0 : 1; // dx, dz: the way out
+      const ends = [turned, 1 - turned].map((k) => [...outer(k, i), sides[k][i]]); // on the left and on the right for somebody who looks out
+      const up = Math.min(wall, h[i] * 1.6 + 0.12, h[i] * 4), long = Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]);
+      const [a, b] = ends.map(([ex, ez, { y, down }], k) => parapet(ex - dx * deep, ez - dz * deep, ex, ez, dx, dz, y, up + 0.004, down, 1 + long * k, 0.3)); // a little higher than the rails at the sides: they lie on each other at the corners
+      for (const q of faces) mesh.quad(a + q, a + q + 1, b + q + 1, b + q);
+      if (deep) ends.forEach(([ex, ez, side], k) => { // beside an opening in the rail at the side one would look into it
+        if (side.up < 0.1) stump(ex - dx * deep, ez - dz * deep, ex, ez, side.nx, side.nz, side.y, up, 0, k ? -1 : 1);
+      });
+      if (!walls) return;
+      const [[ax, az, p], [bx, bz, q]] = ends, low = Math.min(p.down, q.down), top = Math.max(p.y, q.y) + up;
+      walls.push(ax - dx * deep, az - dz * deep, bx - dx * deep, bz - dz * deep, low, top);
+      if (h[i] < solid) walls.push(ax, az, bx, bz, low, top); // for who comes from outside
     }
   }
 
@@ -1459,7 +1484,7 @@ export function joints(roads, around, shape) {
     return false;
   });
   all.forEach((e, k) => {
-    const square = e.cls > ROAD.service && (e.cls === ROAD.steps || e.flags & ZEBRA), list = square ? squares : places; // steps and stripes stay square
+    const square = e.cls > ROAD.service && ((e.cls === ROAD.steps && !e.slanted) || e.flags & ZEBRA), list = square ? squares : places; // steps and stripes stay square
     for (const last of [false, true]) {
       const key = same.size ? find(place(e, last)) : place(e, last), first = list.get(key), end = { e, last, own: k < roads.length, other: null, many: false };
       if (key === -1) continue;
