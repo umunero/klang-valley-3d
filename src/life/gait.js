@@ -33,6 +33,9 @@ export function phase(step, i) {
   return q - Math.floor(q);
 }
 
+// How often a foot has touched the ground: one hears it.
+export const touches = (step) => Math.floor(step / PI - 0.5);
+
 // Numbers at even distances, and what is between them, without a corner.
 function between(list, x) {
   const n = list.length - 1, at = clamp(x, 0, 1) * n, i = Math.min(n - 1, Math.floor(at)), t = at - i;

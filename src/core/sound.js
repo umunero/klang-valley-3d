@@ -11,6 +11,7 @@
 //   sound.setRain(0.6);
 
 import { passedGates } from '../../shared/station.js';
+import { touches } from '../life/gait.js';
 import { settings } from './settings.js';
 import Maker from './sounds/maker.js?worker';
 import { Announcer, arriveText, nextText } from './sounds/announce.js';
@@ -774,8 +775,7 @@ export class Sound {
     const { game, walk } = this;
     const { player } = game;
     if (game.mode?.isCar) return void (walk.beat = null);
-    // a step every time a foot touches the ground, see phase() in gait.js
-    const beat = Math.floor(player.step / Math.PI - 0.5);
+    const beat = touches(player.step); // a step every time a foot touches the ground
     walk.rest = player.speed > 0.2 ? 0 : walk.rest + dt; // whoever stops still puts one foot down
     const jumping = !game.travel?.ride && player.ground === false;
     if (jumping) walk.air += dt;

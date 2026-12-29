@@ -11,6 +11,7 @@ const QUICK = 0.3; // seconds: the step of somebody who only puts the feet side 
 const TIDY = 0.05, LOOSE = 0.24; // metres: so far a foot of somebody who stands may be from its place, and so far ahead of it if the other one is at its own
 const TURNS = 11; // how quickly the body turns, see player.js
 const BACK = 0.68, ASIDE = 0.26, TWIST = 0.75; // metres and radians: no leg reaches further than this, and no foot turns further under the body
+const FAR = 0.04; // metres: if the hips would have to sink more than that for a foot behind the body, it goes
 const NEAR = 0.45; // metres of the world: what is so much higher or lower than the ground beside it is not for a foot
 
 // The ground from behind the heel to before the tip of the next print: so many places, so far from each other. The shoe covers SOLE of them, from FIRST on.
@@ -48,10 +49,12 @@ class Foot {
     this.lean = 0; // of the foot, when it left the ground
     this.hump = 0; // so much higher than a straight line it goes, to get over the edges of steps
     this.high = 0; // softly
+    this.top = 0; // how high the higher one of its two places is, softly
     this.late = this.soon = 0; // for so much of its way it only goes up at first, or only down in the end
     this.up = this.down = 0.3; // how soon it has to be that high, and how late it may come down, as shares of its way
     this.lx = this.lz = NaN; // the place around which it has looked for the next print
     this.steps = false; // are there steps?
+    this.far = 0; // it stands, and the hips have to sink so much for its leg, see Rig
     this.good = false; // somebody stands, and it is where it should be
     this.off = 0; // so far it is from there
     this.x = this.y = this.z = 0; // where it is on its way, without what it goes to the side and over edges
@@ -106,6 +109,7 @@ export class Soles {
         f.late = up > 0.05 ? 0.14 : 0;
         f.soon = up < -0.05 ? 0.12 : 0;
         f.high = f.hump;
+        f.top = Math.max(f.from.y, f.to.y);
         if (beat) f.air = clamp((q - go.stands) / (1 - go.stands), 1e-6, 0.1);
         f.big = go.on ? go.g : 0.3;
       }
@@ -168,7 +172,7 @@ export class Soles {
     }
     if (go.on) {
       if (q >= go.stands && q < 0.9) return true;
-      return q > 0.03 && (Math.abs(x) > BACK || Math.abs(z - f.side * NARROW) > ASIDE) && (go.r > 0.5 || !other.air);
+      return q > 0.03 && ((f.far > FAR && x < 0 && go.r < 0.5) || Math.abs(x) > BACK || Math.abs(z - f.side * NARROW) > ASIDE) && (go.r > 0.5 || !other.air);
     }
     if (go.busy || other.air) return false;
     // Somebody stands: is each foot at its place? If not, the one that is further from it goes first.
@@ -217,13 +221,13 @@ export class Soles {
     let x = p.x + go.vx * e + go.toX * (t - e) - Math.sin(turn) * side, z = p.z + go.vz * e + go.toZ * (t - e) + Math.cos(turn) * side;
     if (f.air > 0.4) {
       // Whoever stops puts a foot down where it is just now, and not back.
-      const ux = f.x - f.from.x, uz = f.z - f.from.z, far = Math.hypot(ux, uz) || 1, back = clamp(((f.x - x) * ux + (f.z - z) * uz) / far, 0, 0.3 * go.size) / far;
+      const ux = f.x - f.from.x, uz = f.z - f.from.z, far = Math.sqrt(ux * ux + uz * uz) || 1, back = clamp(((f.x - x) * ux + (f.z - z) * uz) / far, 0, 0.3 * go.size) / far;
       x += ux * back;
       z += uz * back;
     }
     const face = turn + f.side * lerp(OUT, 0.07, go.g);
     // Near the end of its way it has made up its mind, if nothing much happens.
-    const far = Math.hypot(x - f.lx, z - f.lz);
+    const lx = x - f.lx, lz = z - f.lz, far = Math.sqrt(lx * lx + lz * lz);
     if (f.air < 0.72 || far > (f.steps ? 0.22 : 0.08)) {
       if (!(far < 0.05 + 0.1 * (1 - f.air))) this.look(f, x, z, face, p.solids, go.size, go.slope, false);
       else if (!f.steps) {
@@ -355,9 +359,10 @@ export class Soles {
     now.z = f.z + go.c * out;
     now.y = f.y;
     f.high = ease(f.high, f.hump, 25, dt);
+    f.top = ease(f.top, Math.max(from.y, to.y), 12, dt); // whoever stops may have another place all at once
     if (f.high > 1e-3) {
       // Never higher than it has to: over the higher one of the two places nothing is in its way.
-      const way = 1 - late - soon, over = now.y + f.high * smooth(0, late + way * f.up, s) * (1 - smooth(1 - soon - way * f.down, 1, s)), most = Math.max(from.y, to.y) + 0.01, h = clamp(0.5 + (most - over) / 0.12, 0, 1);
+      const way = 1 - late - soon, over = now.y + f.high * smooth(0, late + way * f.up, s) * (1 - smooth(1 - soon - way * f.down, 1, s)), most = f.top + 0.01, h = clamp(0.5 + (most - over) / 0.12, 0, 1);
       now.y = Math.max(now.y, lerp(most, over, h) - 0.06 * h * (1 - h));
     }
     now.face = from.face + turnTo(from.face, to.face) * smooth(0.1, 0.8, s);

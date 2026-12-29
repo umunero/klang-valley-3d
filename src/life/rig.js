@@ -58,6 +58,7 @@ const L1 = 0.41, L2 = 0.405; // the thigh and the shin: from the hip to the ankl
 const LONG = L1 + L2 - 0.002; // a leg is never quite straight
 const LEG = 0.9, ANKLE = 0.085, HIP = 0.092; // from the hip joint and from the ankle to the floor, and from the middle to a hip joint
 const STILL = 0.894; // so high the hips are over the feet of somebody who stands
+const UP = 16; // how quickly the hips come up again after a long step
 const TOES = 0.7, HEELS = -1.25; // so far the toes bend up when the heel leaves the ground, and so far that goes when a leg is too short
 const SEAT = 0.4, UNDER = 0.1; // the seats of the trains are 0.43 m high and give way a little; so much of the body is below the hip joint
 const THIGH = 1.5; // how far the thighs of somebody who sits go forward, in radians, if the legs are long enough for the feet to stand on the floor
@@ -137,12 +138,13 @@ export class Rig {
     this.px = this.py = this.pz = NaN; // where the player was at the last picture, to feel what the ground does
     this.vx = this.vz = 0;
     this.ax = this.az = 0;
-    this.rise = 0; // how fast the ground goes up under the feet
-    this.slope = 0; // and how steep it is
+    this.rise = this.pace = 0; // how fast the ground goes up under the feet, and how fast the body goes over it, both softly
+    this.slope = 0; // so how steep it is
     this.mx = this.mz = 0; // how fast the body goes over the ground, softly
     this.last = NaN; // where the legs were in their cycle
     this.fast = 0; // how much of their run is as fast as they can
-    this.drop = 0; // so much lower are the hips because a foot is far away
+    this.rough = 0; // there are steps under the feet (0 to 1)
+    this.drop = this.dropV = 0; // so much lower are the hips because a foot is far away, and how fast that changes
     this.away.fill(0);
     this.lastVy = 0;
     this.fresh = 2; // pictures until the speed is known
@@ -175,7 +177,7 @@ export class Rig {
     const fast = (this.fast = r * smooth(5, 9.5, v)), cycle = 2 / (p.rate || rate(v, r, slope)), way = v * cycle, stands = share(v, r, slope, way), front = ahead(r, slope);
     for (let i = 0; i < 2; i++) go.q[i] = phase(step, i);
     // As long as nothing is known of the ground: where the feet of somebody are who goes straight on
-    const wide = lerp(WIDE, lerp(NARROW, 0.052, r), g) + 0.037 * apart, out = lerp(OUT, 0.07, g);
+    const wide = lerp(WIDE - 0.026 * this.wide, lerp(NARROW, 0.052, r), g) + 0.036 * apart, out = lerp(OUT * (1 - this.wide), 0.07, g);
     for (let i = 0, k = 0; i < 2; i++, k += 8) {
       const q = go.q[i], s = (q - stands) / (1 - stands), side = i ? 1 : -1;
       if (s <= 0) {
@@ -211,7 +213,7 @@ export class Rig {
       go.c = Math.cos(turn);
       go.s = Math.sin(turn);
       // Where the body will be when a foot lands: the player knows how fast it wants to go. But not when a wall holds it back.
-      const own = p.toX !== undefined && Math.hypot(p.vx - this.vx, p.vz - this.vz) < 0.3 + 0.2 * Math.hypot(p.vx, p.vz);
+      const ox = p.vx - this.vx, oz = p.vz - this.vz, own = p.toX !== undefined && Math.sqrt(ox * ox + oz * oz) < 0.3 + 0.2 * Math.sqrt(p.vx * p.vx + p.vz * p.vz);
       go.vx = own ? p.vx : this.mx;
       go.vz = own ? p.vz : this.mz;
       go.toX = own ? p.toX : this.mx;
@@ -219,7 +221,7 @@ export class Rig {
       go.grip = own ? p.grip : 10;
       go.turn = own && (p.toX || p.toZ) ? turnTo(turn, Math.atan2(p.toZ, p.toX)) : 0;
       soles.walk(dt, p, go);
-      base = soles.body - (p.up || 0) / size;
+      base = soles.body - ((p.up || 0) - (p.soft || 0)) / size;
       for (let i = 0, k = 0; i < 2; i++, k += 8) {
         const { now, air: s, big, lean } = soles.feet[i], q = go.q[i], dx = now.x - p.x, dz = now.z - p.z;
         const x = (dx * go.c + dz * go.s) / size, y = (now.y - p.y) / size, z = (dz * go.c - dx * go.s) / size, face = turnTo(turn, now.face);
@@ -260,19 +262,28 @@ export class Rig {
     H[7] = -Math.sin(roll) * Math.cos(yaw);
     H[8] = Math.cos(roll) * Math.cos(yaw);
     const bend = squat * 5;
-    let down = lerp(STILL - 0.012 * apart, hips(go.q[0], stands, r, fast, slope, way * stands * front, way * stands * (front - 1)), g) - LEG - (L1 + L2 - Math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(bend)));
+    let down = lerp(STILL + 0.01 * this.wide - 0.0066 * apart, hips(go.q[0], stands, r, fast, slope, way * stands * front, way * stands * (front - 1)), g) - LEG - (L1 + L2 - Math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(bend)));
     down = lerp(down + base, 0, air);
     down = lerp(down, -this.sink, sit);
     // No leg is longer than it is: the hips come down to where both still get to their feet, and in time for a foot that will land.
     let need = 0;
     for (let i = 0; i < 2; i++) {
       this.hip(i, hipZ);
-      const s = f[i * 8 + 7];
-      if (!s) need = Math.max(need, down - this.most(i, HEELS));
+      const s = f[i * 8 + 7], far = (soles.feet[i].far = s ? 0 : down - this.most(i, HEELS));
+      if (!s) need = Math.max(need, far);
       else if (p.solids && s > 0.35) need = Math.max(need, (down - this.lands(i, standing(0, r, fast, slope) * g)) * smooth(0.35, 1, s));
     }
     need *= (1 - air) * (1 - sit);
-    this.drop = this.last === this.last && p.solids ? ease(this.drop, need, need > this.drop ? 30 : 10, dt) : need;
+    if (this.last !== this.last || !p.solids) this.drop = need;
+    if (need >= this.drop) {
+      this.drop = p.solids ? ease(this.drop, need, 30, dt) : need;
+      this.dropV = 0;
+    } else {
+      // Up again they come softly, like something on a spring that does not swing.
+      const x = this.drop - need, j = (this.dropV + UP * x) * dt, e = Math.exp(-UP * dt);
+      this.drop = need + (x + j) * e;
+      this.dropV = (this.dropV - UP * j) * e;
+    }
     down -= this.drop;
     for (let i = 0, k = 0; i < 2; i++, k += 8) {
       this.hip(i, hipZ);
@@ -296,6 +307,7 @@ export class Rig {
     }
     this.last = step;
     for (let i = 0; i < 2; i++) this.under(i, p, air, sit);
+    this.rough = ease(this.rough, !soles.fresh && (soles.feet[0].steps || soles.feet[1].steps) ? 1 : 0, 10, dt);
     return down;
   }
 
@@ -573,8 +585,9 @@ export class Rig {
       this.mx = ease(this.mx, vx, 25, dt);
       this.mz = ease(this.mz, vz, 25, dt);
       this.rise = ease(this.rise, clamp(dy / dt, -4, 4), 8, dt);
+      this.pace = ease(this.pace, Math.sqrt(vx * vx + vz * vz), 8, dt);
     } else {
-      this.vx = this.vz = this.mx = this.mz = this.ax = this.az = this.rise = 0;
+      this.vx = this.vz = this.mx = this.mz = this.ax = this.az = this.rise = this.pace = 0;
       this.fresh = 2;
     }
     const up = clamp(this.rise / 0.9, 0, 1) * (1 - air) * (1 - this.hold); // climbing: a stair, a ramp (a train that climbs is not a stair)
@@ -584,7 +597,7 @@ export class Rig {
     // In a train that moves, the floor goes faster than the feet do: the body leans into what the train does, the legs are wide apart,
     // and a hand holds on above
     const world = this.fresh > 0 ? 0 : Math.hypot(this.vx, this.vz);
-    this.slope = clamp(this.rise / Math.max(world, p.speed ?? 0, 0.5), -0.7, 0.7) * (1 - air) * (1 - this.hold);
+    this.slope = clamp(this.rise / Math.max(this.pace, 0.4), -0.7, 0.7) * (1 - air) * (1 - this.hold);
     this.carry = ease(this.carry, Math.max(0, Math.min(world, 50) - (p.speed ?? 0)), 6, dt); // 50 m/s: no train is faster, more is a step
     // A fast floor for a moment is a step (from the platform into a car: 0.6 m in one picture), not a train. Hold on when it lasts.
     this.carryT = this.carry > 2 ? this.carryT + dt : 0;

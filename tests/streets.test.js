@@ -273,18 +273,19 @@ test('traffic lights: beside the road, and never green for both directions', (t)
 
 test('a soft dark spot under everybody', () => {
   const scene = new THREE.Scene(), spots = new DarkSpots(scene), row = (i) => [...spots.rows.array.subarray(i * 4, i * 4 + 4)], [mesh] = scene.children;
-  // The player alone: nobody else is there to say where to draw it.
+  // The player alone: nobody else is there to say where to draw it. The first three spots are theirs: a wide one, and one under each shoe.
   spots.player(100, 20, 300, 0, 0, 0, true);
   spots.show();
-  assert.deepEqual([mesh.geometry.instanceCount, ...mesh.position.toArray()], [1, 100, 20, 300]);
+  assert.deepEqual([mesh.geometry.instanceCount, ...mesh.position.toArray()], [3, 100, 20, 300]);
+  assert.deepEqual([row(1)[3], row(2)[3]], [0, 0], 'none under the shoes of somebody whose shoes nobody knows');
   // With others
   spots.begin();
   spots.add(3, 0, 4, 0);
   spots.add(500, 0, 0, 0); // too far away
   spots.player(100, 20, 300, 0, 0, 0, true);
   spots.show();
-  assert.equal(mesh.geometry.instanceCount, 2);
-  assert.deepEqual(row(1), [3, 0, 4, 1]);
+  assert.equal(mesh.geometry.instanceCount, 4);
+  assert.deepEqual(row(3), [3, 0, 4, 1]);
   assert.equal(row(0)[3], 1);
   spots.player(100, 20, 300, 0, 0, 0.7, true);
   assert.ok(row(0)[3] < 0.6 && row(0)[1] < -0.6, 'it stays on the ground and gets lighter when the player jumps');

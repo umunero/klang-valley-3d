@@ -46,10 +46,9 @@ export class DarkSpots {
   // Where the player stands. high: metres that they have jumped. rig: knows the shoes, see Rig.shade.
   player(x, y, z, turn, sit, high, visible, rig = null) {
     this.mesh.position.set(x, y, z);
-    const slope = rig ? rig.slope : 0, steep = clamp((Math.abs(slope) - 0.15) / 0.25, 0, 1);
-    // The wide one is flat: it lies on a ramp, but on a stair the next step would cut it.
-    this.put(0, 0, -high, 0, turn, sit, visible ? clamp(1 - high * 0.7, 0, 1) * (1 - steep) : 0);
-    this.lie(0, SIZE, SIZE, turn, slope);
+    // The wide one is one flat piece: the next step of a stair would cut it.
+    this.put(0, 0, -high, 0, turn, sit, visible ? clamp(1 - high * 0.7, 0, 1) * (rig ? 1 - rig.rough : 1) : 0);
+    this.lie(0, SIZE, SIZE, turn, rig ? rig.slope : 0);
     for (let i = 0, k = 0; i < 2; i++, k += 6) {
       if (!rig) {
         this.put(i + 1, 0, 0, 0, 0, 0, 0);

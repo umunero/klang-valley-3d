@@ -112,7 +112,8 @@ for (const size of [1, SIZE]) test(`the feet stand on the ground: standing, walk
     ['standing', {}, 0],
     ['walking', { stride: 1, step: 0.3, speed: 1.7 }, 0],
     ['walking, another step', { stride: 1, step: 2.1, speed: 1.7 }, 0],
-    ['running', { stride: 2, step: 1.1, speed: 6 }, 0.045],
+    ['running, a foot on the ground', { stride: 2, step: 2.2, speed: 6 }, 0],
+    ['running, both in the air', { stride: 2, step: 1.1, speed: 6 }, 0.08],
     ['sitting', { sit: 1 }, 0],
   ]) {
     const { rig } = play(1.5, set, undefined, size);
