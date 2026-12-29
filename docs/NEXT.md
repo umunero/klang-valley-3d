@@ -760,6 +760,8 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
    [Jalan Panggong](places/jalanpanggong.md),** the ten houses that one sees when one leaves the MRT station Pasar Seni at Entrance A. Measured from photos and drawn. The owner looked at the drawing and said "Build plan 1".
    **Built on 28 December 2026:** the houses, the pavement with benches and trees, the marks on the road. The owner saw pictures of before and after and said "Make pull request": it is [120](https://github.com/umunero/klang-valley-3d/pull/120).
    What every other street can use from it is **[the kit](../src/stations/kit/README.md)**.
+   **The second street: [Petaling Street](places/petalingstreet.md),** the 39 houses south of the gate, in four parts. Measured from street pictures and drawn on 29 December 2026.
+   Nothing is built: it waits for the owner's yes to plan 1.
 4. **The owner decides: may photos of surfaces with a free licence come in, as in the Manhattan example?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming
    anybody. For walls and roads they make the biggest difference. Without them the owner can take photos of walls, or the surfaces are painted in Blender.
 5. **After their yes to the street:** the streets at the other stations, then all buildings. The avatar gets folds, hands and hair in the same way.
