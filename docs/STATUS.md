@@ -85,9 +85,12 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
   open (a list, the map, the lesson and so on), from the city they lead to the guide, and only from the guide they leave the site. It is `src/ui/back.js`. Tried with the real command "back" of a
   hidden Chrome with 390 × 844 and 320 × 568: walking, led, in a train, forward, loaded anew, after a lost graphics chip. **It works on a real iPhone and a real Android phone, too** (the owner, on the
   site, 29 December 2026). Not tried with Firefox.
-- **Saved trips and the switch for notifications stay** (29 December 2026): a real phone said "Notifications are on", but the server did not know it any more. Most likely a tab that was still open
-  had written back its old copy of all settings. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
-  [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, not yet on a real Android phone.
+- **Notifications on real phones** (28 and 29 December 2026): an iPhone got the first test notice, an Android phone the second one, about 40 seconds after it was put online. The Android phone had
+  missed the first one. The reason was found on the phone itself: notifications were switched on in Chrome, and a few minutes later Klang Valley 3D was installed as an app. The app needs a permission of
+  its own, see [notifications.md](notifications.md#how-it-works). What is still open: job 11 in [NEXT.md](NEXT.md#11-saved-trips-with-a-warning).
+- **Saved trips and the switch for notifications stay** (29 December 2026): a tab that was still open wrote back its old copy of all settings, and the switch said "on" although nothing could come. That was
+  found while looking for the reason above. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
+  [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, and on the Android phone.
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
