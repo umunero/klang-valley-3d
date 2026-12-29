@@ -157,11 +157,18 @@ export function* bridges(t) {
     const L = LOOKS[bridge.look], up = 0.02 + number * 0.004, out = L.half + 0.16;
     for (const s of pieces(t, bridge)) {
       const { w, p, sides, first, last, stair } = s, a = first ? 0 : -0.5, e = last ? w.long : w.long + 0.5;
-      // The floor. The one of the map lies just below it and carries people. Steps are drawn as steps, up close.
-      if (stair && !plain) steps(t, bridge, s, L);
-      else {
+      // The floor, a little higher than that of the map, which is not seen. Steps are drawn as steps, up close.
+      if (stair && !plain) {
+        t.floor([p(0, -out, 0), p(w.long, -out, 0), p(w.long, out, 0), p(0, out, 0)]);
+        steps(t, bridge, s, L);
+      } else {
+        // It reaches into the next piece, but not over the steps of a stair: there it ends with a low edge.
+        const flight = (i) => !plain && !!bridge.stairs?.includes(i), c = flight(s.i - 1) ? 0 : a, d = flight(s.i + 1) ? w.long : e;
+        const deck = [p(c, -out, up), p(d, -out, up), p(d, out, up), p(c, out, up)];
+        t.floor(deck);
         b.use(L.floor, KIND.tile, { night: 0.65 });
-        flat(b, [p(a, -out, up), p(e, -out, up), p(e, out, up), p(a, out, up)], UP, [[a, 0], [e, 0], [e, out * 2], [a, out * 2]]);
+        flat(b, deck, UP, [[c, 0], [d, 0], [d, out * 2], [c, out * 2]]);
+        for (const [q, k] of [[0, -1], [w.long, 1]]) if (flight(s.i + k)) flat(b, [p(q, -out, -0.05), p(q, out, -0.05), p(q, out, up), p(q, -out, up)], w.along.map((v) => v * k));
       }
       b.use(L.below, KIND.ribs, { night: 0.35 });
       flat(b, [p(a, -out, -0.22), p(e, -out, -0.22), p(e, out, -0.22), p(a, out, -0.22)], DOWN, [[0, a], [0, e], [out * 2, e], [out * 2, a]]);
@@ -217,10 +224,14 @@ function mallStairs(t) {
   const g0 = 0, g1 = t.ground(door[0], door[1]) - y0, low = (a) => mix(g0, g1, Math.min(1, a / end)) - 0.4;
   standing(t, foot[0], y0 + nudge, foot[1], Math.atan2(top[1] - foot[1], top[0] - foot[0]), (o) => {
     // The steps and the landing. Weak devices get a plain slope.
+    const slope = [[0, 0, -half - 0.15], [run, rise, -half - 0.15], [run, rise, half + 0.15], [0, 0, half + 0.15]];
+    o.floor(slope);
+    o.floor([[run, rise, -half - 0.15], [end, rise, -half - 0.15], [end, rise, half + 0.15], [run, rise, half + 0.15]]);
     if (plain) {
       b.use(0x2e3034, KIND.concrete, { night: 0.5 });
-      flat(b, [[0, 0, -half - 0.15], [run, rise, -half - 0.15], [run, rise, half + 0.15], [0, 0, half + 0.15]], UP, [[0, 0], [run, 0], [run, half * 2 + 0.3], [0, half * 2 + 0.3]]);
+      flat(b, slope, UP, [[0, 0], [run, 0], [run, half * 2 + 0.3], [0, half * 2 + 0.3]]);
     } else b.use(0x3c3f44, KIND.tile, { night: 0.5 }).steps(0, run, 0, rise, -half - 0.15, half + 0.15, 0.17);
+    b.box(0.003, 0.3, low(0), 0.1, -half - 0.15, half + 0.15, 'x'); // down to the ground, because of these 7 cm; a little behind the first step, or a slit shows between them
     b.use(0x4a4d52, KIND.tile, { night: 0.5 }).box(run, end, rise - 0.4, rise, -half - 0.15, half + 0.15, 'Y');
     // Low walls of dark panels on both sides, going up with the steps, with a steel rail on top.
     for (const k of [-1, 1]) {
@@ -246,7 +257,7 @@ function mallStairs(t) {
         // A ball of 8 sides: rings at 5 heights between its foot and its top.
         const base = t.ground(...o.at(a, r)) - y0 - nudge - rad * 0.2, ring = (angle) => Array.from({ length: 8 }, (_, i) => {
           const q = (i / 8) * Math.PI * 2, e = Math.cos(angle) * rad;
-          return [a + Math.cos(q) * e, base + rad * (1 + Math.sin(angle)), r + Math.sin(q) * e];
+          return [a + Math.cos(q) * e, base + rad * (1 + Math.sin(angle)), r - Math.sin(q) * e]; // this way round, or one looks into them
         });
         const rings = [-1.13, -0.44, 0.26, 0.96, 1.48].map(ring);
         b.skin(rings);
@@ -310,9 +321,10 @@ function steps(t, bridge, { w, p, y0, y1, from, to }, L) {
     c(-wide, -0.58, 0x8f8e8c);
     c(0.58, wide, 0x8f8e8c);
     // The block: a slope of cream between the flights.
-    const top = (s, z) => [s, rise * (s / w.long) + 0.05, z];
+    const top = (s, z) => [s, rise * (s / w.long) + 0.05, z], block = [top(0, -0.58), top(w.long, -0.58), top(w.long, 0.58), top(0, 0.58)];
+    o.floor(block);
     o.b.use(0xe3d9c3, KIND.paint, { night: 0.6, lit: 0.04 });
-    flat(o.b, [top(0, -0.58), top(w.long, -0.58), top(w.long, 0.58), top(0, 0.58)], UP);
+    flat(o.b, block, UP);
     for (const k of [-1, 1]) flat(o.b, [[0, 0, k * 0.58], [w.long, rise, k * 0.58], [w.long, rise + 0.05, k * 0.58], [0, 0.05, k * 0.58]], [0, 0, k]);
   });
 }

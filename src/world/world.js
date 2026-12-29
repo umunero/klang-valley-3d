@@ -195,7 +195,7 @@ export class World {
 
   update(x, z) {
     shared.uEye.value.set(x, this.terrain.at(x, z), z);
-    this.greenery.update(x, z, this.near, this.changed, this.terrain);
+    this.greenery.update(x, z, this.near, this.changed, this.terrain, this.solids);
     this.lamps.update(x, z, this.near, this.changed);
     this.lampLight.update(x, z, this.near, this.changed, this.chores);
     this.changed = false;
@@ -432,7 +432,7 @@ export class World {
     const old = this.tiles.get(key);
     if (old) this.dispose(old);
     this.tiles.set(key, {
-      key, tx, tz, ox, oz, detail, group, map, image: out.map ?? null, trees: out.trees, lawn: out.lawn, walls: out.walls, shores: out.shores, lifts: out.lifts, pavements: out.pavements,
+      key, tx, tz, ox, oz, detail, group, map, image: out.map ?? null, trees: out.trees, lawn: out.lawn, walls: out.walls, shores: out.shores, lifts: out.lifts, tops: out.tops, pavements: out.pavements,
       graph: out.graph, walks: out.walks, lamps: out.lamps, shine: out.buildings?.shine, names: out.names, places: out.places,
     });
     this.mask.image.data[(tz * TILE - WORLD.z0) / TILE * COLS + (tx * TILE - WORLD.x0) / TILE] = 255;

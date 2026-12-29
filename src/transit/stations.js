@@ -13,6 +13,7 @@ import { Build, KIND } from '../world/build.js';
 import { geometryOf, meshing } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { fixed } from '../world/shortway.js';
+import { underfoot } from '../world/underfoot.js';
 import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
 import { pieces } from '../stations/hall/outline.js';
@@ -339,7 +340,7 @@ export class Stations {
     const own = this.ready && !this.quality.plain && roomOf(s)?.surfaces ? new Build() : b;
     b.move = g.move = own.move = this.frame(st);
     // boards, rooms: the station's own boards, those that hang only in its rooms below ground have a picture of their own
-    const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], low: [], thins: [], move: b.move, st };
+    const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], low: [], thins: [], steps: [], move: b.move, st };
     s.stands = []; // what people walk around in the ticket hall
     s.plan = null;
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
@@ -370,6 +371,9 @@ export class Stations {
     }
     yield;
     if (s.passage?.stations[1]) yield* this.wayOnFoot(s, tools);
+    yield* this.steps(tools, b);
+    if (own !== b) yield* this.steps(tools, own);
+    yield;
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
     if (own !== b) {
@@ -386,7 +390,7 @@ export class Stations {
     const pane = this.put(s, 'inner', yield* meshing(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
-    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over, tools.low, tools.thins));
+    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over, tools.low, tools.thins, [], tools.steps));
     this.platformDoors(s, group);
     if (own !== b) this.dress(s);
   }
@@ -400,6 +404,11 @@ export class Stations {
       const own = i ? pane : room, usual = mesh.material;
       mesh.material = Array.isArray(own) ? own.map((m) => m || usual) : own || usual;
     });
+  }
+
+  // The steps that a Build has drawn on the stairs of a station, for the shoes.
+  *steps({ s, floors, steps }, b) {
+    for (const v of (yield* underfoot(b, s.x, s.st.y, s.z, { floors })).steps) steps.push(v);
   }
 
   // The rooms of a way on foot to another station: what is below the ground belongs to the lower one.
@@ -421,6 +430,7 @@ export class Stations {
       yield* above(tools, rooms, tools.g, passage, this.world.terrain);
       outline(tools, passage, this.world.terrain);
       yield;
+      yield* this.steps(tools, rooms);
       const mesh = this.put(s, 'inner', yield* meshing(rooms, this.room), group, false);
       if (mesh) mesh.receiveShadow = this.shadows; // through panes the sun comes in, and the long shadows alone are too coarse for a room
     }
@@ -834,12 +844,13 @@ export class Stations {
       signs.add(place([[l0 - 0.48, 2.7, w + 0.82], [l0 - 0.48, 2.7, w - 0.3], [l0 - 0.48, 3.26, w - 0.3], [l0 - 0.48, 3.26, w + 0.82]]), f);
     }
     if (!b.idx.length) return;
+    const { raised, steps } = yield* underfoot(b, s.x, s.st.y, s.z, { land: (x, z) => terrain.at(x, z), floors, high: 0.6 }); // also what lies before the stairs. Here are no benches
     this.put(s, 'inner', yield* meshing(b, this.solid), this.open);
     this.put(s, 'inner', signs.mesh(s.inner.material), this.open, false);
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
     const pane = this.put(s, 'inner', yield* meshing(g, this.glass), this.open, false);
     pane.renderOrder = 5;
-    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors));
+    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors, [], [], [], raised, steps));
   }
 }
 

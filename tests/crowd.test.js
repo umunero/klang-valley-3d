@@ -44,7 +44,7 @@ function tile(tx, tz) {
     const walls = [];
     buildBuildings(t, terrain, 2, walls);
     const roads = buildRoads(t, terrain, 2, walls);
-    loaded.set(key, { key, tx, tz, ox: t.ox, oz: t.oz, detail: 2, graph: roads.graph, walks: roads.walks, lifts: roads.lifts, lamps: roads.lamps, places: Float32Array.from(t.places), walls: indexWalls(walls), raw: t });
+    loaded.set(key, { key, tx, tz, ox: t.ox, oz: t.oz, detail: 2, graph: roads.graph, walks: roads.walks, lifts: roads.lifts, tops: roads.tops, lamps: roads.lamps, places: Float32Array.from(t.places), walls: indexWalls(walls), raw: t });
   }
   return loaded.get(key);
 }

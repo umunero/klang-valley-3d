@@ -7,7 +7,7 @@
 // further back: u is the way out from XF (towards the road), v the way along the front (south is positive).
 
 import { KIND } from '../../world/build.js';
-import { DOWN, UP, flat } from '../../world/fronts.js';
+import { DOWN, UP, flat, mix, sheet } from '../../world/fronts.js';
 import { board, standing } from '../parts.js';
 
 export const boards = {
@@ -448,16 +448,18 @@ export function* temple(t) {
     standing(t, XF, yW, zi, 0, (o) => wingTop(o, dir, len));
     yield;
   }
-  // The courtyard behind the gate, and the prayer hall with its gold roof.
-  const y = t.ground(-1705, 1599), { b, plain } = t;
+  // The courtyard behind the gate and the wings. It follows the land, which falls 2 m towards the south. Then the prayer hall with its gold roof.
+  const y = t.ground(-1705, 1599), { b, plain } = t, gate = XF + BK, wings = XF - 9;
   b.use(0xd8d0bd, KIND.tile, { night: 0.5 });
-  flat(b, [[-1730, y + 0.05, NORTH], [-1680, y + 0.05, NORTH], [-1680, y + 0.05, SOUTH], [-1730, y + 0.05, SOUTH]], UP);
-  b.use(0xe5a07c, KIND.paint, { night: 0.5, lit: 0.04 }).box(-1722, -1700, y - 0.3, y + 6.5, 1590, 1608, 'xXyYzZ');
+  for (const [x0, x1, z0, z1, i, j] of [[-1730, gate, NORTH, SOUTH, 10, 10], [gate, wings, NORTH, ZT - FLARE, 1, 4], [gate, wings, ZT + FLARE, SOUTH, 1, 4]]) {
+    sheet(b, i, j, (u, v) => { const x = mix(x0, x1, u), z = mix(z0, z1, v); return [x, t.ground(x, z) + 0.07, z]; }, UP);
+  }
+  b.use(0xe5a07c, KIND.paint, { night: 0.5, lit: 0.04 }).box(-1722, -1700, y - 1.8, y + 6.5, 1590, 1608, 'xXzZ');
   b.use(0xe8a4b8, KIND.paint, { night: 0.5 }).box(-1722.2, -1699.8, y + 6.5, y + 7.2, 1589.8, 1608.2);
   b.use(0xd9a82b, KIND.gold ?? KIND.paint, { night: 0.8 });
   for (const [x, z] of plain ? [[-1711, 1599]] : [[-1716, 1595], [-1706, 1595], [-1716, 1603], [-1706, 1603], [-1711, 1599]]) b.tube([x, y + 7.2, z], [x, y + 9.4, z], 1.2, 0.1, plain ? 6 : 10);
-  t.wall(-1722, 1590, -1700, 1590, y - 0.5, y + 7);
-  t.wall(-1700, 1590, -1700, 1608, y - 0.5, y + 7);
-  t.wall(-1700, 1608, -1722, 1608, y - 0.5, y + 7);
-  t.wall(-1722, 1608, -1722, 1590, y - 0.5, y + 7);
+  t.wall(-1722, 1590, -1700, 1590, y - 1.8, y + 7);
+  t.wall(-1700, 1590, -1700, 1608, y - 1.8, y + 7);
+  t.wall(-1700, 1608, -1722, 1608, y - 1.8, y + 7);
+  t.wall(-1722, 1608, -1722, 1590, y - 1.8, y + 7);
 }

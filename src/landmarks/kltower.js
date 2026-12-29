@@ -604,12 +604,13 @@ function entrance(b, ground) {
 }
 
 // A paved ring that follows the slope of the hill, with lamps.
+const KERB = [38.1, 38.5, 0.42]; // the low kerb round its outside: from where to where, and how high
+const onHill = (ground) => (t, r, up = 0.1) => {
+  const p = polar(t, r, 0);
+  return [p[0], ground(p[0], p[2]) + up, p[2]];
+};
 function forecourt(b, ground) {
-  const n = 72, rings = [PLINTH - 0.2, 30, 33, 36, 38.5];
-  const at = (t, r, up = 0.1) => {
-    const p = polar(t, r, 0);
-    return [p[0], ground(p[0], p[2]) + up, p[2]];
-  };
+  const n = 72, rings = [PLINTH - 0.2, 30, 33, 36, KERB[1]], at = onHill(ground), [r0, r1, up] = KERB;
   for (let i = 0; i < n; i++) {
     const t0 = (i / n) * TURN, t1 = ((i + 1) / n) * TURN;
     for (let k = 1; k < rings.length; k++) {
@@ -617,11 +618,10 @@ function forecourt(b, ground) {
       b.use(k === 3 ? GRANITE : STONE, PAVE, { night: 0.14 });
       b.face([at(t0, a), at(t1, a), at(t1, c), at(t0, c)], null, [[t0 * 33, a], [t1 * 33, a], [t1 * 33, c], [t0 * 33, c]]);
     }
-    // low kerb round the outside
     b.use(CREAM, KIND.concrete);
-    b.face([at(t1, 38.5, -0.4), at(t0, 38.5, -0.4), at(t0, 38.5, 0.42), at(t1, 38.5, 0.42)]);
-    b.face([at(t0, 38.1, 0), at(t1, 38.1, 0), at(t1, 38.1, 0.42), at(t0, 38.1, 0.42)]);
-    b.face([at(t1, 38.5, 0.42), at(t0, 38.5, 0.42), at(t0, 38.1, 0.42), at(t1, 38.1, 0.42)]);
+    b.face([at(t1, r1, -0.4), at(t0, r1, -0.4), at(t0, r1, up), at(t1, r1, up)]);
+    b.face([at(t0, r0, 0), at(t1, r0, 0), at(t1, r0, up), at(t0, r0, up)]);
+    b.face([at(t1, r1, up), at(t0, r1, up), at(t0, r0, up), at(t1, r0, up)]);
   }
   for (const t of lampAngles()) {
     const p = at(t, 36, 0), y = p[1];
@@ -732,6 +732,12 @@ export default {
     for (let i = 0; i < 36; i++) {
       const t0 = (i / 36) * TURN, t1 = ((i + 1) / 36) * TURN;
       floor([polar(t0, DRUM, FLOOR), polar(t0, PLINTH, FLOOR), polar(t1, PLINTH, FLOOR), polar(t1, DRUM, FLOOR)]);
+    }
+    // the kerb round the forecourt: one steps over it
+    const at = onHill(ground), [r0, r1, up] = KERB;
+    for (let i = 0; i < 72; i++) {
+      const t0 = (i / 72) * TURN, t1 = ((i + 1) / 72) * TURN;
+      floor([at(t0, r0, up), at(t0, r1, up), at(t1, r1, up), at(t1, r0, up)]);
     }
     // the edge of the platform where it is high above the ground
     for (let i = 0; i < 72; i++) {

@@ -25,7 +25,8 @@ export default {
 
 **Positions** are metres from the landmark's `x, z`: x to the east, y up, z to the **south**. y = 0 is the
 ground at the origin. `ground(x, z)` gives the height of the land elsewhere, so walls should start about
-2 m below it.
+2 m below it. In `solids` a stair is one sloped `floor`. The shoes find the drawn steps on it by themselves, and also paving that
+lies on the land (at most 0.36 m above it, on average), see `src/world/underfoot.js`.
 
 **`b`** is a `Build` (`src/world/build.js`). First choose colour and surface with
 `b.use(0xrrggbb, KIND.x, { glow, night })`, then add pieces: `box`, `beam`, `tube`, `skin` (joins

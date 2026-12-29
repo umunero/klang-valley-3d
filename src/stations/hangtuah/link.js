@@ -20,7 +20,8 @@ export function* link(t) {
     const from = LINK[i - 1], to = LINK[i], w = front(from, to), y0 = t.ground(from[0], from[1]) + from[2], y1 = t.ground(to[0], to[1]) + to[2], long = w.long;
     const p = (s, o, h) => { const q = w.at(s, 0, o); return [q[0], mix(y0, y1, s / long) + h, q[2]]; };
     const a = i === 1 ? 0 : -HALF, e = i === LINK.length - 1 ? long + 0.3 : long + HALF; // the pieces overlap at the bends
-    // The floor and the beam under it.
+    // The floor and the beam under it. At the bends it lies a little higher than the floor of the game.
+    t.floor([p(a, -HALF, 0), p(e, -HALF, 0), p(e, HALF, 0), p(a, HALF, 0)]);
     b.use(0xa9aaa7, KIND.concrete, { night: 0.3 }).beam(p(a, 0, -0.25), p(e, 0, -0.25), WIDTH + 0.5, 0.5);
     b.use(0x56595c, KIND.steel, { night: 0.3 });
     for (let s = Math.max(1, a + 1); s < e - 0.5; s += plain ? 7 : 3.5) b.beam(p(s, -HALF - 0.2, -0.55), p(s, HALF + 0.2, -0.55), 0.14, 0.3);

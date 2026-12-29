@@ -22,12 +22,12 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the rest is open |
-| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and [notifications](notifications.md) on it |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | a real phone | light | built, [notifications](notifications.md) came on an iPhone and an Android phone; open: a tap on one, and three more looks |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads are mended ([121](https://github.com/umunero/klang-valley-3d/pull/121)), open: feet that stand in the ground |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads are mended and in `main` ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet with [132](https://github.com/umunero/klang-valley-3d/pull/132), which waits for a yes of the owner; open: the foot of ramps and footbridges |
 
 ## Who does what
 
@@ -90,12 +90,15 @@ the lesson and the map without internet (85), heights and free exits around the 
 on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and more cars with better paint and moving parts, which stay switched off (89, 91, 101, 103),
 both versions of [the heights](#the-new-heights-28-december-2026) joined to one, with the goal for the looks (108), a shorter start, a lighter street before Lot 10 and Exit A of Jalan Meru open again (109), doors from the footbridges into the ticket halls (111),
 the guide takes these doors where that is shorter (112), two more cars, a Rusa and an Arena, switched off like the others (110), the cursor that stays in its field (113), the walkway across the river at Pasar Seni (114),
-the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), cars in the jams of 22 roads (119), and the first street that looks real, [Jalan Panggong](places/jalanpanggong.md) (120).
+the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), cars in the jams of 22 roads (119), and the first street that looks real, [Jalan Panggong](places/jalanpanggong.md) (120). Since 29 December
+[roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121), also at [junctions](handover/junctions.md) (122), the back button of the phone from the 3D city to the guide (125), and saved trips
+and the switch for notifications that stay (126), and small faults of the notifications repaired (131).
 
-**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
-and roads without grass in them ([pull request 121](https://github.com/umunero/klang-valley-3d/pull/121), [job 16](#16-faults-in-the-streets-of-the-whole-city)).
+**Finished, and waiting for the owner:** [the feet that stood in the ground](#the-feet-mended), [pull request 132](https://github.com/umunero/klang-valley-3d/pull/132); the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
 **Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. Before it can come into `main`, two lines have to be joined: `KIND` in `src/world/build.js`
 (keep both: 18 to 25 are for the trains, 100 to 105 for the surfaces of Jalan Panggong), and `this.far` in `src/life/fleet.js` (changed by the cars in the jam, 119).
+Also open: [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars, and [129](https://github.com/umunero/klang-valley-3d/pull/129), pavements and kerbs that end at the other road. 129 and 132 change the same lines of `src/world/roads.js`:
+whoever comes second joins them. A strip in `lifts` has nine numbers since 132, `tops` are its triangles, and kerb stones are told in `pavements`.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -635,12 +638,18 @@ Open:
 The owner on 28 December 2026: "traveller can save their working trip, like Putra Heights to KL Sentral, so next time they open the app, if there is maintenance or any
 issue on the train, they get a pop-up or notification". **Built on the same day:** how it works stands in [notices.md](notices.md#saved-trips).
 
-Open:
+**Notifications while it is closed** ("build the notification for when the app is closed", 28 December 2026) are switched on since that evening, see [notifications.md](notifications.md). A real iPhone
+got the first test notice on the same day, a real Android phone the second one on 29 December 2026.
 
-- **A look at it on a real phone.**
-- **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026) and switched on: the server runs since 28 December 2026,
-  see [notifications.md](notifications.md). A real iPhone got the first test notice that evening. Open: a real Android phone. The server had lost it before the notice came; that is repaired since
-  29 December 2026, but not tried there again.
+Open, to look at on a real phone:
+
+- The pop-up. And a tap on a notification: it should open Klang Valley 3D.
+- Does a notification also come after the app was swiped away, and after the phone was started anew?
+- The red hint on an Android phone where Klang Valley 3D was installed after notifications were switched on in Chrome.
+
+**Five small faults are repaired** (29 December 2026, the owner: "Repair all five"). The start page says when notifications have stopped, for example because the app was installed later, and what to do.
+They come back by themselves with the internet. The server keeps its signed pass, as Apple wants it. A way on foot has no switch. And the words below the switch name all that the server keeps.
+How it works now: [notifications.md](notifications.md#how-it-works).
 
 ## 12. Play without internet
 
@@ -816,12 +825,51 @@ covered lane in front of a mall; a white line can stop where two roads run into 
 places. Where a wide road meets a narrow one there is no step in the kerb and no gap in the rail. It costs 1 of 100 more triangles and about 9 ms more for each tile. How it works, what is left and how it was checked:
 [handover/junctions.md](handover/junctions.md) and [handover/bends.md](handover/bends.md). `tests/junctions.test.js` and `tests/turns.test.js` guard it.
 
-### The feet: open
+### The feet: mended
 
-- **The traveller stands in the ground up to the ankles** where the file of a place lays paving higher than the land and does not tell it: 12 to 32 cm under the porch of Stadium Negara (Merdeka), 9 to 22 cm before Berjaya
-  Times Square (Imbi), 8 cm at the river (Masjid Jamek), 5 cm at Maluri, 4 cm at Bukit Bintang. Since 28 December there is `t.raise(corners, up)` for it, see [the README of the stations](../src/stations/README.md).
-  Jalan Panggong uses it. The courtyard of the temple at Pasar Seni is worse: its floor is level and the land is not, so it lies half a metre too high on one side and below the grass on the other.
-- **The foot of many ramps and footbridges hangs in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. More in
-  [handover/junctions.md](handover/junctions.md#what-is-left).
+"Fix the feet", the owner said on 29 December 2026. Five stations were known where the traveller stood in the paving: 12 to 32 cm deep under the porch of Stadium Negara (Merdeka), 9 to 22 cm before Berjaya Times Square
+(Imbi), 4 to 8 cm at Masjid Jamek, Maluri and Bukit Bintang. A look at 190 places, all stations and all landmarks, showed the same in many more, so it is mended for the whole city, with [pull request 132](https://github.com/umunero/klang-valley-3d/pull/132).
 
-**Done when** pictures of these places show the shoes and the ramps on the ground.
+| What one saw | Why | What the code does now |
+| --- | --- | --- |
+| Shoes in the paving of stations, malls and landmarks | the file of a place drew its paving, but the walker only knew the land | `src/world/underfoot.js` looks through what was drawn: what lies flat and on average not more than 36 cm over the land carries him. No file has to tell it any more |
+| Shoes in the kerb stones of small streets | they were drawn, but not told | `roads.js` tells them like pavements |
+| Shoes in the steps of all stairs | for the body a stair is a smooth slope, or he would go up in jerks | the body still goes smoothly, but each shoe stands on the step that is drawn, see [his feet](handover/avatar.md#his-feet-on-stairs-and-paving-29-december-2026) |
+| Shoes in or over a raised road where it leaves the land | its edges lie on the land there, but its floor was level from side to side | the floor has the same four corners as the road, `lifts` in `roads.js` |
+| Shoes in the corners of raised junctions, and in ramps over a fold of the ground | the floors there were straight strips | the triangles that are drawn there are floors, too, `tops` in `roads.js` |
+| Shoes in the footbridges and stairs to Lot 10 and Sungei Wang, up to 27 cm | the file of the street draws them higher than the floor of the map, and could not tell it | it can now: `t.floor(corners)`, see [the files of places](../src/stations/README.md) |
+| The courtyard of the temple at Pasar Seni half a metre too high on one side, and below the grass on the other | it was level, the land falls by 2 m | it follows the land |
+| He walked through the low wall round the KL Tower, up to the knees | it had no floor | he steps over it |
+| Grass through the paving, and arrows of the guide in it | the same: only the land was known | no grass grows there, and the arrows lie on top |
+
+| Where the shoes were more than 5 cm wrong, measured around 190 stations and landmarks | Before | Now |
+| --- | --- | --- |
+| In the paving of the streets around the stations | 4,565 m² | 0 |
+| In the paving of the landmarks | 10,626 m² | 12 m², a pool and a room behind walls |
+| In the floor of the entrances | 618 m² | 0 |
+| In kerb stones | 15,318 m² | 0 |
+| In raised roads and pavements on slopes | 1,002 m² | 116 m² |
+| Over such roads, or over the grass beside them | 949 m² | 546 m² |
+| On a stair, in the steps, on average | 13 cm on the way up, 16 cm on the way down | 0.1 to 0.3 cm |
+
+"Before" is `main` of 29 December 2026, after pull request 128. In twelve map tiles with 198,000 m² of raised roads the shoes were in the road on 2,201 m² and are on 355 m² now.
+At all 175 stations a shoe finds the drawn step at 99.2 of 100 places on stairs. The price is about 0.005 ms for every picture, and up to 0.023 ms
+among many raised roads, because `Solids.floor()` goes through all strips of a map tile. A grid like that of the walls would save most of it. On a real phone nobody has measured it.
+
+`tests/feet.test.js` and two tests in `tests/bends.test.js` look at all this without pictures. With the code of before they fail.
+
+Mended beside it, at the stair to the lower door of Sungei Wang: its lowest step hovered 7 cm over the paving, and one looked into the three stone balls at its foot, because they were drawn inside out. On the bridge from Lot 10
+to Sungei Wang a piece of the floor lay over the first of the four steps with yellow edges.
+
+What stays:
+
+- **When he walks, his shoes glide a little, also on level ground.** That is the walk itself, see [what is known of the avatar](handover/avatar.md). It belongs to job 15.
+- Where two raised roads or two stairs of a footbridge meet, a shoe can still be some centimetres in the floor or over it.
+- At the top of some escalators the ceiling of the floor below reaches over the last steps. One sees it only from below.
+
+### The foot of ramps and footbridges: open
+
+**The foot of many ramps and footbridges hangs in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. More in
+[handover/junctions.md](handover/junctions.md#what-is-left).
+
+**Done when** pictures of these places show the ramps on the ground.

@@ -453,6 +453,7 @@
 .kv-saved-mark { color: #ff9d8a; font-size: 12px; }
 .kv-paper .kv-saved-mark { color: #a02a15; }
 .kv-push { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.kv-push--stopped .kv-credit { color: #ff9d8a; font-size: 14px; }
 .kv .kv-push-switch { height: auto; min-height: 44px; white-space: normal; }
 .kv-warn { display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
 .kv-warn .kv-notice + .kv-notice { margin-top: 0; }

@@ -39,6 +39,11 @@ road. Both are gone, and with them pavements that lay across side roads. In `mai
 [job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). **Junctions** had notches of grass, too, and raised ones had gaps in their rails. That is mended, too, in `main` and online since 29 December 2026, 09:47
 ([122](https://github.com/umunero/klang-valley-3d/pull/122)): [handover/junctions.md](handover/junctions.md). Nobody has measured on a real device how smooth it is.
 
+**New: his shoes stand on the ground** (29 December 2026, "Fix the feet", [132](https://github.com/umunero/klang-valley-3d/pull/132)). Before stations, malls and landmarks the traveller stood in the paving, at Stadium Negara up to 32 cm deep, and on every stair his shoes
+went through the steps. Now he stands on what one sees: paving, kerb stones, and each foot on its own step. Also mended: the courtyard of the temple at Pasar Seni, which did not follow the land, the floor of raised roads where they leave the land, and the stairs of the bridges to Lot 10 and Sungei Wang.
+Around 190 stations and landmarks the shoes were in the ground on 32,135 m², now on 135 m². His shoes still glide a little when he walks: that is the walk itself, a job for the new avatar.
+What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended).
+
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
 [places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
@@ -78,10 +83,17 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
   switch for notifications. "Back to the 3D city", the cross or Escape lead on from the same spot, also in a train and on a led trip. It is `comeBack()` in `src/ui/start.js`. Tried on imitated phones,
   on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone, the swipe from the edge and the arrow of a browser take one step back, too: they close what is
   open (a list, the map, the lesson and so on), from the city they lead to the guide, and only from the guide they leave the site. It is `src/ui/back.js`. Tried with the real command "back" of a
-  hidden Chrome with 390 × 844 and 320 × 568: walking, led, in a train, forward, loaded anew, after a lost graphics chip. **Not tried on a real phone, nor with Safari on an iPhone.**
-- **Saved trips and the switch for notifications stay** (29 December 2026): a real phone said "Notifications are on", but the server did not know it any more. Most likely a tab that was still open
-  had written back its old copy of all settings. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
-  [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, not yet on a real Android phone.
+  hidden Chrome with 390 × 844 and 320 × 568: walking, led, in a train, forward, loaded anew, after a lost graphics chip. **It works on a real iPhone and a real Android phone, too** (the owner, on the
+  site, 29 December 2026). Not tried with Firefox.
+- **Notifications on real phones** (28 and 29 December 2026): an iPhone got the first test notice, an Android phone the second one, about 40 seconds after it was put online. The Android phone had
+  missed the first one. The reason was found on the phone itself: notifications were switched on in Chrome, and a few minutes later Klang Valley 3D was installed as an app. The app needs a permission of
+  its own, see [notifications.md](notifications.md#how-it-works). What is still open: job 11 in [NEXT.md](NEXT.md#11-saved-trips-with-a-warning).
+- **Five small faults of the notifications are repaired** (29 December 2026, the owner: "Repair all five"). The start page now says when they have stopped and what to do, and they come back by themselves
+  with the internet. A way on foot has no switch, the words below the switch name all that our server keeps, and the server keeps its signed pass for Apple. Tried in a hidden Chrome with the sizes
+  320 × 568, 390 × 844 and 1280 × 800, with the server's own code on the same computer and real calls through Google. **Not tried on a real phone, and not with Apple.**
+- **Saved trips and the switch for notifications stay** (29 December 2026): a tab that was still open wrote back its old copy of all settings, and the switch said "on" although nothing could come. That was
+  found while looking for the reason above. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
+  [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, and on the Android phone.
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).

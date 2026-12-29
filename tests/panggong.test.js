@@ -6,6 +6,7 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { cross, dot, flicker, minus } from '../scripts/stations/faces.js';
+import { whole } from '../src/core/chores.js';
 import { ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { SITES } from '../shared/stations.js';
@@ -19,6 +20,7 @@ import { Signs } from '../src/transit/signs.js';
 import { Build } from '../src/world/build.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
+import { underfoot } from '../src/world/underfoot.js';
 import { raysOf } from './rays.js';
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url)), grid = JSON.parse(data('ground.json')), packs = new Set(grid.files);
@@ -141,12 +143,12 @@ function faces(plain) {
 }
 
 test('whoever walks on the pavements stands on them, not in them', () => {
-  const solids = new Solids({ terrain, near: [], tiles: new Map(), underground: false }), raised = [], b = new Build(), is = (t, x, z) => {
+  const solids = new Solids({ terrain, near: [], tiles: new Map(), underground: false }), b = new Build(), is = (t, x, z) => {
     const [p, q, r] = t.pts, [u, v, w] = [[p, q], [q, r], [r, p]].map(([a, c]) => (c[0] - a[0]) * (z - a[2]) - (c[2] - a[2]) * (x - a[0]));
     return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0);
   };
-  for (const _ of panggong.far({ b, g: b, signs: { add() {} }, plain: false, part: () => [0, 0, 1, 1, 0], ground: (x, z) => terrain.at(x, z), move: (...p) => p, wall() {}, raise: (corners, up) => raised.push(...corners.flat(), up) }));
-  solids.add(panggong.x, panggong.z, panggong.r, [], [], [], [], [], raised);
+  for (const _ of panggong.far({ b, g: b, signs: { add() {} }, plain: false, part: () => [0, 0, 1, 1, 0], ground: (x, z) => terrain.at(x, z), move: (...p) => p, wall() {} }));
+  solids.add(panggong.x, panggong.z, panggong.r, [], [], [], [], [], whole(underfoot(b, 0, 0, 0, { land: (x, z) => terrain.at(x, z) })).raised);
   const flat = faces(false).filter((t) => t.n[1] > 0.98), from = (front, xs, out) => xs.map((x) => before(front, x, out));
   const places = [...from(FRONTS[1], [2, 6, 10, 14, 18, 22, 26, 30, 33], 1.95), ...from(FRONTS[1], [1.5], -5), ...from(FRONTS[1], [1.5], -20), ...from(ROW, [2, 8, 14, 20, 26, 32, 38, 44, 50], 1), ...from(ROW, [41, 47], -1.4), ...from(FRONTS[10], [2, 6, 10, 14], 0.8)];
   for (const [x, z] of places) {

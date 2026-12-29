@@ -760,7 +760,7 @@ export class Sound {
     if (travel?.ride) return 'train';
     if (travel?.station) return 'tile';
     const ground = game.terrain?.at(player.x, player.z) ?? player.y;
-    return player.y - ground < 0.1 && this.around.lawn(game.world, player.x, player.z) ? 'grass' : 'street'; // a pavement is higher
+    return player.y - ground < 0.02 && this.around.lawn(game.world, player.x, player.z) ? 'grass' : 'street'; // pavements and all that is laid on the land are higher
   }
 
   footfall(floor, options) {
