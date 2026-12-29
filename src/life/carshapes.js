@@ -1468,13 +1468,14 @@ function panelsOf(parts) {
 //   ledge: so far from the middle the bumper is a step below the tailgate: the paint between the last two levels has a light of its own, which runs on along the step.
 //   fade: at its outer end that light runs on into the corner of the bumper, instead of ending there.
 //   crease: the level where a step ends that runs along the whole bumper. Its paint has a light of its own, so its two edges stay sharp all the way.
+//   lip: near by the lowest strip is black. It looks down, and as paint its edge caught the sky: a row of light dots.
 function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arches, joints, body }) {
   const dark = (pts, out) => {
     const real = pts.filter((p, k) => spot(p) !== spot(pts[(k + 1) % pts.length]));
     if (real.length > 2) pen.look(TRIM, real, out);
   };
   const across = (line, out) => line.slice(1).forEach((p, k) => dark([line[k], p, mirror(p), mirror(line[k])], out([line[k][0], line[k][1], 0])));
-  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, ledge, fade, crease, bend, levels }, i) => {
+  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, ledge, fade, crease, lip, bend, levels }, i) => {
     const step = fade ? (p) => (Math.abs(p[2]) < ledge - 0.02 ? 'ledge' : Math.abs(p[2]) < ledge + 0.02 ? 'end' : '') : 'ledge', next = fade && kept(bend)[1 + kept(bend).findIndex((p) => p[1] === ledge)]?.[1];
     const seam = joined && [...rows.at(i ? -1 : 0), ...joints[i], arches[i].at(-1)];
     const edge = bend.map(([x, z]) => [x, z]).sort((p, q) => p[0] - q[0]), points = kept(bend), all = kept(levels);
@@ -1502,6 +1503,7 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
     net(rise, (r, c) => {
       const y0 = rise[r - 1][0][1], y1 = rise[r][0][1], z = points[c][1];
       if (lod < 2 && hole && y0 >= hole.low && y1 <= hole.high && z <= hole.z) return near && hole.own ? PAINT : near && hole.deep ? null : hole.mat;
+      if (near && lip && r === 1) return TRIM;
       return lod < 2 && lamp && y1 === lamp.y && z === lamp.z ? BLINK : PAINT;
     }, (r, c) => {
       if (crease && all[r][0] === crease) return 'crease';
@@ -2555,7 +2557,7 @@ const MYVI = {
   lined: ([x, y]) => x < 0.94 && x > -1.72 && y + x * 0.035 > 0.945,
   bumpers: [
     {
-      end: 1, joined: true, wheel: (y) => at([[0.2138, 1.491], [0.2945, 1.502], [0.352, 1.496], [0.4125, 1.487], [0.473, 1.469], [0.5305, 1.439], [0.5799, 1.397], [0.6212, 1.349]], y), hole: { z: 0.48, low: 0.3278, high: 0.4437, narrow: 0, own: true, mat: TRIM },
+      end: 1, joined: true, wheel: (y) => at([[0.2138, 1.491], [0.2945, 1.502], [0.352, 1.496], [0.4125, 1.487], [0.473, 1.469], [0.5305, 1.439], [0.5799, 1.397], [0.6212, 1.349]], y), lip: true, hole: { z: 0.48, low: 0.3278, high: 0.4437, narrow: 0, own: true, mat: TRIM },
       bend: [[1.86, 0, 1, 0, 0, 0, 2], [1.852, 0.1925, 1, 0, 0, 0, 0], [1.818, 0.385, 0.97, 0, 0, 1, 1], [1.785, 0.48, 0.92, 0, 0, 1, 2], [1.682, 0.651, 0.68, 0, 0, 1, 0], [1.605, 0.728, 0.48, 0, 0, 1, 0], [1.53, 0.778, 0.28, 0, 0, 1, 1], [1.465, 0.815, 0.05, 0, 0, 1, 0], [1.345, 0.8325, 0, 0, 0, 1, 2]],
       levels: [[[0.2521, 0.2138], 0.035, [0.02, 0.03], 2], [[0.2585, 0.2215], 0.0155, [0.009, 0.013], 0], [[0.283, 0.248], 0.0105, [0.006, 0.009], 0], [[0.289, 0.254], 0.021, [0.012, 0.017], 0], [0.3278, 0, 0, 1], [0.4437, 0, 0, 1], [0.6051, 0, 0, 2], [0.7, 0, 0, 2]],
     },

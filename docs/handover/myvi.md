@@ -101,7 +101,7 @@ the other 14 real cars get the same.
 - **The wide opening** in the bumper is 5 to 10 cm deep: two thick bars 1 to 2 cm behind the paint, further back the radiator with its tubes and fins. The graphics chip draws the fins, they need no triangles.
 - **The paint turns inwards** around both openings, in a round edge of 3 to 4 mm. A thin sheet with a hole looked like plastic, too.
 - **The fog lamps** lie 1.5 cm deep in black frames, with a post between lamp and opening.
-- **A lip** along the lower edge of the bumper stands out by about 1 cm. **The badge** is a raised round ring on a chrome wing with a ridge.
+- **A lip** along the lower edge of the bumper stands out by about 1 cm. Where it looks down it is black (`lip` in the table of the bumper): as paint that strip caught the sky, a row of light dots. **The badge** is a raised round ring on a chrome wing with a ridge.
 - It is only in the near shape and in the one with moving parts: `myviGrille` and `myviOpening` in `carshapes.js`. The two simpler shapes did not change. How it is made: [Openings in a front](moving-cars.md#openings-in-a-front).
 - **524 triangles more** near by. In the jam at Ampang Park a weak device draws no near car at all, a strong one about 30.
 - **Guessed:** how deep all this is, how thick the bars are and how far the lip stands out. Photos of the front could not be opened that day. **No mesh** behind the bars: a shop sells a honeycomb mesh for exactly this

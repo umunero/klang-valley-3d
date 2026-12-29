@@ -182,6 +182,20 @@ test('a lip runs along the lower edge of the front bumper', () => {
   }
 });
 
+test('the lip is black where it looks down: as paint its lower edge was a row of light dots', () => {
+  for (const z of [-0.6, -0.4, -0.2, 0, 0.1, 0.3, 0.5, 0.65]) {
+    const wrong = [], met = new Set();
+    for (let x = 1.55; x < 1.88; x += 0.002) { // from the road straight up
+      const hit = first(look('myvi', 0), [x, 0.01, z], [0, 1, 0]);
+      if (!hit) continue;
+      met.add(hit.what);
+      if (hit.what === 'body' && hit.piece.n[1] / Math.hypot(...hit.piece.n) < -0.7) wrong.push(x.toFixed(3));
+    }
+    assert.ok(met.has('body') && met.has('black'), `at ${z} one sees ${[...met]}`);
+    assert.deepEqual(wrong, [], `at ${z}`);
+  }
+});
+
 test('the badge is a round ring of chrome that stands out', () => {
   const wing = ahead(0.045, 0.7485).x;
   for (let i = 0; i < 12; i++) {

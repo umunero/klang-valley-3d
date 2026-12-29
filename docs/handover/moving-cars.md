@@ -89,6 +89,7 @@ moving parts have it. All in `src/life/carshapes.js`:
 
 - **What lies in an opening brings its own shade** (`DEEP`, `BAR`, `SHADED`, `FINS`), see [car-paint.md](car-paint.md#openings). Only strong devices draw a soft shade in corners.
 - **The outline of an opening and what fills it share the same points.** Else one sees past the edge, from above first of all.
+- **A narrow strip of paint that looks down** below a sharp edge is a row of light dots from some metres away. Make it black, like the lower side of the lip of the Myvi (`lip` in `bumpersOf()`).
 - **Under the bonnet** all pieces stay below the edge of the bumper, which slopes down behind the gap. Look at it with the bonnet open.
 - `tests/myvi.test.js` checks all this for the Myvi. A second car should take these tests over, not copy them: put them into `tests/carlook.js` then.
 - **Room:** the Myvi needed 524 triangles. Free up to the limit of 10,000 are 376 on the Inspira, 462 on the Bezza, 496 on the Saga, 530 on the Gen-2 and 666 to 2,028 on the others.
