@@ -229,7 +229,7 @@ It looks at every sign from close by, whether something hides it, and at all fac
 The station was moved by itself, without writing the whole map anew: `npm run data:stations` reads
 [scripts/lib/settle.mjs](../../scripts/lib/settle.mjs) and changes only the tracks near the station and the station in
 `public/data/transit.bin`. `npm run data:build` does the same at its end. The tracks are level and straight along the platforms. The steepest place before
-and behind them is 3.2 %.
+and behind them is 3.2 %. The lower track towards Tun Razak Exchange lies lower since 27 December 2026, so that the two tunnels no longer run into each other, see [there](trx.md#the-tunnels-around-the-station).
 
 ## On foot through the station
 
