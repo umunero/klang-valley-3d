@@ -5,7 +5,6 @@
 import { BLINK, CHROME, DEEP, FINS, K, KNOWN, MATT, PAINT, PLATE, SHADED, TRIM, TYRE, add, at, backwards, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
 import { AHEAD, RIGHT, TURN, Twin, UP, bar, edge, flat, loft, panel, pebble, plane, rect, spline, turned } from './shaping.js';
 
-const mirror = ([x, y, z]) => [x, y, -z];
 const RUBBER = { hex: 0x1b1d20, kind: K.trim }, RIDGE = { hex: 0x3b3e43, kind: K.trim }, SILVER = { hex: 0xb9bdc3, kind: K.steel }, BARE = { hex: 0x8d9194, kind: K.metal };
 const AMBER = { hex: 0xdc7d16, kind: K.right, twin: { hex: 0xdc7d16, kind: K.left } }, RED = { hex: 0xb01a1e, kind: K.tail };
 const cast = (hex) => ({ hex, kind: K.cast }), IRON = cast(0x5d5a57), DRUM = cast(0x3a3a3b), DARK = cast(0x3c3e41);

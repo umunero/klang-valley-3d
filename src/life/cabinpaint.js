@@ -90,7 +90,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     bump = vec3(a, c, b) * 0.3 * near;
     mirror = 0.2;
   }
-  underHood = k == ${LACQUER} || k == ${RAW} || ((k == ${K.cast} || k == ${K.vinyl}) && ${skin}.x > 0.86);
+  underHood = (k == ${LACQUER} || k == ${RAW} || k == ${K.cast} || k == ${K.vinyl}) && ${skin}.x > 0.86;
   if (inner(k)) {
     vec3 q = ${skin}, w = fwidth(q);
     float dotSize = max(w.x, max(w.y, w.z)), fine = 1.0 - smoothstep(0.0005, 0.002, dotSize), coarse = 1.0 - smoothstep(0.0018, 0.006, dotSize);

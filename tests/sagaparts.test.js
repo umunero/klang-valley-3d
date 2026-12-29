@@ -7,11 +7,12 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { BONE, BONES, LOOSE, movingShape } from '../src/life/carparts.js';
 import { MODELS } from '../src/life/carshapes.js';
+import { HOLES, xOf } from '../src/life/sagaboot.js';
 import { DIALS, dialAt } from '../src/life/sagadash.js';
 import { close, dot, first, parts } from './carlook.js';
 
-const { triangles } = parts(movingShape({ id: 'saga' })), of = (wanted) => ({ triangles: triangles.filter(wanted) }), body = of((t) => t.part === BONE.body || t.part >= BONES), NAMES = Object.fromEntries(Object.entries(LOOSE).map(([name, part]) => [part, name])); // body: with all that can be taken out of it
-const METAL = 41, BLACK = 42, CLOTH = 43, PAINTED = 50, ROUGH = 51; // surfaces by their numbers in carshapes.js and cabinpaint.js: metal, vinyl and rubber, cloth and carpet, paint with a shine, metal as it comes out of the mould
+const shape = movingShape({ id: 'saga' }), { triangles } = parts(shape), of = (wanted) => ({ triangles: triangles.filter(wanted) }), body = of((t) => t.part === BONE.body || t.part >= BONES), NAMES = Object.fromEntries(Object.entries(LOOSE).map(([name, part]) => [part, name])); // body: with all that can be taken out of it
+const METAL = 41, BLACK = 42, FELT = 47, PAINTED = 50, ROUGH = 51; // surfaces by their numbers in carshapes.js and cabinpaint.js: metal, vinyl and rubber, felt, paint with a shine, metal as it comes out of the mould
 
 test('every piece looks where its corners say', () => {
   const wrong = triangles.filter((t) => Math.hypot(...t.n) > 1e-8 && t.corners.reduce((sum, c) => sum + dot(t.n, c.dir), 0) <= 0);
@@ -71,13 +72,62 @@ test('with the bonnet and the boot open one finds everything at its place', () =
     ['the shield over the exhaust', 1.62, -0.13, 0.62, ROUGH], ['the gearbox', 1.475, 0.3, 0.53, ROUGH], ['the battery', 1.33, 0.42, 0.738, BLACK], ['the tank of the radiator', 1.715, 0.14, 0.651, BLACK],
     ['the bottle for the windscreen', 1.63, 0.55, 0.639, BLACK], ['the bottle of the brake', 1.16, 0.265, 0.785, BLACK], ['the oil for the steering', 1.56, -0.5, 0.677, PAINTED], ['the arm that holds the engine', 1.5, -0.42, 0.688, PAINTED],
     ['the motor of the wipers', 1.04, 0.35, 0.85, METAL], ['the spring on the right', 1.19, 0.545, 0.777, BLACK], ['the spring on the left', 1.19, -0.545, 0.777, BLACK],
-    ['the mat in the boot', -1.7, 0, 0.46, CLOTH], ['the eye of the lock', -1.985, 0, 0.858, METAL],
+    ['the felt in the boot', -1.7, 0, 0.46, FELT], ['the eye of the lock', -1.985, 0, 0.859, METAL],
   ];
   for (const [what, x, z, y, kind] of PLACES) {
     const hit = first(body, [x, 2, z], [0, -1, 0]);
     assert.equal(hit?.piece.corners[0].kind, kind, what);
     close(2 - hit.away, y, 0.004, what);
   }
+});
+
+test('the lid of the boot is a sheet with holes, and between its ribs are mats', () => {
+  // Seen from below while it is shut. On the left, because the cable comes out of the last hole on the right
+  const lid = of((t) => t.part === BONE.lid), DEEP = 39, up = (z, v) => first(lid, [xOf(z, v), 0.9, z], [0, 1, 0]), kind = (hit) => hit?.piece.corners[0].kind;
+  assert.equal(HOLES.reduce((sum, [z]) => sum + (z ? 2 : 1), 0), 34); // 30 long ones and 4 round ones
+  for (const [z, v, turn, long, wide] of HOLES) {
+    const deep = up(-z, v), across = [1, -1].map((s) => up(-(z - Math.sin(turn) * (wide / 2 + 0.004) * s), v + Math.cos(turn) * (wide / 2 + 0.004) * s)), what = `the hole at ${z} ${v}, ${long} long`;
+    assert.equal(kind(deep), DEEP, what);
+    for (const sheet of across) { assert.equal(kind(sheet), PAINTED, `beside ${what}`); assert.ok(deep.away - sheet.away > 0.012, what); }
+  }
+  for (const z of [0.2, -0.2, 0.42, -0.42]) assert.equal(kind(up(z, Math.abs(z) < 0.3 ? 0.22 : 0.38)), BLACK, `the mat at ${z}`);
+});
+
+test('the lid of the boot goes up without touching the car', () => {
+  // The way of its corners from one step to the next. Only its front edge comes near something: it goes up over the foot of the rear window, and its arms go through the opening.
+  // The rubber around the opening is soft. In the first moment the lower edge of the sheet goes up to 9 mm into the rim, below the lid where nobody sees it.
+  const { x, y, max } = shape.joints.lid, SOFT = 0x1b1a1a, far = (p) => Math.hypot(p[0] - x, p[1] - y) > 0.036, STEPS = 12;
+  const near = of((t) => (t.part === BONE.body || t.part >= BONES) && t.corners[0].hex !== SOFT && t.corners.every(({ at: p }) => p[0] < -1.1 && p[0] > -1.8 && p[1] > 0.68 && far(p)));
+  const at = (p, k, back) => { const a = (-max * k) / STEPS, [u, v] = [p[0] - back - x, p[1] - y]; return [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a), p[2] - Math.sign(p[2]) * back * 0.3]; }; // back: towards the rear, and a little to the middle because the opening gets narrower there
+  const corners = new Map(), wrong = [];
+  for (const { at: p } of triangles.filter((t) => t.part === BONE.lid).flatMap((t) => t.corners)) if (p[0] > -1.6 && far(p)) corners.set(p.map((v) => v.toFixed(3)).join(' '), p);
+  for (const p of [...corners.values()].filter((_, i) => i % 3 === 0)) {
+    for (let k = 0; k < STEPS; k++) {
+      const back = k < 2 ? 0.009 : 0, [a, b] = [at(p, k, back), at(p, k + 1, back)], way = b.map((v, i) => v - a[i]), hit = first(near, a, way);
+      if (hit && hit.away < 1) wrong.push(`step ${k}: ${p.map((v) => v.toFixed(3))} meets ${hit.what} at ${a.map((v, i) => (v + way[i] * hit.away).toFixed(3))}`);
+    }
+  }
+  assert.ok(corners.size > 2000, `only ${corners.size} corners`);
+  assert.deepEqual(wrong, []);
+});
+
+test('the outside is that of 1990: wheel covers with slots, a strip of rubber in one line, the aerial on the roof', () => {
+  // Around each cover: how often silver follows on the dark. 33 slots, and where the band across it ends two ribs are missing
+  const { axles, radius } = shape.joints, SILVER = 40;
+  for (let i = 0; i < 4; i++) {
+    const s = i % 2 ? -1 : 1, wheel = of((t) => t.part === BONE.wheel + i), kinds = Array.from({ length: 33 * 14 }, (_, k) => { const a = (k * 2 * Math.PI) / (33 * 14) + 0.001; return first(wheel, [axles[i >> 1] + Math.cos(a) * 0.157, radius + Math.sin(a) * 0.157, s * 2], [0, 0, -s])?.piece.corners[0].kind; });
+    assert.equal(kinds.filter((k, j) => k === SILVER && kinds.at(j - 1) !== SILVER).length, 31, `wheel ${i}`);
+  }
+  // From the rear door to the front wing: the middle of the strip, seen from the side
+  const shut = of((t) => t.part !== BONE.driver && t.corners.some(({ at }) => at[2] > 0.6));
+  for (const x of [-0.7, -0.4, -0.2, -0.1, 0.3, 0.8, 0.9, 0.95]) {
+    const rubber = Array.from({ length: 61 }, (_, k) => 0.49 + k * 0.0015).filter((y) => first(shut, [x, y, 3], [0, 0, -1])?.what === 'black'), middle = (rubber[0] + rubber.at(-1)) / 2;
+    close(middle, 0.5425 + ((x + 0.763) * (0.5146 - 0.5425)) / 1.743, 0.004, `the strip at ${x}`);
+    close(rubber.at(-1) - rubber[0], 0.038, 0.005, `how high the strip is at ${x}`);
+  }
+  const top = body.triangles.flatMap((t) => t.corners).reduce((a, b) => (b.at[1] > a.at[1] ? b : a));
+  assert.ok(top.at[1] > 1.8 && top.at[2] > 0.1 && top.at[2] < 0.2, `the tip of the aerial at ${top.at}`);
+  assert.ok(first(body, [0.128, 3, 0.45], [0, -1, 0]).away < first(body, [0.128, 3, -0.45], [0, -1, 0]).away - 0.01, 'its foot is on the right side only');
 });
 
 test('the driver sees all four dials through the steering wheel', () => {
@@ -95,12 +145,12 @@ test('the city does not load it: only the form whose parts move does', () => {
   assert.deepEqual(loads('/sagaparts.js'), ['life/carparts.js']);
   assert.deepEqual(loads('/sagacabin.js'), ['life/sagaparts.js']);
   assert.deepEqual(loads('/sagaengine.js'), ['life/sagaparts.js']);
-  assert.deepEqual(loads('/sagaskin.js'), ['life/sagaparts.js']);
+  for (const name of ['/sagaskin.js', '/sagaboot.js']) assert.deepEqual(loads(name), ['life/sagaparts.js']);
   for (const name of ['/sagadash.js', '/sagaconsole.js', '/sagadoors.js']) assert.deepEqual(loads(name), ['life/sagacabin.js']);
   assert.deepEqual(loads('/sagaseats.js'), ['life/sagacabin.js', 'life/sagalight.js']);
   for (const name of ['/saga-seat.js', '/saga-bench.js']) assert.deepEqual(loads(name), ['life/sagaseats.js']);
   // Their tools, their light and their paint
-  const own = ['cabin', 'console', 'dash', 'doors', 'engine', 'parts', 'seats', 'skin'].map((what) => `life/saga${what}.js`), others = (name) => loads(name).filter((f) => !own.includes(f));
+  const own = ['boot', 'cabin', 'console', 'dash', 'doors', 'engine', 'parts', 'seats', 'skin'].map((what) => `life/saga${what}.js`), others = (name) => loads(name).filter((f) => !own.includes(f));
   assert.deepEqual(['/shaping.js', '/sagalight.js'].flatMap(others), []);
   assert.deepEqual(others('/cabinpaint.js'), ['life/movingcar.js']);
   assert.deepEqual(loads('/carparts.js'), ['life/apart.js', 'life/carmoves.js', 'life/movingcar.js']);

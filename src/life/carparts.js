@@ -512,19 +512,20 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
   // From a piece of the outline into the opening. The outline begins at the hinge, so its way round is known.
   const inner = (edge, a, b) => { const w = cross(sub(b, a), inwards(a)), s = edge.at(-1)[0] > edge[0][0] ? 1 : -1; return w.map((v) => v * s); };
   const metal = own?.metal; // bonnet and boot lid of bare painted metal
-  if (own) own.lids({ out, high: { bonnet: (x, z) => onLid(bonnet, x, z), lid: (x, z) => onLid(lid, x, z) }, BONE });
+  if (own) own.lids({ out, high: { bonnet: (x, z) => onLid(bonnet, x, z), lid: (x, z) => onLid(lid, x, z) }, cells: lid.cells, BONE });
   for (const [k, bone, mat] of [[0, BONE.bonnet, metal ?? FELT], [1, BONE.lid, metal ?? INSIDE]]) {
     if (k && joints.bed) continue;
-    const { edge } = [bonnet, lid][k];
+    const { edge } = [bonnet, lid][k], sheet = k && own; // that lid has an inner sheet of its own
     // Also where there is an opening in the paint, see Panels.open(), its inner side is whole
     body.faces.forEach((f) => {
-      if (f.mat === GLASS || (k && f.pts.every(spec.lined)) || whose(f) !== bone) return;
+      if (sheet || f.mat === GLASS || (k && f.pts.every(spec.lined)) || whose(f) !== bone) return;
       const end = ([x, y, z]) => !k && bonnet.free.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - Math.abs(z)) < 1e-4);
       out.part(bone).look(mat, f.pts.map((p) => add(add(p, inwards(p), 0.016), [0, k || end(p) ? 0 : -0.008, 0])), unit(spread(f.pts)).map((v) => -v)); // the felt a little lower, or it comes through at a sharp nose. Not at its edge: it would hang down behind the grille
     });
     for (let i = 1; i < edge.length; i++) {
       const [a, b] = [edge[i - 1], edge[i]], [c, d] = [b, a].map((p) => add(p, inwards(p), 0.016));
-      both(bone, PAINT, [a, b, c, d], inner(edge, a, b).map((v) => -v), 0, lined([a, b, c, d]));
+      if (sheet) both(bone, own.sheet, [a, b, c, d], inner(edge, a, b).map((v) => -v), 0, [a, b, c, d].map((p, n) => [n < 2 ? 0.9 : 0.25, p[1]])); // dark in the gap, for the same reason as in lined()
+      else both(bone, PAINT, [a, b, c, d], inner(edge, a, b).map((v) => -v), 0, lined([a, b, c, d]));
     }
     // Two ribs that make it stiff
     const [h, e] = [[bonnet, lid][k].hinge, [bonnet, lid][k].free];
@@ -598,7 +599,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
   // The boot. With a tailgate the cabin goes on to its opening, otherwise it is a tub below the lid.
   const mouth = gutter(lid.edge, PAINT, joints.hatch ? 0.035 : 0.04);
   const wallOf = (pts, mat = INSIDE) => both(BONE.body, mat, pts, unit(spread(pts)));
-  if (own) own.boot({ out, both, mouth, belt, BONE });
+  if (own) own.boot({ out, both, rim: lid.edge, mouth, BONE });
   else if (joints.hatch) {
     const back = (p) => { const y = Math.max(high, Math.min(belt(end), p[1])); return [end, y, Math.min(wall(end), p[2] >= wall(end) - 0.12 || y < p[1] ? wall(end) : p[2])]; };
     for (let i = 1; i < mouth.length; i++) {
@@ -637,7 +638,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
 
   // A tailgate that opens to the side turns around its right edge, where it stands out furthest.
   const [x0, , z0] = lid.free.at(-1);
-  joints.lid = spec.opens.side ? { x: x0, z: z0, side: true, max: 1.5 } : { ...hinge(lid, -1), max: joints.hatch ? 1.35 : 1.25 };
+  joints.lid = own?.hinge ? { ...own.hinge } : spec.opens.side ? { x: x0, z: z0, side: true, max: 1.5 } : { ...hinge(lid, -1), max: joints.hatch ? 1.35 : 1.25 };
 }
 
 // The height of the bonnet over a place.
