@@ -53,7 +53,7 @@ export class Sound {
     this.announcer.volume = this.volume;
     this.listener = { x: 0, y: 0, z: 0, yaw: 0, ride: null, car: null, under: false, height: 0 };
     this.timers = { look: 0, cars: 2, bikes: 0, birds: 1, trains: 0 };
-    this.walk = { beat: null, air: 0, foot: 1 };
+    this.walk = { beat: null, air: 0, rest: 1, foot: 1 };
     this.ridden = { ride: null, station: null, since: 0, tell: false };
     this.rideNow = { v: 0, push: 0, tunnel: 0, outside: false };
     this.doorState = { open: 0, warned: false };
@@ -774,8 +774,9 @@ export class Sound {
     const { game, walk } = this;
     const { player } = game;
     if (game.mode?.isCar) return void (walk.beat = null);
-    // a step every time the walking cycle passes half a turn
-    const beat = Math.floor(player.step / Math.PI);
+    // a step every time a foot touches the ground, see phase() in gait.js
+    const beat = Math.floor(player.step / Math.PI - 0.5);
+    walk.rest = player.speed > 0.2 ? 0 : walk.rest + dt; // whoever stops still puts one foot down
     const jumping = !game.travel?.ride && player.ground === false;
     if (jumping) walk.air += dt;
     else {
@@ -789,7 +790,7 @@ export class Sound {
     if (beat === walk.beat) return;
     const moved = walk.beat !== null && Math.abs(beat - walk.beat) < 3;
     walk.beat = beat;
-    if (!moved || jumping || !(player.speed > 0.2)) return;
+    if (!moved || jumping || walk.rest > 0.5) return;
     walk.foot = -walk.foot;
     const run = player.speed > 4.4;
     this.footfall(this.floor(), { hard: run, loud: run ? 1 : 1.05 + Math.min(0.3, player.speed * 0.08), side: walk.foot });

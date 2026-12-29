@@ -4,6 +4,7 @@ import { clamp, ease, turnTo } from '../core/math.js';
 import { STEEP } from '../world/solids.js';
 import { Avatar } from './avatar.js';
 import { LOOKS, RATIO, SIZE, TALL } from './avatar-dress.js';
+import { rate } from './gait.js';
 
 const WALK = 1.7, JOG = 3.7, SPRINT = 7.6;
 const RADIUS = 0.32;
@@ -12,6 +13,8 @@ const UNDER = 0.35; // between the camera and a ceiling
 const SIDE = 0.42; // the camera looks past the right shoulder of the player
 const RISE = 4; // metres a second: how fast the camera comes up again from under a ceiling
 const LOW = 0.3; // above the feet of the player: lower it does not go to look through a door
+const REST = Math.PI * (0.5 + 2 * 0.14); // where the legs are in their cycle when somebody stands: a little after a foot has touched the ground
+export const TURNS = 11; // how quickly the body turns to where it goes
 const KEEP = 0.3; // so far above the middle of the picture the head of the player may be, as an angle
 
 export class Player {
@@ -21,9 +24,12 @@ export class Player {
     this.avatar = new Avatar(scene, materials.light, { look: LOOKS.traveller, size: SIZE, shadows: options?.shadows ?? true, plain: options?.plain ?? options?.shadows === false });
     this.x = this.z = this.y = 0;
     this.vx = this.vz = this.vy = 0;
+    this.toX = this.toZ = 0; // the speed that they want, and how quickly they get it: the feet go where the body will be
+    this.grip = 9;
     this.turn = 0; // direction the body faces
     this.step = 0;
     this.stride = 0;
+    this.rate = 0; // steps a second
     this.sit = 0;
     this.air = 0;
     this.ground = true;
@@ -54,10 +60,10 @@ export class Player {
       gx = ((fx * want.y - fz * want.x) / speed) * top;
       gz = ((fz * want.y + fx * want.x) / speed) * top;
     }
-    const grip = this.ground ? (top ? 9 : 12) : 1.6;
-    this.vx = ease(this.vx, gx, grip, dt);
-    this.vz = ease(this.vz, gz, grip, dt);
-    if (top) this.turn += turnTo(this.turn, Math.atan2(gz, gx)) * (1 - Math.exp(-11 * dt));
+    const grip = (this.grip = this.ground ? (top ? 9 : 12) : 1.6);
+    this.vx = ease(this.vx, (this.toX = gx), grip, dt);
+    this.vz = ease(this.vz, (this.toZ = gz), grip, dt);
+    if (top) this.turn += turnTo(this.turn, Math.atan2(gz, gx)) * (1 - Math.exp(-TURNS * dt));
 
     if (jump && this.ground) {
       this.vy = 5.1;
@@ -122,9 +128,17 @@ export class Player {
   // train is level, there it is null.
   gait(dt, speed, solids = null) {
     this.solids = solids;
-    const v = speed / SIZE;
-    this.stride = ease(this.stride, speed < 0.2 ? 0 : speed < 4.4 ? clamp(v / 2.4, 0.35, 1.25) : 2, 10, dt);
-    this.step += dt * (speed < 0.2 ? 0 : 3.1 + v * 1.42);
+    const wish = solids ? Math.hypot(this.toX, this.toZ) : 0, v = speed / SIZE, on = speed >= 0.2, { slope, soles } = this.avatar.rig;
+    this.stride = ease(this.stride, !on ? 0 : speed < 2.7 ? clamp(v / 1.5, 0.45, 1) : 2, 10, dt);
+    const was = this.rate, r = clamp(this.stride - 1, 0, 1);
+    // Whoever starts has the steps of the speed that is coming, so that the first one is not too long.
+    this.rate = wish / SIZE > v ? rate(wish / SIZE, wish > 2.7 ? 1 : r, slope, soles.deep) : rate(v, r, slope, solids ? soles.deep : 0);
+    if (on && soles.deep && solids) this.rate *= 1 - clamp((0.5 * soles.shift * this.rate) / v, -0.15, 0.15); // the next foot shall stand better on its step
+    if (solids && !wish) this.rate = Math.max(this.rate, Math.min(was, 3.2)); // and whoever brakes does not step more slowly
+    else if (solids && this.stride > 0.3) this.rate = ease(was, this.rate, 9, dt);
+    if (on) this.step += dt * Math.PI * this.rate;
+    // Whoever stops makes the step to its end: then one foot has just come down, and the other one is the next to go.
+    else this.step = Math.min(this.step + dt * Math.PI * 2.6, Math.ceil((this.step - REST) / Math.PI - 1e-6) * Math.PI + REST);
   }
 
   // Standing or sitting still somewhere, for example in a train.
@@ -139,7 +153,7 @@ export class Player {
   // dt: the step of the game that moved the player (the avatar works out from it how fast the floor goes)
   draw(dt = this.dt) {
     this.avatar.draw(this, dt);
-    this.spots?.player(this.x, this.y, this.z, this.turn, this.sit, this.high, this.visible);
+    this.spots?.player(this.x, this.y, this.z, this.turn, this.sit, this.high, this.visible, this.avatar.rig);
     this.spots?.show();
   }
 }

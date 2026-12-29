@@ -3,8 +3,9 @@
 // Every bone has a joint, a place in the standing body. The vertex shader gets three rows of four numbers for every bone, which carry a
 // point of the standing body to where it is now. This runs at every picture, so it makes no new lists or objects.
 
-import { clamp, ease } from '../core/math.js';
-import { Soles } from './soles.js';
+import { clamp, ease, lerp, smooth, turnTo } from '../core/math.js';
+import { ahead, going, hips, lift, phase, rate, share, standing, swinging } from './gait.js';
+import { BALL, HEEL, NARROW, OUT, Soles, TIP, WIDE } from './soles.js';
 
 export const PARENT = [];
 // How far from the middle the shoulder, the elbow, the wrist and the thumb are, of a man. The arms hang a little away from the body
@@ -53,21 +54,16 @@ const SIDE = ['L', 'R'].map((k) => {
   return o;
 });
 
-// What the sole of a foot reaches, in the standing body: heel and tip, for grounding.
-const HEEL = -0.062, TIP = 0.218;
-const L1 = 0.41, L2 = 0.405, REACH = L1 + L2; // the thigh and the shin: from the hip to the ankle
-const LONG = REACH - 0.004; // a leg is never quite straight
-const LEG = 0.9, ANKLE = 0.085; // from the hip joint and from the ankle to the floor
+const L1 = 0.41, L2 = 0.405; // the thigh and the shin: from the hip to the ankle
+const LONG = L1 + L2 - 0.002; // a leg is never quite straight
+const LEG = 0.9, ANKLE = 0.085, HIP = 0.092; // from the hip joint and from the ankle to the floor, and from the middle to a hip joint
+const STILL = 0.894; // so high the hips are over the feet of somebody who stands
+const TOES = 0.7, HEELS = -1.25; // so far the toes bend up when the heel leaves the ground, and so far that goes when a leg is too short
 const SEAT = 0.4, UNDER = 0.1; // the seats of the trains are 0.43 m high and give way a little; so much of the body is below the hip joint
 const THIGH = 1.5; // how far the thighs of somebody who sits go forward, in radians, if the legs are long enough for the feet to stand on the floor
 const SHRUG = 0.07; // so far a shoulder goes up when the arm is too short for what is above
 export const BUILT = 1.768; // metres from the floor to the top of the hair: for such a man are all numbers here and all shapes
 
-const lerp = (a, b, t) => a + (b - a) * t;
-const smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
 const PI = Math.PI, TAU = Math.PI * 2;
 
 // Where a hand goes, in the standing body (x forward, y up, z to the right). The strap is fixed to the train: the body may sink or rise under it.
@@ -78,18 +74,22 @@ const POLE = 1.3; // so high a hand holds a pole
 const PHONE = [0.27, 1.19, 0.09]; // the phone, in front of the chest
 const LAP = [0.2, 0.99, 0.12]; // a hand on the lap, on the top of a thigh
 
-// Pitch of a foot against the ground while it goes round: heel down, flat, heel up, swinging, heel down again.
-function footPitch(psi, run) {
-  const q = ((((psi - PI / 2) % TAU) + TAU) % TAU) + PI / 2; // from a quarter turn to five quarters
-  const strike = lerp(0.25, 0.05, run), off = lerp(-0.55, -0.35, run);
-  if (q < PI) return strike * (1 - smooth(0.5 * PI, 0.95 * PI, q));
-  if (q < 1.5 * PI) return off * smooth(1.05 * PI, 1.5 * PI, q);
-  if (q < 2 * PI) return lerp(off, -0.15, smooth(1.5 * PI, 1.95 * PI, q));
-  return lerp(-0.15, strike, smooth(2 * PI, 2.5 * PI, q));
+// Where the ankle is over the print of a foot whose heel or toes are up (ax ahead, ay up): it turns about the heel, about the ball while the toes lie flat, and about the tip.
+let ax = 0, ay = 0;
+function roll(pitch, bend) {
+  if (pitch >= 0) {
+    const c = Math.cos(pitch), s = Math.sin(pitch);
+    ax = HEEL - HEEL * c - ANKLE * s;
+    ay = -HEEL * s + ANKLE * c;
+    return;
+  }
+  const toe = pitch + bend, c = Math.cos(toe), s = Math.sin(toe), u = BALL - TIP, k = Math.cos(pitch), n = Math.sin(pitch), v = ANKLE - 0.025; // the joint of the toes is 2.5 cm high
+  ax = TIP + u * c - 0.025 * s - BALL * k - v * n;
+  ay = u * s + 0.025 * c - BALL * n + v * k;
 }
 
-// Height of a point of the sole, (x, 0, z) of the standing body, in the pose of the bone whose matrix starts at o.
-const sole = (m, o, x, z) => m[o + 4] * x + m[o + 6] * z + m[o + 7];
+// The axes of the hips (H), of a thigh, a shin and a foot in the body: x, y and z of each, three numbers.
+const H = new Float64Array(9), T = new Float64Array(9), F = new Float64Array(9);
 
 export class Rig {
   // arm: how wide the shoulders are, 1 for a man (0.45 m from outside to outside), less for a narrower person.
@@ -112,6 +112,15 @@ export class Rig {
     this.G = new Float64Array(COUNT * 12); // a turn (three rows of three) and the place of every joint now
     this.matrices = new Float32Array(COUNT * 12); // three rows of four numbers for every bone, for the vertex shader
     this.soles = new Soles();
+    // Where the ankles are when somebody sits (ahead and up), and in a jump: one knee up, one leg behind.
+    this.seat = L1 * Math.sin(this.thigh) + L2 * Math.sin(this.thigh + this.knee);
+    // How the legs go just now, for soles.js: whether somebody walks, or stops and the legs come to rest; where both feet are in their cycle, how many seconds that takes,
+    // for how much of it a foot stands, and how much of the way over it lies before it; how much they run (0 to 1), how much of that as fast as they can, and how much they
+    // walk at all; how fast the body goes over the ground, how fast it will, how quickly that comes, how far it still turns, and which way it looks.
+    this.go = { on: false, busy: false, q: new Float64Array(2), cycle: 1, stands: 0.6, front: 0.42, r: 0, fast: 0, g: 0, slope: 0, vx: 0, vz: 0, toX: 0, toZ: 0, grip: 10, turn: 0, c: 1, s: 0, size };
+    this.feet = new Float64Array(16); // of both: its print x, y, z in the body and the way it points, how far heel or toes are up and the toes bent, the slope below it, and how much it is in the air
+    this.shade = new Float64Array(12); // of both: where the ground below the shoe is in the body (x, y, z), which way the shoe points, how the ground slopes there, and how near to it the shoe is (0 to 1)
+    this.away = new Float64Array(8); // so far a foot that stood is from where it would be, when nothing is known of the ground any more
     this.reset();
   }
 
@@ -129,6 +138,12 @@ export class Rig {
     this.vx = this.vz = 0;
     this.ax = this.az = 0;
     this.rise = 0; // how fast the ground goes up under the feet
+    this.slope = 0; // and how steep it is
+    this.mx = this.mz = 0; // how fast the body goes over the ground, softly
+    this.last = NaN; // where the legs were in their cycle
+    this.fast = 0; // how much of their run is as fast as they can
+    this.drop = 0; // so much lower are the hips because a foot is far away
+    this.away.fill(0);
     this.lastVy = 0;
     this.fresh = 2; // pictures until the speed is known
     this.carry = 0; // how fast the floor itself goes, in a train
@@ -146,77 +161,250 @@ export class Rig {
     this.dirZ = 0;
   }
 
-  // Sets the angles for one leg (0 left, 1 right). psi: where the leg is in its step. stand: how much somebody stands (1) and does not walk,
-  // sit, jump or hold on. unload: how much this leg carries no weight (0 to 1), drop: how far its hip is lower than the other, in metres.
-  leg(i, psi, g, r, air, sit, up, kneeBend, unload, spread, stand, drop, dn = 0) {
-    const { angle: a } = this, K = SIDE[i];
-    const t = K.thigh * 3, s = K.shin * 3, f = K.foot * 3, e = K.toe * 3;
-    let hip = Math.sin(psi) * g * lerp(0.46, 0.56, r) + r * 0.1 * g;
-    const back = Math.max(0, Math.cos(psi));
-    let knee = -(0.1 * g + back * g * lerp(0.85, 1.75, r) + r * 0.25 * g);
-    let pitch = footPitch(psi, r) * g; // flat on the floor when somebody stands
-    // Up a stair: the knee comes up higher
-    hip += up * back * g * 0.55;
-    knee -= up * back * g * 0.45;
-    // Down a stair: the foot goes down more than forward, so the steps are shorter and the knee does not lift so high; the leg that takes the
-    // weight bends, the body is let down onto it
-    const take = Math.max(0, -Math.cos(psi));
-    hip += dn * (take * 0.16 - Math.max(0, Math.sin(psi)) * 0.1) * g;
-    knee += dn * (back * 0.3 - take * 0.34) * g;
-    hip += kneeBend * 0.5 + spread * 0.04;
-    knee -= kneeBend + spread * 0.1;
-    // The feet are a little apart when somebody stands. The leg that carries no weight goes forward and out, and is bent so that its foot
-    // still reaches the floor under a hip that has dropped: l1 cos(hip) + l2 cos(hip + knee) = (what the straight leg reaches - drop) / cos(out)
-    const out = 0.02 + 0.025 * stand + 0.05 * r * g + 0.03 * sit + 0.045 * spread + 0.04 * unload;
-    if (unload > 0.001) {
-      const h = 0.12 * unload;
-      const c = clamp(((REACH * Math.cos(0.045) - drop) / Math.cos(out) - L1 * Math.cos(h)) / L2, -1, 1);
-      hip += h;
-      knee -= Math.acos(c) + h;
+  // The angles of a bone whose axes in the body are b, on one with the axes a.
+  bone(j, a, b) {
+    const { angle } = this, k = j * 3;
+    angle[k] = Math.asin(clamp(a[6] * b[3] + a[7] * b[4] + a[8] * b[5], -1, 1));
+    angle[k + 1] = Math.atan2(-(a[6] * b[0] + a[7] * b[1] + a[8] * b[2]), a[6] * b[6] + a[7] * b[7] + a[8] * b[8]);
+    angle[k + 2] = Math.atan2(-(a[0] * b[3] + a[1] * b[4] + a[2] * b[5]), a[3] * b[3] + a[4] * b[4] + a[5] * b[5]);
+  }
+
+  // The legs: where the feet are, how high the hips go over them, and the angles that this makes. Gives how much higher the body is than when it stands with straight legs.
+  legs(dt, p, g, r, air, sit, squat, apart, hipZ, roll, yaw) {
+    const { go, feet: f, away, soles, size } = this, step = p.step ?? 0, v = (p.speed ?? 0) / size, slope = this.slope, turn = p.turn ?? 0;
+    const fast = (this.fast = r * smooth(5, 9.5, v)), cycle = 2 / (p.rate || rate(v, r, slope)), way = v * cycle, stands = share(v, r, slope, way), front = ahead(r, slope);
+    for (let i = 0; i < 2; i++) go.q[i] = phase(step, i);
+    // As long as nothing is known of the ground: where the feet of somebody are who goes straight on
+    const wide = lerp(WIDE, lerp(NARROW, 0.052, r), g) + 0.037 * apart, out = lerp(OUT, 0.07, g);
+    for (let i = 0, k = 0; i < 2; i++, k += 8) {
+      const q = go.q[i], s = (q - stands) / (1 - stands), side = i ? 1 : -1;
+      if (s <= 0) {
+        f[k] = way * (stands * front - q);
+        f[k + 1] = 0;
+        f[k + 4] = standing(q / stands, r, fast, slope) * g;
+        f[k + 5] = clamp(-f[k + 4], 0, TOES);
+        f[k + 7] = 0;
+      } else {
+        f[k] = way * (stands * (front - 1) + going(s, r) - (1 - stands) * s);
+        f[k + 1] = lift(s, r, fast, slope) * g;
+        f[k + 4] = swinging(s, r, fast, slope) * g;
+        f[k + 5] = clamp(-standing(1, r, fast) * g, 0, TOES) * (1 - smooth(0, 0.3, s));
+        f[k + 7] = s;
+      }
+      f[k + 1] += slope * f[k];
+      f[k + 2] = side * wide;
+      f[k + 3] = side * out;
+      f[k + 6] = Math.atan(slope);
     }
-    // In the air: one knee up, one leg behind, as in a jump
-    const lead = i === 0;
-    hip = lerp(hip, lead ? 0.7 : -0.12, air);
-    knee = lerp(knee, lead ? -1.1 : -0.6, air);
-    pitch = lerp(pitch, -0.3, air);
-    hip = lerp(hip, this.thigh, sit);
-    knee = lerp(knee, this.knee, sit);
-    pitch = lerp(pitch, 0, sit);
-    a[t + 2] = hip;
-    a[t] = K.out * out;
-    a[t + 1] = K.out * 0.15 * stand; // the toes a little out // the legs are a little apart
-    a[s + 2] = knee;
-    a[f + 2] = pitch - hip - knee;
-    a[f] = -a[t]; // the sole stays flat
-    a[e + 2] = clamp(-pitch * 0.9, 0, 0.7) * (1 - sit);
+    // On the ground of the city each foot has its own place
+    let base = 0;
+    if (p.solids && p.ground && sit < 0.01) {
+      go.on = (p.speed ?? 0) >= 0.2;
+      go.busy = step !== this.last;
+      go.cycle = cycle;
+      go.stands = stands;
+      go.front = front;
+      go.r = r;
+      go.fast = fast;
+      go.g = g;
+      go.slope = slope;
+      go.c = Math.cos(turn);
+      go.s = Math.sin(turn);
+      // Where the body will be when a foot lands: the player knows how fast it wants to go. But not when a wall holds it back.
+      const own = p.toX !== undefined && Math.hypot(p.vx - this.vx, p.vz - this.vz) < 0.3 + 0.2 * Math.hypot(p.vx, p.vz);
+      go.vx = own ? p.vx : this.mx;
+      go.vz = own ? p.vz : this.mz;
+      go.toX = own ? p.toX : this.mx;
+      go.toZ = own ? p.toZ : this.mz;
+      go.grip = own ? p.grip : 10;
+      go.turn = own && (p.toX || p.toZ) ? turnTo(turn, Math.atan2(p.toZ, p.toX)) : 0;
+      soles.walk(dt, p, go);
+      base = soles.body - (p.up || 0) / size;
+      for (let i = 0, k = 0; i < 2; i++, k += 8) {
+        const { now, air: s, big, lean } = soles.feet[i], q = go.q[i], dx = now.x - p.x, dz = now.z - p.z;
+        const x = (dx * go.c + dz * go.s) / size, y = (now.y - p.y) / size, z = (dz * go.c - dx * go.s) / size, face = turnTo(turn, now.face);
+        away[i * 4] = x - f[k];
+        away[i * 4 + 1] = y - f[k + 1];
+        away[i * 4 + 2] = z - f[k + 2];
+        away[i * 4 + 3] = face - f[k + 3];
+        f[k] = x;
+        f[k + 1] = y + (s ? lift(s, r, fast, slope) : 0);
+        f[k + 2] = z;
+        f[k + 3] = face;
+        if (s) {
+          f[k + 4] = swinging(s, r, fast, slope) * big + (lean - swinging(0, r, fast) * big) * (1 - smooth(0, 0.5, s));
+          f[k + 5] = clamp(-lean, 0, TOES) * (1 - smooth(0, 0.3, s));
+        } else {
+          const at = q < 0.9 ? Math.min(1, q / stands) : 0;
+          f[k + 4] = standing(at, r, fast, slope) * (at < 0.4 ? big : g);
+          f[k + 5] = clamp(-f[k + 4], 0, TOES);
+        }
+        f[k + 6] = now.tilt;
+        f[k + 7] = s;
+      }
+    } else {
+      soles.forget(dt);
+      const less = Math.exp(-14 * dt);
+      for (let i = 0; i < 8; i++) f[(i >> 2) * 8 + (i & 3)] += away[i] *= less;
+      base = soles.body;
+    }
+
+    // The hips
+    H[0] = Math.cos(yaw);
+    H[1] = Math.sin(roll) * Math.sin(yaw);
+    H[2] = -Math.cos(roll) * Math.sin(yaw);
+    H[3] = 0;
+    H[4] = Math.cos(roll);
+    H[5] = Math.sin(roll);
+    H[6] = Math.sin(yaw);
+    H[7] = -Math.sin(roll) * Math.cos(yaw);
+    H[8] = Math.cos(roll) * Math.cos(yaw);
+    const bend = squat * 5;
+    let down = lerp(STILL - 0.012 * apart, hips(go.q[0], stands, r, fast, slope, way * stands * front, way * stands * (front - 1)), g) - LEG - (L1 + L2 - Math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(bend)));
+    down = lerp(down + base, 0, air);
+    down = lerp(down, -this.sink, sit);
+    // No leg is longer than it is: the hips come down to where both still get to their feet, and in time for a foot that will land.
+    let need = 0;
+    for (let i = 0; i < 2; i++) {
+      this.hip(i, hipZ);
+      const s = f[i * 8 + 7];
+      if (!s) need = Math.max(need, down - this.most(i, HEELS));
+      else if (p.solids && s > 0.35) need = Math.max(need, (down - this.lands(i, standing(0, r, fast, slope) * g)) * smooth(0.35, 1, s));
+    }
+    need *= (1 - air) * (1 - sit);
+    this.drop = this.last === this.last && p.solids ? ease(this.drop, need, need > this.drop ? 30 : 10, dt) : need;
+    down -= this.drop;
+    for (let i = 0, k = 0; i < 2; i++, k += 8) {
+      this.hip(i, hipZ);
+      const side = i ? 1 : -1;
+      // Is a foot that stands behind too far away, its heel goes up
+      if (!f[k + 7] && f[k] < 0.05 && this.most(i, f[k + 4]) < down) {
+        let lo = HEELS, hi = f[k + 4];
+        for (let n = 0; n < 9; n++) {
+          const mid = (lo + hi) / 2;
+          if (this.most(i, mid) < down) hi = mid;
+          else lo = mid;
+        }
+        f[k + 4] = lo;
+        f[k + 5] = clamp(-lo, 0, TOES);
+      }
+      if (soles.feet[i].air === 0) soles.feet[i].lean = f[k + 4];
+      this.ankle(i, f[k + 4], f[k + 5]);
+      // Somebody who sits has the feet on the floor before the seat. In the air one knee is up and one leg behind.
+      const x = lerp(lerp(this.ex, this.seat, sit), i ? -0.316 : 0.106, air), y = lerp(lerp(this.ey, ANKLE, sit) - down, LEG - (i ? 0.712 : 0.687), air), z = lerp(lerp(this.ez, side * 0.11, sit), side * 0.11, air);
+      this.leg(i, x, Math.min(y, this.jy - 0.24), z, lerp(f[k + 3], side * 0.05, Math.max(air, sit)), lerp(lerp(f[k + 4] + f[k + 6], 0, sit), -0.3, air), lerp(f[k + 5], 0, Math.max(air, sit)));
+    }
+    this.last = step;
+    for (let i = 0; i < 2; i++) this.under(i, p, air, sit);
+    return down;
   }
 
-  // How much lower the foot of a leg could stand with its knee straight.
-  spare(i) {
-    const { angle: a } = this, K = SIDE[i], hip = a[K.thigh * 3 + 2], both = hip + a[K.shin * 3 + 2];
-    const x = L1 * Math.sin(hip) + L2 * Math.sin(both), y = L1 * Math.cos(hip) + L2 * Math.cos(both);
-    return Math.max(0, Math.sqrt(LONG * LONG - x * x) - y);
+  // The ground below a shoe, for its dark spot. On a stair a foot in the air is over the step that it comes from or goes to.
+  under(i, p, air, sit) {
+    const { feet: f, shade: o, soles } = this, k = i * 8, n = i * 6, s = f[k + 7], foot = soles.feet[i], known = !soles.fresh;
+    const y = !s ? f[k + 1] : known ? ((s < 0.5 ? foot.from.y : foot.to.y) - p.y) / this.size : this.slope * f[k];
+    o[n] = lerp(f[k], this.seat, sit);
+    o[n + 1] = lerp(y, 0, sit);
+    o[n + 2] = lerp(f[k + 2], (i ? 1 : -1) * 0.11, sit);
+    o[n + 3] = f[k + 3] * (1 - sit);
+    o[n + 4] = f[k + 6] * (1 - sit);
+    o[n + 5] = clamp(1 - Math.abs(f[k + 1] - y) / 0.14, 0, 1) * (1 - air);
   }
 
-  // Moves the foot of a leg up by dy, seen from the hip: the knee bends more or less, and the sole keeps its angle to the floor. stairs: more than 0 on steps,
-  // where nobody comes down on the heel. tilt: the slope under the sole.
-  step(i, dy, stairs, tilt) {
-    if (Math.abs(dy) < 1e-4 && !stairs && !tilt) return;
-    const { angle: a } = this, K = SIDE[i], t = K.thigh * 3 + 2, s = K.shin * 3 + 2, f = K.foot * 3 + 2, both = a[t] + a[s], toes = Math.max(0, both + a[f]) * stairs;
-    dy += HEEL * Math.sin(toes);
-    const x = L1 * Math.sin(a[t]) + L2 * Math.sin(both), y = L1 * Math.cos(a[t]) + L2 * Math.cos(both) - dy; // y: down
-    const far = clamp(Math.hypot(x, y), 0.25, LONG), bend = Math.acos(clamp((far * far - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1));
-    const short = Math.max(0, y - Math.sqrt(Math.max(0, LONG * LONG - x * x))); // so much the sole would hang over the step: the heel goes up, and the tip reaches it
-    a[t] = Math.atan2(x, y) + Math.atan2(L2 * Math.sin(bend), L1 + L2 * Math.cos(bend));
-    a[s] = -bend;
-    a[f] += both - a[t] - a[s] - toes + tilt - Math.min(0.6, short / 0.2);
+  // The ankle of a foot with its heel or its toes up so far: ex, ey, ez in the body.
+  ankle(i, pitch, bend) {
+    const { feet: f } = this, k = i * 8, c = Math.cos(f[k + 6]), s = Math.sin(f[k + 6]);
+    roll(pitch, bend);
+    const x = ax * c - ay * s;
+    this.ex = f[k] + x * Math.cos(f[k + 3]);
+    this.ey = f[k + 1] + ax * s + ay * c;
+    this.ez = f[k + 2] + x * Math.sin(f[k + 3]);
+  }
+
+  // How high the body may be for a leg to get to its foot on the ground, with the heel up so far (only behind the body it can go up).
+  most(i, pitch) {
+    const k = i * 8, up = this.feet[k + 4], to = this.feet[k] > 0.05 ? up : Math.min(up, pitch);
+    this.ankle(i, to, clamp(-to, 0, TOES));
+    return this.reaches();
+  }
+
+  // The same for a foot in the air when it lands.
+  lands(i, pitch) {
+    const { rx, ry, rz } = this.soles.feet[i];
+    roll(pitch, clamp(-pitch, 0, TOES));
+    this.ex = rx + ax;
+    this.ey = ry + ay;
+    this.ez = rz;
+    return this.reaches();
+  }
+
+  reaches() {
+    const dx = this.ex - this.jx, dz = this.ez - this.jz;
+    return this.ey - this.jy + Math.sqrt(Math.max(0.09, LONG * LONG - dx * dx - dz * dz));
+  }
+
+  // The hip joint of a leg, in the body before it goes up or down: jx, jy, jz. roll, yaw: the angles of the hips.
+  hip(i, hipZ) {
+    const z = i ? HIP : -HIP;
+    this.jx = H[6] * z - 0.03 * H[3];
+    this.jy = 0.93 + H[7] * z - 0.03 * H[4];
+    this.jz = hipZ + H[8] * z - 0.03 * H[5];
+  }
+
+  // One leg (0 left, 1 right) from its hip joint to an ankle at (x, y, z), its foot turned to the right by face, with the toes up by pitch and bent up by bend.
+  // The knee goes forward, more or less where the toes point.
+  leg(i, x, y, z, face, pitch, bend) {
+    const { angle: a, jx, jy, jz } = this, K = SIDE[i];
+    let dx = x - jx, dy = y - jy, dz = z - jz;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, far = clamp(d, 0.22, LONG);
+    dx /= d;
+    dy /= d;
+    dz /= d;
+    const kx = Math.cos(face * 0.65), kz = Math.sin(face * 0.65), q = kx * dx - 0.35 * dy + kz * dz; // forward and a little down: right too when the foot is far behind and high
+    let qx = kx - q * dx, qy = -0.35 - q * dy, qz = kz - q * dz;
+    const ql = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1;
+    qx /= ql;
+    qy /= ql;
+    qz /= ql;
+    const along = (L1 * L1 - L2 * L2 + far * far) / (2 * far), across = Math.sqrt(Math.max(0, L1 * L1 - along * along));
+    // The thigh: y goes up along it, z is the axis of the knee
+    T[3] = -(dx * along + qx * across) / L1;
+    T[4] = -(dy * along + qy * across) / L1;
+    T[5] = -(dz * along + qz * across) / L1;
+    T[6] = dy * qz - dz * qy;
+    T[7] = dz * qx - dx * qz;
+    T[8] = dx * qy - dy * qx;
+    T[0] = T[4] * T[8] - T[5] * T[7];
+    T[1] = T[5] * T[6] - T[3] * T[8];
+    T[2] = T[3] * T[7] - T[4] * T[6];
+    this.bone(K.thigh, H, T);
+    a[K.shin * 3 + 2] = -Math.acos(clamp((far * far - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1));
+    // The shin, in the same place
+    T[3] = -(dx * (far - along) - qx * across) / L2;
+    T[4] = -(dy * (far - along) - qy * across) / L2;
+    T[5] = -(dz * (far - along) - qz * across) / L2;
+    T[0] = T[4] * T[8] - T[5] * T[7];
+    T[1] = T[5] * T[6] - T[3] * T[8];
+    T[2] = T[3] * T[7] - T[4] * T[6];
+    const c = Math.cos(face), s = Math.sin(face), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    F[0] = c * cp;
+    F[1] = sp;
+    F[2] = s * cp;
+    F[3] = -c * sp;
+    F[4] = cp;
+    F[5] = -s * sp;
+    F[6] = -s;
+    F[7] = 0;
+    F[8] = c;
+    this.bone(K.foot, T, F);
+    a[K.toe * 3 + 2] = bend;
   }
 
   arm(i, swing, g, r, air, sit, rising) {
     const { angle: a } = this, K = SIDE[i];
     const u = K.uarm * 3, f = K.farm * 3, h = K.hand * 3;
     const rest = 1 - g;
-    let shoulder = swing * g * lerp(0.42, 0.95, r) + 0.03 + 0.1 * r + 0.05 * rest;
+    let shoulder = swing * g * lerp(0.42, lerp(0.62, 0.95, this.fast), r) + 0.03 + 0.1 * r + 0.05 * rest;
     let elbow = 0.12 + g * lerp(0.18, 1.45, r) + 0.28 * Math.max(0, swing) * g * (1 - r) + (0.2 + 0.05 * K.out) * rest; // standing: a little bent, the left more
     let abd = 0.03 * g + 0.1 * r * g;
     // In the air the arms go up and forward, then out
@@ -382,9 +570,11 @@ export class Rig {
       }
       this.vx = vx;
       this.vz = vz;
+      this.mx = ease(this.mx, vx, 25, dt);
+      this.mz = ease(this.mz, vz, 25, dt);
       this.rise = ease(this.rise, clamp(dy / dt, -4, 4), 8, dt);
     } else {
-      this.vx = this.vz = this.ax = this.az = this.rise = 0;
+      this.vx = this.vz = this.mx = this.mz = this.ax = this.az = this.rise = 0;
       this.fresh = 2;
     }
     const up = clamp(this.rise / 0.9, 0, 1) * (1 - air) * (1 - this.hold); // climbing: a stair, a ramp (a train that climbs is not a stair)
@@ -394,6 +584,7 @@ export class Rig {
     // In a train that moves, the floor goes faster than the feet do: the body leans into what the train does, the legs are wide apart,
     // and a hand holds on above
     const world = this.fresh > 0 ? 0 : Math.hypot(this.vx, this.vz);
+    this.slope = clamp(this.rise / Math.max(world, p.speed ?? 0, 0.5), -0.7, 0.7) * (1 - air) * (1 - this.hold);
     this.carry = ease(this.carry, Math.max(0, Math.min(world, 50) - (p.speed ?? 0)), 6, dt); // 50 m/s: no train is faster, more is a step
     // A fast floor for a moment is a step (from the platform into a car: 0.6 m in one picture), not a train. Hold on when it lasts.
     this.carryT = this.carry > 2 ? this.carryT + dt : 0;
@@ -480,30 +671,23 @@ export class Rig {
 
     // Up to here the body feels what happens. While nobody sees it (somebody looks through its eyes), that is all: the pose, which is
     // most of the work, comes from this alone, and is there again with the first picture that shows it.
-    if (p.visible === false) return void (this.soles.fresh = true);
+    if (p.visible === false) return void this.soles.forget(dt);
 
-    const sw = this.sway * stand;
-    const tilt = 0.06 * sw;
-    const drop = 0.184 * Math.sin(Math.abs(tilt)); // how much lower the hip of the free leg is
-    const hipZ = -0.028 * sw; // the hips go over the leg that carries the weight; the legs lean back to keep the feet where they are
-    const roll = -Math.cos(step) * 0.04 * g * (1 - sit) * (1 - air) + tilt;
-
+    // The hips: they go over the leg that carries the weight, tilt and turn
+    const sw = this.sway * stand, still = (1 - sit) * (1 - air);
+    const hipZ = (Math.cos(step) * 0.018 * g * (1 - 0.5 * r)) * still - 0.028 * sw;
+    const roll = -Math.cos(step) * 0.04 * g * still + 0.06 * sw;
+    const yaw = -Math.sin(step) * g * lerp(0.11, 0.2, r) * still;
+    a[B.hips * 3] = roll;
+    a[B.hips * 3 + 1] = yaw;
     const apart = this.wide * (1 + 1.2 * (1 - this.grip) * (1 - g)); // the legs in a train that goes, wider when nothing is there to hold on to
-    this.leg(0, step, g, r, air, sit, up, squat * 5, Math.max(0, -sw), apart, stand, sw < 0 ? drop : 0, dn);
-    this.leg(1, step + PI, g, r, air, sit, up, squat * 5, Math.max(0, sw), apart, stand, sw > 0 ? drop : 0, dn);
-    a[B.thighL * 3] += hipZ / LEG - roll;
-    a[B.thighR * 3] += hipZ / LEG - roll;
-    a[B.footL * 3] = -roll - a[B.thighL * 3]; // the soles do not roll
-    a[B.footR * 3] = -roll - a[B.thighR * 3];
+    const down = this.legs(dt, p, g, r, air, sit, squat, apart, hipZ, roll, yaw);
     this.arm(0, -Math.sin(step), g, r, air, sit, rising);
     this.arm(1, Math.sin(step), g, r, air, sit, rising);
 
     // The upper body: the hips turn one way, the shoulders the other, and it leans into a run
-    const yaw = -Math.sin(step) * g * lerp(0.11, 0.2, r) * (1 - sit) * (1 - air);
-    const lean = (r * 0.17 + g * 0.03 + up * 0.1 + dn * 0.03) * (1 - sit) + air * 0.08 + squat * 2.2 + this.pushF + phone * 0.08;
+    const lean = (r * lerp(0.1, 0.17, this.fast) + g * 0.03 + up * 0.1 + dn * 0.03) * (1 - sit) + air * 0.08 + squat * 2.2 + this.pushF + phone * 0.08;
     const breathe = Math.sin(t * 1.7) * 0.012;
-    a[B.hips * 3 + 1] = yaw;
-    a[B.hips * 3] = roll;
     a[B.spine * 3 + 1] = -yaw;
     a[B.spine * 3] = -roll * 0.9 - this.pushS * 0.5;
     a[B.spine * 3 + 2] = -lean * 0.45 + sit * 0.05;
@@ -516,29 +700,10 @@ export class Rig {
     a[B.pack * 3 + 2] = -Math.sin(step * 2 + 0.4) * 0.02 * g - this.ax * 0.004;
     a[B.dangle * 3 + 2] = Math.sin(step * 2 + 1) * 0.04 * g * (1 + r) - this.ax * 0.01;
 
-    // The standing body at the places of its joints, with no turn yet: the lowest sole is put on the ground, and the hands reach
+    // The body at the places of its joints, with no turn yet and not up or down, and the hands reach
     this.raise.fill(0);
     this.compose(0, 0, 0, hipZ);
     const m = this.matrices;
-    const lf = B.footL * 12, lt = B.toeL * 12, rf = B.footR * 12, rt = B.toeR * 12;
-    const lowL = Math.min(sole(m, lf, HEEL, -0.09), sole(m, lt, TIP, -0.09)), lowR = Math.min(sole(m, rf, HEEL, 0.09), sole(m, rt, TIP, 0.09)), floor = Math.min(lowL, lowR);
-    let down = (1 - air) * (1 - sit) * -floor - sit * this.sink;
-    // Where the ground is not level each foot goes to its own height, and the body between them
-    const { soles } = this;
-    if (p.solids && p.ground && sit < 0.01 && air < 0.5) {
-      const y = p.y - (p.up || 0), ll = smooth(0.005, 0.06, lowL - floor), lr = smooth(0.005, 0.06, lowR - floor);
-      for (let i = 0; i < 2; i++) {
-        const h = i ? rf : lf, e = i ? rt : lt, z = i ? 0.09 : -0.09;
-        const hx = (m[h] * HEEL + m[h + 2] * z + m[h + 3]) * size, hz = (m[h + 8] * HEEL + m[h + 10] * z + m[h + 11]) * size;
-        const ex = (m[e] * TIP + m[e + 2] * z + m[e + 3]) * size, ez = (m[e + 8] * TIP + m[e + 10] * z + m[e + 11]) * size;
-        soles.feel(i, dt, p.solids, y, p.x + c * hx - s * hz, p.z + s * hx + c * hz, p.x + c * ex - s * ez, p.z + s * ex + c * ez, i ? lr : ll, 1 - dn, size);
-        soles.at[i] -= (p.up || 0) / size; // the player stands on the kerb already
-      }
-      soles.settle(dt, this.spare(0), this.spare(1), ll, lr);
-    } else soles.forget(dt);
-    for (let i = 0; i < 2; i++) this.step(i, soles.at[i] - soles.body, 0.7 * clamp(soles.edge[i] / 0.1, 0, 1), soles.tilt[i]);
-    down += soles.body;
-    down += (1 - air) * r * g * 0.04 * Math.abs(Math.cos(step));
 
     // The hands lie on the lap when somebody sits; the right one only while it holds no phone
     for (let i = 0; i < 2; i++) {
