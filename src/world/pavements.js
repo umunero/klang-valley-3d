@@ -17,7 +17,8 @@ const NARROW = 0.25; // metres: between two roads that are so close there is no 
 const NOTHING = [];
 const SAME = 1e-3; // metres: a corner as close to a line as this lies on it
 
-// The edges of a pavement. inside: it goes on there. step: up from a road. back: down behind it. start, end: of a piece of the strip, where another one may go on
+// The edges of a pavement. inside: it was cut there, and another part or another pavement follows, if nothing took that away. step: up from a road. back: down
+// behind it. start, end: of a piece of the strip, where another one may go on
 export const EDGE = { inside: 0, step: 1, back: 2, start: 3, end: 4 };
 const { inside, step, back, start, end } = EDGE;
 const RIGHT = [step, end, back, start], LEFT = [step, start, back, end]; // those of a whole piece, on the right and on the left of its street, see piece()
@@ -168,7 +169,7 @@ const shares = new Float64Array(4), partXZ = new Float64Array(128), partEdges = 
 
 // All asphalt and all pavements of a tile. A strip is { e, side, rank, on, first, n, … }:
 //   e, side: its road, and on which side of that it lies, -1 left or 1 right. rank: how wide it is, or less, see before()
-//   on: does the pavement go on where it starts, and where it ends? hidden: weak devices do not draw it
+//   on: where it starts and where it ends: does a pavement go on there? hidden: weak devices do not draw it
 //   first, n: where its first place begins in `places`, and how many it has
 export class Laid {
   constructor() {
@@ -337,7 +338,9 @@ export class Laid {
   rest(n) {
     const { nth, strips, head, ready, xz, edges } = this, box = this.box.a, links = this.links.a, asked = this.asked.a, turn = ++this.questions, i = nth[n], strip = strips[n];
     const x0 = box[n * 4] + LEAST, x1 = box[n * 4 + 1] - LEAST, z0 = box[n * 4 + 2] + LEAST, z1 = box[n * 4 + 3] - LEAST;
-    let many = 0; // found: the shapes that lie on it. First the one that takes away most: after that much of the others is in its way no more
+    // found: the shapes that lie on it. First asphalt: what it leaves over begins with a step. Then the one that takes away most: after that much of the others
+    // is in its way no more
+    let many = 0;
     for (let c = touched(xz.a, n * 8, x0, x1, z0, z1) - 1; c >= 0; c--) {
       for (let k = head[cells[c]]; k >= 0; k = links[k + 1]) {
         const m = links[k], at = m * 4;
@@ -348,8 +351,8 @@ export class Laid {
           edgesOf(xz.a, n * 8, 4, edges.a, n * 12);
           ready.a[n] = 1;
         }
-        const deep = this.common(m, edges.a, n * 12, 4, xz.a, n * 8);
-        if (!deep) continue;
+        const common = this.common(m, edges.a, n * 12, 4, xz.a, n * 8), deep = strips[m] ? common - 1000 : common;
+        if (!common) continue;
         let l = many++;
         for (; l && deeps[l - 1] < deep; l--) [found[l], deeps[l]] = [found[l - 1], deeps[l - 1]];
         [found[l], deeps[l]] = [m, deep];

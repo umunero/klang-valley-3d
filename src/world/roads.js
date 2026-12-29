@@ -489,8 +489,11 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const raised = ({ edge: { p, q } }) => Math.max(over(p), over(q)) > 0.06, here = new Set(arms.map((arm) => arm.e));
     if (lift > 0.06) bear(x, z, arms, edges, rims, y, lift, raised, here);
     if (!near) continue;
-    for (const { p, q } of edges) if (lift < TOUCH || (over(p) + over(q) + over(middle)) / 3 < TOUCH) triangle(x, z, p, q);
-    corners(node, arms, lift > 0.06 ? rims.filter((rim) => !raised(rim)) : rims, true);
+    if (lift <= 0.06) crossing(node, arms, edges, rims, true);
+    else {
+      for (const { p, q } of edges) if (lift < TOUCH || (over(p) + over(q) + over(middle)) / 3 < TOUCH) triangle(x, z, p, q);
+      corners(node, arms, rims.filter((rim) => !raised(rim)), true);
+    }
   }
 
   // The outside of a very sharp bend, see sliceOf()
@@ -518,6 +521,19 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     laid.add();
   }
 
+  // A junction on the ground, as shapes for the pavements, and those that lead around its corners. Where a parking lane comes out of a house they go on, as if
+  // it was not there, see housed()
+  function crossing(node, arms, edges, rims, own) {
+    const [x, z] = middleOf(arms), open = arms.filter((arm) => !housed(arm.e));
+    if (open.length > 1 && open.length < arms.length) {
+      arms = open;
+      edges = surfaceOf(x, z, arms);
+      rims = null;
+    }
+    for (const { p, q } of edges) triangle(x, z, p, q);
+    corners(node, arms, rims ?? rimsOf(x, z, arms, edges), own);
+  }
+
   // The pavements at the corners of a junction on the ground, between each road and the next one. own: does this tile draw them?
   function corners(node, arms, rims, own) {
     const at = (arm, side) => arm.end * 2 + (side > 0 === !arm.end ? 1 : 0); // which corner of its road that is. side: -1 the corner a of the arm, 1 its corner b
@@ -541,15 +557,16 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const w0 = p === m.b ? wp : (wp + wq) / 2, w1 = q === n.a ? wq : (wp + wq) / 2; // how wide it is at p and at q
       const on = [from === 0 && p === m.b && m.w2 > 0 && (paved || m.w2 < 1), to === 1 && q === n.a && n.w > 0 && (paved || n.w < 1)];
       const cuts = bendsOf(p[0], p[1], q[0], q[1], from, to, paved ? [from, (from + to) / 2, to] : [from, to]).sort((s, t) => s - t), { places } = laid;
-      strips.push({ e: { cls: ROAD.service, a: node, b: k, n: 0, pts: p }, side: -1, rank: paved ? 1 : 0, kind: (paved ? SURFACE.pavement : SURFACE.kerb) << 8, hidden: plain && !paved, on, own, first: places.n, n: cuts.length });
+      const strip = { e: { cls: ROAD.service, a: node, b: k, n: 0, pts: p }, side: -1, rank: paved ? 1 : 0, kind: (paved ? SURFACE.pavement : SURFACE.kerb) << 8, hidden: plain && !paved, on, own, first: places.n, n: cuts.length };
+      strips.push(strip);
       for (const t of cuts) {
         const way = t === from ? start : t === to ? stop : out, w = w0 + (w1 - w0) * t, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t;
         places.room(PLACE);
         places.a.set([x, z, 0, t * l, x + way[0] * w, z + way[1] * w, w, t * l, w, out[0], out[1], 0], places.n);
         places.n += PLACE;
       }
-      if (on[0]) go(m, 1, 0);
-      if (on[1]) go(n, -1, 0);
+      if (on[0]) go(m, 1, strip);
+      if (on[1]) go(n, -1, strip);
     }
   }
 
@@ -636,28 +653,26 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (const [node, arms] of far) {
       const [x, z] = middleOf(arms);
       if (x < -40 || z < -40 || x > 1040 || z > 1040 || arms.some((arm) => arm.h > 0.06)) continue;
-      const edges = surfaceOf(x, z, arms);
-      for (const { p, q } of edges) triangle(x, z, p, q);
-      corners(node, arms, rimsOf(x, z, arms, edges), false);
+      crossing(node, arms, surfaceOf(x, z, arms), null, false);
     }
+    for (const strip of strips) if (strip.e.n) reach(strip);
     for (const strip of strips) {
-      if (strip.e.n) reach(strip);
       strip.pieces = [];
       for (let i = 1; i < strip.n; i++) strip.pieces.push(laid.piece(strip, i));
     }
     // Also those of a ramp are on the ground: over the stairs and in the rooms of a station they are cut out like all others, see cut.js.
     mesh.idx = flat;
+    for (const strip of strips) if (strip.own && !strip.hidden) Object.assign(strip, laid.left(strip));
     for (const strip of strips) {
       if (!strip.own) continue;
-      if (strip.hidden) for (const ring of laid.gaps(strip)) close(ring);
-      else pave(strip);
+      for (const ring of strip.gaps ?? laid.gaps(strip)) close(ring);
+      if (!strip.hidden) pave(strip);
     }
   }
 
-  // All of a road that lies about as high as the ground, as shapes for the pavements. It is straight where only the ground has a fold. A parking lane with a
-  // roof is in a house or below it: there a pavement goes on
+  // All of a road that lies about as high as the ground, as shapes for the pavements. It is straight where only the ground has a fold
   function asphalt(e, line) {
-    if (e.flags & AISLE && e.flags & COVERED) return;
+    if (housed(e)) return;
     const { x, z, h, n, left, right, fold, more } = line, half = e.width / 2, { next } = laid;
     for (let i = 1, j = 0; i < n; i++) {
       if (fold[i]) continue;
@@ -683,11 +698,17 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   function stripsOf(e, line, own) {
     if (e.flags & (COVERED | AISLE)) return;
     const { x, z, h, s, n, left, right, fold, next } = line, half = e.width / 2, { places } = laid;
+    // Does the road that this one goes on as have a pavement on that side, too, and as wide? For a junction see reach()
+    const followed = (k, end, w) => {
+      const other = next[k][end];
+      if (!other || other.flags & (COVERED | AISLE)) return false;
+      const same = meets.get(other)[end ? 'before' : 'after'] === e; // does it lead in the same direction?
+      return pavementWidth(other, same === (k === 1) ? 1 : -1) >= w;
+    };
     for (let k = 0; k < 2; k++) {
       const side = k ? 1 : -1, w = pavementWidth(e, side), dir = k ? right : left;
       if (!w || (plain && w < 0.4)) continue;
-      // on: does another one go on at its start, and at its end? For a junction see reach()
-      const first = places.n, strip = { e, side, rank: w, kind: (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8, hidden: plain && w < 1, on: [!!next[k][0], !!next[k][1]], own, first, n: 0 };
+      const first = places.n, strip = { e, side, rank: w, kind: (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8, hidden: plain && w < 1, on: [followed(k, 0, w), followed(k, 1, w)], own, first, n: 0 };
       strips.push(strip);
       for (let i = 0; i < n; i++) {
         if (fold[i]) continue;
@@ -737,35 +758,57 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
   }
 
-  // At a junction a pavement goes a little further than its road, or as far as `further` says
-  function reach({ e, side, on, first, n }) {
-    const a = laid.places.a;
+  // At a junction a pavement goes a little further than its road, or as far as `further` says, or the one around the corner goes on there, on the same line
+  function reach(strip) {
+    const { e, side, on, first, n } = strip, a = laid.places.a;
     for (let end = 0; end < 2; end++) {
       if (!((end ? e.tb : e.ta) > 0)) continue;
-      const metres = further.get(e)?.[end * 2 + (side > 0 ? 1 : 0)] ?? REACH, k = first + (end ? n - 1 : 0) * PLACE, way = end ? metres : -metres;
+      const more = further.get(e)?.[end * 2 + (side > 0 ? 1 : 0)] ?? REACH, metres = more.on ? 0 : more, k = first + (end ? n - 1 : 0) * PLACE, way = end ? metres : -metres;
       const dx = a[k + 10] * side * way, dz = -a[k + 9] * side * way; // square to the way out
       for (const m of [k, k + 4]) {
         a[m] += dx;
         a[m + 1] += dz;
         a[m + 3] += way;
       }
-      on[end] = !metres;
+      on[end] = more.on ? more : false;
+      if (!more.on) continue;
+      const last = side > 0 === !end ? 0 : 1, m = more.first + (last ? more.n - 1 : 0) * PLACE;
+      more.on[last] = strip;
+      if (!dented(k, last ? m - PLACE : m + PLACE)) for (const c of [0, 1, 4, 5]) a[m + c] = a[k + c];
     }
+  }
+
+  // Would a piece between the places k and m have a dent, because the corner behind at k lies below the line from the street at k to the corner behind at m?
+  // Then the one around the corner keeps its own line, and what of it lies on the other pavement is cut off.
+  function dented(k, m) {
+    const { a } = laid.places, x = a[k], z = a[k + 1], ux = a[m] - x, uz = a[m + 1] - z, px = a[k + 4] - x, pz = a[k + 5] - z, qx = a[m + 4] - x, qz = a[m + 5] - z;
+    return (qx * pz - qz * px) * (qx * uz - qz * ux) > 0 && px * ux + pz * uz < ux * ux + uz * uz; // further on than m it only gets a tip, see tip()
+  }
+
+  // Does the pavement go on over the whole width at the place k of a strip? The next piece is number i of this strip or of another one
+  function covered(k, { rests, pieces }, i) {
+    if (!rests[i] && !laid.folded(pieces[i])) return true;
+    const { a } = laid.places, x = a[k], z = a[k + 1], dx = a[k + 4] - x, dz = a[k + 5] - z, l = hypot(dx, dz);
+    const there = (p) => Math.abs((p[0] - x) * dz - (p[1] - z) * dx) < 0.05 * l; // is this corner on the line across the strip?
+    let open = l - 0.1;
+    for (const ring of rests[i] ?? [laid.ring(pieces[i])]) for (let m = 0; m < ring.length; m++) {
+      const p = ring[m], q = ring[(m + 1) % ring.length];
+      if (p[5] !== EDGE.step && there(p) && there(q)) open -= hypot(q[0] - p[0], q[1] - p[1]);
+    }
+    return open <= 0;
+  }
+
+  // The same at an end of a strip, 0 its start or 1 its end. on: the strip that goes on there, if it is known, else true or false. Those that are not `own`
+  // are in the neighbour's tile
+  function goesOnAt(strip, end) {
+    const other = strip.on[end];
+    if (!other?.on || !other.own) return !!other;
+    return !other.hidden && covered(strip.first + (end ? strip.n - 1 : 0) * PLACE, other, other.on[0] === strip ? 0 : other.pieces.length - 1);
   }
 
   // Draws what is left of a strip
   function pave(strip) {
-    const { side, on, first, pieces, kind } = strip, { rests, gaps } = laid.left(strip), { places } = laid;
-    for (const ring of gaps) close(ring);
-    const far = (p, q) => Math.sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2);
-    // Does the pavement go on over the whole width at this edge of a piece, its start or its end?
-    const whole = (i, edge) => {
-      if (!rests[i]) return true;
-      const a = places.a, k = first + (edge === EDGE.start ? i : i + 1) * PLACE;
-      let open = Math.sqrt((a[k + 4] - a[k]) ** 2 + (a[k + 5] - a[k + 1]) ** 2) - 0.05;
-      for (const ring of rests[i]) for (let m = 0; m < ring.length; m++) if (ring[m][5] === edge) open -= far(ring[m], ring[(m + 1) % ring.length]);
-      return open <= 0;
-    };
+    const { side, first, pieces, kind, rests } = strip, { places } = laid;
     // A part between two places. It shares its corners with the part before, if that ends there
     let v = -1, was = -1;
     const part = (from, to) => {
@@ -795,14 +838,15 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     };
     for (let i = 0; i < pieces.length; i++) {
       if (rests[i]?.length === 0) continue;
-      const from = first + i * PLACE, before = i ? whole(i - 1, EDGE.end) : on[0], after = i + 1 < pieces.length ? whole(i + 1, EDGE.start) : on[1];
+      const from = first + i * PLACE, before = i ? covered(from, strip, i - 1) : goesOnAt(strip, 0), after = i + 1 < pieces.length ? covered(from + PLACE, strip, i + 1) : goesOnAt(strip, 1);
       if (!rests[i] && !laid.folded(pieces[i])) {
         part(from, from + PLACE);
         if (!before) stop(from, false);
         if (!after) stop(from + PLACE, true);
         continue;
       }
-      const stops = (edge) => edge === EDGE.step || (edge === EDGE.start && !before) || (edge === EDGE.end && !after); // does the pavement stop at this edge?
+      // Does the pavement stop at this edge? Where it was cut it gets a side in any case: if more of it follows, nobody sees that
+      const stops = (edge) => edge === EDGE.step || edge === EDGE.inside || (edge === EDGE.start && !before) || (edge === EDGE.end && !after);
       for (const ring of rests[i] ?? [laid.ring(pieces[i])]) {
         const k = ring.length === 4 ? ring.findIndex((p, m) => p[5] === EDGE.step && ring[(m + 2) % 4][5] === EDGE.back) : -1;
         if (k < 0) {
@@ -810,7 +854,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
           continue;
         }
         // It still goes from one place of the street to another one: from a to b, and behind that from d to c
-        const a = ring[k], b = ring[(k + 1) % 4], c = ring[(k + 2) % 4], d = ring[(k + 3) % 4], l = far(a, b), nx = (a[1] - b[1]) / l, nz = (b[0] - a[0]) / l;
+        const a = ring[k], b = ring[(k + 1) % 4], c = ring[(k + 2) % 4], d = ring[(k + 3) % 4], l = hypot(b[0] - a[0], b[1] - a[1]), nx = (a[1] - b[1]) / l, nz = (b[0] - a[0]) / l;
         const p = place(a, d, side > 0 ? i : i + 1, nx, nz), q = place(b, c, side > 0 ? i + 1 : i, nx, nz);
         if (side > 0) part(p, q);
         else part(q, p);
@@ -1216,6 +1260,9 @@ function parts({ s, n }, taken, least, goes) {
     return part.taken;
   });
 }
+
+// A parking lane with a roof is in a house or below it: a pavement does not end there, but goes on over it
+const housed = (e) => (e.flags & (AISLE | COVERED)) === (AISLE | COVERED);
 
 // Width of the pavement on one side: -1 left, 1 right. Traffic drives on the left, so on a
 // one-way road the right side is the middle of the dual carriageway and only gets a kerb.
