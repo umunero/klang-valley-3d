@@ -28,24 +28,36 @@ for (const l of ORDER) LEVELS[l].lines = 1; // how far tracks and trains can be 
 export const DRIVING = ORDER.some((l) => LEVELS[l].cars > 0); // does the game speak of cars at all?
 
 const KEY = 'klang-valley-3d';
-let saved = {};
-try {
-  saved = JSON.parse(localStorage.getItem(KEY)) ?? {};
-} catch {
-  // private windows may not allow saving
+
+// What the browser remembers now. Null when it cannot be read: private windows may not allow it.
+function kept() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) ?? {};
+  } catch {
+    return null;
+  }
 }
 
-export const settings = { level: 'auto', sound: true, voice: true, mouse: 1, calm: false, ...saved };
+export const settings = { level: 'auto', sound: true, voice: true, mouse: 1, calm: false, ...kept() };
 
-// Says whether it could be kept.
+// Says whether it could be kept. Klang Valley 3D may be open in several tabs, and each knows only what was there when it was opened. So only the
+// changes are written: until 29 December 2026 an old tab wrote back all it knew, and saved trips and the switch for notifications were gone.
 export function save(changes) {
   Object.assign(settings, changes);
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    localStorage.setItem(KEY, JSON.stringify({ ...kept(), ...changes }));
     return true;
   } catch {
     return false; // mostly not important
   }
+}
+
+// Takes over what another tab has saved meanwhile. Says whether something of it is new.
+export function takeOver(...names) {
+  const now = kept(), text = (value) => JSON.stringify(value);
+  const news = now ? names.filter((name) => text(now[name]) !== text(settings[name])) : [];
+  for (const name of news) settings[name] = now[name];
+  return news.length > 0;
 }
 
 // Is this a phone or a tablet? Fingers, no mouse.

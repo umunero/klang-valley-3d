@@ -639,7 +639,8 @@ Open:
 
 - **A look at it on a real phone.**
 - **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026) and switched on: the server runs since 28 December 2026,
-  see [notifications.md](notifications.md). Open: try them on a real Android phone and on an iPhone.
+  see [notifications.md](notifications.md). A real iPhone got the first test notice that evening. Open: a real Android phone. The server had lost it before the notice came; that is repaired since
+  29 December 2026, but not tried there again.
 
 ## 12. Play without internet
 
