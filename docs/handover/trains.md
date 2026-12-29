@@ -69,6 +69,9 @@ three cars at a time; the limit for these went from 10,000 to 14,000. The limits
 
 The end cars of Putrajaya, Kajang and Shah Alam have nothing to spare. Whoever adds something there takes something else away.
 
+What that is in the city (29 December 2026, `node scripts/weigh.mjs`, on the platform of the monorail at Bukit Bintang): the trains in one picture have 44,500 triangles on "medium" (before 32,700), so the heaviest
+picture there has 337,500 (325,800). On the street before Lot 10 nothing changed.
+
 ### How to look and check
 
 - Pictures: the studio below, `studio.show({ line: 'KG', view: 'inside' })` (also `across`, `cab`), with `kind: 'KTE'` for the newer trains, `hours: 20` for night.
