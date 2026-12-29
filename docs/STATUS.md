@@ -37,7 +37,7 @@ joined one. [handover/heights.md](handover/heights.md)
 **New: hospitals, schools, mosques and temples are no rows of shops any more** (29 December 2026, "Fix the wrong shops"; not in `main` yet). Of most buildings OpenStreetMap only knows that they are there, and the
 game had guessed shop houses with made-up signs: 3,940 wrong ones, 618 of them within 600 m of a station, such as Hospital Kuala Lumpur, SMK Vivekananda and the Gurdwara at Pasar Seni. Now the ground on which a
 building stands and the name in it tell what it is. Police stations, public halls and libraries look right, too. Real shop houses with a clinic or a prayer room in them stay shops. Looked at before and after by
-day, by night, as weak devices see it and out of trains. Not checked: a real phone. [handover/wrong-shops.md](handover/wrong-shops.md)
+day, by night, as weak devices see it and out of trains, with 11 new tests. Not checked: a real phone. [handover/wrong-shops.md](handover/wrong-shops.md)
 
 **New: roads without grass in them** (28 December 2026, "Fix the roads"). At nearly half of all places where one piece of a road goes on as the next one the ground showed between them, and in the middle of the city it looked through 5 of 100 m² of
 road. Both are gone, and with them pavements that lay across side roads. In `main` and online since 29 December 2026, 08:32 ([121](https://github.com/umunero/klang-valley-3d/pull/121)). What was wrong, how it is made now, and what it costs:
@@ -195,7 +195,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,967 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,956 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
