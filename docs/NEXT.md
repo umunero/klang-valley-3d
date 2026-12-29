@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads are mended and in `main` ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet with [132](https://github.com/umunero/klang-valley-3d/pull/132), which waits for a yes of the owner; open: the foot of ramps and footbridges |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)) and the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132)) are mended and in `main`; open: the foot of ramps and footbridges |
 
 ## Who does what
 
@@ -92,13 +92,13 @@ both versions of [the heights](#the-new-heights-28-december-2026) joined to one,
 the guide takes these doors where that is shorter (112), two more cars, a Rusa and an Arena, switched off like the others (110), the cursor that stays in its field (113), the walkway across the river at Pasar Seni (114),
 the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), cars in the jams of 22 roads (119), and the first street that looks real, [Jalan Panggong](places/jalanpanggong.md) (120). Since 29 December
 [roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121), also at [junctions](handover/junctions.md) (122), the back button of the phone from the 3D city to the guide (125), and saved trips
-and the switch for notifications that stay (126), and small faults of the notifications repaired (131).
+and the switch for notifications that stay (126), small faults of the notifications repaired (131), and [shoes that stand on the ground and on the steps](#the-feet-mended) (132).
 
-**Finished, and waiting for the owner:** [the feet that stood in the ground](#the-feet-mended), [pull request 132](https://github.com/umunero/klang-valley-3d/pull/132); the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
 **Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. Before it can come into `main`, two lines have to be joined: `KIND` in `src/world/build.js`
 (keep both: 18 to 25 are for the trains, 100 to 105 for the surfaces of Jalan Panggong), and `this.far` in `src/life/fleet.js` (changed by the cars in the jam, 119).
-Also open: [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars, and [129](https://github.com/umunero/klang-valley-3d/pull/129), pavements and kerbs that end at the other road. 129 and 132 change the same lines of `src/world/roads.js`:
-whoever comes second joins them. A strip in `lifts` has nine numbers since 132, `tops` are its triangles, and kerb stones are told in `pavements`.
+Also open: [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars, and [129](https://github.com/umunero/klang-valley-3d/pull/129), pavements and kerbs that end at the other road. Before 129 can come into `main`,
+it has to be joined with 132, which changed the same lines of `src/world/roads.js`: a strip in `lifts` has nine numbers now, `tops` are floors made of triangles, and kerb stones are told in `pavements`.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -866,6 +866,7 @@ What stays:
 - **When he walks, his shoes glide a little, also on level ground.** That is the walk itself, see [what is known of the avatar](handover/avatar.md). It belongs to job 15.
 - Where two raised roads or two stairs of a footbridge meet, a shoe can still be some centimetres in the floor or over it.
 - At the top of some escalators the ceiling of the floor below reaches over the last steps. One sees it only from below.
+- On a stair the next step hides a part of the soft dark spot under him, because the spot is one flat piece (`src/life/darkspots.js`). It was so before, too.
 
 ### The foot of ramps and footbridges: open
 
