@@ -7,7 +7,9 @@ import { shoresOf } from '../src/world/shores.js';
 import { Solids } from '../src/world/solids.js';
 import { indexShores, indexWalls } from '../src/world/walls.js';
 
-export const DEEP = 1.25; // metres: if the floor under the feet is suddenly so much lower, that is a fall. Less may be the way on to the next flight of stairs, see DOWN in roads.js
+// Metres: if the floor under the feet is suddenly so much lower, that is a fall. Less may be the way on to the next flight of stairs: DOWN in roads.js lets people step down
+// 1.2 m there, and one step more on the stairs.
+export const DEEP = 1.35;
 
 // Goes from place to place, [x, z], for so many seconds to each at most. y: the height of the floor at the first one. how: { run: as fast as they can, dt: seconds from one picture
 // to the next, in the city never more than 0.05 }. Returns { x, y, z, fall, far }, fall: null or { x, z, deep }, the last place before it and how deep it is, far: how close they
