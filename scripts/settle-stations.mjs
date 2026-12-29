@@ -1,4 +1,4 @@
-// Puts stations that the map has at a wrong place where they really are, see lib/settle.mjs. Changes only public/data/transit.bin.
+// Puts stations that the map has at a wrong place where they really are, and tunnels apart that run into each other, see lib/settle.mjs. Changes only public/data/transit.bin.
 //   npm run data:stations
 
 import { readFileSync, writeFileSync } from 'node:fs';
