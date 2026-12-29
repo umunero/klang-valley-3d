@@ -1530,7 +1530,7 @@ const trueOf = (on) => ([x, y]) => unit([on([x - 0.04, y])[2] - on([x + 0.04, y]
 // The ribbon and the sides.
 //   skin(parts, row, column): the surface of a piece of the ribbon. bends: heights where the sides fold, at x = 0, pillar: and behind the doors. waist: the same for the middle distance, also as places (x, y),
 //   each with the places in between where the line follows the body. splits: where the front and the rear wing are cut upright, in front before
-//   the folds and behind after them. The other way round there is a dent of 1 to 3 cm. wing: the folds of the front wing, if it does not have all of them.
+//   the folds and behind after them. The other way round there is a dent of 1 to 3 cm. wing: the folds of the front wing, if it does not have all of them. hind: the same for the rear wing.
 //   doors: the gaps in front of the front door, between the doors and behind the rear door. behind: the same gap beside the window.
 //   sill: the lower edge of the car from the gap between the doors on to the front. seams(parts): the lines around bonnet and boot.
 //   round: places where the folds of the rear wing follow the body, like those of the waist. hem: the same for its lower edge, from the back on.
@@ -1618,7 +1618,7 @@ function panelsOf(parts) {
   doors.forEach((door, i) => { if (i) long = body.faces.length; body.side(PAINT, door, flared(i, [...grooves, ...(i ? cuts : cuts.slice(0, cuts.length - (spec.spare ?? 0)))]), grooves.inside); });
   const sail = (spec.sail ?? []).map(on), wing = [front[0], ...sail, ...front.slice(1), ...feet[0], ...middle.slice(above), ...sill, ...arches[0], ...backwards(joints[0]), ...rim.slice(0, begin)];
   body.side(PAINT, wing, flared(0, [...split(spec.splits[0]), ...folds(spec.wing ?? spec.bends)], flares?.[0].feet));
-  const round = spec.bends.map((v) => [height, v, (spec.round?.find(([h]) => h === v) ?? []).slice(1).map((x) => on([x, v - spec.tilt * x]))]); // the rear wing
+  const round = (spec.hind ?? spec.bends).map((v) => [height, v, (spec.round?.find(([h]) => h === v) ?? []).slice(1).map((x) => on([x, v - spec.tilt * x]))]); // the rear wing
   // A third window behind the rear door: the side around it is in three parts, before it, over and behind it, and below it.
   const w2 = windows[2], under = w2 && row(spec.third);
   if (w2) {
@@ -1657,7 +1657,7 @@ function panelsOf(parts) {
 //   fade: at its outer end that light runs on into the corner of the bumper, instead of ending there.
 //   crease: the level where a step ends that runs along the whole bumper. Its paint has a light of its own, so its two edges stay sharp all the way.
 //   lip: near by the lowest strip is black. It looks down, and as paint its edge caught the sky: a row of light dots.
-//   groove: near by a dark line runs along this level, as along the gap of a door.
+//   groove: near by a dark line runs along this level, as along the gap of a door. The strip of paint right below it looks down: it has no shine, or it is a row of light dots.
 function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arches, joints, body }) {
   const dark = (pts, out) => {
     const real = pts.filter((p, k) => spot(p) !== spot(pts[(k + 1) % pts.length]));
@@ -1694,6 +1694,7 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
       const y0 = rise[r - 1][0][1], y1 = rise[r][0][1], z = points[c][1];
       if (lod < 2 && hole && y0 >= hole.low && y1 <= hole.high && z <= hole.z) return near && hole.own ? PAINT : near && hole.deep ? null : hole.mat;
       if (near && lip && r === 1) return TRIM;
+      if (near && groove && all[r][0] === groove) return SHADED;
       return lod < 2 && lamp && !(near && lamp.own) && y1 === lamp.y && z === lamp.z ? BLINK : PAINT;
     };
     const folded = (r, c) => {

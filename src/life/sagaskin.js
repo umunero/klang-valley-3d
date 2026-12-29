@@ -24,13 +24,16 @@ const bumpers = [
 // Between the lamps the nose of the body is left out: there is the panel with its openings. The tail lamps are as clear as new
 const skin = (parts, r, c) => { if (r < 4 && c < 3) return null; const mat = KNOWN.saga.skin(parts, r, c); return mat.kind === K.tail ? RED : mat === BLINK ? AMBER : mat; };
 // The tail lamps sit in a frame of their own: a gap runs down in front of them, and on between the wing and the bumper to the wheel
-const seams = (parts) => [...KNOWN.saga.seams(parts), [...parts.rim.slice(parts.row(-2.0455)), parts.arches[1].at(-1)]];
+const seams = (parts) => [...KNOWN.saga.seams(parts), [...parts.rim.slice(parts.row(-2.0455)), ...hem.map(parts.on), parts.arches[1].at(-1)]];
 // The arches of the wheels are round lines through measured places. Their ends stay where the sill and the bumpers meet them
 const arches = [
   [[0.886, 0.246], [0.9155, 0.338], [0.9525, 0.4405], [0.993, 0.5494], [1.028, 0.597], [1.077, 0.6255], [1.137, 0.6375], [1.226, 0.6405], [1.325, 0.6385], [1.424, 0.6306], [1.493, 0.6135], [1.5425, 0.584], [1.584, 0.54]],
   [[-0.722, 0.255], [-0.751, 0.377], [-0.774, 0.458], [-0.799, 0.517], [-0.835, 0.56], [-0.87, 0.583], [-0.907, 0.5945], [-0.985, 0.6035], [-1.1, 0.606], [-1.305, 0.607]],
 ].map((line) => spline(line, 2).map(([x, y]) => [x, y, 0]));
-export const SHAPE = { dressed: true, bumpers, skin, seams, arches, bowls: [[1.97, 0.662, 0.5145, 0.1365, 0.0575, 1]] };
+// The second line along the side runs just where the round arch of the rear wheel is highest: the rear wing does without it. Its lower edge follows the body at one more place instead,
+// above the bumper. In the city the wing is 5 mm too flat there, and a black strip hides that.
+const hind = KNOWN.saga.bends.filter((v) => v !== 0.568), hem = [[-1.39, 0.6078]];
+export const SHAPE = { dressed: true, bumpers, skin, seams, arches, hind, hem, bowls: [[1.97, 0.662, 0.5145, 0.1365, 0.0575, 1]] };
 
 // ---------- wheels ----------
 
@@ -322,10 +325,10 @@ function housings(out, { side, BONE }) {
   const twin = new Twin(out, BONE.body), R = 0.328, H = KNOWN.saga.r;
   out.dim = null;
   arches.forEach((line, i) => {
-    // From the sill over the wheel, and down behind the bumper
-    const x0 = KNOWN.saga.axles[i], own = [...line.map(([x, y]) => [x, y, side([x, y])[2] - 0.013]), ...(i ? [[-1.364, 0.527], [-1.398, 0.472], [-1.423, 0.426], [-1.47, 0.325]] : [[1.617, 0.47], [1.637, 0.4], [1.646, 0.32], [1.6465, 0.27]]).map(([x, y]) => [x, y, 0.748])];
+    // From the sill over the wheel, and down behind the bumper: its end goes in below, and the sheet with it, or the sun shines through between them
+    const x0 = KNOWN.saga.axles[i], own = [...line.map(([x, y]) => [x, y, side([x, y])[2] - 0.013]), ...(i ? [[-1.364, 0.527], [-1.398, 0.472], [-1.423, 0.426], [-1.47, 0.325]] : [[1.617, 0.47], [1.6368, 0.3945, 0.745], [1.6377, 0.39, 0.7276], [1.646, 0.316, 0.6946], [1.6466, 0.3, 0.6925], [1.6462, 0.264, 0.6866]]).map(([x, y, z = 0.748]) => [x, y, z])];
     const round = own.map(([x, y]) => { const far = Math.hypot(x - x0, y - H); return [x0 + ((x - x0) / far) * R, H + ((y - H) / far) * R]; }), deep = i ? 0.583 : 0.424;
-    loft(twin, RUBBER, own.map((p, k) => [p, [...round[k], 0.742], [...round[k], 0.66], [...round[k], deep]]), { closed: false, out: [0, -1, 0] });
+    loft(twin, RUBBER, own.map((p, k) => [p, [...round[k], Math.min(0.742, p[2] - 0.006)], [...round[k], 0.66], [...round[k], deep]]), { closed: false, out: [0, -1, 0] });
     if (i) for (let k = 1; k < round.length; k++) twin.look(RUBBER, [[x0, H - 0.05, deep], [...round[k - 1], deep], [...round[k], deep]], [0, 0, 1]);
   });
 }
@@ -343,11 +346,14 @@ function tail(out, { rows, skin: { right }, BONE, paint }) {
   upright(TRIM, [[0.3185, 0.011], [0.321, 0.0135], [0.326, 0.0142], [0.331, 0.0128], [0.336, 0.0085], [0.3395, 0.0035]]);
   out.dim = paint;
   upright(PAINT, [[0.2935, 0.0004], [0.297, 0.0012], [0.306, 0.0058], [0.315, 0.0104], [0.3188, 0.0116]]);
-  // Where the bumper leaves the body is a gap: across the back, around the corner, and on below the wing to the wheel
+  // Where the bumper leaves the body is a gap: across the back, around the corner, and on to the wheel. Behind, the bumper comes out of the wing there, further on the wing hangs over it
   const [r31, r32] = [rows[31], rows[32]], back = r31.map((p, c) => add(mix3(p, r32[c], 0.064), unit([-1, 0, c > 3 ? (c - 3) * 0.9 : 0]), 0.0004)), meet = [];
-  for (let x = -1.845; x < -1.31; x += x < -1.79 ? 0.011 : 0.05) for (let y = 0.7, z = right(x, y); y > 0.58; y -= 0.001) { const next = right(x, y - 0.001); if (next && z && next - z > 0.0006) { meet.push([x, y - 0.0005, z + 0.0004]); break; } z = next || z; }
+  for (let x = -1.845; x < -1.3; x = x < -1.79 ? x + 0.011 : x < -1.35 ? x + 0.05 : x + 0.0165) {
+    for (let y = 0.7, z = right(x, y); y > 0.58; y -= 0.001) { const next = right(x, y - 0.001); if (next && z && Math.abs(next - z) > 0.0006) { meet.push(next > z ? [x, y - 0.0005, z + 0.0004] : [x, y - 0.0027, next + 0.0006]); break; } z = next || z; }
+  }
+  meet.push(add(meet.at(-1), unit(sub(meet.at(-1), meet.at(-2))), 0.0055));
   out.dim = null;
-  bar(twin, MATT, [...back.slice(0, 6), ...meet], 0.0027, { n: 5 });
+  bar(twin, MATT, [...back.slice(0, 6), ...meet], 0.0027, { n: 5, ends: true });
   // The lock of the lid
   const lock = plane(mix3(rows[27][0], rows[28][0], 0.654), RIGHT, sub(rows[27][0], rows[28][0])), lid = out.part(BONE.lid);
   turned(lid, CHROME, lock(0, 0, -0.003), lock.out, [[0, 0.0135], [0.0045, 0.0135], [0.0062, 0.0125], [0.0068, 0.0105], [0.006, 0.0092], [0.006, 0]], 24, 0);
