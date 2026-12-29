@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DISTANCES, asBig, close, evenLines, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents, noGaps,
+  DISTANCES, PLATE, asBig, close, evenLines, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents, noGaps,
   noHeavierThanOthers, plainOnWeakDevices, platesFree, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
@@ -69,6 +69,26 @@ test('steel wheels with eight slots, and caps in the colour of the car with a bl
 test('each indicator is on its own side', () => indicatorsOnTheirSide('saga', 1.5));
 
 test('both number plates are there, and nothing lies over them', () => platesFree('saga', [0.425, 0.78]));
+
+test('the front plate stands upright, the one at the back lies flat on its panel, and each is one sheet', () => {
+  const shape = look('saga', 0), faces = (end) => shape.triangles.filter((t) => t.corners[0].kind === PLATE && t.n[0] * end > 0.9 * Math.hypot(...t.n) && t.a[0] * end > 0);
+  for (const end of [1, -1]) assert.equal(faces(end).length, 2, `${end > 0 ? 'front' : 'back'}: more than one layer`);
+  for (const { corners } of faces(1)) for (const { at } of corners) close(at[0], 2.146, 0.0005, 'the front plate leans');
+  // Straight in from behind: the plate lies 4 mm on the black panel, below as above
+  for (const z of [-0.2, 0, 0.2]) for (const y of [0.735, 0.78, 0.825]) {
+    const [plate, panel] = [first(shape, [-6, y, z], [1, 0, 0]), first(shape, [-6, y, z], [1, 0, 0], (t) => t.corners[0].kind !== PLATE)];
+    close(panel.away - plate.away, 0.004, 0.0015, `behind the plate at ${y}, ${z}`);
+  }
+});
+
+test('the aerial stands on the roof', () => {
+  // Its foot is the only thing of rubber there. Every corner of its lower edge has to lie in the roof: over it one would see the light between both.
+  const shape = look('saga', 0), rubber = shape.points.filter((p) => p.what === 'black' && p.at[0] > 0.17 && p.at[0] < 0.23 && p.at[2] > 0.44 && p.at[2] < 0.48), low = Math.min(...rubber.map((p) => p.at[1]));
+  const foot = rubber.filter((p) => p.at[1] < low + 0.008), roof = ([x, , z]) => 2 - first(shape, [x, 2, z], [0, -1, 0], (t) => t.what === 'body').away;
+  assert.ok(foot.length >= 6, `${foot.length} corners`);
+  for (const { at } of foot) assert.ok(roof(at) > at[1], `at ${[...at].map((v) => v.toFixed(3))} the foot hangs ${((at[1] - roof(at)) * 1000).toFixed(1)} mm over the roof`);
+  assert.ok(Math.max(...rubber.map((p) => p.at[1] - roof(p.at))) > 0.01, 'nothing of the foot is above the roof');
+});
 
 test('dark lines run around the doors, the bonnet and the boot lid', () => {
   const wrong = [], { on, crossed } = lines('saga'), near = (side, x, y) => Array.from({ length: 25 }, (_, i) => on(side, x + (i - 12) * 0.001, y)).includes(true);

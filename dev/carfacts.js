@@ -16,7 +16,11 @@ export const CARS = {
     size: [4.28, 1.635, 1.36, 2.38], tyres: '155/80 R13',
     from: [['auto-data.net', 'https://www.auto-data.net/en/proton-saga-i-1.3-i-75hp-8237'], ['Wikipedia, which says 4.311 m for the length', 'https://en.wikipedia.org/wiki/Proton_Saga_(first_generation)']],
     made: ['photos'],
-    guess: [['The lip under the front bumper is about 1 cm flatter than the real one', 'bumper']],
+    guess: [
+      ['The inside is brown. Which colours the real one had is not known here', 'inside'], ['The dashboard: only words about it were found, no photo. Two spokes, a round switch and buttons on the left of the wheel', 'inside'],
+      ['The engine: how such a one of 1.3 litres was built then, not made after a photo', 'engine'], ['The boot: the humps over the wheels, the mat, the arms of the lid', 'boot'], ['The seats and the linings of the doors are made by eye', 'cabin'],
+      ['The lip under the front bumper is about 1 cm flatter than the real one', 'bumper'],
+    ],
     meant: ['Only this Saga is built, not the hatchback and not the Iswara.'],
     colors: ['White', 'Blue', 'Bronze', 'Blue-green'], first: 1,
     photos: [['Photo 1', 'Proton Saga Sedan in Malaysia (4).jpg'], ['Photo 2', 'Proton Saga Sedan in Malaysia (7).jpg'], ['Photo 3', 'Proton Saga 1985.jpg']],
@@ -163,11 +167,12 @@ export const CARS = {
   },
 };
 
-// The same for every car, but for the one that is named behind it: the engine of the Rusa is under its seats, and the Arena has a bed.
+// What holds for all cars but those named behind it: the engine of the Rusa is under its seats, the Arena has a bed, and the Saga has an engine, a boot and an inside of its own.
 export const ALWAYS = {
-  guess: [['The shades of the colours are by eye', 'corner'], ['The inside and the linings of the doors are made by eye', 'inside'], ['The engine is the same simple one in all cars', 'engine', 'rusa'], ['What is in the boot is the same in all cars', 'boot', 'arena'], ['How deep the openings in front are, and that one sees the radiator behind the bars, no mesh', 'bumper']],
+  guess: [['The shades of the colours are by eye', 'corner'], ['The inside and the linings of the doors are made by eye', 'inside', 'saga'], ['The engine is the same simple one in all cars but the Saga', 'engine', 'rusa', 'saga'], ['What is in the boot is the same in all cars but the Saga', 'boot', 'arena', 'saga'], ['How deep the openings in front are, and that one sees the radiator behind the bars, no mesh', 'bumper']],
   meant: ['No names and no logos of the makers: they are left out on purpose. The badges are plain.'],
 };
+export const guesses = (id) => [...CARS[id].guess, ...ALWAYS.guess.filter(([, , ...not]) => !not.includes(id))];
 export const MADE = {
   photos: 'Measured on photos of real cars.',
   drawing: 'Measured on a drawing, never compared with a photo.',

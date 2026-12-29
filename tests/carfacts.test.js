@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ALWAYS, CARS, MADE, allPhotos, photoLink, sizeOf } from '../dev/carfacts.js';
+import { ALWAYS, CARS, MADE, allPhotos, guesses, photoLink, sizeOf } from '../dev/carfacts.js';
 import { OPENS, PLACES, TILT, fit, outline, outside } from '../dev/places.js';
 import { canMove, movingShape } from '../src/life/carparts.js';
 import { MODELS, MODEL_IDS } from '../src/life/carshapes.js';
@@ -31,14 +31,14 @@ test('every line leads to a place that this car has', () => {
   for (const id of ids) {
     const { guess, meant, kind, made, photos } = CARS[id], { joints } = shapes.get(id);
     assert.ok(guess.length && meant.length && kind && MADE[made[0]] && photos.length, id);
-    for (const [text, place] of [...guess, ...ALWAYS.guess.filter(([, , not]) => not !== id)]) {
+    for (const [text, place] of guesses(id)) {
       assert.ok(text && !/[.]$/.test(text), `${id}: ${text}`);
       const at = PLACES[place]?.(MODELS[id], joints);
       assert.ok(at && [at.turn, at.up, ...(at.at ?? [])].every(Number.isFinite), `${id}: ${place}`);
       if (at.at) assert.equal(at.at.length, 3, `${id}: ${place}`);
     }
   }
-  for (const [, , not] of ALWAYS.guess) if (not) assert.ok(CARS[not], not);
+  for (const [text, , ...not] of ALWAYS.guess) for (const id of not) assert.ok(CARS[id] && !guesses(id).some(([other]) => other === text), id);
 });
 
 test('the links are links', () => {
