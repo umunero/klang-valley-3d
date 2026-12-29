@@ -32,7 +32,7 @@ const PLACES = [
   ['side', 1.56, 0.72, 'head lamp', 1], ['side', -1.55, 1.1, 'red lamp', 1], ['side', 1.55, 0.4, 'body', 2], ['side', -1.6, 0.4, 'body', 2], ['side', 1.5, 0.57, 'black', 1], ['side', -1.52, 0.56, 'black', 1],
   // The front: the grille with two slats and the badge, two round reflectors in each lamp, and the bumper with a wide opening
   ['front', 0.57, 0.72, 'head lamp', 2], ['front', 0.41, 0.71, 'head lamp', 1], ['front', 0.2, 0.7, 'black', 2], ['front', 0.2, 0.728, 'metal', 0], ['front', 0, 0.74, 'metal', 0],
-  ['front', 0.55, 0.49, 'amber', 1], ['front', 0.5, 0.42, 'black', 1], ['front', 0, 0.468, 'plate', 1], ['front', 0.33, 0.5, 'black', 1], ['front', 0.3, 0.404, 'metal', 0], ['front', 0.41, 0.45, 'body', 1], ['front', 0.3, 0.57, 'black', 1], ['front', 0.3, 0.3, 'body', 1],
+  ['front', 0.55, 0.49, 'amber', 1], ['front', 0.5, 0.42, 'black', 1], ['front', 0, 0.468, 'plate', 1], ['front', 0.33, 0.5, 'black', 1], ['front', 0.41, 0.45, 'body', 1], ['front', 0.3, 0.57, 'black', 1], ['front', 0.3, 0.3, 'body', 1],
   ['front', 0, 0.9, 'body', 2], ['front', 0, 1.3, 'window', 2], ['front', 0.45, 1.2, 'window', 1], ['front', 0.1, 1.6, 'body', 2], ['front', 0.8, 1.1, 'body', 1],
   // The back: a wide window under the spoiler, high and narrow lamps beside it, the handle on the left, and the plate in the bumper
   ['back', 0, 1.3, 'window', 2], ['back', 0.35, 1.25, 'window', 1], ['back', 0, 0.85, 'body', 2], ['back', 0.57, 1.25, 'red lamp', 1], ['back', 0.61, 1.08, 'red lamp', 1], ['back', 0.6, 1.02, 'amber', 1], ['back', 0.61, 0.93, 'metal', 0],

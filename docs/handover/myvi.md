@@ -42,8 +42,8 @@ await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fo
   side that is very round. In `Panels.add` the last thing may be a word: then the light runs on only between pieces with the same word.
 - The middle shape is touchy: the points of `waist` and the angles in `simple` decide how the sides are cut into triangles. The numbers in the table were chosen so that each of them may
   change by 1 cm (the angles by 3 degrees) and the side stays smooth.
-- Triangles: 6,830 near, 778 in the middle, 144 far away. Near by a car may have up to 10,000 since 28 December 2026 (`MOST_NEAR` in `tests/carlook.js`), if weak devices can still run it. Further
-  away no car may have more than the heaviest of the others: 778 and 144, so none are left there. With [moving parts](moving-cars.md) it has 9,994 of 10,000: whoever adds something has to take something away.
+- Triangles: 6,828 near, 778 in the middle, 144 far away. Near by a car may have up to 10,000 since 28 December 2026 (`MOST_NEAR` in `tests/carlook.js`), if weak devices can still run it. Further
+  away no car may have more than the heaviest of the others: 778 and 144, so none are left there. With [moving parts](moving-cars.md) it has 9,992 of 10,000: whoever adds something has to take something away.
 - It took 7.6 kB (compressed), and the front of 29 December 4 kB more. Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/myvi.test.js` checks size, wheels, lamps, the dark lines, what one sees at 81 places, the light on the sides, and that they have no dents. The checks that all old cars have to
   pass are in `tests/carlook.js`, those for all vehicles in `tests/vehicles.test.js`, those for the plates in `tests/carplates.test.js`.
@@ -94,8 +94,8 @@ For everybody who cannot open them. All of this is built:
 
 ## The front that is not flat
 
-A wish of the owner, 29 December 2026: "i look at the front part still feeling like plastic". The Myvi is the sample. The owner looks at it on the [page to check the cars](moving-cars.md#the-page-to-check-the-cars). Only if it is right,
-the other 14 real cars get the same.
+A wish of the owner, 29 December 2026: "i look at the front part still feeling like plastic". The Myvi came first, as a sample on the [page to check the cars](moving-cars.md#the-page-to-check-the-cars). Then the owner wrote "Build the other 14":
+since the same day all 15 real cars have such a front.
 
 - **The slim grille** goes in by 3 to 6 cm. Its light bar is half round and bends back into the edge at both ends.
 - **The wide opening** in the bumper is 5 to 10 cm deep: two thick bars 1 to 2 cm behind the paint, further back the radiator with its tubes and fins. The graphics chip draws the fins, they need no triangles.
@@ -103,7 +103,7 @@ the other 14 real cars get the same.
 - **The fog lamps** lie 1.5 cm deep in black frames, with a post between lamp and opening.
 - **A lip** along the lower edge of the bumper stands out by about 1 cm. Where it looks down it is black (`lip` in the table of the bumper): as paint that strip caught the sky, a row of light dots. **The badge** is a raised round ring on a chrome wing with a ridge.
 - It is only in the near shape and in the one with moving parts: `myviGrille` and `myviOpening` in `carshapes.js`. The two simpler shapes did not change. How it is made: [Openings in a front](moving-cars.md#openings-in-a-front).
-- **524 triangles more** near by. In the jam at Ampang Park a weak device draws no near car at all, a strong one about 30.
+- **522 triangles more** near by. In the jam at Ampang Park a weak device draws no near car at all, a strong one about 30.
 - **Guessed:** how deep all this is, how thick the bars are and how far the lip stands out. Photos of the front could not be opened that day. **No mesh** behind the bars: a shop sells a honeycomb mesh for exactly this
   car as an extra, so the original most likely had none. No folds in the bumper besides the lip: none are known.
 

@@ -25,7 +25,8 @@ await test.look({ from: [-4.7, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The pillar between the doors is black: two thin strips on the doors, beside the gap.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/inspira.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,550 near, 768 in the middle, 144 far away. With everything that moves it has about 9,620, the limit is 10,000.
+- Triangles: 6,884 near, 768 in the middle, 144 far away. With everything that moves 9,956, the limit is 10,000.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille in a raised frame of chrome, with a bright bar and the badge on it, an opening in the bumper with two bars and the radiator behind them, and at each side a hollow with two bars and the fog lamp. **Guessed:** how deep all this is, and how many bars the lower openings have.
 - Far away the wheels of all cars are drawn 4 % bigger. The test for that allowed 12 mm; for wheels as big as these it now allows 4 %.
 
 ## Sizes
@@ -55,7 +56,7 @@ within about 2 cm. From behind, the roof and the sides are up to about 3 cm wide
 
 - **Left out on purpose:** the logos, the name on the boot lid and the numbers of the engine. The badges are plain ovals of chrome.
 - **Number plate:** blank, like [all of them](wira.md#number-plates).
-- **Simpler:** the folds of the front bumper beside the number plate, the broad flares around the wheels, the skirts below the doors, and the slats in the lower openings are left out. The indicator on
+- **Simpler:** the folds of the front bumper beside the number plate, the broad flares around the wheels and the skirts below the doors are left out. The indicator on
   the front wing is amber instead of clear. There is no aerial. Weak devices draw the car from far away like the saloon, as they do with all real cars.
 - **Not built:** the form with the big wing on the boot.
 

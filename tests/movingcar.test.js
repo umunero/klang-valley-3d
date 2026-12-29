@@ -198,6 +198,31 @@ test('bonnet and lid open, and the rod meets the bonnet', () => {
 
 const run = (m, seconds, each = () => {}) => { for (let t = 0; t < seconds; t += 1 / 30) { m.update(1 / 30); each(); } };
 
+test('with the bonnet open the painted edge below it is free: nothing of the openings in the front lies on it', () => {
+  const TIMES = 3, wrong = []; // three times as big, so one dot of the photo is 1.7 mm wide
+  for (const id of IDS) {
+    const { pos, idx, info, uv, more } = shapes[id].solid, nose = MODELS[id].length / 2, large = { idx, pos: pos.map((v, i) => (v - [nose - 0.3, 0.69, 0][i % 3]) * TIMES) };
+    const of = (i, kinds) => more[i * 4 + 3] === BONE.body && pos[i * 3] > nose - 0.75 && kinds.includes(info[i * 4]);
+    // From above, and from above in front. 38 and 39: the radiator, and what else lies in an opening. Paint with such a number is the edge along a gap. What is 3 cm before it is the edge of the opening.
+    for (const [turn, up] of [[0, 90], [0, 65], [25, 65]]) {
+      const [opening, edge] = [(i) => of(i, [38, 39]), (i) => of(i, [20]) && uv[i * 2] <= -19.9].map((wanted) => photo(large, wanted, (turn * Math.PI) / 180, (up * Math.PI) / 180).near);
+      let looked = 0, on = 0;
+      edge.forEach((y, i) => { if (y !== NOTHING) { looked++; if (opening[i] > y + 0.0002 * TIMES && opening[i] < y + 0.03 * TIMES) on++; } });
+      if (looked < 3000 || on) wrong.push(`${id} from ${turn} and ${up} degrees: something lies on ${on} of ${looked} dots`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('only what lies on the bonnet opens with it: the front below stays, with its panel and its badge', () => {
+  // Surfaces by their numbers in carshapes.js: paint and the lining below it. The Myvi has more on its bonnet: a wing of chrome and the upper half of the slim grille.
+  const more = { myvi: ['29', '30', '39', '39 painted'] };
+  for (const id of IDS) {
+    const { solid } = shapes[id], { info, idx } = solid, found = new Set([...idx].filter((i) => boneOf(solid, i) === BONE.bonnet).map((i) => `${info[i * 4]}${info[i * 4 + 3] ? ' painted' : ''}`));
+    assert.deepEqual([...found].sort(), ['20 painted', '31', ...(more[id] ?? [])].sort(), id);
+  }
+});
+
 test('what is wanted happens, and shuts again', () => {
   for (const id of IDS) {
     const m = new CarMotion(id), w = m.want, { pose: p } = m;

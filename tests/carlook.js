@@ -116,10 +116,11 @@ export function photo({ pos, idx }, wanted, turn, up = 0) {
   for (let t = 0; t < idx.length; t += 3) {
     if (!wanted(idx[t])) continue;
     const a = idx[t] * 3, b = idx[t + 1] * 3, d = idx[t + 2] * 3, ax = p[a], ay = p[a + 1], ux = p[b] - ax, uy = p[b + 1] - ay, wx = p[d] - ax, wy = p[d + 1] - ay;
-    const size = ux * wy - uy * wx, x1 = Math.max(ax, p[b], p[d]), y1 = Math.max(ay, p[b + 1], p[d + 1]);
+    // What reaches out of the picture ends at its edge
+    const size = ux * wy - uy * wx, x1 = Math.min(DOTS - 1, Math.max(ax, p[b], p[d])), y1 = Math.min(ROWS - 1, Math.max(ay, p[b + 1], p[d + 1]));
     if (size <= 1e-6) continue; // it looks away
-    for (let y = Math.ceil(Math.min(ay, p[b + 1], p[d + 1])); y <= y1; y++) {
-      for (let x = Math.ceil(Math.min(ax, p[b], p[d])); x <= x1; x++) {
+    for (let y = Math.max(0, Math.ceil(Math.min(ay, p[b + 1], p[d + 1]))); y <= y1; y++) {
+      for (let x = Math.max(0, Math.ceil(Math.min(ax, p[b], p[d]))); x <= x1; x++) {
         const j = ((x - ax) * wy - (y - ay) * wx) / size, k = (ux * (y - ay) - uy * (x - ax)) / size;
         if (j < 0 || k < 0 || j + k > 1) continue;
         const i = y * DOTS + x, far = p[a + 2] + j * (p[b + 2] - p[a + 2]) + k * (p[d + 2] - p[a + 2]);

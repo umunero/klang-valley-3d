@@ -7,7 +7,7 @@
 
 import { triangles } from '../world/build.js';
 import {
-  CHROME, EDGE, GLASS, GLOSSY, INSIDE, KNOWN, LINING, PAINT, PART, Pen, RIM, SEAT, TRIM, TYRE, add, at, backwards, cross, cut, dot, known, mix, mix3, spread, sub, unit,
+  CHROME, EDGE, FINS, GLASS, GLOSSY, INSIDE, KNOWN, LINING, PAINT, PART, Pen, RIM, SEAT, TRIM, TYRE, add, at, backwards, cross, cut, dot, known, mix, mix3, spread, sub, unit,
 } from './carshapes.js';
 
 // The parts by their numbers. Doors and windows: front right, front left, rear right, rear left. Wheels in the same order.
@@ -176,7 +176,7 @@ const lined = (pts) => pts.map((p, i) => [EDGE + (i < 2 ? 0 : 0.05), p[1]]);
 export function movingShape({ id }) {
   const spec = KNOWN[id], notes = new Notes(), parts = known(notes, spec, 0), { on, rows, body } = parts;
   // From above also the windscreen and its black border, which have no name. In front only what is there, or one would find the tail of the car through an opening.
-  const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
+  const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), fins: skinOf(notes.list.filter((f) => f.mat === FINS), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(spec, at0), bonnet = cover(spec.opens.bonnet, at0), lid = cover(spec.opens.lid, at0);
   const out = new Pen(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track };
   out.bowls = spec.bowls; // so that the covers of the lamps find their reflectors, see Pen.face()
@@ -200,6 +200,8 @@ export function movingShape({ id }) {
     const far = apart(p, t);
     return far < best[0] ? [far, bone] : best;
   }, [Infinity, BONE.body])[1];
+  // Nothing opens with the bonnet that lies no higher than its free edge, even if the bonnet is the nearest part: on the Saga the panel between the lamps and the badge on it.
+  const free = bonnet.free.map((p) => [p[2], p[1]]), below = (p) => p[1] < at(free, Math.abs(p[2])) + 0.001;
 
   // ---- the windows of the doors ----
 
@@ -244,7 +246,7 @@ export function movingShape({ id }) {
     if (f.what === 'gate') { put(f, BONE.lid); continue; } // the inner side of the tailgate of a bed
     if (f.what === 'bonnet') { put(f, BONE.bonnet); continue; } // the edge of an opening that reaches up to it
     if (f.what === 'under' || f.what === 'inside' || f.what === 'back') { put(f, BONE.body); continue; }
-    const i = base.indexOf(f), bone = i < 0 ? home(m) : homes[i];
+    const i = base.indexOf(f), near = i < 0 ? home(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
       if (spec.slide && bone >= BONE.door + 2) { put(f, bone); continue; } // the pane of a sliding door is fixed
       const n = bone - BONE.door, k = n >> 1, moving = k ? clip(f, (p) => p[0] - barAt(p[1]) + 0.004) : f, still = k ? clip(f, (p) => barAt(p[1]) - p[0] - 0.004) : null;
@@ -394,7 +396,8 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
     // Also where there is an opening in the paint, see Panels.open(), its inner side is whole
     body.faces.forEach((f) => {
       if (f.mat === GLASS || (k && f.pts.every(spec.lined)) || whose(f) !== bone) return;
-      out.part(bone).look(mat, f.pts.map((p) => add(add(p, inwards(p), 0.016), [0, k ? 0 : -0.008, 0])), unit(spread(f.pts)).map((v) => -v)); // the felt a little lower, or it comes through at a sharp nose
+      const end = ([x, y, z]) => !k && bonnet.free.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - Math.abs(z)) < 1e-4);
+      out.part(bone).look(mat, f.pts.map((p) => add(add(p, inwards(p), 0.016), [0, k || end(p) ? 0 : -0.008, 0])), unit(spread(f.pts)).map((v) => -v)); // the felt a little lower, or it comes through at a sharp nose. Not at its edge: it would hang down behind the grille
     });
     for (let i = 1; i < edge.length; i++) {
       const [a, b] = [edge[i - 1], edge[i]], [c, d] = [b, a].map((p) => add(p, inwards(p), 0.016));
@@ -435,8 +438,10 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
   // Along the frame the wall is flat, so there it is one piece. It ends a little above the edge that it meets, or that would sparkle.
   const flat = (p) => p && p[2] >= 0.415 && level(p) === arch, over = (p) => add(near(p), [0, 0.002, 0]);
   for (let i = 1, from = 0; i < bay.length; i++) {
-    const [a, b] = [bay[i - 1], bay[i]], to = [b[2] - a[2], 0, a[0] - b[0]];
-    both(BONE.body, PAINT, [a, b, low(b), low(a)], to);
+    const [a, b] = [bay[i - 1], bay[i]], to = [b[2] - a[2], 0, a[0] - b[0]], z = Math.max(0, Math.min(a[2], b[2]) - 0.02);
+    // Black close behind a radiator that one sees from in front: light paint, seen edgewise, would shine through it.
+    const seen = [0, 0.25, 0.5, 0.75, 1].some((t) => [a, b].some((p) => (skin.fins(mix(level(p), p[1], t), z) ?? Infinity) - p[0] < 0.2));
+    both(BONE.body, seen ? BLACK : PAINT, [a, b, low(b), low(a)], to);
     both(BONE.body, PAINT, [low(a), low(b), near(b), near(a)], [0, 1, 0]);
     if (flat(bay[from]) && flat(b) && flat(bay[i + 1])) continue;
     both(BONE.body, BLACK, [over(bay[from]), over(b), down(b), down(bay[from])], from < i - 1 ? [0, 0, -1] : to);
@@ -529,7 +534,13 @@ function onLid({ cells }, x, z) {
 // Nobody measured these: an engine across the car with what every one of them has, at the usual places, made to fit under this bonnet.
 function engineOf({ spec, ways, out, joints, bonnet, skin }) {
   const { bay } = joints, [x0, x1] = bay.x, long = x1 - x0, pen = out.part(BONE.body), roof = (x, z) => onLid(bonnet, x, z) - 0.055;
-  let half = 0.4; // of the bar over the radiator: as wide as the nose allows
+  // How far from the middle something may go whose front is at x: it stays behind the paint, so far, and behind the radiators that one sees through the openings in front
+  const widest = (x, y0, y1, most, far = 0.015) => {
+    const free = (z) => [0, 0.25, 0.5, 0.75, 1].every((t) => { const y = mix(y0, y1, t); return (skin.front(y, z) ?? Infinity) >= x + far && (skin.fins(y, z) ?? Infinity) >= x + 0.01; });
+    let z = 0.2;
+    while (z + 0.01 < most + 1e-9 && free(z + 0.01)) z += 0.01;
+    return z;
+  };
   const place = (t) => mix(x0, x1, t), box = (mat, xa, xb, y0, y1, z0, z1) => pen.box(mat, Math.min(xa, xb), Math.max(xa, xb), y0, y1, z0, z1, 'xXYzZ'), top = (xa, xb, z0, z1) => Math.min(...[xa, xb].flatMap((x) => [roof(x, z0), roof(x, z1)]));
   // Hoses end in something, only the wide pipe for the air has a lid at its end. Caps stand on something, so they need none below.
   const hose = (mat, r, ...line) => { for (let i = 1; i < line.length; i++) pen.tube(mat, line[i - 1], line[i], r, r, 7, r > 0.02 && i === line.length - 1 ? 1 : false); };
@@ -558,17 +569,19 @@ function engineOf({ spec, ways, out, joints, bonnet, skin }) {
   hose(HOSE, 0.03, [a1 - 0.05, air - 0.08, 0.18], [a1 + 0.03, air - 0.09, 0.27], [place(0.72), Math.min(air - 0.1, roof(place(0.72), 0.27) - 0.03), 0.28]);
 
   // The radiator in front with its fan, cap and hoses, and the bar over it that takes the lock
-  const front = x1 - 0.03, tall = Math.min(top(front - 0.05, front, -0.34, 0.34), bay.floor + 0.5);
-  box(SEAL, front - 0.045, front - 0.005, bay.floor + 0.02, tall - 0.03, -0.34, 0.34);
-  box(METAL, front - 0.055, front, tall - 0.03, tall, -0.34, 0.34);
+  const front = x1 - 0.03, tall = Math.min(top(front - 0.05, front, -0.34, 0.34), bay.floor + 0.5), wide = widest(front, bay.floor + 0.02, tall, 0.34, 0);
+  box(SEAL, front - 0.045, front - 0.005, bay.floor + 0.02, tall - 0.03, -wide, wide);
+  box(METAL, front - 0.055, front, tall - 0.03, tall, -wide, wide);
   pen.tube(BLACK, [front - 0.075, (bay.floor + tall) / 2, 0.02], [front - 0.045, (bay.floor + tall) / 2, 0.02], 0.13, 0.15, 14, false);
   pen.tube(HOSE, [front - 0.09, (bay.floor + tall) / 2, 0.02], [front - 0.045, (bay.floor + tall) / 2, 0.02], 0.035, 0.035, 8, -1);
   for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2, c = (r, d) => [front - 0.07 + d * 0.2, (bay.floor + tall) / 2 + Math.sin(t + d) * r, 0.02 + Math.cos(t + d) * r]; pen.look(HOSE, [c(0.03, -0.3), c(0.125, -0.22), c(0.125, 0.22), c(0.03, 0.3)], [-1, 0, 0]); }
   lid(CHROME, front - 0.028, tall, tall + 0.012, -0.2, 0.024);
   hose(HOSE, 0.018, [front - 0.05, tall - 0.03, 0.24], [front - 0.12, tall - 0.045, 0.22], [e1 - 0.02, cover - 0.06, 0.11]);
-  const [bar, side] = [bonnet.free[0], bonnet.free[2]], by = Math.min(bar[1], side[1]) - 0.05;
-  while (half > 0.2 && [by - 0.03, by].some((y) => (skin.front(y, half) ?? Infinity) < front + 0.035)) half -= 0.01;
-  box(PAINT, front - 0.004, front + 0.02, by - 0.03, by, -half, half);
+  const [bar, side] = [bonnet.free[0], bonnet.free[2]], by = Math.min(bar[1], side[1]) - 0.05, half = widest(front + 0.012, by - 0.03, by, 0.4);
+  // Its ends slant: seen edgewise they would shine through the radiator in front of them.
+  const [under, over] = [by - 0.03, by].map((y) => [[front + 0.012, y, -half], [front + 0.012, y, half], [front - 0.008, y, half + 0.03], [front - 0.008, y, -half - 0.03]]);
+  pen.look(PAINT, over, [0, 1, 0]);
+  under.forEach((p, i) => { const q = (i + 1) % 4; pen.look(PAINT, [p, under[q], over[q], over[i]], [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]][i]); });
   box(CHROME, front - 0.02, front + 0.01, by - 0.002, by + 0.012, -0.035, 0.035);
 
   // The battery on the left, bottles for water, the brake with its servo at the bulkhead, and the tops of the springs
