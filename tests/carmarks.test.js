@@ -100,11 +100,12 @@ test('what is said while there is no storage is sent on the day it is back', asy
 });
 
 test('fast typing makes one write at a time, and the last word is kept', async () => {
-  const far = cloud({}, { slow: 5 }), marks = openMarks({ ids, shelf: shelf(), claude: far, changed: quiet });
+  // One write takes longer than all the typing, also on Windows, where the shortest wait is 16 ms.
+  const far = cloud({}, { slow: 150 }), marks = openMarks({ ids, shelf: shelf(), claude: far, changed: quiet });
   await wait();
   far.answer();
   for (const note of ['t', 'to', 'too', 'too s', 'too small']) { marks.set('saga', { ...wrong, note }); await wait(1); }
-  await wait(60);
+  for (let i = 0; i < 40 && !(marks.state === 'saved' && far.docs.get('saga')?.note === 'too small'); i++) await wait(50);
   assert.equal(far.docs.get('saga').note, 'too small');
   assert.equal(far.calls.most, 1);
   assert.ok(far.log.length < 5, `${far.log.length} writes`);
