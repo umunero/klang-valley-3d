@@ -21,7 +21,17 @@ Counted within 3 km of the centre, 64 tiles, in the finished shapes.
 | Two of them on each other | 2.5 km | 6.0 km | 1 m |
 | Edges where one looks through below a pavement | not counted | 9.4 km | 15 m |
 
-The price: 12 of 100 more triangles for the streets of a tile, most of them for the sides of pavements that had none (4 of 100 on weak devices). A tile does not take longer: 24 ms in the background, 25 before.
+The same in the whole map, 2,835 tiles:
+
+| | With 121 and 122 | Now |
+| --- | ---: | ---: |
+| Beginnings of pavements at junctions, of 153,113, where more than 0.5 m is missing though there is room | 5,496 | **6** |
+| Pavements and kerbs that lie on another road | 14.8 km | **0.12 km** |
+| Pavements and kerbs that are missing somewhere beside a street though there is room | 54.9 km | 2.9 km |
+| Two of them on each other | 150 km | 17 m |
+
+The price: 12 of 100 more triangles for the streets of a tile, most of them for the sides of pavements that had none (4 of 100 on weak devices). A tile does not take longer to build than before: about 29 ms in the background,
+24 for weak devices.
 
 ## How it works
 
@@ -50,10 +60,12 @@ The price: 12 of 100 more triangles for the streets of a tile, most of them for 
 
 ## What is left
 
-- **At the outside of very sharp bends** of small streets up to 1.2 m of the kerb are missing, at 23 places within 3 km, for example at -10, 1043.
+- **Where a small street has a sharp bend** or goes on as a road without a kerb, up to 1.2 m of its kerb can be missing, at 23 places within 3 km, for example at -615, 1393. That is most of the 2.9 km above. In some sharp bends
+  nothing is missing at all: the road is drawn a little beside the line of the map there, and the count follows that line.
 - **Weak devices** keep thin lines of grass between two small streets that lie close beside each other, as before. To close them, too, would cost 2 ms for each tile.
 - **On a slope** a pavement can be up to 20 cm too high or too low where the ground has a fold: 0.2 of 100 m² are off by more than 5 cm. It was the same before.
 - **18 ends have no side** within 3 km, together 15 m: there two roads meet that lie a little beside each other.
+- **Beside a ramp** that is more than 1.6 m above the ground (`TOUCH`) a pavement goes on below it. Where the ramp gets lower it is cut. So it can end below the edge of the ramp, for example at -5629, 1055.
 - **Some footpaths of the map** lie on a junction.
 
 ## Checked

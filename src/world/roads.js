@@ -461,12 +461,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   // road. Or the strip that goes on around the corner
   const further = new Map();
   for (const [node, arms] of junctions) {
-    const { e, end } = arms[0], middle = middleOf(arms), [x, z] = middle, up = e.lift ? e.lift[end ? e.n - 1 : 0] : 0;
-    const edges = surfaceOf(x, z, arms), lift = Math.max(up, ...arms.map((arm) => arm.h)); // how high it is
+    const middle = middleOf(arms), [x, z] = middle, edges = surfaceOf(x, z, arms), { lift, y, raised } = levelOf(arms), known = new Map();
     const rims = lift > 0.06 || (near && arms.some((arm) => Math.max(arm.w, arm.w2) > (plain ? 0.4 : 0))) ? rimsOf(x, z, arms, edges) : [];
-    // Each road has its own height where it ends, and between them the surface rises and falls.
-    const ends = new Map(arms.flatMap((arm) => [arm.a, arm.b].map((c) => [c, arm.h > 0.02 ? ground(arm.x, arm.z) + arm.h : ground(...c)])));
-    const level = up > 0.02 ? ground(x, z) + up : null, y = (c) => ends.get(c) ?? level ?? ground(...c), over = (c) => y(c) - ground(...c), known = new Map();
     const corner = (c) => known.get(c) ?? known.set(c, put(c[0], y(c) + 0.012, c[1], 0, 1, 0, c[0], c[1], 0, SURFACE.junction << 8)).get(c);
     mesh.idx = lift > 0.06 ? tall : flat;
     for (const { p, q } of edges) lay([corner(middle), corner(q), corner(p)], lift > 0.02);
@@ -486,14 +482,17 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       lay(turn > 0 ? ring : ring.reverse(), true);
     }
     // Along its rim a rail, or on the ground a pavement
-    const raised = ({ edge: { p, q } }) => Math.max(over(p), over(q)) > 0.06, here = new Set(arms.map((arm) => arm.e));
-    if (lift > 0.06) bear(x, z, arms, edges, rims, y, lift, raised, here);
-    if (!near) continue;
-    if (lift <= 0.06) crossing(node, arms, edges, rims, true);
-    else {
-      for (const { p, q } of edges) if (lift < TOUCH || (over(p) + over(q) + over(middle)) / 3 < TOUCH) triangle(x, z, p, q);
-      corners(node, arms, rims.filter((rim) => !raised(rim)), true);
-    }
+    if (lift > 0.06) bear(x, z, arms, edges, rims, y, lift, raised, new Set(arms.map((arm) => arm.e)));
+    if (near) crossing(node, arms, edges, rims, true);
+  }
+
+  // How high a junction is. Each road has its own height where it ends, and between them the surface rises and falls. lift: how high it gets above the ground,
+  // y and over: how high the middle or a corner is, and how high above the ground, raised: is a rim, see rimsOf(), above the ground?
+  function levelOf(arms) {
+    const { e, end } = arms[0], [x, z] = middleOf(arms), up = e.lift ? e.lift[end ? e.n - 1 : 0] : 0;
+    const ends = new Map(arms.flatMap((arm) => [arm.a, arm.b].map((c) => [c, arm.h > 0.02 ? ground(arm.x, arm.z) + arm.h : ground(...c)])));
+    const level = up > 0.02 ? ground(x, z) + up : null, y = (c) => ends.get(c) ?? level ?? ground(...c), over = (c) => y(c) - ground(...c);
+    return { lift: Math.max(up, ...arms.map((arm) => arm.h)), y, over, raised: ({ edge: { p, q } }) => Math.max(over(p), over(q)) > 0.06 };
   }
 
   // The outside of a very sharp bend, see sliceOf()
@@ -521,17 +520,18 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     laid.add();
   }
 
-  // A junction on the ground, as shapes for the pavements, and those that lead around its corners. Where a parking lane comes out of a house they go on, as if
-  // it was not there, see housed()
+  // All of a junction that lies about as high as the ground, as shapes for the pavements, and those that lead around its corners. Where a parking lane comes
+  // out of a house they go on, as if it was not there, see housed()
   function crossing(node, arms, edges, rims, own) {
-    const [x, z] = middleOf(arms), open = arms.filter((arm) => !housed(arm.e));
+    const middle = middleOf(arms), [x, z] = middle, open = arms.filter((arm) => !housed(arm.e)), { lift, over, raised } = levelOf(arms);
     if (open.length > 1 && open.length < arms.length) {
       arms = open;
       edges = surfaceOf(x, z, arms);
       rims = null;
     }
-    for (const { p, q } of edges) triangle(x, z, p, q);
-    corners(node, arms, rims ?? rimsOf(x, z, arms, edges), own);
+    for (const { p, q } of edges) if (lift < TOUCH || (over(p) + over(q) + over(middle)) / 3 < TOUCH) triangle(x, z, p, q);
+    rims ??= rimsOf(x, z, arms, edges);
+    corners(node, arms, lift > 0.06 ? rims.filter((rim) => !raised(rim)) : rims, own);
   }
 
   // The pavements at the corners of a junction on the ground, between each road and the next one. own: does this tile draw them?
@@ -652,8 +652,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     loosely(far);
     for (const [node, arms] of far) {
       const [x, z] = middleOf(arms);
-      if (x < -40 || z < -40 || x > 1040 || z > 1040 || arms.some((arm) => arm.h > 0.06)) continue;
-      crossing(node, arms, surfaceOf(x, z, arms), null, false);
+      if (x > -40 && z > -40 && x < 1040 && z < 1040) crossing(node, arms, surfaceOf(x, z, arms), null, false);
     }
     for (const strip of strips) if (strip.e.n) reach(strip);
     for (const strip of strips) {

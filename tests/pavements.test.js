@@ -159,6 +159,13 @@ test('a pavement also ends at a road of the tile next to it, and both tiles agre
     const near = build([street], { weak, beyond: { roads: [next], buildings: [] } }), far = build([move(next, -1000)], { weak, tx: 1, ox: 1000, beyond: { roads: [move(street, -1000)], buildings: [] } });
     fine(roads, above([near.mesh, 0, 0], [far.mesh, 1000, 0]), `${what} in the next tile`, { weak });
   }
+  // Right behind the border a junction: a road to the north, and one to the south that is level or climbs
+  for (const up of [0, 4]) for (const weak of [false, true]) {
+    const wide = { cls: ROAD.motorway, flags: LINK | ONEWAY, width: 9.6 }, west = piece(1, 2, [1000, 500, 930, 500], { tb: 0 });
+    const roads = [piece(5, 1, [1000.8, 500, 1000, 500], { ta: 4.8 }), piece(6, 5, [1000.8, 440, 1000.8, 500], { ...wide, tb: 4.8 }), piece(5, 7, [1000.8, 500, 1000.8, 540], { ...wide, ta: 4.8, lift: up ? Float32Array.from([0, up]) : null })];
+    const near = build([west], { weak, beyond: { roads, buildings: [] } }), far = build(roads.map((e) => move(e, -1000)), { weak, tx: 1, ox: 1000, beyond: { roads: [move(west, -1000)], buildings: [] } });
+    fine([west], above([near.mesh, 0, 0], [far.mesh, 1000, 0]), `a junction in the next tile, one of its roads ${up} m high`, { weak });
+  }
 });
 
 test('beside a ramp the pavement ends where the road leaves the ground, and it follows the folds of the ground', () => {
@@ -212,8 +219,9 @@ test('in the city pavements reach the other road, do not lie on it, and have a s
   }
 });
 
-test('a tile looks the same whichever one was made before it', async () => {
-  const [one, two] = [await cityTile(0, -1), await cityTile(-1, 1)], make = (tile) => buildRoads(tile, terrain, 2, null).mesh, first = make(one);
+test('a tile looks the same whichever one was made before it, and stays as it is when the next one is made', async () => {
+  const [one, two] = [await cityTile(0, -1), await cityTile(-1, 1)], make = (tile) => buildRoads(tile, terrain, 2, null), first = make(one), kept = structuredClone(first);
   make(two);
-  assert.deepEqual(make(one), first);
+  assert.deepEqual(first, kept);
+  assert.deepEqual(make(one), kept);
 });

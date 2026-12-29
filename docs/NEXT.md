@@ -816,7 +816,7 @@ places. Where a wide road meets a narrow one there is no step in the kerb and no
 [handover/junctions.md](handover/junctions.md) and [handover/bends.md](handover/bends.md). `tests/junctions.test.js` and `tests/turns.test.js` guard it.
 
 **Pavements and kerbs end exactly where the other road begins** (asked for on 28 December 2026, built on 29 December, on the branch `claude/beautiful-pasteur-tafr89`). Within 3 km of the centre 324 of 6,665 pavements still began
-too late at a junction, now 1; 1,051 m lay on another road, now 5 m; 6 km lay on each other, now 1 m. Where a pavement ends one sees its side, no longer the hole below it. A tile takes no longer than before, with 12 of 100 more
+too late at a junction, now 1 (in the whole map 5,496 of 153,113, now 6); 1,051 m lay on another road, now 5 m; 6 km lay on each other, now 1 m. Where a pavement ends one sees its side, no longer the hole below it. A tile takes no longer than before, with 12 of 100 more
 triangles for its streets. How it works, what is left and how it was checked: [handover/pavements.md](handover/pavements.md). `tests/pavements.test.js` guards it.
 
 ### The feet: open
