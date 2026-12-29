@@ -78,7 +78,7 @@ function bus(pen, lod) {
     
   }
   rapidKL(skin, 'front', [0.02, 0.83], 0.205);
-  plate(skin, 'front', 'RAPID 733', [0, 0.505], { high: 0.12, wide: 0.54 });
+  plate(skin, 'front', [0, 0.505], { high: 0.12, wide: 0.54 });
   if (near) say(skin, 'front', 'FOTON', 0, 1.14, 0.085, 0.56, matt(0xc4c8cc), { bold: 0.2, gap: 0.22 });
 
   // ---- the rear, plain ----
@@ -91,7 +91,7 @@ function bus(pen, lod) {
     }
   }
   if (near) rapidKL(skin, 'rear', [0, 1.02], 0.19, INK);
-  plate(skin, 'rear', 'RAPID 733', [0, 0.72], { high: 0.12, wide: 0.54 });
+  plate(skin, 'rear', [0, 0.72], { high: 0.12, wide: 0.54 });
 
   // ---- the sides ----
   rapidKL(skin, 'left', [1.3, 0.92], 0.21);

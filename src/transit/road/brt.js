@@ -118,7 +118,7 @@ function front(skin, lod) {
     skin.lay('front', round(s * 0.83, 3.06, 0.055, 8, 0.022), METAL, { out: 0.008 });
   }
   rapidKL(skin, 'front', [-0.06, 0.745], 0.23);
-  plate(skin, 'front', 'BNG 4110', [0, 0.405], { high: 0.14, wide: 0.54 });
+  plate(skin, 'front', [0, 0.405], { high: 0.14, wide: 0.54 });
   if (lod === 2) return;
   // The maker's emblem as a plain oval.
   skin.lay('front', round(0, 0.635, 0.082, near ? 14 : 6, 0.052), METAL, { out: 0.009 });
@@ -170,7 +170,7 @@ function rear(skin, lod) {
     for (const [y, mat] of [[1.27, TAIL], [1.09, STOP], [0.91, s > 0 ? RIGHT : LEFT], [0.73, METAL]]) if (lod < 2 || y > 1) lamp(skin, 'rear', s * 1.02, y, 0.062, mat, { ring: null, n: near ? 10 : 6, out: near ? 0.008 : 0.025 });
   }
   skin.lay('rear', rect(-0.14, 0.14, 2.86, 2.93), STOP, { out: 0.03 });
-  if (lod < 2) plate(skin, 'rear', 'BNG 4110', [0, 0.8], { high: 0.14, wide: 0.54 });
+  if (lod < 2) plate(skin, 'rear', [0, 0.8], { high: 0.14, wide: 0.54 });
   rapidKL(skin, 'rear', [0, 1.5], 0.2);
   if (!near) return;
   line(skin, 'rear', [[-0.8, 0.55], [-0.8, 1.38], [0.8, 1.38], [0.8, 0.55], [-0.8, 0.55]], 0.012, GAP);

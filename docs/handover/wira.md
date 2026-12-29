@@ -10,6 +10,7 @@ It is made in code. No model and no picture of others is in it.
 
 **All number plates are blank, a wish of the owner of 29 December 2026:** the black plate is there, without a word and without a number. That holds for every vehicle: the 15 real cars,
 the generic ones, buses, lorries and motorbikes. Nothing writes on a plate any more, see `K.plate` in `carPaint()` in `src/life/carshapes.js`; `tests/carplates.test.js` keeps it so.
+The buses, vans and taxis of [road-vehicles.md](road-vehicles.md) get theirs from `plate()` in `src/transit/road/fittings.js`, black or white and blank, too; `tests/road-vehicles.test.js` looks at each of them from in front and from behind.
 
 Below a front plate there is no strip of paint that is only millimetres wide: from a few metres away it is a row of light dots, and on a blank plate that looks like writing. So on the Axia and the
 Inspira the plate now hangs 12 mm lower, over the edge of the opening, and on the Rusa 4 mm lower.

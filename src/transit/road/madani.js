@@ -8,8 +8,8 @@ import { AMBER, HEAD, LEFT, RIGHT, RUBBER, SILVER, STOP, TAIL, cabin, dark, lamp
 import { display, word } from './letters.js';
 import { Skin, both, rect, round, whole } from './skin.js';
 
-const FRONT = 1.33, REAR = -1.297, R = 0.3195, HALF = 0.9045, NUMBER = 'GET 7070';
-const RED = paint(0x9a1016), BLACK = dark(), GAP = matt(0x121416), CLEAR = tinted(0x1a2226, 0.2), SMOKE = tinted(0x10161a, 0.45), PLATE = matt(0xe9ebe9), TAG = matt(0x868b8f), INK = matt(0xc4161c);
+const FRONT = 1.33, REAR = -1.297, R = 0.3195, HALF = 0.9045;
+const RED = paint(0x9a1016), BLACK = dark(), GAP = matt(0x121416), CLEAR = tinted(0x1a2226, 0.2), SMOKE = tinted(0x10161a, 0.45), PLATE = { hex: 0xe9ebe9, kind: K.plate }, TAG = { hex: 0x868b8f, kind: K.plate };
 const CHROME = { hex: 0xd3d8db, kind: K.metal }, GREY = { hex: 0x5f676c, kind: K.metal }, SLAT = { hex: 0x2c3135, kind: K.metal }, LENS = { hex: 0x474e53, kind: K.metal }, SHADE = dark(0x111416), SMOKED = matt(0x3a0a0b), REFLECTOR = { hex: 0x9c211c, kind: K.metal };
 
 // ---------- the body ----------
@@ -267,7 +267,6 @@ function front(pen, skin, up, shape) {
   pen.box(GAP, 2.24, 2.341, 0.373, 0.511, -0.27, 0.27, 'XyYzZ');
   flatly(pen, PLATE, [rect(-0.263, 0.263, 0.38, 0.504)], () => 2.343, 1);
   flatly(pen, TAG, [rect(0.217, 0.263, 0.38, 0.504)], () => 2.344, 1); // on these plates a grey strip stands on the left, where that of an electric car is green
-  flatly(pen, INK, word('front', NUMBER, [-0.023, 0.402], 0.079, { bold: 0.16, narrow: 1.12, middle: true }), () => 2.345, 1);
   // The wipers rest at the foot of the glass, their tips to the left: an arm and a blade each.
   const over = ([z, y, far]) => { const { p, n } = skin.spot('front', z, y); return p.map((v, i) => v + n[i] * far); };
   for (const [foot, mid, from, to] of [[[0.6, 1.02, 0.02], [0.2, 1.042, 0.034], [0.48, 1.036, 0.016], [-0.135, 1.04, 0.016]], [[-0.06, 1.01, 0.02], [-0.4, 1.034, 0.034], [-0.13, 1.026, 0.016], [-0.67, 1.047, 0.016]]]) {
@@ -319,7 +318,7 @@ function rear(pen, skin, up, shape) {
   pen.look(RED, [...[-0.384, -0.345, 0, 0.345, 0.384].map((z) => on(z, foot)), wall(0.355, foot), wall(-0.355, foot)], [0, 1, 0]);
   for (const s of [-1, 1]) pen.look(RED, [on(s * 0.418, top), on(s * 0.384, foot), wall(s * 0.355, foot), wall(s * 0.389, top)], [-0.3, 0, -s]);
   const lean = (y) => -2.262 + ((y - 0.766) / 0.132) * 0.033, more = (far) => (y) => lean(y) - far;
-  for (const [far, mat, rings] of [[-0.004, GAP, [rect(-0.268, 0.268, 0.764, 0.901)]], [0, PLATE, [rect(-0.26, 0.26, 0.77, 0.895)]], [0.001, TAG, [rect(-0.26, -0.215, 0.77, 0.895)]], [0.002, INK, word('rear', NUMBER, [0.023, 0.794], 0.076, { bold: 0.16, narrow: 1.12, middle: true })]]) flatly(pen, mat, rings, more(far), -1);
+  for (const [far, mat, rings] of [[-0.004, GAP, [rect(-0.268, 0.268, 0.764, 0.901)]], [0, PLATE, [rect(-0.26, 0.26, 0.77, 0.895)]], [0.001, TAG, [rect(-0.26, -0.215, 0.77, 0.895)]]]) flatly(pen, mat, rings, more(far), -1);
 }
 
 // What only the near form has on its sides: the bright line below the windows, the joints of the doors, their handles, the flap of the petrol tank on the left.

@@ -73,7 +73,7 @@ walls with openings, shutters, mouldings, tile roofs, awnings, signs, trees.
 when somebody comes near its rooms. In `room` such boards go into `t.rooms` instead of `t.signs`: `board({ ...t, signs: t.rooms }, name, corners)`.
 
 **`buses`** stand there and never drive, and nobody sits in them. `pasarseni/hub.js` is the example. `id` is a model in `MODELS` of
-[transit/road/shapes.js](../transit/road/shapes.js), `how` what its displays and number plates say (see the file of the model), `x` and `z` its middle, `turn` where its
+[transit/road/shapes.js](../transit/road/shapes.js), `how` what its displays say (see the file of the model), `x` and `z` its middle, `turn` where its
 front looks (0 is east, `Math.PI / 2` south), `long`, `wide` and `high` the size of the model. Weak devices show only those with `weak: true`. Nothing of this is loaded
 before somebody comes near, see [transit/buses.js](../transit/buses.js). `tests/standing.test.js` watches that they stand on the road, beside the kerb and in nothing else.
 

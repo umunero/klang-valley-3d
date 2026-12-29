@@ -114,8 +114,8 @@ function bus(pen, lod) {
     if (lod < 2) hatched(skin, ...(s > 0 ? [0.36, 0.94] : [-0.94, -0.36]), 0.5, 0.63);
   }
   skin.lay('rear', rect(-0.09, 0.09, 3.99, 4.06), STOP, { out: 0.03 });
-  plate(skin, 'front', 'WB 5634 U', [0, 0.42], { high: 0.13, wide: 0.54 });
-  plate(skin, 'rear', 'WB 5634 U', [0, 0.82], { high: 0.13, wide: 0.54 });
+  plate(skin, 'front', [0, 0.42], { high: 0.13, wide: 0.54 });
+  plate(skin, 'rear', [0, 0.82], { high: 0.13, wide: 0.54 });
   rapidKL(skin, 'front', [0.01, 0.9], 0.215);
   for (const side of ['left', 'right']) rapidKL(skin, side, [-4.48, 2.66], 0.23);
 

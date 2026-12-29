@@ -108,8 +108,8 @@ function bus(pen, lod) {
     if (lod < 2) hatched(skin, ...(s > 0 ? [0.42, 0.98] : [-0.98, -0.42]), 0.42, 0.55);
   }
   if (lod < 2) skin.lay('rear', rect(-0.09, 0.09, 2.76, 2.84), STOP, { out: 0.03 });
-  plate(skin, 'front', 'WPV 6605', [0, 0.38], { high: 0.13, wide: 0.5 });
-  plate(skin, 'rear', 'WPV 6605', [0, 0.62], { high: 0.13, wide: 0.5 });
+  plate(skin, 'front', [0, 0.38], { high: 0.13, wide: 0.5 });
+  plate(skin, 'rear', [0, 0.62], { high: 0.13, wide: 0.5 });
   if (lod < 2) {
     for (const where of ['left', 'right']) {
       skin.lay(where, word(where, 'rapidKL', [5.12, 2.715], 0.11, { bold: 0.2, slant: 0.25, narrow: 1.2, middle: true }), INK, { out: near ? 0.006 : 0.02 });

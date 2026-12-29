@@ -89,7 +89,7 @@ function bus(pen, lod) {
     skin.lay('front', LAMP.map(([a, b]) => [s * a, b]), dark(0x15181b), { out: [0.004, 0.014, 0.032][lod] });
     for (const [a, b, r] of [[1.02, 0.875, 0.032], [0.84, 0.82, 0.027], [0.68, 0.775, 0.021]]) if (lod < 2 || r > 0.03) lamp(skin, 'front', s * a, b, r, HEAD, { ring: null, n: near ? 8 : 6, out: [0.01, 0.022, 0.042][lod] });
   }
-  plate(skin, 'front', 'BQM 6423', [0, 0.5], { high: 0.14, wide: 0.58 });
+  plate(skin, 'front', [0, 0.5], { high: 0.14, wide: 0.58 });
   if (lod < 2) {
     skin.lay('front', rect(-0.5, 0.5, 0.71, 0.755, 0.02, 1), GAP, { out: 0.008 });
     skin.lay('front', word('front', 'GOKL', [0, 0.79], 0.12, { bold: 0.19, slant: 0.35, narrow: fit('GOKL', 0.12, 0.62), middle: true }), WHITE, { out: 0.012 });
@@ -106,7 +106,7 @@ function bus(pen, lod) {
       hatched(skin, ...(s > 0 ? [0.45, 0.95] : [-0.95, -0.45]), 0.75, 0.91, near ? 4 : 3);
     }
   }
-  plate(skin, 'rear', 'BQM 6423', [0, 0.5], { high: 0.13, wide: 0.52 });
+  plate(skin, 'rear', [0, 0.5], { high: 0.13, wide: 0.52 });
 
   // ---- what is painted and written on the sides ----
   if (lod < 2) {

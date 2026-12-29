@@ -96,8 +96,8 @@ function bus(pen, lod) {
   }
   skin.lay('rear', rect(-0.09, 0.09, 2.68, 2.76), STOP, { out: 0.03 });
   skin.lay('front', [[0.4, 0.49], [0.32, 0.61], [-0.2, 0.61], [-0.3, 0.49]], dark(0x0b0c0e), { out: 0.008 });
-  plate(skin, 'front', 'JNU 6087', [0.05, 0.548], { high: 0.105, wide: 0.45, out: 0.012 });
-  plate(skin, 'rear', 'JNU 6087', [0, 0.82], { high: 0.13, wide: 0.52 });
+  plate(skin, 'front', [0.05, 0.548], { high: 0.105, wide: 0.45, out: 0.012 });
+  plate(skin, 'rear', [0, 0.82], { high: 0.13, wide: 0.52 });
 
   // The name: large in front and on both sides, small and white on the red above the front door and at the rear end.
   rapidKL(skin, 'front', [0.09, 0.915], 0.175);

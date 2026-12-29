@@ -4,7 +4,7 @@
 // inside. The stickers are those of the green one, without names and numbers. Where the emblem of the maker is, there is a plain disc.
 
 import { K, PART } from '../../life/carshapes.js';
-import { HEAD, LEFT, METAL, RIGHT, RUBBER, SILVER, STOP, cabin, dark, lamp, line, matt, paint, plate, tinted, wheels } from './fittings.js';
+import { HEAD, LEFT, METAL, RIGHT, RUBBER, SILVER, STOP, WHITE_PLATE, cabin, dark, lamp, line, matt, paint, plate, tinted, wheels } from './fittings.js';
 import { word } from './letters.js';
 import { Skin, at, both, grown, rect, round, whole } from './skin.js';
 
@@ -238,7 +238,7 @@ function taxi(pen, lod) {
     skin.lay('front', [[-0.582, 1.127], [-0.453, 1.137], [-0.421, 1.191], [-0.552, 1.186]], matt(0xa3262a));
     skin.lay('front', [[[-0.552, 1.14], [-0.473, 1.146], [-0.45, 1.182], [-0.532, 1.178]], [[-0.581, 1.086], [-0.507, 1.092], [-0.49, 1.119], [-0.567, 1.113]]], NOTE, { out: 0.005 });
   }
-  plate(skin, 'front', PLATE, [0, 0.42], { high: 0.111, wide: 0.506, back: NOTE, ink: INK, out: near ? 0.018 : 0.03 });
+  plate(skin, 'front', [0, 0.42], { high: 0.111, wide: 0.506, mat: WHITE_PLATE, out: near ? 0.018 : 0.03 });
 
   // The sides.
   if (near) {
@@ -285,7 +285,7 @@ function taxi(pen, lod) {
     skin.lay('rear', both(rect(0.5, 0.66, 0.468, 0.496, 0.006, 1)), REFLECTOR);
     line(skin, 'rear', [[-0.752, 0.415], [-0.6, 0.42], [0.6, 0.42], [0.752, 0.415]], 0.005, GAP);
   }
-  plate(skin, 'rear', PLATE, [0, 0.86], { high: 0.111, wide: 0.506, back: NOTE, ink: INK, out: near ? 0.012 : 0.03 });
+  plate(skin, 'rear', [0, 0.86], { high: 0.111, wide: 0.506, mat: WHITE_PLATE, out: near ? 0.012 : 0.03 });
 
   skin.draw(pen);
   // The underside, a little above the lower edge.
@@ -304,7 +304,6 @@ function taxi(pen, lod) {
   cabin(pen, { from: -1.5, to: 0.94, half: 0.72, floor: 0.28, dash: [0.52, 0.92], rows: [[-0.2, [[0.36, 0.5], [-0.36, 0.5]]], [-1.02, [[0, 1.24]]]], rest: 0.9, sits: { x: -0.16, z: 0.36, head: 1.16 } });
   room(pen);
 }
-const PLATE = 'HWK 3816'; // invented
 const HANDLES = [[-0.006, 0.824, 0.857], [-0.915, 0.87, 0.849]];
 
 // What one sees through the windows, or from a seat: their frames, the doors, the shelves behind the seats and under the windscreen, the ceiling.

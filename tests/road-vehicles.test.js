@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Pen } from '../src/life/carshapes.js';
-import { DISTANCES, close, dot, first, parts } from './carlook.js';
+import { DISTANCES, PLATE, close, dot, first, parts } from './carlook.js';
 
 const file = process.env.ROAD ?? 'index', found = await import(`../src/transit/road/${file}.js`);
 const MODELS = found.MODELS ?? Object.fromEntries(Object.values(found).filter((v) => v?.make && v.id).map((v) => [v.id, v]));
@@ -100,6 +100,20 @@ for (const [id, model] of Object.entries(MODELS)) {
         assert.ok(own.some((p) => p.at[0] < 0), `${DISTANCES[lod]}: an indicator at the rear`);
         assert.ok(own.every((p) => p.at[2] * side > 0), `${DISTANCES[lod]}: an indicator on the wrong side`);
       }
+    }
+  });
+
+  // A wish of the owner for all vehicles, see tests/carplates.test.js. Whoever looks at a plate from in front or from behind sees the plate, and nothing that lies on it.
+  test(`${id}: it has number plates, and they are blank`, () => {
+    for (const end of [1, -1]) for (const lod of [0, 1]) {
+      const all = look(id, lod).triangles.filter((t) => Math.abs(t.n[0]) > 1e-9 && t.corners.some((c) => c.at[0] * end > length / 2 - 0.5)), own = all.filter((t) => t.corners[0].kind === PLATE), covered = [];
+      assert.ok(own.length, `${DISTANCES[lod]}: no plate ${end > 0 ? 'in front' : 'behind'}`);
+      const corners = own.flatMap((t) => t.corners), [y0, y1] = reach(corners, 1), [z0, z1] = reach(corners, 2);
+      for (let y = y0 + 0.012; y < y1 - 0.012; y += 0.007) for (let z = z0 + 0.012; z < z1 - 0.012; z += 0.007) { // without its edge: on the van a bar lies over that
+        const ray = [[end * 20, y, z], [-end, 0, 0]], hit = first({ triangles: own }, ...ray) && first({ triangles: all }, ...ray);
+        if (hit && hit.piece.corners[0].kind !== PLATE) covered.push(`${y.toFixed(3)} ${z.toFixed(3)} ${hit.what}`);
+      }
+      assert.deepEqual(covered.slice(0, 6), [], `${DISTANCES[lod]}, ${end > 0 ? 'in front' : 'behind'}: ${covered.length} places`);
     }
   });
 

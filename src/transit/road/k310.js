@@ -326,7 +326,7 @@ function front(skin, pen, lod, out) {
     if (near) skin.lay('front', round(s * 0.852, 3.064, 0.034, 10, 0.052), GAP);
     skin.lay('front', round(s * 0.852, 3.064, 0.026, near ? 10 : 6, 0.0425), HEAD, { out, uv: 'box' });
   });
-  plate(skin, 'front', 'JMY 8371', [0, 0.63], { high: 0.113, wide: 0.5 });
+  plate(skin, 'front', [0, 0.63], { high: 0.113, wide: 0.5 });
   if (lod === 2) return;
 
   // The frame pressed into the slanted red panel.
@@ -419,7 +419,7 @@ function rear(skin, lod, out) {
     if (lod < 2) hatched(skin, ...(s > 0 ? [0.42, 1.04] : [-1.04, -0.42]), 0.5, 0.64);
   });
   skin.lay('rear', rect(-0.09, 0.09, 2.87, 2.94), STOP, { out: 0.03 });
-  plate(skin, 'rear', 'JMY 8371', [0, 0.82], { high: 0.13, wide: 0.52 });
+  plate(skin, 'rear', [0, 0.82], { high: 0.13, wide: 0.52 });
   if (!near) return;
   route(skin, 'rear', '753', '', [0, 2.3], { high: 0.2, dot: 0.025 });
   // The flap of the engine with its slots.

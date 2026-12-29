@@ -8,7 +8,7 @@
 // Left out: the name of the company on the front door, the maker's emblem, and what was added to the older car: spoiler, skirts, mouldings.
 
 import { K } from '../../life/carshapes.js';
-import { HEAD, LEFT, METAL, RIGHT, RUBBER, STOP, TAIL, cabin, dark, line, matt, mirror, paint, plate, tinted, wheels } from './fittings.js';
+import { HEAD, LEFT, METAL, RIGHT, RUBBER, STOP, TAIL, WHITE_PLATE, cabin, dark, line, matt, mirror, paint, plate, tinted, wheels } from './fittings.js';
 import { word } from './letters.js';
 import { Skin, rect, round, stroke, whole } from './skin.js';
 
@@ -17,7 +17,6 @@ const BLUE = paint(0x203b8a), BLACK = dark(0x14171a), GAP = matt(0x101216), SEAM
 const CLEAR = tinted(0x1a2226, 0.27), FRONT_PANE = tinted(0x12191d, 0.34), REAR_PANE = tinted(0x0d1316, 0.5);
 const WHITE = matt(0xe4e6e5), INK = matt(0x17191c), NOTE = matt(0x1c5fa8), GREY = { hex: 0x62686c, kind: K.metal }, LENS = { hex: 0xaeb3a6, kind: K.metal }, CLEAR_REAR = { hex: 0xbdbbb2, kind: K.metal }, GLOW = { hex: 0xe8e9e4, kind: K.lamp };
 const PALE = 0xbdbbb2, WHITE_LEFT = { ...LEFT, hex: PALE }, WHITE_RIGHT = { ...RIGHT, hex: PALE };
-const PLATE = 'HBV 5083';
 // The lip under the front bumper, from the middle to the wheel: where, how far it stands out, the heights of its upper edge, its nose and its lower edge.
 const LIP = [
   ['front', 0, 0.004, 0.388, 0.372, 0.325], ['front', 0.28, 0.008, 0.393, 0.372, 0.323], ['front', 0.47, 0.022, 0.408, 0.362, 0.316], ['front', 0.6, 0.036, 0.405, 0.35, 0.308], ['front', 0.7, 0.046, 0.398, 0.338, 0.298],
@@ -222,7 +221,7 @@ function front(pen, skin, lod) {
     for (const b of [[[0.504, 0.501], [0.258, 0.486], [0, 0.48]], [[0.535, 0.456], [0.25, 0.436], [0, 0.431]]]) skin.lay('front', stroke([...b.map(([z, y]) => [-z, y]), ...[...b].reverse().slice(1)], 0.012), matt(0x33373c), up);
     skin.lay('front', rect(-0.268, 0.268, 0.51, 0.636), GAP, { out: 0.012 });
   }
-  if (!far) plate(skin, 'front', PLATE, [0, 0.573], { high: 0.102, wide: 0.514, back: WHITE, ink: INK, out: near ? 0.015 : 0.03 });
+  if (!far) plate(skin, 'front', [0, 0.573], { high: 0.102, wide: 0.514, mat: WHITE_PLATE, out: near ? 0.015 : 0.03 });
   if (!near) return;
   // Gaps: bonnet, wings and bumper. Where the washers spray, the wipers, two papers behind the glass.
   for (const s of [-1, 1]) {
@@ -258,13 +257,12 @@ function rear(pen, skin, lod) {
     if (near) skin.lay('rear', between(TAIL_LAMP, 0.965, 0.974).map(([z, y]) => [z * s, y]), LENS, { out: 0.029 });
     skin.lay('rear', between(TAIL_LAMP, 1.02, 1.095).map(([z, y]) => [z * s, y]), s < 0 ? WHITE_LEFT : WHITE_RIGHT, { out: near ? 0.03 : 0.04 });
   }
-  // A strip of chrome over the plate, and the plate on a white board.
+  // A strip of chrome over the plate, and the plate, a white board.
   skin.lay('rear', whole([[0, 1.055], [0.3, 1.052], [0.45, 1.044], [0.46, 1.034], [0.3, 1.008], [0, 1]]), METAL, up);
-  if (far) { skin.lay('rear', rect(-0.27, 0.27, 0.81, 0.985), WHITE); return; }
+  if (far) { skin.lay('rear', rect(-0.27, 0.27, 0.81, 0.985), WHITE_PLATE); return; }
   skin.lay('rear', whole([[0, 1], [0.32, 1], [0.27, 0.8], [0.235, 0.768], [0, 0.765]]), BOWL);
-  skin.lay('rear', whole([[0, 0.992], [0.276, 0.992], [0.272, 0.86], [0.235, 0.808], [0.205, 0.797], [0, 0.795]]), WHITE, up);
+  skin.lay('rear', whole([[0, 0.992], [0.276, 0.992], [0.272, 0.86], [0.235, 0.808], [0.205, 0.797], [0, 0.795]]), WHITE_PLATE, up);
   if (!near) return;
-  skin.lay('rear', word('rear', PLATE, [0, 0.86], 0.066, { bold: 0.17, middle: true }), INK, { out: 0.01 });
   skin.lay('rear', round(0, 1.116, 0.05, 12, 0.037), METAL, up);
   skin.lay('rear', round(0, 1.116, 0.039, 10, 0.026), BOWL, { out: 0.01 });
   // The gap of the tailgate, the wiper.

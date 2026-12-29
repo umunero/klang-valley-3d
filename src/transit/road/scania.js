@@ -34,8 +34,8 @@ const PANES = {
   right: [[4.55, 5.42, 1.42], [2.73, 4.07, 1.45], [1.62, 2.57, 1.45], [0.6, 1.5, 1.45], [-0.7, 0.45, 1.45], [-1.66, -0.92, 1.45], [-3.0, -1.82, 1.85], [-4.38, -3.12, 1.85], [-5.48, -4.52, 1.85]],
 };
 
-// look: 'cream' or 'new', its paint and what goes with it stands below. number, to, reg: what its displays and its number plates say.
-function bus(pen, lod, { look = 'cream', number = '421', to = 'TMN DAGANG', reg = look === 'new' ? 'RAPID 650' : 'WA 9479 M' } = {}) {
+// look: 'cream' or 'new', its paint and what goes with it stands below. number, to: what its displays say.
+function bus(pen, lod, { look = 'cream', number = '421', to = 'TMN DAGANG' } = {}) {
   const near = !lod, own = LOOKS[look], [edge, roof] = own.rows;
   const skin = new Skin({
     ends: [-6, 6],
@@ -77,8 +77,8 @@ function bus(pen, lod, { look = 'cream', number = '421', to = 'TMN DAGANG', reg 
     if (lod < 2) hatched(skin, ...(s > 0 ? [0.42, 1.06] : [-1.06, -0.42]), 0.46, 0.59);
   }
   skin.lay('rear', rect(-0.09, 0.09, 2.74, 2.82), STOP, { out: 0.03 });
-  plate(skin, 'front', reg, [0, own.plate], { high: 0.125, wide: 0.49 });
-  plate(skin, 'rear', reg, [0, 0.82], { high: 0.125, wide: 0.49 });
+  plate(skin, 'front', [0, own.plate], { high: 0.125, wide: 0.49 });
+  plate(skin, 'rear', [0, 0.82], { high: 0.125, wide: 0.49 });
   own.names(skin);
 
   if (near) {

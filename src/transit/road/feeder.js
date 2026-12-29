@@ -102,7 +102,7 @@ function bus(pen, lod) {
     else lamp(skin, 'front', s * 1.09, 0.96, 0.09, HEAD, { ring: null, n: 6 });
     if (near) for (const [a, b] of [[1.14, 0.74], [1.02, 0.62]]) skin.lay('front', round(s * a, b, 0.016, 6), INK, { out: 0.008 });
   }
-  plate(skin, 'front', 'VH 4925', [0, 0.6], { high: 0.15, wide: 0.6 });
+  plate(skin, 'front', [0, 0.6], { high: 0.15, wide: 0.6 });
 
   // ---------- the rear ----------
   for (const s of [-1, 1]) {
@@ -112,7 +112,7 @@ function bus(pen, lod) {
     if (near) hatched(skin, ...(s > 0 ? [0.45, 1.11] : [-1.11, -0.45]), 0.44, 0.62, 3);
   }
   if (near) route(skin, 'rear', 'T801', '', [0, 2.65], { high: 0.17, dot: 0.02, inks: [0xff2d1c, 0xffa126] });
-  plate(skin, 'rear', 'VH 4925', [0, 0.6], { high: 0.14, wide: 0.6 });
+  plate(skin, 'rear', [0, 0.6], { high: 0.14, wide: 0.6 });
 
   // ---------- the sides ----------
   skin.lay('sides', rect(-6.05, 5.6, 2.855, 2.905), RED);

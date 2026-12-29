@@ -1,4 +1,4 @@
-// Letters for the vehicles, as lines of one width: words on the sides, number plates, and the dots of the route displays. The names of the companies are written with them, their
+// Letters for the vehicles, as lines of one width: words on the sides, and the dots of the route displays. The names of the companies are written with them, their
 // logos are not copied.
 
 import { stroke } from './skin.js';

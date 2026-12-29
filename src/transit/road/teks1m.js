@@ -8,7 +8,7 @@
 // Left out: the name of the company on the door (a bar stands there), the maker's emblem and the name of the car.
 
 import { K } from '../../life/carshapes.js';
-import { HEAD, LEFT, METAL, RIGHT, RUBBER, STOP, TAIL, cabin, dark, inside, line, matt, paint, tinted, wheels } from './fittings.js';
+import { HEAD, LEFT, METAL, RIGHT, RUBBER, STOP, TAIL, WHITE_PLATE, cabin, dark, inside, line, matt, paint, tinted, wheels } from './fittings.js';
 import { word } from './letters.js';
 import { Skin, both, rect, round, stroke, whole } from './skin.js';
 
@@ -17,7 +17,6 @@ const SILVER = paint(0x8f9398), BRONZE = paint(0x6b6150), SHINE = paint(0x968a75
 const CLEAR = tinted(0x1a2226, 0.27), FRONT_PANE = tinted(0x12191d, 0.4), REAR_PANE = tinted(0x0d1316, 0.56), QUARTER_PANE = tinted(0x0d1316, 0.7), PLASTIC = matt(0x1b1d1f), RIB = matt(0x2b2e31);
 const WHITE = matt(0xe4e6e5), INK = matt(0x17191c), BLUE = matt(0x3d4668), YELLOW = matt(0xd9b01e), RED = matt(0xa81a22), DARK_RED = matt(0x6e1f27), BAND = matt(0x33241f), BROWN = matt(0x49332b);
 const GREY = { hex: 0x62686c, kind: K.metal }, BAR = { hex: 0x3f4447, kind: K.metal }, CHROME = { hex: 0x8d9296, kind: K.metal }, LENS = { hex: 0x767d81, kind: K.metal }, DIM = { hex: 0x34383b, kind: K.metal }, SMOKE = { hex: 0x3b3127, kind: K.metal }, PALE = { hex: 0x6e6352, kind: K.metal }, GLOW = { hex: 0xe8e9e4, kind: K.lamp };
-const PLATE = 'HWC 7264';
 
 // Where silver meets bronze, from the end of the chrome strip along the bonnet to the small window: x, y, z.
 const EDGE = [[2.145, 0.709, 0.44], [2.1, 0.777, 0.545], [2.06, 0.806, 0.577], [1.94, 0.857, 0.633], [1.78, 0.902, 0.713], [1.43, 0.956, 0.792], [1.16, 0.999, 0.806]];
@@ -244,10 +243,9 @@ function front(pen, skin, lod) {
   // The plate stands on a black holder.
   if (!far) {
     pen.box(GAP, 2.2, 2.306, 0.392, 0.526, -0.244, 0.244, near ? 'XyYzZ' : 'zZ');
-    for (const [mat, x, wide, high] of near ? [[GREY, 2.308, 0.24, 0.062], [WHITE, 2.3095, 0.23, 0.053]] : [[WHITE, 2.31, 0.24, 0.062]]) pen.look(mat, [[x, 0.459 - high, -wide], [x, 0.459 - high, wide], [x, 0.459 + high, wide], [x, 0.459 + high, -wide]], [1, 0, 0]);
+    for (const [mat, x, wide, high] of near ? [[GREY, 2.308, 0.24, 0.062], [WHITE_PLATE, 2.3095, 0.23, 0.053]] : [[WHITE_PLATE, 2.31, 0.24, 0.062]]) pen.look(mat, [[x, 0.459 - high, -wide], [x, 0.459 - high, wide], [x, 0.459 + high, wide], [x, 0.459 + high, -wide]], [1, 0, 0]);
   }
   if (!near) return;
-  for (const r of word('front', PLATE, [0, 0.422], 0.074, { bold: 0.15, middle: true, narrow: 0.84 })) pen.look(INK, r.map(([z, y]) => [2.311, y, z]), [1, 0, 0]);
   // The name on the bonnet is read from the front.
   skin.lay('top', word('top', 'TEKS1M', [0, 0], 0.102, { bold: 0.19, narrow: 1.42, gap: 0.16, middle: true }).map((r) => r.map(([x, z]) => [2.108 - x, -0.033 - z])), BLUE);
   // The gap around the bonnet, laid from the front where the skin is steep; the washers, the wipers, papers behind the glass.
@@ -282,13 +280,12 @@ function rear(pen, skin, lod) {
   // A strip of chrome over the plate, which lies in a hollow; below the bumper a black part with two red reflectors.
   skin.lay('rear', half([[0, 1.01], [0.637, 1.014], [0.637, 0.967], [0.38, 0.957], [0, 0.952]]), CHROME, up);
   skin.lay('rear', half([[0, 0.467], [0.61, 0.467], [0.7, 0.452], [0.76, 0.416], [0.79, 0.35], [0.79, 0.29], [0.52, 0.317], [0, 0.325]]), PLASTIC);
-  if (far) { skin.lay('rear', rect(-0.257, 0.257, 0.806, 0.93), WHITE); return; }
+  if (far) { skin.lay('rear', rect(-0.257, 0.257, 0.806, 0.93), WHITE_PLATE); return; }
   if (near) skin.lay('rear', whole([[0, 0.952], [0.36, 0.956], [0.33, 0.84], [0.297, 0.766], [0.265, 0.748], [0, 0.728]]), paint(0x564d3f));
-  skin.lay('rear', rect(-0.257, 0.257, 0.806, 0.93), near ? GREY : WHITE, { out: 0.012 });
+  skin.lay('rear', rect(-0.257, 0.257, 0.806, 0.93), near ? GREY : WHITE_PLATE, { out: 0.012 });
   skin.lay('rear', both([[0.528, 0.419], [0.665, 0.417], [0.645, 0.383], [0.535, 0.382]]), { hex: 0x9a201b, kind: K.metal }, up);
   if (!near) return;
-  skin.lay('rear', rect(-0.247, 0.247, 0.815, 0.921), WHITE, { out: 0.014 });
-  skin.lay('rear', word('rear', PLATE, [0, 0.831], 0.074, { bold: 0.15, middle: true, narrow: 0.84 }), INK, { out: 0.016 });
+  skin.lay('rear', rect(-0.247, 0.247, 0.815, 0.921), WHITE_PLATE, { out: 0.014 });
   skin.lay('rear', whole([[0, 0.744], [0.26, 0.763], [0.292, 0.776], [0.294, 0.762], [0.265, 0.744], [0, 0.724]]), SHINE, { out: 0.005 });
   skin.lay('rear', round(0, 1.086, 0.042, 12, 0.044), METAL, up);
   skin.lay('rear', round(0, 1.086, 0.034, 10, 0.036), matt(0x24282c), { out: 0.01 });

@@ -14,7 +14,7 @@ The other parts of this page, about the picture quality and about the walkway at
   [road-vehicles.md](docs/handover/road-vehicles.md#buses-at-a-hub).
 - **20 buses, vans and taxis** as models, each with its photos and what is guessed: [road-vehicles.md](docs/handover/road-vehicles.md). In the city only the seven above are to be seen. All of them are in a
   showroom: `npm run build:showroom`. The owner has it as a private page, up to date with this branch.
-- The number plates are made up: "car plate no need follow".
+- The number plates were made up here: "car plate no need follow". Since 29 December 2026 they are blank like those of all vehicles, a later wish of the owner: [wira.md](docs/handover/wira.md#number-plates).
 
 For everybody who puts something turned into the city: `meshOf()` in `src/world/built.js` is only for things that are never turned, and it chooses itself what is drawn. After a merge that made the windows of
 the buses black. They make their meshes themselves now, like trains and cars, and `tests/standing.test.js` watches over it.
