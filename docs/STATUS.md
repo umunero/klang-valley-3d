@@ -34,6 +34,11 @@ measured from satellites in 2023. Two versions were made at the same time ([83](
 since 28 December 2026, 15:12 ([108](https://github.com/umunero/klang-valley-3d/pull/108)). Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
 joined one. [handover/heights.md](handover/heights.md)
 
+**New: hospitals, schools, mosques and temples are no rows of shops any more** (29 December 2026, "Fix the wrong shops"; not in `main` yet). Of most buildings OpenStreetMap only knows that they are there, and the
+game had guessed shop houses with made-up signs: 3,940 wrong ones, 618 of them within 600 m of a station, such as Hospital Kuala Lumpur, SMK Vivekananda and the Gurdwara at Pasar Seni. Now the ground on which a
+building stands and the name in it tell what it is. Police stations, public halls and libraries look right, too. Real shop houses with a clinic or a prayer room in them stay shops. Looked at before and after by
+day, by night, as weak devices see it and out of trains. Not checked: a real phone. [handover/wrong-shops.md](handover/wrong-shops.md)
+
 **New: roads without grass in them** (28 December 2026, "Fix the roads"). At nearly half of all places where one piece of a road goes on as the next one the ground showed between them, and in the middle of the city it looked through 5 of 100 m² of
 road. Both are gone, and with them pavements that lay across side roads. In `main` and online since 29 December 2026, 08:32 ([121](https://github.com/umunero/klang-valley-3d/pull/121)). What was wrong, how it is made now, and what it costs:
 [job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). **Junctions** had notches of grass, too, and raised ones had gaps in their rails. That is mended, too, in `main` and online since 29 December 2026, 09:47

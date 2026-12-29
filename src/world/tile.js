@@ -2,6 +2,7 @@
 
 import { AREA, PITCHED } from '../../shared/kinds.js';
 import { TILE } from '../../shared/geo.js';
+import { settle } from '../../shared/grounds.js';
 import { mendLinks } from '../../shared/links.js';
 import { mend } from '../../shared/stations.js';
 
@@ -53,6 +54,7 @@ export function decode(t, tx, tz) {
   }
   r = reader(t.a);
   while (r.more()) tile.areas.push({ kind: r.next(), rings: r.rings() });
+  settle(tile); // before mend(): what somebody says there by hand has the last word
   r = reader(t.w);
   while (r.more()) tile.rivers.push({ width: r.next() / 10, pts: r.points(r.next()) });
   return mendLinks(mend(tile));

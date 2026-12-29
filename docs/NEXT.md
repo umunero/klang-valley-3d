@@ -21,7 +21,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
-| [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the rest is open |
+| [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the wrong shops are gone, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | a real phone | light | built, [notifications](notifications.md) came on an iPhone and an Android phone; open: a tap on one, and three more looks |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
@@ -598,6 +598,15 @@ others what the satellites measured. 268,677 of 798,473 buildings have another h
   Wisma UOA Damansara II, Menara MBSB, Wisma YNH, The OOAK, Palas Condominium, Mercu Mustapha Kamal, One Jelatek.
 - **Tower and low part are one outline in the map:** UOB Plaza 1 (37 floors) and Menara Etiqa in Bangsar (38 floors, about 167 m). The tool can put a height on the tower alone now, only a page with the number is missing.
 - **Not looked up yet:** some 200 more towers with a name, most of them outside the centre, and those without a name.
+
+### Wrong shops, 29 December 2026
+
+"Fix the wrong shops", the owner said. 3,940 hospitals, schools, places of worship and other public buildings looked like rows of shops with made-up signs. Now they do not:
+[handover/wrong-shops.md](handover/wrong-shops.md). Open:
+
+- **23 places still look like shops, and nobody here knows if that is right,** such as the Malaysian Institute of Art at Dang Wangi and ITTAR at Taman Jaya. A photo of the owner would tell.
+- **Houses and flats on the ground of schools and hospitals** are often guesses, too, 3,300 of them.
+- The look is a general one: no name on the wall, no "Emergency", no dome. That belongs to [job 15](#15-buildings-and-an-avatar-that-look-real).
 
 ### Buildings and exits at the stations, 27 December 2026
 
