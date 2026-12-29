@@ -720,6 +720,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const [u, v] = [a, b].map((c, k) => parapet(c.px, c.pz, c.px + c.dx * deep, c.pz + c.dz * deep, ...out, c.h, tops[k], c.down, c.t * l));
         for (const k of faces) mesh.quad(u + k, u + k + 1, v + k + 1, v + k);
         if (walls && !way) walls.push(a.px, a.pz, b.px, b.pz, Math.min(a.down, b.down), Math.max(a.h + tops[0], b.h + tops[1]));
+        for (const [c, up, dir] of !way && deep ? [[a, tops[0], -1], [b, tops[1], 1]] : []) { // where it ends beside an opening
+          if (!ends.includes(c)) stump(c.px, c.pz, c.px + c.dx * deep, c.pz + c.dz * deep, ((q[0] - p[0]) / l) * dir, ((q[1] - p[1]) / l) * dir, c.h, up, c.t * l, -dir);
+        }
         a = b;
       }
     }

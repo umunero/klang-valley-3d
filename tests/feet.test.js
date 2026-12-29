@@ -201,6 +201,15 @@ test('the end of a rail at an opening is closed', () => {
       assert.ok(far > 1 && far < 1.4, `a ramp ${more.width} m wide: one looks ${far.toFixed(2)} m into its rail`);
     }
   }
+  // The same at the side of a raised junction where no road goes on: a footpath on the ground leads over it where it is low, a footbridge where it is high.
+  for (const [high, pts, lift] of [[0.3, [0, -12, 0, 12], null], [6, [0, -3, 0, -30], Float32Array.of(6, 6)]]) for (const back of [false, true]) {
+    const roads = [[30, 0], [-30, 0], [0, 30]].map(([x, z], i) => (back ? piece(i + 2, 1, [x, z, 0, 0], { tb: 3.5, lift: Float32Array.of(high, high) }) : piece(1, i + 2, [0, 0, x, z], { ta: 3.5, lift: Float32Array.of(high, high) })));
+    const look = looks(buildRoads(tileOf([...roads, piece(-1, -1, pts, { cls: ROAD.path, width: 2.2, lift })]), flat, 2, null).mesh);
+    for (const side of [-1, 1]) {
+      const far = look(0, -3.65, side * 3.4, -3.65, high + 0.3);
+      assert.ok(far > 1 && far < 1.4, `a junction ${high} m high: one looks ${far.toFixed(2)} m into its rail`);
+    }
+  }
 });
 
 // ---------- the city ----------
