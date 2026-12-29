@@ -99,7 +99,8 @@ and the switch for notifications that stay (126), small faults of the notificati
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
 ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), and [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143).
 
-**Finished, and waiting for the owner:** [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open. The leader has not looked at it yet, and it is not joined with the newest `main`.
+**Finished, and waiting for the owner:** the walk [where a stair begins and ends](#the-walk-mended), on the branch `main-q0kjph`, not a pull request yet; and two pull requests of other sessions that the leader has not looked at yet: [142](https://github.com/umunero/klang-valley-3d/pull/142), raised roads
+and footbridges that no longer end in the open (it clashes with `main` in two places of this file, nowhere else), and [144](https://github.com/umunero/klang-valley-3d/pull/144), the first Proton Saga after the notes of the owner.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -879,6 +880,9 @@ What stays:
 both shoes hovered over the steps for more than half of the time, and the dark spot under him was cut by the next step. Now each shoe has a place of its own in the city: it comes down there, stays until the body has gone over it, and goes on to the
 next one, on a stair to a step on which it fits. With that come steps about as long and as quick as those of real people, two steps of a stair at a time, hips that go up and down softly, a dark spot under each shoe, and the sound of a step when the shoe
 touches the ground. He is as quick as before. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026). In `main` and online since 29 December 2026, 20:51 ([143](https://github.com/umunero/klang-valley-3d/pull/143)).
+
+**A fault of this new walk is online, too:** before the first step down a stair his hips sink deep, as if he squatted, and where a stair begins and ends the shoes slide by up to 6 cm when he walks. The leader found it after going online: the ends of the stairs had
+been left out of the tests. It is mended on the branch `main-q0kjph`, with two new tests, and waits for the owner: [the numbers](handover/avatar.md#his-walk-29-december-2026).
 
 ### The foot of ramps and footbridges: done
 
