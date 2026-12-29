@@ -52,7 +52,7 @@ through them. Now the trains of every line have the seats, poles, handles, ceili
 their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody gets in.
 [handover/trains.md](handover/trains.md#the-inside-28-december-2026), [handover/road-vehicles.md](handover/road-vehicles.md#buses-at-a-hub)
 
-**Finished, not in `main` yet: blank number plates and repaired cars** (29 December 2026; "i look at the front part still feeling like plastic"; [124](https://github.com/umunero/klang-valley-3d/pull/124), joined with the newest `main` as [136](https://github.com/umunero/klang-valley-3d/pull/136)).
+**New: blank number plates and repaired cars** (29 December 2026; "i look at the front part still feeling like plastic"; in `main` and online since 15:48, [124](https://github.com/umunero/klang-valley-3d/pull/124) with [136](https://github.com/umunero/klang-valley-3d/pull/136)).
 No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. The Myvi has a front with real depth: a sample, the other 14 wait
 for the owner's word. A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
 
