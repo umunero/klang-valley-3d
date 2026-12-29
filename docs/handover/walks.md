@@ -120,8 +120,8 @@ What the game does with it:
 
 ### Through a single station
 
-A station whose rooms are all built by its own file can be one place on foot: no dark moment between the hall and the platforms, only between the hall and the
-street. Its `room` has `whole`, and what leads up from the platforms, also the hall, hangs on `above`. It has no `hall` of its own beside that. The first one is
+A station whose rooms are all built by its own file can be one place on foot: no dark moment between the hall and the platforms, and none between the hall and the
+street where its plan has the ways up to that (`climbs`), or else only there. Its `room` has `whole`, and what leads up from the platforms, also the hall, hangs on `above`. It has no `hall` of its own beside that. The first one is
 the MRT station Bukit Bintang, `src/transit/walks/bukitbintang.js`. Copy it for the next one, and add it to `PLACES` in `src/transit/passage.js`: that switches the way on.
 
 - `codes` has one station, `numbers` one pair: the names of its platforms, the lower one first.
