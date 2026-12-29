@@ -69,8 +69,7 @@ instead of 24, in the background.
 - **37 raised junctions keep a step of over 25 cm** within 6 km, for example at 3662, 2454 and 3217, -3500: there the map gives their roads different heights.
 - **Side streets without a pavement** have a kink of 10 to 30 cm in the edge at some junctions, for example at 4377, -2263 and -3430, -3067.
 - **Some footpaths of the map** lie on a junction. Pavements and kerbs no longer lie on a road, see [pavements.md](pavements.md).
-- **The foot of many ramps and footbridges hangs in the air like a sheet of paper**, without sides and without a rail. That is an older fault. `raise()` in `src/world/roads.js` leaves out every piece that has
-  one end on the ground. Within 3 km, 122 pieces of roads and 398 of footpaths end more than 30 cm high like this, 15 and 154 of them over 1 m. To see it: 2735, -130; -2439, -1165; -1943, 1925.
+- **The foot of many ramps and footbridges hung in the air like a sheet of paper**, without sides and without a rail. Since 29 December 2026 they have both: [ramps.md](ramps.md).
 
 ## Checked
 
