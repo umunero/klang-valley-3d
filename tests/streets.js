@@ -1,4 +1,4 @@
-// Streets for the tests: some made up, and those of the real city, and what one sees of them from above. For bends.test.js and junctions.test.js.
+// Streets for the tests: some made up, and those of the real city, and what one sees of them from above. For turns.test.js and junctions.test.js.
 
 import fs from 'node:fs';
 import zlib from 'node:zlib';

@@ -3,8 +3,8 @@
 // around the ends, a road that leaves at a narrow angle, or one that begins too close to the middle, would cut a notch into the road beside it,
 // and the grass would show there.
 
-import { LEAST, SHARP, STUB } from './joints.js';
-
+export const LEAST = 0.6; // metres: so much of a road is drawn at least, however far it stays back
+const SHARP = 1.5; // the tangent of half the angle, about 113°, from which on a corner would stick out like the tip of an arrow
 const ON = 1.2; // radians, about 69°: two roads that turn by less than this are one way through the junction, which goes on without a notch
 const SLACK = 0.12; // metres: so little ground nobody sees
 const SAME = 0.01; // metres: of two edges that lie as close as this, only the longer one counts
@@ -20,16 +20,16 @@ export function lengths({ pts, n, ta, tb }) {
   return { total, ta: ta * k, tb: tb * k };
 }
 
-// One of the roads of a junction. e, end: the road, and which of its ends is there, 0 its start or 1 its end. Seen from the middle of the junction:
+// One of the roads of a junction. e, end: the road, and which of its ends is there, 0 its start or 1 its end. loose: it does not stay back, but
+// begins just beside the middle, behind a piece that is too short to be drawn, see joints() in roads.js. Seen from the middle of the junction:
 //   angle: the direction in which it leaves, in radians
 //   x, z, out: where it ends, and the direction [x, z] in which it goes on from there. a, b: the left and the right corner of that end
 //   far: for so many metres at least it goes straight on from there
-// A stub, see joints.js, ends in the middle, and the street behind it begins there. behind: the direction of that one. Without it there is no arm.
-export function armOf(e, end, behind = null) {
-  const at = (i) => (end ? e.n - 1 - i : i) * 2, half = e.width / 2, { total, ta, tb } = lengths(e), stub = total < STUB, back = end ? tb : ta, near = Math.min(NEAR, back);
+export function armOf(e, end, loose = false) {
+  const at = (i) => (end ? e.n - 1 - i : i) * 2, half = e.width / 2, { total, ta, tb } = lengths(e), back = end ? tb : ta, near = Math.min(NEAR, back);
   const mx = e.pts[at(0)], mz = e.pts[at(0) + 1];
-  let x = mx, z = mz, out = null, way = stub ? behind : null, far = 5;
-  for (let i = 1, run = 0; i < e.n && !stub; i++) {
+  let x = mx, z = mz, out = null, way = null, far = 5;
+  for (let i = 1, run = 0; i < e.n; i++) {
     const dx = e.pts[at(i)] - x, dz = e.pts[at(i) + 1] - z, l = Math.hypot(dx, dz);
     if (l < 0.02) continue;
     out = [dx / l, dz / l];
@@ -46,9 +46,7 @@ export function armOf(e, end, behind = null) {
     [x, z] = to(run + l);
     run += l;
   }
-  if (!way) return null;
-  out ??= way;
-  return { e, end, half, stub, angle: Math.atan2(way[1], way[0]), x, z, out, far, a: [x + out[1] * half, z - out[0] * half], b: [x - out[1] * half, z + out[0] * half] };
+  return way && { e, end, half, loose, angle: Math.atan2(way[1], way[0]), x, z, out, far, a: [x + out[1] * half, z - out[0] * half], b: [x - out[1] * half, z + out[0] * half] };
 }
 
 // The surface of a junction with its middle at x, z: the outer edges of its triangles, as { p, q, arm, between }, from p to q in the direction in which
@@ -81,8 +79,8 @@ export function surfaceOf(x, z, arms) {
   arms.sort((p, q) => p.angle - q.angle);
   for (const arm of arms) add(arm.a, arm.b, arm, null);
   // From each road to the next one
-  const long = arms.filter((arm) => !arm.stub);
-  for (const list of long.length < arms.length ? [arms, long] : [arms]) list.forEach((p, i) => {
+  const back = arms.filter((arm) => !arm.loose);
+  for (const list of back.length < arms.length ? [arms, back] : [arms]) list.forEach((p, i) => {
     const q = list[(i + 1) % list.length];
     if (p !== q) add(p.b, q.a, null, [p, q]);
   });
@@ -125,16 +123,18 @@ export function depth(x, z, { p, q }, px, pz) {
 }
 
 // Where one of these triangles lies higher than the one that goes on beside it, because two raised roads end at the same corner, but not at the same
-// height. y: how high a corner is. Gives { c, turn, low }: the corner, on which side of it the lower one lies, 1 where the angles grow, else -1, and how
-// high that one is there. In the middle all of them have the same height.
-export function stepsOf(x, z, edges, y) {
-  const m = y([x, z]), steps = [];
+// height. y: how high a corner is, ground: how high the ground is there. Gives { c, turn, low }: the corner, on which side of it the lower one lies,
+// 1 where the angles grow, else -1, and how high that one is there. In the middle all of them have the same height.
+export function stepsOf(x, z, edges, y, ground) {
+  const over = (c) => y(c) - ground(...c), m = y([x, z]), o = over([x, z]), steps = [];
   for (const edge of edges) for (const [c, turn] of [[edge.p, -1], [edge.q, 1]]) {
     let low = -Infinity;
     for (const { p, q } of edges) {
       const px = p[0] - x, pz = p[1] - z, qx = q[0] - x, qz = q[1] - z, wide = px * qz - pz * qx;
       const u = ((c[0] - x) * qz - (c[1] - z) * qx) / wide, v = (px * (c[1] - z) - pz * (c[0] - x)) / wide; // how much of p and of q is in it
-      if ((turn > 0 ? u : v) > 1e-3 && (turn > 0 ? v : u) > -1e-3) low = Math.max(low, m + (y(p) - m) * u + (y(q) - m) * v);
+      if (!((turn > 0 ? u : v) > 1e-3 && (turn > 0 ? v : u) > -1e-3)) continue;
+      const lies = Math.max(o, over(p), over(q)) < 0.02; // then it follows the ground
+      low = Math.max(low, lies ? ground(...c) + o + (over(p) - o) * u + (over(q) - o) * v : m + (y(p) - m) * u + (y(q) - m) * v);
     }
     if (low > -Infinity && y(c) - low > 0.005) steps.push({ c, turn, low });
   }

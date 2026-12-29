@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { AREA, ROAD } from '../shared/kinds.js';
-import { LEAST, STUB } from '../src/world/joints.js';
+import { LEAST } from '../src/world/junctions.js';
 import { plantTrees } from '../src/world/plants.js';
-import { SURFACE, buildRoads } from '../src/world/roads.js';
+import { SHORT, SURFACE, buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { indexWalls } from '../src/world/walls.js';
 import { ASPHALT, above, cityTile, flat, piece, terrain, tileOf } from './streets.js';
@@ -106,6 +106,8 @@ test('also where a piece of a road is so short that it begins close to the middl
 
 // The ground is made of triangles of 62.5 m, with their edges at x, z and x + z = 500 or 1000. How far a place lies beside such an edge:
 const CREASES = [(x) => x - 500, (x, z) => z - 500, (x, z) => (x + z - 1000) * 0.7];
+// A hill with its top at a corner of these triangles: there all three meet
+const HILL = (x, z) => 62.5 - Math.max(Math.abs(x - 500), Math.abs(z - 500), Math.abs(x + z - 1000));
 
 test('the ground does not come through where its slope changes, and the surface does not hang above it', () => {
   let off = 0; // so many road ends lie over a crease
@@ -135,8 +137,9 @@ const lifted = new Function('surface', 'cls', `return (${layer}) * ${much};`);
 test('one cannot look through between two triangles of a junction, or between it and a road, also over a crease of the ground', () => {
   const near = 0.003; // metres: so close beside an edge one looks how high the surface is
   let bent = 0, steps = 0;
-  for (const steep of [-0.2, 0.004, 0.02, 0.2]) for (const crease of [...CREASES, (x, z) => Math.max(x - 500, z - 500)]) for (const ways of WAYS) for (const widths of WIDTHS.slice(1, 3)) for (const lift of [0, 0.8]) {
-    const roads = meet(ways, widths, { more: lift ? ways.map((_, k) => ({ lift: new Float32Array([lift, k ? lift : 4]) })) : [] }), what = `${say(ways, widths)}, slope ${steep}${lift ? ', raised' : ''}`;
+  const LIFTS = [['on the ground', () => null], ['raised', (k) => [0.8, k ? 0.8 : 4]], ['the first one a ramp', (k) => (k ? null : [0, 4])]];
+  for (const steep of [-0.2, 0.004, 0.02, 0.2]) for (const crease of [...CREASES, HILL]) for (const ways of WAYS) for (const widths of WIDTHS.slice(1, 3)) for (const [name, liftOf] of LIFTS) {
+    const roads = meet(ways, widths, { more: ways.map((_, k) => ({ lift: liftOf(k) && new Float32Array(liftOf(k)) })) }), what = `${say(ways, widths)}, slope ${steep}, ${name}`;
     const { mesh } = buildRoads(tileOf(roads.map(({ e }) => e)), { at: (x, z) => Math.abs(crease(x, z)) * steep }, 2, []), { pos, idx, a } = mesh, at = above([mesh, 0, 0]);
     const kindOf = (v) => (a[v * 4 + 3] & 0xffff) >> 8, up = (kind) => lifted(kind, ROAD.tertiary);
     const heights = (x, z) => at(x, z).filter(([, kind]) => kind === SURFACE.road || kind === SURFACE.junction).map(([y, kind]) => y + up(kind));
@@ -210,21 +213,15 @@ test('a pavement also goes on between two junctions that lie close together', ()
 });
 
 test('one does not look through under the edge of a junction', () => {
-  // Where a road ends, both lie at the same height
+  // Its surface lies a little higher than the roads. So each of them goes on below it for a bit, also as steep as before
   for (let cls = ROAD.motorway; cls <= ROAD.service; cls++) for (const lift of [null, new Float32Array([HIGH, HIGH - 2])]) for (const detail of lift ? [2, 1, 0] : [2]) {
-    for (const crease of [() => 0, ...CREASES]) for (const steep of [-0.1, 0.01, 0.1]) for (const ways of [[0, 180, 90], [0, 160, 200], [0, 120, 240]]) {
-      const roads = meet(ways, [7, 7, 4.8], { more: Array(3).fill({ cls, lift }) }), what = `roads of class ${cls} at ${ways.join('°, ')}°${lift ? ', raised' : ''}, detail ${detail}, slope ${steep}`;
-      const { pos, a } = buildRoads(tileOf(roads.map(({ e }) => e)), { at: (x, z) => Math.abs(crease(x, z)) * steep }, detail, null).mesh, corners = [[], []];
-      for (let i = 0; i < pos.length / 3; i++) {
-        const surface = (a[i * 4 + 3] & 0xffff) >> 8;
-        if (surface === SURFACE.road || surface === SURFACE.junction) corners[surface === SURFACE.road ? 0 : 1].push([pos[i * 3], pos[i * 3 + 2], pos[i * 3 + 1] + lifted(surface, a[i * 4 + 3] & 15)]);
-      }
-      for (const arm of roads) {
-        const [x, z, dx, dz] = walk(arm, backOf(arm)), half = arm.e.width / 2, find = (list, px, pz) => list.filter((c) => Math.hypot(c[0] - px, c[1] - pz) < 0.001);
-        const [[left], [right]] = [-half, half].map((c) => find(corners[0], x - dz * c, z + dx * c)); // where the road ends, its edge goes straight from one to the other
-        const edge = corners[1].map((c) => [(c[1] - left[1]) * (right[1] - left[1]) + (c[0] - left[0]) * (right[0] - left[0]), Math.abs((c[0] - x) * dx + (c[1] - z) * dz), c[2]]).map(([t, off, y]) => [t / arm.e.width ** 2, off, y]).filter(([t, off]) => off < 0.001 && t > -0.001 && t < 1.001);
-        assert.ok(edge.length > 1, `${what}: the junction has both corners of the road`);
-        for (const [t, , y] of edge) assert.ok(Math.abs(y - left[2] - (right[2] - left[2]) * t) < 0.0006, `${what}: ${((y - left[2] - (right[2] - left[2]) * t) * 1000).toFixed(1)} mm between the edges`);
+    for (const crease of [() => 0, ...CREASES]) for (const steep of [-0.1, 0.01, 0.1]) for (const ways of [[0, 180, 90], [0, 120, 240], [0, 90, 180, 270]]) { // none lies on another one
+      const roads = meet(ways, [7, 7, 4.8, 4.8], { more: Array(4).fill({ cls, lift }) }), what = `roads of class ${cls} at ${ways.join('°, ')}°${lift ? ', raised' : ''}, detail ${detail}, slope ${steep}`;
+      const at = above([buildRoads(tileOf(roads.map(({ e }) => e)), { at: (x, z) => Math.abs(crease(x, z)) * steep }, detail, null).mesh, 0, 0]);
+      for (const arm of roads) for (const c of [-0.8, 0, 0.8]) for (const d of [0.02, 0.15, 0.28]) { // so many metres behind the end of the road
+        const [x, z, dx, dz] = walk(arm, backOf(arm)), o = (arm.e.width / 2) * c, px = x - dx * d - dz * o, pz = z - dz * d + dx * o, found = at(px, pz);
+        const [junction, road] = found.filter(([, k]) => k === SURFACE.road || k === SURFACE.junction).map(([y, k]) => y + lifted(k, cls)).sort((p, q) => q - p);
+        assert.ok(junction - road > 0.004 && junction - road < 0.045, `${what}: ${d} m behind the end of a road the junction lies ${((junction - road) * 1000).toFixed(1)} mm above it, ${from(px, pz)}`);
       }
     }
   }
@@ -358,7 +355,7 @@ const [city, weak] = [false, true].map((plain) => above(...tiles.map((t) => [bui
 const list = [], here = new Set(tiles.map(({ tx, tz }) => `${tx}_${tz}`));
 for (const { ox, oz, roads } of tiles) {
   const nodes = new Map();
-  for (const e of roads) if (e.cls <= ROAD.service) for (const end of [0, 1]) if ((end ? e.tb : e.ta) > 0 && lengthOf(e) > STUB) {
+  for (const e of roads) if (e.cls <= ROAD.service) for (const end of [0, 1]) if ((end ? e.tb : e.ta) > 0 && lengthOf(e) > SHORT) {
     const id = end ? e.b : e.a;
     if (!nodes.has(id)) nodes.set(id, []);
     nodes.get(id).push({ e, end });

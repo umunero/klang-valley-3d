@@ -60,7 +60,7 @@ vec3 street(inout vec3 glow, inout float wet) {
     vec4 c1 = texture2D(uNoise, vP * 0.083);
     float crack = (1.0 - smoothstep(0.0, 0.016 + w.x * 0.4, abs(c1.g - 0.5))) * smoothstep(0.52, 0.62, n3.b) * (1.0 - smoothstep(10.0, 45.0, dist));
     col *= 1.0 - crack * 0.55;
-    col = mix(col, vec3(0.20, 0.18, 0.15) * grain, smoothstep(0.9, 0.0, h - abs(x)) * (0.25 + n2.g * 0.4));
+    if (surface != 1) col = mix(col, vec3(0.20, 0.18, 0.15) * grain, smoothstep(0.9, 0.0, h - abs(x)) * (0.25 + n2.g * 0.4)); // a junction does not know its kerb
     col *= rough(vP * 1.6, 1.5);
     if (surface == 0 && cls < 4.5) {
       float lw = 2.0 * h / max(lanes, 1.0);
@@ -151,7 +151,7 @@ export function roadMaterial() {
     vertex: `vR = vec4(aRoad.xyz / vec3(100.0, 20.0, 100.0), 0.0); vCode = aRoad.w; vP = position.xz;
       int surface = int(aRoad.w / 256.0);
       float cls = mod(aRoad.w, 16.0);
-      float layer = surface == 0 ? 3.0 - cls * 0.12 : surface == 1 ? 3.4 : surface == 6 ? 4.2 : surface == 2 || surface == 9 ? 3.8 : surface == 5 || surface == 7 ? 0.0 : surface == 8 ? 0.4 : 1.2;
+      float layer = surface == 0 ? 3.0 - cls * 0.2 : surface == 1 ? 3.4 : surface == 6 ? 4.2 : surface == 2 || surface == 9 ? 3.8 : surface == 5 || surface == 7 ? 0.0 : surface == 8 ? 0.4 : 1.2;
       transformed.y += layer * 0.006;`,
     // Overlapping flat things are pulled a hair towards the camera, so the right one stays on top.
     project: `float away = length(mvPosition.xyz);

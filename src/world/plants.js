@@ -3,7 +3,7 @@
 import { AREA, AISLE, COVERED, ONEWAY, ROAD } from '../../shared/kinds.js';
 import { TILE } from '../../shared/geo.js';
 import { newCanvas } from './canvas.js';
-import { NARROWS, away, joints } from './joints.js';
+import { NARROWS, arrival, joints } from './roads.js';
 
 const SIZE = 500; // the planting plan has one dot per 2 m
 const K = SIZE / TILE;
@@ -122,27 +122,24 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
   }
 
   // The strokes above end square, as the pieces of the streets do on the map. Half covered squares are left at every end, and where a street goes
-  // on, see joints.js, the wedge at the outside of a bend and the part where it gets narrow. In a junction it is what lies around its middle. All
-  // this is street. It is taken away last: so all other trees stay as they are.
-  const jointsOf = joints(tile), PART = 1.42; // metres from the middle of a square to its corner
-  for (const e of [...tile.roads, ...tile.beyond.roads]) {
-    if (e.cls > ROAD.service || e.flags & COVERED) continue;
-    jointsOf(e).forEach((joint, end) => {
-      const own = away(e, end), way = joint?.way, at = end ? e.n * 2 - 2 : 0, x = e.pts[at], z = e.pts[at + 1], half = e.width / 2 + ROOM;
-      if (!own) return;
-      const corner = !joint || joint.bend < 0.05 ? 0 : half * (joint.sharp ? 1 : Math.hypot(1, joint.bend)), wider = !joint || joint.sharp ? 0 : joint.mates[0].width / 2 + 1 - half;
-      const far = Math.max(half + PART, corner, wider > 0 ? half + wider + NARROWS : 0), round = (end ? e.tb : e.ta) > 0 ? half * half : 0;
-      for (let j = Math.max(0, Math.floor((z - far) * K)); j < SIZE && j / K < z + far; j++) {
-        for (let i = Math.max(0, Math.floor((x - far) * K)); i < SIZE && i / K < x + far; i++) {
-          const k = (j * SIZE + i) * 4, dx = (i + 0.5) / K - x, dz = (j + 0.5) / K - z;
-          if (!plan[k] && !plan[k + 1] && !plan[k + 2]) continue; // nothing stands there anyway
-          const along = dx * own[0] + dz * own[1], beside = Math.abs(dx * own[1] - dz * own[0]);
-          if ((Math.abs(along) < PART && beside < half) || dx * dx + dz * dz < round
-            || (along < 0.7 && beside < half && dx * dx + dz * dz < corner * corner && dx * way[0] + dz * way[1] < 0.7 && Math.abs(dx * way[1] - dz * way[0]) < half)
-            || (wider > 0 && along > -0.7 && beside < half + wider * Math.min(1, 1 - along / NARROWS))) plan[k + 2] = plan[k + 3] = 0;
-        }
+  // on, see joints() in roads.js, the wedge at the outside of a bend and the part where it gets narrow. In a junction it is what lies around its
+  // middle. All this is street. It is taken away last: so all other trees stay as they are.
+  const streets = [...tile.roads, ...tile.beyond.roads].filter((e) => e.cls <= ROAD.service && !(e.flags & COVERED)), { meets } = joints(streets, [], (e) => e), PART = 1.42; // metres from the middle of a square to its corner
+  for (const e of streets) for (const end of [0, 1]) {
+    const { x, z, way: [ux, uz] } = arrival(e, end === 1), meet = meets.get(e), other = meet && (end ? meet.after : meet.before), sharp = meet?.sharp.find(({ last }) => last === (end === 1)), half = e.width / 2 + ROOM;
+    const way = sharp?.way ?? (other ? (end ? meet.to.map((v) => -v) : meet.from) : null), cos = way ? -(ux * way[0] + uz * way[1]) : 1; // how the street behind this end comes there
+    const corner = cos > 0.995 ? 0 : sharp ? Math.max(half, sharp.wide + ROOM) : half * Math.sqrt(2 / (1 + cos)), wider = other ? (other.width - e.width) / 2 - ROOM + 1 : 0;
+    const far = Math.max(half + PART, corner, wider > 0 ? half + wider + NARROWS : 0), round = (end ? e.tb : e.ta) > 0 ? half * half : 0;
+    for (let j = Math.max(0, Math.floor((z - far) * K)); j < SIZE && j / K < z + far; j++) {
+      for (let i = Math.max(0, Math.floor((x - far) * K)); i < SIZE && i / K < x + far; i++) {
+        const k = (j * SIZE + i) * 4, dx = (i + 0.5) / K - x, dz = (j + 0.5) / K - z;
+        if (!plan[k] && !plan[k + 1] && !plan[k + 2]) continue; // nothing stands there anyway
+        const along = -dx * ux - dz * uz, beside = Math.abs(dx * uz - dz * ux);
+        if ((Math.abs(along) < PART && beside < half) || dx * dx + dz * dz < round
+          || (corner && along < 0.7 && beside < half && dx * dx + dz * dz < corner * corner && dx * way[0] + dz * way[1] > -0.7 && Math.abs(dx * way[1] - dz * way[0]) < half)
+          || (wider > 0 && along > -0.7 && beside < half + wider * Math.min(1, 1 - along / NARROWS))) plan[k + 2] = plan[k + 3] = 0;
       }
-    });
+    }
   }
   return out.map((l) => {
     const left = [];
