@@ -76,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:12.
+Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:18.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -98,8 +98,9 @@ and the switch for notifications that stay (126), small faults of the notificati
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), and [fronts with depth for all 15 real cars](handover/moving-cars.md) (140).
 
-**Finished, and waiting for the owner,** both on the branch `main-q0kjph`: ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), the only open one). It
-comes from another session, the leader looked at it and joined it with `main`, together with a small repair for weak devices. And [the walk of the avatar](handover/avatar.md#his-walk-29-december-2026): each shoe stays where it comes down.
+**Finished, and waiting for the owner,** both on the branch `main-q0kjph`: ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137)). It comes from another
+session, the leader looked at it and joined it with `main`, together with a small repair for weak devices. And [the walk of the avatar](handover/avatar.md#his-walk-29-december-2026): each shoe stays where it comes down.
+**Not joined yet:** [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open. It stands on 137.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
