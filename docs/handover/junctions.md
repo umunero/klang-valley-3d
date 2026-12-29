@@ -67,12 +67,14 @@ It costs little: 6 % more triangles for the streets of a tile, and about 10 ms m
 - **Side streets without a pavement** have a kink of 10 to 30 cm in the edge at some junctions, for example at 4377, -2263 and -3430, -3067.
 - Some footpaths of the map lie on a junction. They are still there.
 
-Two older faults of the streets themselves were seen on the way. Each is a job of its own:
+Three older faults of the streets themselves were seen on the way:
 
+- **The ground comes through in the middle of a road** where it has a fold between two points of the map: at 5.7 % of all spots on the roads of the nine tiles in the middle, by up to 58 cm. To see it: -897, 147;
+  -146, 771. [Pull request 121](https://github.com/umunero/klang-valley-3d/pull/121) mends it.
 - **The foot of many ramps and footbridges hangs in the air like a sheet of paper**, without sides and without a rail. `raise()` in `src/world/roads.js` leaves out every piece that has one end
   on the ground. Within 3 km, 122 pieces of roads and 398 of footpaths end more than 30 cm high like this, 15 and 154 of them over 1 m. To see it: 2735, -130; -2439, -1165; -1943, 1925.
 - **Pavements and kerbs on the ground** look only at the points of the map whether another road lies in their way. So they stop too early in many places, and beside 198 roads within 3 km one of them lies on
-  the road, for 1,480 m in all (345 roads and 1,673 m before). To see it: 0.4, -171.
+  the road, for 1,480 m in all (345 roads and 1,673 m before). To see it: 0.4, -171. Pull request 121 mends most of it: there it is 308 m.
 
 ## Checked
 
