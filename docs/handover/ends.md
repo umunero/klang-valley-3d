@@ -4,7 +4,7 @@ Some raised roads and footbridges of the map stop above the ground, and nothing 
 air. No wall and no rail stood across, so the traveller walked off them, and from the side one looked into the road. Now every such end is closed, in the whole city. The map files are the same as before: it is done when
 a tile is unpacked.
 
-It stands on [pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), the sides of ramps and footbridges: [ramps.md](ramps.md).
+It is [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142) and stands on [pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), the sides of ramps and footbridges: [ramps.md](ramps.md).
 
 ## What it brought
 
