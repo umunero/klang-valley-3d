@@ -316,7 +316,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       from = i;
       before = low;
     }
-    for (const bend of meet.sharp) slice(line, bend.last, half, bend, height, code);
+    for (const bend of meet.sharp) slice(line, half, bend, height, code);
     if (drive) for (const end of [0, 1]) {
       if (!near && e.lift[end ? e.n - 1 : 0] < 0.06) continue; // the streets that it meets there are not drawn
       if ((end ? e.tb : e.ta) > 0) arrive(e, line, end, end ? e.b : e.a);
@@ -493,21 +493,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     corners(node, arms, lift > 0.06 ? rims.filter((rim) => !raised(rim)) : rims, true);
   }
 
-  // The outside of a very sharp bend, like a slice of a cake: from the square end of a road, at its point i, to that of the one that it goes on as.
-  // way: the direction in which that one comes there, wide: half its width. Without `height` it is only a shape for the pavements, see triangle()
-  function slice({ x, z, h, s, left }, last, half, { way, wide }, height = null, code = 0) {
-    const i = last ? x.length - 1 : 0, mx = -left[i * 2 + 1], mz = left[i * 2], k = last ? 1 : -1, ux = mx * k, uz = mz * k; // this one runs along m, and comes there along u
-    const side = ux * way[1] - uz * way[0] < 0 ? -1 : 1, turn = Math.acos(Math.max(-1, Math.min(1, -ux * way[0] - uz * way[1]))), from = Math.atan2(uz, ux) + (side * Math.PI) / 2;
-    const rim = [0, 1, 2, 3, 4].map((j) => {
-      const a = from - (side * turn * j) / 4, r = half + ((wide - half) * j) / 4;
-      return [x[i] + Math.cos(a) * r, z[i] + Math.sin(a) * r];
-    });
-    const car = !height || code >> 8 === SURFACE.road;
-    if (near && car && h[i] < TOUCH) for (let j = 1; j < 5; j++) triangle(x[i], z[i], ...(side > 0 ? [rim[j], rim[j - 1]] : [rim[j - 1], rim[j]]));
-    if (!height) return;
+  // The outside of a very sharp bend, see sliceOf()
+  function slice(line, half, bend, height, code) {
+    const { x, z, h, s, left } = line, { i, side, ux, uz, rim } = sliceOf(line, half, bend), mx = -left[i * 2 + 1], mz = left[i * 2];
     const at = (px, pz) => {
       const dx = px - x[i], dz = pz - z[i], y = height(i, px, pz);
-      if (car) return put(px, y, pz, 0, 1, 0, px, pz, 0, SURFACE.junction << 8); // without lines
+      if (code >> 8 === SURFACE.road) return put(px, y, pz, 0, 1, 0, px, pz, 0, SURFACE.junction << 8); // without lines
       return put(px, y, pz, 0, 1, 0, dz * mx - dx * mz, s[i] + dx * mx + dz * mz, half, code);
     };
     const middle = at(x[i], z[i]), corners = rim.map((c) => at(...c));
@@ -517,11 +508,11 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       else mesh.tri(...piece);
     }
     if (!near || h[i] < 0.05) return;
-    const bx = ux + way[0], bz = uz + way[1], b = half / (Math.hypot(bx, bz) || 1), y = height(i, x[i], z[i]);
+    const bx = ux + bend.way[0], bz = uz + bend.way[1], b = half / (Math.hypot(bx, bz) || 1), y = height(i, x[i], z[i]);
     lifts.push(ox + x[i], oz + z[i], y, ox + x[i] + bx * b, oz + z[i] + bz * b, y, half * 0.9);
   }
 
-  // One triangle of a junction, as a shape for the pavements
+  // One triangle of a junction or of such a slice, as a shape for the pavements
   function triangle(x, z, p, q) {
     laid.next.set([x, z, p[0], p[1], q[0], q[1], q[0], q[1]]);
     laid.add();
@@ -639,7 +630,6 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       if (!line) continue;
       asphalt(e, line);
       stripsOf(e, line, false);
-      for (const bend of meets.get(e)?.sharp ?? []) slice(line, bend.last, e.width / 2, bend);
       for (const end of [0, 1]) if ((end ? e.tb : e.ta) > 0) arrive(e, line, end, end ? e.b : e.a, false, far);
     }
     loosely(far);
@@ -664,9 +654,11 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
   }
 
-  // All of a road that lies about as high as the ground, as shapes for the pavements. It is straight where only the ground has a fold
-  function asphalt(e, { x, z, h, n, left, right, fold, more }) {
-    const half = e.width / 2, { next } = laid;
+  // All of a road that lies about as high as the ground, as shapes for the pavements. It is straight where only the ground has a fold. A parking lane with a
+  // roof is in a house or below it: there a pavement goes on
+  function asphalt(e, line) {
+    if (e.flags & AISLE && e.flags & COVERED) return;
+    const { x, z, h, n, left, right, fold, more } = line, half = e.width / 2, { next } = laid;
     for (let i = 1, j = 0; i < n; i++) {
       if (fold[i]) continue;
       if (h[i] < TOUCH || h[j] < TOUCH) {
@@ -680,6 +672,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         if (laid.tip(x[i] - x[j], z[i] - z[j]) >= 0) laid.add(e, i);
       }
       j = i;
+    }
+    for (const bend of meets.get(e)?.sharp ?? []) {
+      const { i, side, rim } = sliceOf(line, half, bend);
+      if (h[i] < TOUCH) for (let k = 1; k < 5; k++) triangle(x[i], z[i], ...(side > 0 ? [rim[k], rim[k - 1]] : [rim[k - 1], rim[k]]));
     }
   }
 
@@ -1444,6 +1440,19 @@ const extra = ({ more }, i, k) => (more ? more[i * 2 + k] : 0);
 function outwards(line, k) {
   const { x, z, left, right, more } = line, dir = k ? right : left;
   return more ? { ...line, x: x.map((v, i) => v + dir[i * 2] * more[i * 2 + k]), z: z.map((v, i) => v + dir[i * 2 + 1] * more[i * 2 + k]) } : line;
+}
+
+// The outside of a very sharp bend is like a slice of a cake: from the square end of a road to that of the one that it goes on as. bend: last: is it at its
+// last point, way: the direction in which the other one comes there, wide: half the width of that one. Gives { i, side, ux, uz, rim }: its tip is the point i
+// of the line, it lies on this side, -1 left or 1 right for somebody who comes there along u, and these are five corners of its rim.
+function sliceOf({ x, z, left }, half, { last, way, wide }) {
+  const i = last ? x.length - 1 : 0, k = last ? 1 : -1, ux = -left[i * 2 + 1] * k, uz = left[i * 2] * k;
+  const side = ux * way[1] - uz * way[0] < 0 ? -1 : 1, turn = Math.acos(Math.max(-1, Math.min(1, -ux * way[0] - uz * way[1]))), from = Math.atan2(uz, ux) + (side * Math.PI) / 2;
+  const rim = [0, 1, 2, 3, 4].map((j) => {
+    const a = from - (side * turn * j) / 4, r = half + ((wide - half) * j) / 4;
+    return [x[i] + Math.cos(a) * r, z[i] + Math.sin(a) * r];
+  });
+  return { i, side, ux, uz, rim };
 }
 
 // Is this the first or the last point of a road?
