@@ -44,6 +44,7 @@ const ROLL = [0, 0.8]; // the shade on paint that turns into an opening, from it
 const BAR = { hex: 0x414448, kind: K.deep }; // black plastic that the sun has bleached a little
 const FINS = { hex: 0x3c3f42, kind: K.fins }; // the radiator behind the openings in front
 const SHADY = new Set([K.deep, K.cast, K.vinyl, K.weave]); // these surfaces carry their shade themselves, see Pen.shaded()
+export const carriesShade = (mat) => mat.shady || SHADY.has(mat.kind);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -96,9 +97,9 @@ export class Pen {
     return [v[0] * this.c - v[2] * this.s, v[1], v[0] * this.s + v[2] * this.c];
   }
 
-  // The uv of a surface that carries its own shade, if nobody gave it one. this.dim: how little light gets to a place that looks in a direction, 0 in the light to 1 where there is none.
+  // The uv of a surface that carries its own shade (one of SHADY, or it says so itself), if nobody gave it one. this.dim: how little light gets to a place that looks in a direction, 0 in the light to 1 where there is none.
   shaded(mat, pts, n, uv) {
-    if (uv || !this.dim || !SHADY.has(mat.kind)) return uv;
+    if (uv || !this.dim || !carriesShade(mat)) return uv;
     const way = n ?? normalOf(pts), own = Array.isArray(way[0]);
     return pts.map((p, i) => [this.dim(p, own ? way[i] : way), p[1]]);
   }
@@ -125,7 +126,7 @@ export class Pen {
       const bowl = this.bowls.find(([x, y, z, w, h, reach = 1.1]) => Math.abs(mid[0] - x) < 0.35 && Math.abs(mid[1] - y) < h * Math.max(reach, least) && Math.abs(Math.abs(mid[2]) - z) < w * Math.max(reach, least));
       if (bowl) {
         const [x, y, z, w, h, , clear] = bowl;
-        b.more = [...this.move([x, y, z * side]), 0];
+        b.more = [...this.move([x, y, z * side]), this.keeps ? a[3] : 0]; // keeps: the parts of carparts.js, where a lamp can be taken out
         uv = pts.map(() => [w + (clear ? 1 : 0), h]);
       }
     }
@@ -1924,9 +1925,9 @@ const rod = (pen, a, b, r = 0.007, r1 = r) => pen.tube(TRIM, a, b, r, r1, 4);
 function wipers(pen, { spec, ribbon, foot }, places, blade = [0.04, 0.76], up = 1) {
   const rest = ribbon[foot].map((v, i) => mix(v, ribbon[foot + 1][i], up)), bow = bowOf(spec, rest[0]);
   for (const a of places) {
-    pen.name('wiper', onRibbon(ribbon[foot], a, bow));
-    const [end, tip] = blade.map((v) => add(onRibbon(rest, a - v, bow), [0.01, 0.012, 0]));
-    rod(pen, add(onRibbon(ribbon[foot], a, bow), [0.01, 0, 0]), add(mix3(tip, end, 0.45), [0.01, 0.012, 0]));
+    const root = onRibbon(ribbon[foot], a, bow), [end, tip] = blade.map((v) => add(onRibbon(rest, a - v, bow), [0.01, 0.012, 0]));
+    pen.name('wiper', Object.assign(root, { end, tip })); // for carparts.js also where the blade begins and ends
+    rod(pen, add(root, [0.01, 0, 0]), add(mix3(tip, end, 0.45), [0.01, 0.012, 0]));
     rod(pen, tip, end);
   }
   pen.name();
@@ -2415,14 +2416,16 @@ function sagaOutside(pen, { lod, near, on, ribbon, rows, front, body, black }, {
     lump(BLINK, block(1.564, 1.676, 0.565, 0.587), 0.012);
     stripe([-1.144, 0.978], [-0.8, 1.286], [-0.808, 1.295], [-1.152, 0.987]);
     // The handles: a frame with a bowl in the colour of the car and a dark grip above it
-    for (const [x, y] of [[-0.985, 0.777], [-0.096, 0.751]]) {
+    for (const [x, y] of SAGA_HANDLES.at) {
       lump(PAINT, block(x, x + 0.148, y, y + 0.079), 0.005);
       black.add(TRIM, aside(block(x + 0.003, x + 0.145, y + 0.036, y + 0.068).map(on), 0.0065));
     }
-    black.add(CHROME, aside(Array.from({ length: 6 }, (_, i) => on([-0.072 + Math.cos((i / 3) * Math.PI) * 0.011, 0.715 + Math.sin((i / 3) * Math.PI) * 0.011])), 0.004));
+    black.add(CHROME, aside(Array.from({ length: 6 }, (_, i) => on([SAGA_HANDLES.lock[0] + Math.cos((i / 3) * Math.PI) * 0.011, SAGA_HANDLES.lock[1] + Math.sin((i / 3) * Math.PI) * 0.011])), 0.004));
   }
-  mirrors(0.845, [[0.565, 0.922, 0.05, 0.078], [0.6, 0.922, 0.055, 0.09], [0.65, 0.918, 0.044, 0.08], [0.685, 0.914, 0.02, 0.05]], [[0.672, 0.89, 0.7], [0.64, 0.905, 0.775]]);
+  mirrors(SAGA_MIRRORS.z, SAGA_MIRRORS.rings, SAGA_MIRRORS.arm);
 }
+const SAGA_MIRRORS = { z: 0.845, rings: [[0.565, 0.922, 0.05, 0.078], [0.6, 0.922, 0.055, 0.09], [0.65, 0.918, 0.044, 0.08], [0.685, 0.914, 0.02, 0.05]], arm: [[0.672, 0.89, 0.7], [0.64, 0.905, 0.775]] }; // those at the doors, see mirrors()
+const SAGA_HANDLES = { at: [[-0.985, 0.777], [-0.096, 0.751]], lock: [-0.072, 0.715] }; // the lower rear corner of each handle, 148 by 79 mm, and the lock below that of the front door
 const BADGE = { hex: 0x1d3468, kind: K.paint };
 
 // Near by: two slots in the panel on each side of the badge, the radiator in the opening of the bumper, and the indicators. nose: the rows of the ribbon behind the panel.
@@ -5497,7 +5500,7 @@ export const MODEL_IDS = Object.keys(MODELS);
 export const KNOWN = { kancil: KANCIL, saga: SAGA, wira: WIRA, myvi: MYVI, bezza: BEZZA, axia: AXIA, viva: VIVA, savvy: SAVVY, gen2: GEN2, waja: WAJA, inspira: INSPIRA, kenari: KENARI, neo: NEO, rusa: RUSA, arena: ARENA };
 // What carparts.js needs to build what lies behind doors and lids
 export { PAINT, TYRE, TRIM, INSIDE, SEAT, RIM, CHROME, GLOSSY, GLASS, FINS, PART, LINING, add, sub, cross, dot, unit, mix, mix3, at, spread, cut, backwards };
-export { SHADED, COCOA, FAWN, CREAM, TWEED, CARPET, SOOT, clamp01, soft, eased, sagaDim }; // for sagaparts.js
+export { SAGA_HANDLES, SAGA_MIRRORS, SHADED, SOOT, clamp01, soft, eased }; // for sagaparts.js and sagacabin.js
 
 // A colour for a car of this model, r from 0 to 1.
 export function colorFor(id, r) {

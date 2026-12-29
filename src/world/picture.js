@@ -91,8 +91,12 @@ void main() {
   vec3 l = p - place(at - vec2(uDot.x, 0.0)), r = place(at + vec2(uDot.x, 0.0)) - p;
   vec3 b = p - place(at - vec2(0.0, uDot.y)), t = place(at + vec2(0.0, uDot.y)) - p;
   vec3 n = normalize(cross(abs(t.z) < abs(b.z) ? t : b, abs(r.z) < abs(l.z) ? r : l));
-  // Small things count close by, large ones further away.
-  float reach = clamp(0.35 + p.z * 0.045, 0.4, 5.0);
+  // Small things count close by, large ones further away. CLOSE: for one thing that fills the picture. Inside a car the reach for streets makes dark smears.
+  #ifdef CLOSE
+  float reach = 0.07 + p.z * 0.035, least = 0.0006, soft = 0.075 * reach * reach;
+  #else
+  float reach = clamp(0.35 + p.z * 0.045, 0.4, 5.0), least = 0.004, soft = 0.012;
+  #endif
   float dots = min(reach / p.z / uView.y * uSize.y, 90.0);
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
   float sum = 0.0, r2 = reach * reach;
@@ -101,7 +105,7 @@ void main() {
     float k = (float(i) + 0.5) / float(N), a = turn + k * 6.2831853 * 4.0;
     vec3 v = place(at + vec2(cos(a), sin(a)) * k * dots / uSize) - p;
     float d = dot(v, v), f = max(r2 - d, 0.0);
-    sum += f * f * f * max((dot(v, n) - 0.004 - p.z * 0.0011) / (0.012 + d), 0.0);
+    sum += f * f * f * max((dot(v, n) - least - p.z * 0.0011) / (soft + d), 0.0);
   }
   float open = max(0.0, 1.0 - sum * 4.0 / (r2 * r2 * r2 * float(N)) * reach);
   gl_FragColor = vec4(mix(open, 1.0, smoothstep(120.0, 250.0, p.z)), p.z, 0.0, 1.0);
@@ -235,7 +239,8 @@ void main() {
 }`;
 
 export class Picture {
-  constructor(renderer, { samples = 4, glow = true, corners = false } = {}) {
+  // close: it shows one thing from near by, not a street, see CORNER.
+  constructor(renderer, { samples = 4, glow = true, corners = false, close = false } = {}) {
     this.renderer = renderer;
     // Some old chips can only draw what is not brighter than white. Then everything is drawn at a
     // quarter of its light, and the last step makes up for it.
@@ -255,7 +260,7 @@ export class Picture {
     this.depth = { value: null };
     const kind = renderer.capabilities.reversedDepthBuffer ? { REVERSED: 1 } : {};
     if (corners) {
-      this.corner = new Pass(CORNER, { tDepth: this.depth, uView: this.view, uDot: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2() } }, { defines: kind });
+      this.corner = new Pass(CORNER, { tDepth: this.depth, uView: this.view, uDot: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2() } }, { defines: { ...kind, ...(close && { CLOSE: 1 }) } });
       this.smooth = new Pass(SMOOTH, { tFrom: { value: null }, uStep: { value: new THREE.Vector2() } });
     }
     this.down = new Pass(DOWN, { tFrom: { value: null }, uStep: { value: new THREE.Vector2() }, uFirst: { value: 0 } });

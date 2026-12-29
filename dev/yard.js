@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { LEVELS } from '../src/core/settings.js';
+import { middles, partsOf, takeApart } from '../src/life/apart.js';
 import { CarMotion } from '../src/life/carmotion.js';
 import { MODELS } from '../src/life/carshapes.js';
 import { MovingCar } from '../src/life/movingcar.js';
@@ -19,11 +20,18 @@ import { noise } from '../src/world/spots.js';
 import { OPENS, PLACES, TILT, fit, outline, outside, slide } from './places.js';
 
 const SIGHT = 38, INSIDE = 68; // degrees, of the whole height of the picture
-const DAY = 15, NIGHT = 21; // hours
+const DAY = 10.5, NIGHT = 21; // hours. In the morning the sun shines on the front and into the engine bay
 const GAP = 0.3; // metres: nearer than that nobody comes to the car
+const AROUND = ['apart', 'pieces', 'corner', 'front', 'side', 'back', 'top']; // views of PLACES that also show a car in its pieces
 
-export function openYard(holder, { still = false, calm = false, each = () => {} } = {}) {
-  const quality = LEVELS.medium, renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, preserveDrawingBuffer: still });
+// The edge of a shadow is looked up at five places. From near by, where the light only brushes a surface, that leaves teeth: here at fourteen.
+const LOOKS = 14, { ShaderChunk } = THREE, five = /shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5[\s\S]*?\) \* 0\.2;/;
+ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(five, `shadow = 0.0;
+  for (int i = 0; i < ${LOOKS}; i++) shadow += texture(shadowMap, vec3(shadowCoord.xy + vogelDiskSample(i, ${LOOKS}, phi) * radius, shadowCoord.z)) / ${LOOKS}.0;`);
+
+export function openYard(holder, { still = false, calm = false, each = () => {}, drawn = () => {} } = {}) {
+  // One car from near by: its shadow gets a dot every 7 mm instead of every 12 cm, or its edges are steps. For the same reason the shade in corners reaches less far, see picture.js.
+  const quality = { ...LEVELS.medium, shadowSize: 2048, reach: 7, close: true }, renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, preserveDrawingBuffer: still });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   holder.append(renderer.domElement);
   renderer.shadowMap.enabled = true;
@@ -32,6 +40,10 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
   makeShopArt();
   const sky = new Sky(scene, renderer, quality);
   sky.view = quality.view;
+  // The sun stands 350 m away, see Sky.follow(). Only what is near the car counts, so its depth is fine enough for a shadow that begins right where a thing stands.
+  const { shadow } = sky.sun;
+  Object.assign(shadow.camera, { near: 340, far: 360 }).updateProjectionMatrix();
+  Object.assign(shadow, { bias: -0.0003, normalBias: 0.01, radius: 2.6 });
   const light = new CityLight(renderer, scene, { shadows: false }), open = new THREE.DataTexture(Uint8Array.of(255, 20, 0, 255), 1, 1);
   open.needsUpdate = true;
   shared.uOpen.value = open;
@@ -61,7 +73,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
   // ---------- looking ----------
 
   const tall = Math.tan((SIGHT * Math.PI) / 360), broad = () => tall * Math.max(0.3, holder.clientWidth / Math.max(1, holder.clientHeight)); // half of what one sees, 1 m away
-  const whole = (at) => fit(car.now, broad(), tall, at);
+  const whole = (at) => fit(apart.mode ? apart.edge : car.now, broad(), tall, at);
   // Doors and lids that stand open belong to the car. True when others are open than before.
   function openedNow() {
     const { doors, bonnet, lid } = motion.want, was = car.open;
@@ -80,6 +92,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
   // where: a name of PLACES. now: at once, without a way there.
   function look(where, now = calm || still) {
     if (!car) return;
+    if (!AROUND.includes(where)) takeOff('');
     const { want } = motion, next = PLACES[where](car.model, car.joints);
     tour = null;
     if (opened && opened !== next.open) want[opened] = 0;
@@ -127,7 +140,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
     else if (!eye.inside) { openedNow(); const { far } = eye; whole(eye); eye.far = Math.max(eye.far, far); } // no coming and going while it turns
   }
   // The eye never goes into the car.
-  const clear = () => { eye.far = Math.max(eye.far, outside(car.model, eye, GAP)); };
+  const clear = () => { eye.far = Math.max(eye.far, apart.mode ? GAP * 2 : outside(car.model, eye, GAP)); }; // taken apart there is room between its parts
   // Comes closer (k below 1) or goes back. x, y: the place in the picture that stays where it is, -1 to 1 to the right and up.
   function closer(k, x = 0, y = 0) {
     if (!car || eye.inside) return;
@@ -135,16 +148,16 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
     place = null;
     name = '';
     free = true;
-    const { far } = eye, skin = outside(car.model, eye);
+    const { far } = eye, skin = apart.mode ? 0 : outside(car.model, eye);
     eye.far = Math.min(30, skin + Math.max(GAP, (far - skin) * k));
     move(x * broad() * (far - eye.far), y * tall * (far - eye.far));
   }
   // What one looks at stays on the car.
   function move(across, upward) {
-    const m = car.model, most = (v, half) => Math.max(-half, Math.min(half, v));
+    const m = car.model, more = apart.mode ? 1.6 : 0, most = (v, half) => Math.max(-half - more, Math.min(half + more, v));
     slide(eye, across, upward);
     eye.along = most(eye.along, m.length / 2);
-    eye.aim = Math.max(0, Math.min(m.height, eye.aim));
+    eye.aim = Math.max(0, Math.min(m.height + more, eye.aim));
     eye.out = most(eye.out, m.width / 2);
     clear();
   }
@@ -189,6 +202,8 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
     // At the wheel the driver would sit in front of the eye.
     const { driver } = motion.pose;
     if (eye.inside) motion.pose.driver = 0;
+    takeApart(car.apart, apart.list, apart.now, apart.mode === 'engine', apart.pick);
+    car.uniforms.uBare.value = apart.mode === 'engine' ? 1 : apart.now;
     car.show(motion.pose, motion.state);
     motion.pose.driver = driver;
     light.update(motion.x, 0, motion.z, sky.dir, 1);
@@ -197,10 +212,43 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
     // Only now: the programs of the graphics chip stay because the new car uses them already.
     old?.dispose();
     old = null;
+    drawn();
+  }
+
+  // ---------- taken apart ----------
+
+  // mode: '' whole, 'car' or 'engine'. now: how far, 0 to 1, want: how far it should be, slow: it goes there by itself,
+  // home: and then it is whole again. pick: the one of the list that somebody has chosen, or -1
+  const apart = { mode: '', list: [], middles: [], edge: [null], now: 0, want: 0, slow: false, home: false, pick: -1 }, spot = new THREE.Vector3();
+  function takeOff(mode) {
+    if (!car || mode === apart.mode) return;
+    const first = !apart.mode;
+    Object.assign(apart, { mode, list: mode ? partsOf(car.model.id, mode, car.shape) : [], home: false, pick: -1 });
+    if (!mode) { apart.now = apart.want = 0; again(); return; }
+    tour = round = null;
+    motion.ready();
+    motion.gas = motion.steer = 0;
+    motion.wiping = false;
+    apart.middles = middles(car.shape, apart.list);
+    apart.edge = [outline(car.shape, null, 240, takeApart(new Float32Array(car.apart.length), apart.list, 1, mode === 'engine'))];
+    if (first) Object.assign(apart, { now: calm || still ? 1 : 0, want: 1, slow: true });
+    look(mode === 'engine' ? 'pieces' : 'apart');
+  }
+  // All goes back to its place, then it is a whole car again.
+  function together() {
+    if (calm || still || apart.now < 0.01) { takeOff(''); look('corner'); } else Object.assign(apart, { want: 0, slow: true, home: true, pick: -1 });
+  }
+  // Where the number of the i-th thing stands: x and y in the picture, 0 to 1, from the upper left corner. z above 1: behind the eye.
+  function spotOf(i) {
+    const { parts, left } = apart.list[i], o = (parts.length ? parts[0] : left[0]) * 4, [x, y, z] = apart.middles[i], a = car.apart;
+    spot.set(x + a[o], y + a[o + 1], z + a[o + 2]).applyMatrix4(car.group.matrixWorld).project(camera);
+    spot.x = (spot.x + 1) / 2;
+    spot.y = (1 - spot.y) / 2;
+    return spot;
   }
 
   // Is anything else than in the last picture? The numbers are kept, so that this makes nothing new at every picture.
-  const seen = new Float64Array(48);
+  const seen = new Float64Array(52);
   let slot = 0, other = false, more = 0; // more: so many pictures in any case
   const is = (v) => {
     if (Math.abs(seen[slot] - v) > 1e-5) { seen[slot] = v; other = true; }
@@ -215,7 +263,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
     is(motion.x); is(motion.z); is(motion.turn); is(hours); is(car.hex); is(holder.clientWidth); is(holder.clientHeight);
     for (let i = 0; i < 4; i++) { is(p.doors[i]); is(p.windows[i]); }
     is(p.bonnet); is(p.lid); is(p.mirrors); is(p.flap); is(p.wipe); is(p.steer); is(p.roll); is(p.lean); is(p.dip); is(p.lift); is(p.driver);
-    is(s.brake); is(s.signal); is(s.lights);
+    is(s.brake); is(s.signal); is(s.lights); is(apart.now); is(apart.pick); is(apart.list.length);
     return other;
   }
   // Pictures that are still to come after something new: the sky gets its clouds in a few steps.
@@ -223,6 +271,14 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
 
   function step(dt) {
     if (!car) return;
+    if (apart.now !== apart.want) {
+      const most = dt * (apart.slow ? 0.4 : 3);
+      apart.now += Math.max(-most, Math.min(most, apart.want - apart.now));
+      if (apart.now === apart.want) {
+        apart.slow = false;
+        if (apart.home) { takeOff(''); look('corner'); }
+      }
+    }
     if (tour) guide(dt);
     else if (place) glide(dt);
     if (round) drive(); else if (!tour || keys.size) hands();
@@ -312,7 +368,10 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
     else if (e.target === holder && (k === '+' || k === '=')) closer(0.85);
     else if (e.target === holder && k === '-') closer(1.18);
     else if ('wasd'.includes(k) || (k === ' ' && e.target === holder)) {
-      if (k !== ' ') tour = round = null;
+      if (k !== ' ') {
+        tour = round = null;
+        if (apart.mode) { takeOff(''); look('corner'); } // in pieces it does not drive
+      }
       keys.add(k);
     } else return;
     e.preventDefault();
@@ -330,7 +389,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
     const before = fingers.size > 1 && pair();
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (before) {
-      const after = pair(), metres = car && (2 * tall * (eye.far - outside(car.model, eye))) / Math.max(1, holder.clientHeight); // for each dot of the screen
+      const after = pair(), metres = car && (2 * tall * (eye.far - (apart.mode ? 0 : outside(car.model, eye)))) / Math.max(1, holder.clientHeight); // for each dot of the screen
       closer(before.gap / after.gap, ...inPicture(after.x, after.y));
       if (car && !eye.inside) move((before.x - after.x) * metres, (after.y - before.y) * metres);
     } else turnBy((e.clientX - was[0]) * 0.006, (e.clientY - was[1]) * 0.005);
@@ -352,6 +411,8 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
       motion = new CarMotion(id);
       car = new MovingCar(scene, shape, { color: hex, shadows: true });
       car.hex = hex;
+      car.shape = shape;
+      Object.assign(apart, { mode: '', list: [], now: 0, want: 0, home: false, pick: -1 });
       car.now = [outline(shape), null, null, null];
       car.edges = Object.keys(OPENS).map((part) => outline(shape, part));
       tour = round = opened = null;
@@ -360,8 +421,14 @@ export function openYard(holder, { still = false, calm = false, each = () => {} 
     },
     paint(hex) { car.color(hex); car.hex = hex; },
     night(on) { hours = on ? NIGHT : DAY; again(); },
-    tour(on = true) { round = null; tour = on ? show() : null; },
-    round(on = true) { tour = null; if (on) { round = circuit(); if (free || eye.inside) look('corner'); } else round = null; },
+    tour(on = true) { takeOff(''); round = null; tour = on ? show() : null; },
+    round(on = true) { takeOff(''); tour = null; if (on) { round = circuit(); if (free || eye.inside) look('corner'); } else round = null; },
+    // Takes the car apart, see apart.js. far(v): so far, 0 to 1
+    apart: takeOff, together,
+    far(v) { Object.assign(apart, { want: v, slow: false, home: false }); },
+    pick(i) { apart.pick = i; },
+    spotOf,
+    get parts() { return apart; },
     get motion() { return motion; },
     get car() { return car; },
     get model() { return MODELS[car?.model.id]; },

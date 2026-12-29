@@ -8,38 +8,48 @@ import * as THREE from 'three';
 import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
-import { BONE, BONES } from './carparts.js';
+import { ALL, BONE, BONES } from './carparts.js';
+import { C, CABIN_MIRROR, CABIN_TOP, CABIN_VIEW, HOOD_TOP, LACQUER, RAW, cabinLight, cabinPaint, cabinVertex, hoodSky } from './cabinpaint.js';
 import { bonesOf } from './carmoves.js';
-import { CAR_GLSL, MODELS, SOLID, carPaint } from './carshapes.js';
+import { CAR_GLSL, K, MODELS, SOLID, carPaint } from './carshapes.js';
 import { CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js';
 import { PANE, beams } from './fleet.js';
 
 const TOP = /* glsl */ `
 attribute vec4 aMore; // the last number says which part a point belongs to
 uniform mat4 uBones[${BONES}];
+uniform vec4 uApart[${ALL}]; // how far each part is moved away from its place when the car is taken apart, see apart.js, and 0 for one that is not shown, 1 for one that is, 2 for the one that somebody has picked
+uniform float uBare; // 0 whole, 1 taken apart: then the light gets to all of it
+int partOf() { return int(aMore.w + 0.5); }
+int boneOf() { int i = partOf(); return i < ${BONES} ? i : 0; } // what does not move on its own stands with the body
 `;
 const MORE = 'varying vec4 vCar, vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js
-const PLACE = 'transformed = (uBones[int(aMore.w + 0.5)] * vec4(transformed, 1.0)).xyz;';
+const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
+const PLACE = 'transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);';
+const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
-const NORMAL = 'objectNormal = mat3(uBones[int(aMore.w + 0.5)]) * objectNormal;';
+const AJAR = `(aMore.w > ${BONE.door}.0 - 0.5 && aMore.w < ${BONE.door + 3}.5 ? clamp((1.0 - uBones[int(aMore.w + 0.5)][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
+const NORMAL = 'objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
 
 export class MovingCar {
   constructor(parent, { solid, glass, joints }, { color, plate = 1234, shadows = false, plain = false } = {}) {
     this.joints = joints;
     this.model = MODELS[joints.id];
     this.bones = new Float32Array(BONES * 16);
-    const uniforms = { uBones: { value: this.bones }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) } };
+    this.apart = new Float32Array(ALL * 4); // see apart.js
+    for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
-      uniforms, vertexTop: `${TOP}${MORE} uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
+      uniforms, vertexTop: `${TOP}${CARRIES}${MORE} uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
-      vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.w < 0.5 ? aMore.xyz : vec3(0.0);
-        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${PLACE}`,
-      top: `${MORE}\n${plain ? PLAIN_TOP : CAR_TOP}${CAR_GLSL}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'),
-      light: plain ? plainLight('vSkin.xyz', 'vBowl') : carLight('vSkin.xyz', 'vWay', 'vBowl'),
+      vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
+        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${cabinVertex(AJAR)} ${SHOWN} ${PLACE}`,
+      top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace('vec3 carSky(', 'vec3 openSky(') + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)'),
+      light: cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, 0.0)') + (plain ? plainLight('vSkin.xyz', 'vBowl') : carLight('vSkin.xyz', 'vWay', 'vBowl')),
     });
-    paint.shadowSide = THREE.BackSide;
+    paint.shadowSide = THREE.DoubleSide; // with the back sides alone light gets through where two parts touch: a bright line in the fold of a seat
     const pane = glassMaterial(plain ? 'moving-plain' : 'moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });
     const shadow = tune(new THREE.MeshDepthMaterial(), 'moving-shadow', { uniforms, vertexTop: TOP, vertex: PLACE });
     this.materials = [paint, pane, shadow];
@@ -48,7 +58,7 @@ export class MovingCar {
     const body = new THREE.Mesh(geometryOf(solid), paint), windows = new THREE.Mesh(geometryOf(glass), pane);
     for (const { geometry } of [body, windows]) {
       geometry.computeBoundingSphere();
-      geometry.boundingSphere.radius += 1.2; // open doors reach further
+      geometry.boundingSphere.radius += 3; // open doors reach further, and even more what is taken apart
     }
     windows.renderOrder = 7;
     if (shadows) {
@@ -71,6 +81,9 @@ export class MovingCar {
 
   show(pose, { brake = 0, signal = 0, lights = 0 }) {
     bonesOf(this.joints, pose, this.bones);
+    const hood = this.uniforms.uHood.value, open = Math.atan2(this.bones[BONE.bonnet * 16 + 1], this.bones[BONE.bonnet * 16]) - 0.187; // shut it slopes down to the front
+    hood.z = Math.cos(open);
+    hood.w = this.uniforms.uBare.value > 0.02 ? -1 : Math.sin(open); // taken apart there is no bonnet above the engine
     const car = this.uniforms.uCar.value;
     car.x = brake;
     car.y = signal;
