@@ -16,7 +16,7 @@ import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
 import { indexWalls } from '../src/world/walls.js';
 import { findWay } from '../src/world/ways.js';
-import { bodies, looks, walk } from './rails.js';
+import { bodies, looks, surface, walk } from './rails.js';
 import { above, cityTile, flat, piece, terrain, tileOf } from './streets.js';
 
 // The end of a way: x, z, h: how high it is, and dx, dz: the way out
@@ -212,6 +212,30 @@ test('nobody walks through the house at such an end and falls, there and where t
   assert.ok(all > 20 && stops > 5, `${all} at houses, ${stops} of them hold nobody`);
 });
 
+// The way that has a point there, and whether that is its last one
+const endAt = ({ tile }, [px, pz]) => tile.roads.filter((e) => e.lift).flatMap((e) => [[e, false], [e, true]]).filter(([e, last]) => { const { x, z } = endOf(e, last); return Math.hypot(tile.ox + x - px, tile.oz + z - pz) < 0.2; });
+
+test('at Maluri the covered bridge has a rail 2 m behind its stairs, and those stay open', async () => {
+  const it = await built('1,3'), { ox, oz } = it.tile, [[e, last], ...more] = endAt(it, [1502.3, 3522.4]), on = [1502.7 - ox, 3508 - oz], top = [1503.4 - ox, 3520.2 - oz], foot = [1534.6 - ox, 3533.8 - oz];
+  assert.ok(!more.length && shutAt(e, last), 'no rail');
+  assert.equal(gap(e, last, it.land, it.look), null);
+  assert.equal(off(e, last, it.go), null);
+  const down = it.go([on, top, foot], 5.8), up = it.go([foot, top, on], 0);
+  assert.ok(down.up < 0.1 && Math.hypot(down.x - foot[0], down.z - foot[1]) < 0.1, `one does not get down, only to ${down.up.toFixed(2)} m`);
+  assert.ok(up.up > 5.7 && Math.hypot(up.x - on[0], up.z - on[1]) < 0.1, `one does not get up, only to ${up.up.toFixed(2)} m`);
+});
+
+test('2 m of stairs that led down to nothing are gone, and the corner of the footbridge there is closed', async () => {
+  const it = await built('-18,2'), { ox, oz } = it.tile, at = (x, z) => [x - ox, z - oz], stub = [-17467.3, 2705.3];
+  assert.equal(endAt(it, stub).length, 0);
+  const ways = endAt(it, [-17469.4, 2706.1]);
+  assert.equal(ways.length, 2, 'the footbridge and the ramp meet there');
+  for (const from of [at(-17473, 2708.2), at(-17471, 2703.4)]) {
+    const end = it.go([from, at(-17469.4, 2706.1), at(...stub)], 5.8), out = Math.hypot(end.x + ox - stub[0], end.z + oz - stub[1]);
+    assert.ok(out > 1 && end.up > 5, `one gets off there, to ${end.up.toFixed(2)} m`);
+  }
+});
+
 // ---------- made-up ways ----------
 
 // One corner of the tile is at 0, 0, and nothing is closed at its border. So all of this lies 100 m away from it.
@@ -260,6 +284,19 @@ test('what is no bridge on the map comes down to the ground, if that is not too 
   assert.ok(endOf(e, true).h === 0 && Math.abs(middle(e, 112, 100).high - 3.96) < 0.02, `${middle(e, 112, 100).high}`);
   // One on a bridge with the same line gets a rail: a bridge has its height for something.
   assert.equal(closed([way([0, 0, 30, 0], [5.8, 1.2]), way([-30, 0, 0, 0], [5.8, 5.8])])[0].shut, 2);
+});
+
+test('a path that becomes stairs still turns into the footbridge at its top without a gap', () => {
+  for (const turn of [-1, 1]) for (const flip of [false, true]) {
+    const it = way([0, 0, 10, 0], [5.8, 2.3], { flags: 0 }), roads = closed([flip ? turned(it) : it, way([0, 0, 0, 20 * turn], [5.8, 5.8])]), name = `to the ${turn < 0 ? 'left' : 'right'}${flip ? ', turned round' : ''}`;
+    assert.equal(roads[0].cls, ROAD.steps);
+    const { solids } = bodies(roads), floor = surface(buildRoads(tileOf(roads), flat, 2, null).mesh);
+    for (const out of [0.3, 0.6, 0.9, 1.05]) assert.ok(Math.abs(floor(100 - out, 100 - out * turn, 5.8) - 5.8) < 0.05, `${name}: no floor ${out} m out at the corner`);
+    for (let a = 0; a < 360; a += 10) { // from the corner in every direction: on one of the two ways they stay
+      const { x, z, up } = walk(solids, flat, [[100, 100], [100 + Math.cos((a * Math.PI) / 180) * 4, 100 + Math.sin((a * Math.PI) / 180) * 4]], 5.8);
+      assert.ok(roads.some((e) => { const { far, high } = middle(e, x, z); return far < 1.6 && Math.abs(high - up) < 0.6; }), `${name}, ${a} degrees: they get to ${(x - 100).toFixed(1)}, ${(z - 100).toFixed(1)}, ${up.toFixed(1)} m high`);
+    }
+  }
 });
 
 test('a low bridge comes down on its last metres, but not into the water', () => {

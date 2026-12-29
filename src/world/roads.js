@@ -1483,7 +1483,7 @@ export function joints(roads, around, shape) {
     return false;
   });
   all.forEach((e, k) => {
-    const square = e.cls > ROAD.service && (e.cls === ROAD.steps || e.flags & ZEBRA), list = square ? squares : places; // steps and stripes stay square
+    const square = e.cls > ROAD.service && ((e.cls === ROAD.steps && !e.slanted) || e.flags & ZEBRA), list = square ? squares : places; // steps and stripes stay square
     for (const last of [false, true]) {
       const key = same.size ? find(place(e, last)) : place(e, last), first = list.get(key), end = { e, last, own: k < roads.length, other: null, many: false };
       if (key === -1) continue;

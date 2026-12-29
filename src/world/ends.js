@@ -241,7 +241,7 @@ export function closeEnds(tile, terrain = null) {
     rise(points, down);
     put(e, points, last);
     e.bare = (e.bare ?? 0) | bit;
-    if (stairs) e.cls = ROAD.steps;
+    if (stairs) Object.assign(e, { cls: ROAD.steps, slanted: true }); // it was a path: at its upper end it still turns like one, see joints() in roads.js
     lower(tile, old, e);
   }
   return tile;
