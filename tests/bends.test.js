@@ -137,8 +137,8 @@ test('who walks on a raised road stands on what is drawn there, also where it le
   }
   t.diagnostic(`${spots} spots on raised roads, ${low} of them less than a metre high: the shoes in the road at ${sunk.length}, over it at ${over.length}`);
   assert.ok(spots > 100000 && low > 5000);
-  assert.ok(sunk.length < spots * 0.004, sunk.slice(0, 40).join('; '));
-  assert.ok(over.length < spots * 0.02, over.slice(0, 40).join('; '));
+  assert.ok(sunk.length < spots * 0.001, sunk.slice(0, 40).join('; '));
+  assert.ok(over.length < spots * 0.003, over.slice(0, 40).join('; '));
 });
 
 test('and so on raised junctions, up to their corners', (t) => {

@@ -590,7 +590,7 @@ export class Solids {
       for (let i = 0, { tops } = t; tops && i < tops.length; i += 9) {
         if (Math.abs(tops[i] - x) > 120 || Math.abs(tops[i + 1] - z) > 120) continue;
         const h = triangle(tops, i, x, z);
-        if (h > best && h <= y + reach && !(h < ground + 2.3 && this.open(x, z, true))) best = h;
+        if (h > best && (h <= y + reach || (h < ground + 2 && y > ground - 0.5)) && !(h < ground + 2.3 && this.open(x, z, true))) best = h;
       }
     }
     for (const e of this.extras) {
