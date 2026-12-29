@@ -458,7 +458,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const middleOf = ([{ e, end }]) => (end ? [e.pts[e.n * 2 - 2], e.pts[e.n * 2 - 1]] : [e.pts[0], e.pts[1]]);
   if (near) loosely(junctions);
   // For the four corners of a road, at its start left and right, at its end left and right: so many metres further goes its pavement at a junction, to the next
-  // road. 0: it goes on around the corner
+  // road. Or the strip that goes on around the corner
   const further = new Map();
   for (const [node, arms] of junctions) {
     const { e, end } = arms[0], middle = middleOf(arms), [x, z] = middle, up = e.lift ? e.lift[end ? e.n - 1 : 0] : 0;
