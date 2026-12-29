@@ -842,9 +842,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         if (i && Math.max(h[i - 1], h[i]) > 0.02) {
           let open = 0;
           if (!drive && h[i - 1] <= 0.02) { // here it leaves the ground: how high does it get before it is down again?
-            let k = i, top = 0;
-            while (k < n && h[k] > 0.02) top = Math.max(top, h[k++]);
-            hump = k < n && top < HUMP;
+            let to = i, top = 0;
+            while (to < n && h[to] > 0.02) top = Math.max(top, h[to++]);
+            hump = to < n && top < HUMP;
           }
           // At a sharp corner of a footpath the rail is shorter than the line that split() looked along
           if (hump) open = 1;
@@ -855,15 +855,15 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
             last = edge(prev, open);
             if (ends && deep && !own) end(prev, open ? up : prev.up, p, open ? 1 : -1);
           }
-          for (const next of !open && h[i - 1] < full !== h[i] < full ? [between(prev, p, full), p] : [p]) {
-            const v = edge(next, open);
+          for (const here of !open && h[i - 1] < full !== h[i] < full ? [between(prev, p, full), p] : [p]) {
+            const v = edge(here, open);
             for (const q of own ? [] : faces) {
               if (k) mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
               else mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
             }
-            if (walls && !open) stop(prev, next);
+            if (walls && !open) stop(prev, here);
             last = v;
-            prev = next;
+            prev = here;
           }
           was = open;
         } else last = -1;
