@@ -13,7 +13,7 @@ closed: once when it is announced and once when it begins. **Only notices that t
 4. When something new stands there, the server wakes the devices of that line, 40 in a minute. With many devices that takes a while: 1,000 need 25 minutes.
 5. The device fetches the news and shows them.
 6. When Google or the others answer that an address does not exist any more, the server deletes it and writes that into its log. When Klang Valley 3D is opened there on another day, the device
-   gets a new address by itself.
+   gets a new address by itself, as long as it is still allowed to show notifications.
 
 **The switch only says "on" when the browser really has such an address.** The page looks at that whenever it is opened or comes back to the front.
 
@@ -22,21 +22,49 @@ Because the server does not know the trip, a notification can be about another p
 
 **On an iPhone** it only works from iOS 16.4, and only when Klang Valley 3D is on the home screen. Trips have to be saved there again. The start page says so.
 
+**On an Android phone** the installed app needs a permission of its own. Who switches notifications on in Chrome and installs Klang Valley 3D afterwards has to tap the button once more, in the app.
+Until then nothing comes: Chrome hands the permission over to the app, which has not asked yet, and throws away the address that wakes the phone. The saved trips stay. That is how a real phone
+missed the first test notice on 28 December 2026. Only the button shows it so far, see job 11 in [NEXT.md](NEXT.md#11-saved-trips-with-a-warning).
+
 ## Setting it up, once
 
-It costs nothing with a free account at Cloudflare. No key has to be copied: the server makes its own and keeps it. The names of the buttons may have changed since December 2026.
+**Done on 28 December 2026.** These steps are only needed again for a new server. A free account at Cloudflare is enough: stop when it asks for a credit card or a paid plan. No key has to be copied,
+the server makes its own and keeps it. The names of the buttons are those of December 2026.
 
-1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com).
-2. Open **Workers & Pages**. Look for the subdomain that ends with `workers.dev`. **It becomes public**, and it may be made from your name or email: change it to something neutral, such as `kv3d`.
-3. **Create**, then import a repository from GitHub, and choose `klang-valley-3d`. Allow Cloudflare only this repository.
-4. Name: `klang-valley-3d-news`. Root directory: `server`. Build command: empty. Deploy command: `npx wrangler deploy`. Production branch: `main`.
-5. After the deploy, open the address of the server with `/key` at the end. A line with `"key"` and many letters means that it works.
+1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and open **Workers & Pages**.
+2. On the right, under **Account details**, stands the subdomain that ends with `workers.dev`. **It becomes public**, and it may be made from your name or email: change it with the pencil to something
+   neutral, such as `kv3d`.
+3. **+ Create application**, **From Git repository**, **Connect GitHub**, **Connect GitHub account**. On the page of GitHub: **Authorize**, choose your account, **Only select repositories**,
+   `klang-valley-3d`, **Install & Authorize**. GitHub may ask for a code in between.
+4. Back at Cloudflare choose `klang-valley-3d`, press **Next**, and fill in the form. It has no field for the branch: it takes `main`. Then press **Deploy**.
+
+   | Field | What goes in |
+   |---|---|
+   | Project name | `klang-valley-3d-news` |
+   | Build command | nothing. If `npm run build` stands there, take it away |
+   | Deploy command | `npx wrangler deploy` |
+   | Enable Preview builds | off |
+   | Protect with Cloudflare Access | off |
+   | Path, under "Advanced settings" | `/server` |
+   | API token, under "Advanced settings" | "Create new token". Cloudflare makes it by itself |
+
+5. Open the address of the server with `/key` at the end. A line with `"key"` and many letters means that it works.
 6. Put the address, without `/` at the end, into `server/address.js`, and merge that. A minute later the switch is on the start page.
-7. In the settings of the build, under the watch paths, put `server/*`, `src/transit/notices.js` and `src/transit/saved.js`: then it is not deployed anew at every change of the city.
+7. Open **Settings**, **Builds**, and look for **Build watch paths**. Under "Include paths" add `server/*`, `src/transit/notices.js` and `src/transit/saved.js`, take away `*`, and press **Save**.
 
 To stop everything: make `server/address.js` empty again and delete the server at Cloudflare. All addresses are deleted with it.
 
 **Do not delete the server without need, and do not rename it:** its key is gone then, and everybody has to open Klang Valley 3D once before notifications come again.
+
+## Looking after it
+
+At Cloudflare under **Workers & Pages**, `klang-valley-3d-news`:
+
+- **When is it deployed anew?** Since 29 December 2026 only when a merge into `main` changes a file that it needs: those of step 7. These paths begin at the top of the repository, not in `/server`.
+  **If the server ever needs another file of `src/`, add it there**, or changes in it do not get to the server. A merge of 20 commits or more is deployed in any case. The tab **Deployments** shows all of them.
+- **Does it run?** The tab **Observability**, **Live**, **Begin log stream** shows a line every minute, and what Google or Apple refused. Nothing of it is kept.
+- **How many devices are there?** **Durable Objects** in the menu on the left, `PostOffice`, **Data Studio**, `all`: `SELECT COUNT(*) FROM devices`. Only count them: the addresses belong to travellers,
+  and what stands in the table `keys` is secret.
 
 ## For developers
 
@@ -46,6 +74,7 @@ To stop everything: make `server/address.js` empty again and delete the server a
   switch from the others. Until 29 December 2026 an old tab wrote back all it knew: then the trip was gone, the server forgot the device, and another tab still said "on".
 - `npm test -- tests/push.test.js`. To try all of it: `npx wrangler dev --config server/wrangler.jsonc --port 8791 --test-scheduled --var SITE:http://localhost:5190/`, then build with `PUSH=http://localhost:8791`
   in front and show it with `npx vite preview --port 5190`.
-- **Checked:** the server at Cloudflare and a real iPhone, which got a test notice through Apple (28 December 2026). Chrome with several tabs
-  and the server on the same computer, with real calls through Google, also after the browser or the server had lost the address (29 December 2026).
-- **Not checked:** a real Android phone, Firefox, Safari on a computer.
+- **Checked:** the server at Cloudflare. A real iPhone got a test notice through Apple (28 December 2026). A real Android phone got one through Google, with the installed app in the background, about
+  40 seconds after the merge (29 December 2026). Chrome with several tabs and the server on the same computer, with real calls through Google, also after the browser or the server had lost the address
+  (29 December 2026).
+- **Not checked:** a tap on the notification on a real phone, an app that was swiped away, a phone that was started anew. Firefox, Safari on a computer.
