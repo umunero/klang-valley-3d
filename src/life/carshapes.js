@@ -38,6 +38,7 @@ const CLEAR = { hex: 0xc3cbd0, kind: K.clear }; // the cover of a lamp that is n
 // What lies in an opening carries its own shade, because the soft shade in corners is not there on every device: the first number of uv, 0 in the light to 1 where none gets in.
 const DEEP = { hex: 0x1d1f22, kind: K.deep };
 const SHADED = { hex: 0xffffff, kind: K.deep, tint: 1 }; // paint there. It has the metal of the paint around it, but no shine: on a strip of 4 mm the sun would be a row of white dots
+const ROLL = [0, 0.8]; // the shade on paint that turns into an opening, from its outer to its inner side: further in the car itself hides the sky. Silver paint would have a bright blue line there
 const BAR = { hex: 0x414448, kind: K.deep }; // black plastic that the sun has bleached a little
 const FINS = { hex: 0x3c3f42, kind: K.fins }; // the radiator behind the openings in front
 
@@ -1260,7 +1261,7 @@ function waysOut(ring) {
 //   up: how much each edge looks down, 0 for the lower one and 1 for the upper one.
 function turned(ring, dark, [wide, deep]) {
   const up = waysOut(ring).map(([, y]) => 0.5 + y / 2), kind = (nr) => (dark === true || dark.includes(nr) ? 2 : up[nr] > 0.82 ? 1 : 0);
-  return { up, roll: { mat: (nr) => (kind(nr) > 1 ? DEEP : SHADED), wide, deep, look: [0, 0.57], shade: (nr) => [[0, 0.2], [0.4, 0.85], [0.3, 0.7]][kind(nr)], skip: (nr) => kind(nr) > 1 } };
+  return { up, roll: { mat: (nr) => (kind(nr) > 1 ? DEEP : SHADED), wide, deep, look: [0, 0.57], shade: (nr) => [ROLL, [0.4, 0.85], [0.3, 0.7]][kind(nr)], skip: (nr) => kind(nr) > 1 } };
 }
 
 // An opening in the front that goes in like the real one, near by: the paint turns into it all around, from there black walls go back, and at their end stands the radiator. See Panels.open().
@@ -2867,7 +2868,7 @@ function myviOutside(pen, { lod, near, on, row, rows, black, body }, { lay, plat
 // slot: something black, a little deeper than the paint. seam(z): the lower edge of the bonnet. fold: how far out both meet. bend: how far out the paint of the bumper is folded below the slot. A corner of
 // the slot lies there, or a splinter of paint would be left between the fold and the outline.
 function myviGrille(pen, body, seam, fold, bend) {
-  const skin = (z, y) => skinX(pen, MYVI, 1, z, y), top = (z) => [skin(z, seam(z)), seam(z), z], back = ([, , z]) => skin(z, seam(z) - 0.002) - 0.022, columns = [0, 0.1925, fold], roll = { mat: SHADED, wide: 0.003, deep: 0.0045, look: [0, 0.57], shade: [0, 0.2] };
+  const skin = (z, y) => skinX(pen, MYVI, 1, z, y), top = (z) => [skin(z, seam(z)), seam(z), z], back = ([, , z]) => skin(z, seam(z) - 0.002) - 0.022, columns = [0, 0.1925, fold], roll = { mat: SHADED, wide: 0.003, deep: 0.0045, look: [0, 0.57], shade: ROLL };
   const ring = [[-0.1, 0.611], [0, 0.611], [bend, 0.6215], [0.27, 0.6273], [0.313, 0.6337], [0.337, 0.643], [0.355, 0.656], [fold, seam(fold)], [0.41, 0.708], [0.385, 0.715], [0.28, 0.7105], [0.1908, 0.7055], [0, 0.7005], [-0.1, 0.7005]];
   body.open(1, ring, (edges) => {
     pen.name('bonnet');
@@ -2896,7 +2897,7 @@ function myviGrille(pen, body, seam, fold, bend) {
 function myviOpening(pen, body) {
   const skin = (z, y) => skinX(pen, MYVI, 1, z, y), BACK = 1.742, cover = (z) => skin(z, 0.36) - 0.0185, ring = [[-0.1, 0.3278], [0.4685, 0.3278], [0.483, 0.3116], [0.64, 0.3098], [0.65, 0.3165], [0.642, 0.3399], [0.629, 0.3645], [0.608, 0.3885], [0.531, 0.4316], [0.48, 0.4437], [-0.1, 0.4437]];
   body.open(1, ring, (edges) => {
-    const from = (a, b) => edges.filter(({ nr }) => nr >= a && nr <= b), roll = { mat: SHADED, wide: 0.004, deep: 0.007, look: [0, 0.57], shade: [0, 0.2] }, wall = (from, to) => ({ mat: DEEP, wide: 0.004, x: BACK, look: [1, 1], shade: [from, to] });
+    const from = (a, b) => edges.filter(({ nr }) => nr >= a && nr <= b), roll = { mat: SHADED, wide: 0.004, deep: 0.007, look: [0, 0.57], shade: ROLL }, wall = (from, to) => ({ mat: DEEP, wide: 0.004, x: BACK, look: [1, 1], shade: [from, to] });
     // Below: paint and the floor. Around the lamp: paint and a frame that slants back to the glass. Above it is black from the start: behind the lower edge of the
     // plate a line of paint would be a row of dots.
     const frame = { mat: DEEP, wide: 0.0125, x: ([, , z]) => cover(z) - 0.0005, look: [0.45, 0.65], shade: [0.1, 0.5] };

@@ -257,6 +257,23 @@ test('the deeper a piece lies in an opening, the darker it is', () => {
   assert.deepEqual(wrong, []);
 });
 
+test('paint that turns into an opening gets dark towards its inner side', () => {
+  // It looks up to the sky there, but the car itself is in the way. In the light silver paint had a bright blue line around every opening.
+  const wrong = [], key = (at) => at.map(Math.fround).join();
+  for (const id of IDS) {
+    const all = look(id, 0).triangles, painted = new Set(all.filter(({ what }) => what === 'body').flatMap(({ corners }) => corners.map(({ at }) => key(at))));
+    let looked = 0;
+    for (const { what, corners } of all) {
+      const inner = corners.filter(({ at }) => !painted.has(key(at)));
+      if (what !== 'shaded' || !inner.length || inner.length === 3) continue; // three: a bar in the colour of the car
+      looked++;
+      for (const { at, uv } of inner) if (uv[0] < 0.6) wrong.push(`${id} at ${Array.from(at, (v) => v.toFixed(3)).join(' ')}: ${uv[0].toFixed(2)}`);
+    }
+    if (looked < 10) wrong.push(`${id}: only ${looked} pieces`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('paint that turns into an opening has the metal and the dust of the paint around it, but no clear coat', () => {
   // With the coat the sun would be a row of white dots on so small an edge, without metal and dust the edge would be a bright line around the opening.
   const paint = carPaint('STATE', 'METALLIC', 'SKIN'), from = paint.indexOf(`k == ${DEEP})`), part = paint.slice(from, paint.indexOf('} else if', from));
