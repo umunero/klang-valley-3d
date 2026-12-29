@@ -79,7 +79,7 @@ Nearly all of it is in `src/world/roads.js`.
 - `tests/ramp-sides.test.js` guards it: with made-up roads, footpaths and stairs on flat ground, on slopes and over a fold of the ground (sides, rails, getting on at the foot, not through the sides, openings,
   ends of rails, sharp corners, the end of the solid part, stairs that turn), also from far away and as weak devices see them, and with six tiles of the city. `tests/bends.test.js` counts the shoes that are in a
   raised way or over it, and its limits are narrower now.
-- Somebody walked on to every ramp, footbridge and stairs of the whole map from the foot, 13,160 ways, with the walls that stop the avatar, before and after. And over 59 stairs whose wall across has moved,
+- A program walked like the avatar on to every ramp, footbridge and stairs of the whole map from the foot, 13,160 ways, before and after. And over 59 stairs whose wall across has moved,
   from one end to the other, up and down in five lanes: of 590 ways 359 were free before, 524 are now.
 - Around all 175 stations: every place that one can walk to from an exit, before and after. `npm run check:stations` shows nothing new.
 - Pictures of 28 views before and after, by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/ramps-town.json --out=check-results/ramps.jpg`. More words for it stand in that script.
