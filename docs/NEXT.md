@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)) and the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132)) are mended and in `main`; open: the foot of ramps and footbridges |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)) and the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132)) are mended and in `main`; the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) waits for the owner |
 
 ## Who does what
 
@@ -76,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 17:26.
+Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 17:50.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -98,8 +98,8 @@ and the switch for notifications that stay (126), small faults of the notificati
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), and [fronts with depth for all 15 real cars](handover/moving-cars.md) (140).
 
-**Finished, and waiting for the owner:** ramps, footbridges and stairs with sides from the ground on ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137)). It comes from another session, and
-the leader has not looked at it yet. It is the only open pull request.
+**Finished, and waiting for the owner:** ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137)). It comes from another
+session. The leader looked at it and joined it with `main` on the branch `main-q0kjph`, together with a small repair for weak devices. It is the only open pull request.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -874,12 +874,10 @@ What stays:
 - At the top of some escalators the ceiling of the floor below reaches over the last steps. One sees it only from below.
 - On a stair the next step hides a part of the soft dark spot under him, because the spot is one flat piece (`src/life/darkspots.js`). It was so before, too.
 
-### The foot of ramps and footbridges: open
+### The foot of ramps and footbridges: built, waits for the owner
 
-**The foot of many ramps and footbridges hangs in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. More in
-[handover/junctions.md](handover/junctions.md#what-is-left).
-
-**Done when** pictures of these places show the ramps on the ground.
+**The foot of many ramps and footbridges hung in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. Now the sides and the rails begin on the ground,
+in the whole city: [handover/ramps.md](handover/ramps.md). Not in `main` yet, on the branch `main-q0kjph` ([137](https://github.com/umunero/klang-valley-3d/pull/137)). What is left stands [there](handover/ramps.md#what-is-left).
 
 ## 17. Faults in and before the tunnels
 

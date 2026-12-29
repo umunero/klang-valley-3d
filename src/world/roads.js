@@ -52,8 +52,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const tops = []; // more floors, triangles: of raised junctions, and of raised roads where they are drawn higher because the ground is folded there, see lay(). x, z and height of each corner
   const pavements = []; // the tops of those one can walk on, and of the kerb stones where there is none, four corners each
   const near = detail === 2;
-  // The rail of a raised road has an outside, a top and an inside. Without a top it is as thin as paper.
-  const faces = near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], deep = faces.length > 2 ? 0.3 : 0;
+  // The rail of a raised road has an outside, a top and an inside. Without a top it is as thin as paper. Near by its outside still stands a little further out
+  // than the edge of the floor: in one plane with it, bright dots of the floor shine through the wall.
+  const faces = near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], deep = faces.length > 2 ? 0.3 : 0, rind = near && !deep ? 0.02 : deep;
 
   // Every road for cars, also those just behind the border of this tile, to find out where a pavement or barrier would block another
   // road, and every raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own.
@@ -1070,7 +1071,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const { x, z, h, s, n } = line;
     const kind = drive ? 0 : 1, thick = THICK[kind], wall = RAIL[kind], solid = SOLID[kind], full = (wall - 0.12) / 1.6; // so high above the ground the rail has its full height
     const code = SURFACE.concrete << 8;
-    const own = near && e.steel, wide = own ? 0 : deep; // drawn by the file of a station, only the walls are made here
+    const own = near && e.steel, wide = own ? 0 : rind; // drawn by the file of a station, only the walls are made here
     const sides = []; // the places at the left and at the right edge. What closes the way below goes from one to the other
     for (const k of [0, 1]) {
       // At a point of the line: its middle, the edge of the floor, and the outside of the rail
@@ -1088,10 +1089,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       };
       // The edge at such a place, with a rail or without. Returns the first of its corners.
       const edge = (p, open) => {
-        const { h, y, nx, nz, ix, iz } = p;
+        const { h, y, nx, nz, ix, iz } = p, by = open ? Math.min(wide, deep) : wide;
         p.up = open ? LOW[open] : Math.min(wall, h * 1.6 + 0.12, h * 4);
         p.down = h < solid ? Math.min(ground(p.ox1, p.oz1), ground(p.mx, p.mz)) - 0.4 : y - thick;
-        return parapet(ix, iz, ix + nx * wide, iz + nz * wide, nx, nz, y, p.up, p.down, p.s);
+        return parapet(ix, iz, ix + nx * by, iz + nz * by, nx, nz, y, p.up, p.down, p.s);
       };
       // The rail ends at p, or begins there. way: 1 if it looks on to q, -1 if it looks back
       const end = (p, up, q, way) => {

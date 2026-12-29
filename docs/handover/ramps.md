@@ -51,6 +51,8 @@ Nearly all of it is in `src/world/roads.js`.
 - **One walks on what is drawn there.** The floor of a raised way is a list of straight strips, `lifts`. Where a footpath turns, that never fitted: the shoes were in the steps or over them, and at the outside of the
   corner one fell through. There `lay()` tells the triangles that it draws as floor, in the list `tops` that came with pull request 132, and `floors()` leaves the strip out: `turns()`. As with the strips,
   who is inside of the low part of such stairs, because they were not loaded yet, gets on top (`Solids.floor()`).
+- **On weak devices a rail is as thin as paper**, and near by its outside stands 2 cm further out than the floor (`rind`). In one plane with it, small bright dots of the floor shone through rails in the shade.
+  That was so before, too. The leader mended it.
 - **Steps, sides, rails, the underside and the wall across** take their edges from one function, `rim()`. So nothing stands open between them.
 - **Where the solid part ends** (`SOLID`) a wall stands across below the way, `front()`. It goes from one edge to the other as they are drawn. Before, it was square, and beside a corner or in a bend one looked in
   beside it, up to 60 cm wide.
@@ -84,4 +86,7 @@ Nearly all of it is in `src/world/roads.js`.
 - Around all 175 stations: every place that one can walk to from an exit, before and after. `npm run check:stations` shows nothing new.
 - Pictures of 28 views before and after, by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/ramps-town.json --out=check-results/ramps.jpg`. More words for it stand in that script.
   The 65 views of [junctions.md](junctions.md) and [bends.md](bends.md), too: nothing changed there but the rails at the foot of ramps.
+- The leader joined it with the `main` of 29 December, 17:20, and checked again. Of the 478 raised ways within 4 km that begin on the ground 1,013 m of 9,217 m had no side where they are up to 2 m high, now 254 m,
+  and within 300 m of a station 111 m instead of 549 m. At the twelve longest places of the rest pictures show no hole: another road lies beside at the same height, or the station has drawn its own sides.
+  The avatar walked up and down six stairs at Ampang Park, Pasar Seni, Bandaraya, Titiwangsa, Maharajalela and Bangsar in the real page, and got stuck nowhere.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
