@@ -18,6 +18,7 @@ const LOW = [0, 0.02, -0.03]; // metres: so high above the floor its edge is in 
 const TOUCH = 1.6; // metres: two roads whose heights differ by more are not in each other's way
 const STEP = 0.4; // metres: beside a road that lies so much lower there is a rail
 export const OVER = 0.15; // metres: where a raised road or footpath is no higher than this one gets on and off it at its sides, too
+const HUMP = 0.55; // metres: a footpath that is down again without being higher than this has no rail. One steps on to it from anywhere, see solids.js
 const GRID = 62.5; // size of the ground triangles
 const UNDER = 0.3; // metres that a road goes on below a junction, which lies a little higher: or one would look under its edge and see a thin line of grass
 const BEND = 0.01; // metres that a pavement may be off the ground between two of its points: fewer triangles
@@ -835,13 +836,19 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const a = p.h < OVER ? between(p, q, OVER) : p, b = q.h < OVER ? between(p, q, OVER) : q;
         walls.push(a.ix, a.iz, b.ix, b.iz, Math.min(a.down, b.down), Math.max(a.y + a.up, b.y + b.up));
       };
-      let last = -1, prev = null, was = 0;
+      let last = -1, prev = null, was = 0, hump = false;
       for (let i = 0; i < n; i++) {
         const p = place(i);
         if (i && Math.max(h[i - 1], h[i]) > 0.02) {
           let open = 0;
+          if (!drive && h[i - 1] <= 0.02) { // here it leaves the ground: how high does it get before it is down again?
+            let k = i, top = 0;
+            while (k < n && h[k] > 0.02) top = Math.max(top, h[k++]);
+            hump = k < n && top < HUMP;
+          }
           // At a sharp corner of a footpath the rail is shorter than the line that split() looked along
-          if (near && !drive) open = gate((p.ox1 + prev.ox1) / 2, (p.oz1 + prev.oz1) / 2, (h[i] + h[i - 1]) / 2, e, (p.ix + prev.ix) / 2, (p.iz + prev.iz) / 2, (p.y + prev.y) / 2);
+          if (hump) open = 1;
+          else if (near && !drive) open = gate((p.ox1 + prev.ox1) / 2, (p.oz1 + prev.oz1) / 2, (h[i] + h[i - 1]) / 2, e, (p.ix + prev.ix) / 2, (p.iz + prev.iz) / 2, (p.y + prev.y) / 2);
           else if (near) open = k ? Math.floor(line.gates[i] / 3) : line.gates[i] % 3;
           if (last < 0 || open !== was) {
             const up = prev.up, ends = last >= 0 && !(open && was); // does a rail end here, or begin beside an opening?

@@ -149,6 +149,23 @@ test('where several ways come down to one foot, one gets on to each of them from
   }
 });
 
+// Some steps touch a low footbridge in front of a door of Masjid Jamek, and with a rail there one bumps into it.
+test('a footpath that is down again without being higher than a step has sides but no rail, and one walks over it in every direction', () => {
+  for (const [high, rail] of [[0.3, false], [0.5, false], [1, true]]) {
+    const e = piece(-1, -1, [0, 0, 3, 0, 6, 0], { cls: ROAD.steps, width: 2.4, lift: Float32Array.of(0, high, 0) }), { solids } = bodies([e]);
+    assert.equal(walk(solids, flat, [[3, -4], [3, 4]]).z > 3.9, !rail, `across it, ${high} m high`);
+    assert.ok(walk(solids, flat, [[-3, 0], [9, 0]]).x > 8.9, `along it, ${high} m high`);
+    for (const plain of [false, true]) {
+      const look = looks(buildRoads(tileOf([e]), flat, 2, null, plain).mesh);
+      for (let x = 0.5; x < 5.6; x += 0.25) for (const side of [-1, 1]) {
+        const up = high * (1 - Math.abs(x - 3) / 3), at = (y) => look(x, side * 5, x, 0, y) < Infinity;
+        assert.ok(at(up * 0.5), `${high} m high: one looks through under it at x ${x}`);
+        assert.equal(at(up + 0.1), rail, `${high} m high: a rail at x ${x}?`);
+      }
+    }
+  }
+});
+
 test('beside a street of the same height a ramp has no rail, and one begins where it is a step higher', () => {
   const street = piece(0, 1, [-60, 0, 80, 0], { width: 9 }), ramp = piece(2, 3, [-10, 4, 70, 12], { width: 4.6, lift: Float32Array.of(0, 4) }), { walls } = bodies([street, ramp]);
   for (let i = 0; i < walls.length; i += 6) {
