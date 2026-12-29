@@ -423,6 +423,10 @@ test('a rail closes the whole end, and below a low one a wall, also from far awa
       const cx = 120 - 0.14, cz = 100 + side * (half + (deep ? 0.16 : -0.14)), l = Math.hypot(dx, dz), ux = dx / l, uz = (side * dz) / l;
       assert.ok(look(cx + ux * 3 - uz * s, cz + uz * 3 + ux * s, cx - ux * 0.4 - uz * s, cz - uz * 0.4 + ux * s, floor + rail * 0.5) < 3.3, `${name}: a slit at a corner`);
     }
+    if (plain) for (const s of [0.1 - half, 0, half - 0.1]) for (const up of [-0.1, 0.1]) { // as thin as paper: in one plane with the end of the floor, dots of that would shine through
+      const far = look(122, 100 + s, 110, 100 + s, floor + up);
+      assert.ok(far > 1.95 && far < 1.99, `${name}: from 2 m outside one sees ${far.toFixed(3)} m far`);
+    }
     if (deep) for (const s of [-half, 0, half]) { // its top
       const [[top] = []] = above([mesh, 0, 0])(119.85, 100 + s);
       assert.ok(Math.abs(top - land.at(119.85, 100 + s) - h - rail) < 0.05 + Math.abs(land.at(120, 100 + s) - land.at(119.7, 100)), `${name}: its top is at ${(top - floor).toFixed(2)}`);

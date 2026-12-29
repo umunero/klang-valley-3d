@@ -122,7 +122,7 @@ export const PLAIN_TOP = `uniform vec3 uSunPower;\n${CAR_SHINE}`;
 // Goes into the light of richMaterial(). skin: GLSL for the place on the car in metres, which moves with it. way: the cosine and sine of the direction of the car.
 // bowl: the reflector of a head lamp, see lampInside(); vM is its size then.
 export const carLight = (skin, way, bowl) => /* glsl */ `
-if (coat + mirror > 0.001) {
+if (coat + mirror + flake > 0.001) {
   vec3 skin = ${skin};
   float facingUs = clamp(-dot(dir, wn), 0.0, 1.0);
   float edge = pow(1.0 - facingUs, 4.0);
@@ -156,7 +156,7 @@ if (coat + mirror > 0.001) {
 
 // The same for weak devices: one look at the sky for everything, no houses, no flakes, and only a bright middle in the lamps.
 export const plainLight = (skinOf, bowlOf) => /* glsl */ `
-if (coat + mirror > 0.001) {
+if (coat + mirror + flake > 0.001) {
   vec3 skin = ${skinOf}, bowl = ${bowlOf};
   float facingUs = clamp(-dot(dir, wn), 0.0, 1.0), edge = 1.0 - facingUs;
   vec3 r = reflect(dir, wn);

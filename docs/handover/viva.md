@@ -24,7 +24,8 @@ await test.look({ from: [-4.2, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The bumper joins the wing at the front with a slanting line. At the back it has a straight upper edge, so `joints` is empty there.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/viva.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,400 near, 758 in the middle, 144 far away.
+- Triangles: 6,746 near, 758 in the middle, 144 far away. With everything that moves 9,692, the limit is 10,000.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille with a bright bar below a painted panel, which hangs down behind the badge, an opening in the bumper with a bar and the radiator behind it, and at each side a hollow. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also that the bar in the bumper has the colour of the car.
 
 ## Sizes
 

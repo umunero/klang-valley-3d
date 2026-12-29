@@ -7,6 +7,8 @@ import { passBy, airBrake } from '../src/core/sounds/city.js';
 import { airRelease, doorShut, doorSlide } from '../src/core/sounds/doors.js';
 import { doorBeeps, gateBeep, horn, melody, tap } from '../src/core/sounds/tones.js';
 import { bird } from '../src/core/sounds/wildlife.js';
+import { SIZE } from '../src/life/avatar-dress.js';
+import { rate } from '../src/life/gait.js';
 import { loadData } from '../src/load.js';
 import { Network } from '../src/transit/network.js';
 
@@ -72,7 +74,7 @@ function fakeSpeech(said, ctx, langs = ['ms-MY', 'en-GB']) {
 function walk(game, speed, dt) {
   const p = game.player;
   p.speed = speed;
-  if (speed > 0.2) p.step += dt * (3.1 + speed * 1.42);
+  if (speed > 0.2) p.step += dt * Math.PI * rate(speed / SIZE, speed < 2.7 ? 0 : 1);
 }
 
 // ---------- rides and platforms from the real timetable ----------

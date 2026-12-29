@@ -29,7 +29,8 @@ await test.look({ from: [3.4, 0.8, 0.5], to: [1.3, 0.55, 0], hours: 11, fov: 30 
 - `src/life/carparts.js` looks for the pieces of a lid in a better way. Before, four pieces of paint stayed in the opening when the tailgate went up. `tests/movingcar.test.js` checks it.
 - The middle shape is touchy, as with the [Myvi](myvi.md): a line of `waist` must not run just above the end of a wheel arch, or a triangle of paint covers the arch.
 - `tests/axia.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,100 near, 772 in the middle, 144 far away.
+- Triangles: 6,521 near, 772 in the middle, 144 far away. With everything that moves 9,602, the limit is 10,000.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille with three slim bars and the badge on them, an opening in the bumper with two bars and the radiator behind them, and at each side a hollow with two bars. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines.
 
 ## Sizes
 
@@ -62,7 +63,7 @@ like dents above the rear wheels. It takes no more triangles.
 - **Left out on purpose:** the logos. The badges are plain ovals of chrome. The lock on the tailgate is left out, too.
 - **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **The hollow for the rear plate** is only drawn with a dark line. The bumper is smooth there.
-- **Simpler:** the grille has two bars, the real one more and thinner ones. Weak devices draw the car from far away like the saloon, as they do with all real cars.
+- **Simpler:** the grille has three bars, the real one more and thinner ones. Weak devices draw the car from far away like the saloon, as they do with all real cars.
 - **Not built:** the versions with spoiler and fog lamps (SE and Advance).
 
 ## Where it was looked at

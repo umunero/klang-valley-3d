@@ -1,0 +1,19 @@
+{
+  "code": "MR6",
+  "views": [
+    ["out of Pintu D, to Lot 10", -10.59, 78.55, 46.95, 72.63, 49.09, 1.7],
+    ["straight at the door", -11.24, 75.4, 47.34, 66.46, 50.57, 3.6],
+    ["into the bay from the corner", -11.06, 72.52, 33.5, 68.11, 40.41, 3.2],
+    ["before the brick shop", -11.28, 74.97, 49.09, 73.07, 55.63, 2.6],
+    ["before the tea shop", -11.3, 73.39, 49.13, 68.53, 44.51, 2.8],
+    ["inside the door", -11.43, 65.52, 50.91, 59.03, 53.25, 1.6],
+    ["back out of the door", -11.5, 61.76, 52.27, 78.69, 46.15, 1.6],
+    ["painting and light box", -11.33, 80.19, 56.78, 78.16, 64.42, 2.6],
+    ["along, from the Pavilion end", -11.52, 83.76, 71.97, 70.25, 37.51, 1.6],
+    ["along, from the monorail end", -11.02, 67.45, 26.82, 77.04, 56.32, 1.6],
+    ["from the street, all of the front", -10.69, 96.32, 30.22, 72.03, 45.37, 4],
+    ["from the street before Pavilion", -11.16, 103.85, 65.77, 74.09, 53.13, 7],
+    ["where the photo of 2021 was taken", -10.49, 98.8, 19.7, 71.03, 44.67, 9],
+    ["the corner from the crossing", -10.5, 82.45, 6.52, 64.45, 33.22, 12]
+  ]
+}

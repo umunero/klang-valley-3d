@@ -26,7 +26,8 @@ await test.look({ from: [-4.7, 1.7, 3.3], to: [-0.1, 0.9, 0], hours: 11, fov: 38
   - `small` in `opens`: only a small lid in front, which opens so far. No engine is drawn below it, only two bottles, because the engine of the Rusa is under the seats.
 - `tests/rusa.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps. `tests/movingcar.test.js` checks that the doors come out first, slide back at one height and do not
   touch the rear wheels.
-- Triangles: about 6,240 near, 756 in the middle, 140 far away, and about 8,150 with everything that moves.
+- Triangles: 6,544 near, 756 in the middle, 140 far away, and 8,452 with everything that moves.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): an opening in the bumper with three bars and the radiator behind them, the indicators in small hollows above it, a raised badge, and a round bull bar. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also the three bars.
 
 ## Sizes
 

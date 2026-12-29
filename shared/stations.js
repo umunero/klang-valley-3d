@@ -62,11 +62,13 @@ export const SITES = [
       MR6: [{ name: 'C', u: 15.4, side: 1, out: 4.6, dir: 1 }, { name: 'A', u: 16, side: -1, out: 11.5, dir: 1 }],
     },
     // Lot 10: its north front and its round corner. The map has them too near to Pintu D (3.9 m from wall to wall): in two photos of 2017 they are 7.3 m
-    // apart, along the whole opening. The same places are in LOT10 in src/stations/bukitbintang/lot10.js, and a test checks it.
+    // apart. The same places are in LOT10 in src/stations/bukitbintang/lot10.js, and a test checks it.
     corners: [
       [[28.2, 1208.6], [30.21, 1211.3]], [[11.7, 1221], [13.83, 1223.8]], [[7.1, 1225], [9.16, 1227.36]], [[3.5, 1229], [5.57, 1230.64]], [[0.6, 1233.8], [2.61, 1234.5]],
       [[-1.3, 1238.7], [0.39, 1238.83]], [[-2, 1243.5], [-1.04, 1243.48]], [[-2.1, 1248.2], [-1.62, 1248.31]], [[-1.4, 1253.3], [-1.34, 1253.17]],
     ],
+    // This front is not flat: before the door of the mall it bends back to a bay, see src/stations/bukitbintang/lot10door.js.
+    through: [[12.58, 1223.24, 21.98, 1235.56, 8.55, 0, 59.75]],
     hide: [
       [-174.9, 1303.1, 3], [-125.5, 1321, 6], [4.4, 1219.6, 5], [0, 1200.4, 4], [-55.6, 1216.6, 3],
       [94.2, 1146.4, 4], // Fahrenheit 88: a made-up 16 m strip of shops stands 7 m in front of its west end.

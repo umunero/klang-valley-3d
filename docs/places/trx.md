@@ -19,6 +19,18 @@ through screenshots, without sound. Names are written in plain letters, without 
 
 The videos are not all new. Adverts, sponsor wraps and shops change; they are not in the game.
 
+## The tunnels around the station
+
+Four tracks meet here, and until 27 December 2026 their tunnels ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64)): from the front window
+one saw the floor of another tunnel. Now the lower track dips so far that the rails are 5.6 m apart where one lies above the other. Where two tracks lie beside each other and one goes down below the
+other, it swings out by up to 1.5 m first. The same was done on both sides of Ampang Park.
+
+- **The heights are not the real ones.** Nobody has measured these tunnels. They are only so far apart that they fit. The station and its platforms are as before.
+- The list is `BENDS` in [scripts/lib/settle.mjs](../../scripts/lib/settle.mjs), `npm run data:stations` lays the tracks. When the real heights are known, they go in there.
+- Two tunnels closer together than they are wide (on many lines) have straight walls between them, see `tubeWall()` in [src/transit/track.js](../../src/transit/track.js).
+- `tests/tunnels.test.js` looks at all tunnels of all lines: none may stand more than 2 cm in another one.
+- How the ends of the tunnels are built, what was checked and what is open: [handover/tunnels.md](../handover/tunnels.md).
+
 ## Two files, one station
 
 The data has two stations, KG20 and PY23, 17.5 m apart: two platforms each, one over the other. The game gives a hall to a file and a file

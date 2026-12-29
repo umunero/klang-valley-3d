@@ -25,7 +25,8 @@ await test.look({ from: [-4.2, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The round reflectors of the head lamps are pieces of their own with a bright ring, each with its line in `bowls`.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/gen2.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,500 near, 764 in the middle, 144 far away.
+- Triangles: 7,002 near, 764 in the middle, 144 far away. With everything that moves 9,956, the limit is 10,000.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille with two bright bars and the badge on them, an opening in the bumper with a bar and the radiator behind it, round fog lamps in black rings, and a dark slit below each. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also the bar in the bumper.
 
 ## Sizes
 

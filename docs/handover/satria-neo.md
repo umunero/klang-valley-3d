@@ -25,7 +25,8 @@ await test.look({ from: [-4.7, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The light on the long side behind the door follows the table of the body also near by (`round` on its pieces), or one would see where it is put together.
 - The hinge of a door lies at most 11 cm inside its widest place. That is for this car, whose door is very round. The test in `tests/movingcar.test.js` asks for it, the other cars had it already.
 - `tests/neo.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,350 near, 772 in the middle, 144 far away, and about 8,690 with everything that moves.
+- Triangles: 6,810 near, 772 in the middle, 144 far away, and 9,152 with everything that moves.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): an opening in the bumper with two bars and the radiator behind them, at each side a hollow with a round fog lamp, a dark one below it, and a raised badge. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also the two bars and the lower hollows.
 
 ## Sizes
 

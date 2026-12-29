@@ -55,8 +55,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const tops = []; // more floors, triangles: of raised junctions, and of raised roads where they are drawn higher because the ground is folded there, see lay(). x, z and height of each corner
   const pavements = []; // the tops of those one can walk on, and of the kerb stones where there is none, four corners each
   const near = detail === 2;
-  // The rail of a raised road has an outside, a top and an inside. Without a top it is as thin as paper.
-  const faces = near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], deep = faces.length > 2 ? 0.3 : 0;
+  // The rail of a raised road has an outside, a top and an inside. Without a top it is as thin as paper. Near by its outside still stands a little further out
+  // than the edge of the floor: in one plane with it, bright dots of the floor shine through the wall.
+  const faces = near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], deep = faces.length > 2 ? 0.3 : 0, rind = near && !deep ? 0.02 : deep;
 
   // Every road for cars, also those just behind the border of this tile, to find out where a pavement or barrier would block another
   // road, and every raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own.
@@ -1198,7 +1199,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const { x, z, h, s, n } = line;
     const kind = drive ? 0 : 1, thick = THICK[kind], wall = RAIL[kind], solid = SOLID[kind], full = (wall - 0.12) / 1.6; // so high above the ground the rail has its full height
     const code = SURFACE.concrete << 8;
-    const own = near && e.steel, wide = own ? 0 : deep; // drawn by the file of a station, only the walls are made here
+    const own = near && e.steel, wide = own ? 0 : rind; // drawn by the file of a station, only the walls are made here
+    const over = wide && !deep ? wide : 0.005; // the rail across an end stands so much further out than the floor ends, see shut(). In one plane with it, the floor would shine through
     const slices = near && !drive ? meet.sharp.map((bend) => ({ last: bend.last, ...sliceOf(line, half, bend) })) : [];
     const sides = []; // the places at the left and at the right edge. What closes the way below goes from one to the other
     for (const k of [0, 1]) {
@@ -1206,10 +1208,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       // At a point of the line: its middle, the edge of the floor, the outside of the rail (ex, ez), and where it is asked what lies beside it (ox1, oz1)
       const place = (i) => {
         let [ix, iz, nx, nz] = rim(line, i, k, half + extra(line, i, k));
-        if (e.shut & (i ? 2 : 1) && (!i || i === n - 1)) { // to the rail across the end, see shut(). That stands a hair further out than the floor ends, or its edge would shine through
+        if (e.shut & (i ? 2 : 1) && (!i || i === n - 1)) { // to the rail across the end
           const j = i ? i - 1 : 1, l = Math.hypot(x[i] - x[j], z[i] - z[j]) || 1;
-          ix += ((x[i] - x[j]) / l) * 0.005;
-          iz += ((z[i] - z[j]) / l) * 0.005;
+          ix += ((x[i] - x[j]) / l) * over;
+          iz += ((z[i] - z[j]) / l) * over;
         }
         return { h: h[i], s: s[i], mx: x[i], mz: z[i], y: height(i, ix, iz), ...about(ix, iz, nx, nz) };
       };
@@ -1296,7 +1298,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       }
       // The edge at such a place, with a rail or without. Returns the first of its corners. lid: so high above it is another floor, the rail ends just below that
       const edge = (p, open, lid = 0) => {
-        const { h, y, nx, nz, ix, iz, ex, ez } = p;
+        const { h, y, nx, nz, ix, iz } = p, [ex, ez] = open % 3 && !deep ? [ix, iz] : [p.ex, p.ez];
         p.up = open === 1 || open === 2 ? LOW[open] : Math.min(wall, h * 1.6 + 0.12, h * 4);
         if (open === 3) p.up = Math.max(LOW[1], Math.min(p.up, lid - 0.05));
         if (open > 3) p.up = 0;
@@ -1377,7 +1379,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     // The underside. It is folded along the same line as the surface above it. Where it turns it has to go round the same place as the steps: at the inside of a corner they go
     // down by more than it is thick, and would come through it if it went round the outside of the rail. So it has an edge below each edge of the floor, too
     let prev = -1;
-    const w = half + wide, edges = near && wide && x.some((_, i) => i && turns(line, i)) ? [-w, -half, half, w] : [-w, w];
+    const w = half + wide, edges = near && deep && x.some((_, i) => i && turns(line, i)) ? [-w, -half, half, w] : [-w, w];
     const under = (i, o) => (Math.abs(o) === w ? outer(o < 0 ? 0 : 1, i) : [sides[o < 0 ? 0 : 1][i].ix, sides[o < 0 ? 0 : 1][i].iz]);
     // Where more than two footpaths meet they end square, side by side: there the underside goes on a hair further, or light would shine through between them
     const alone = [0, n - 1].filter((i) => near && !drive && h[i] > 0.02 && !(i ? meet.after : meet.before) && !(e.shut & (i ? 2 : 1)));

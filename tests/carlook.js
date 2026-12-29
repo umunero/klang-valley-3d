@@ -8,7 +8,7 @@ import { Fleet, carShapes } from '../src/life/fleet.js';
 
 export const DISTANCES = ['near', 'middle', 'far'];
 // The surfaces by their numbers in carshapes.js. Paint counts as body only where it takes the colour of the car.
-const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal', 38: 'black', 39: 'black' }; // 37: a clear cover without a light, chrome is behind it. 38: a radiator, 39: plastic in the shade of an opening
+const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal', 38: 'black', 39: 'black', 40: 'metal', 41: 'metal', 42: 'inside', 43: 'inside' }; // 37: a clear cover without a light, chrome is behind it. 38: a radiator, 39: plastic in the shade of an opening
 const WINDOW = 0x222c34; // the dark colour of a window that one cannot look through
 export const BRAKE = 23, PLATE = 26; // lamps and plates by their numbers
 const LEFT = 24, RIGHT = 25;
@@ -39,7 +39,7 @@ export function parts(shape) {
     for (let i = 0; i < list.pos.length / 3; i++) {
       points.push({
         at: list.pos.slice(i * 3, i * 3 + 3), dir: list.dir.slice(i * 4, i * 4 + 3), uv: list.uv.slice(i * 2, i * 2 + 2),
-        what: surface(list, i), kind: list.info[i * 4], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
+        what: surface(list, i), kind: list.info[i * 4], hex: (list.paint[i * 4] << 16) | (list.paint[i * 4 + 1] << 8) | list.paint[i * 4 + 2], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
       });
     }
     for (let i = 0; i < list.idx.length; i += 3) {
@@ -116,10 +116,11 @@ export function photo({ pos, idx }, wanted, turn, up = 0) {
   for (let t = 0; t < idx.length; t += 3) {
     if (!wanted(idx[t])) continue;
     const a = idx[t] * 3, b = idx[t + 1] * 3, d = idx[t + 2] * 3, ax = p[a], ay = p[a + 1], ux = p[b] - ax, uy = p[b + 1] - ay, wx = p[d] - ax, wy = p[d + 1] - ay;
-    const size = ux * wy - uy * wx, x1 = Math.max(ax, p[b], p[d]), y1 = Math.max(ay, p[b + 1], p[d + 1]);
+    // What reaches out of the picture ends at its edge
+    const size = ux * wy - uy * wx, x1 = Math.min(DOTS - 1, Math.max(ax, p[b], p[d])), y1 = Math.min(ROWS - 1, Math.max(ay, p[b + 1], p[d + 1]));
     if (size <= 1e-6) continue; // it looks away
-    for (let y = Math.ceil(Math.min(ay, p[b + 1], p[d + 1])); y <= y1; y++) {
-      for (let x = Math.ceil(Math.min(ax, p[b], p[d])); x <= x1; x++) {
+    for (let y = Math.max(0, Math.ceil(Math.min(ay, p[b + 1], p[d + 1]))); y <= y1; y++) {
+      for (let x = Math.max(0, Math.ceil(Math.min(ax, p[b], p[d]))); x <= x1; x++) {
         const j = ((x - ax) * wy - (y - ay) * wx) / size, k = (ux * (y - ay) - uy * (x - ax)) / size;
         if (j < 0 || k < 0 || j + k > 1) continue;
         const i = y * DOTS + x, far = p[a + 2] + j * (p[b + 2] - p[a + 2]) + k * (p[d + 2] - p[a + 2]);

@@ -47,13 +47,13 @@ const noise = (a, b, c = 0) => {
 const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
 
 // The map only knows "flats" and "shops". Tall flats in the centre are condominiums and hotels,
-// very large shops are shopping centres.
+// very large shops are shopping centres. So are large public buildings in the centre, if it is not sure what they are (shared/grounds.js).
 function lookOf(b, area, x, z, seed) {
   const { style, h } = b;
   const centre = Math.hypot(x, z) < 3200 || Math.hypot(x + 700, z - 2000) < 2600;
   if (style === STYLE.flat && h > (centre ? 36 : 57 - seed * 10)) return STYLE.condo;
   if (style === STYLE.shop && area > 4200 && h < 60) return STYLE.mall;
-  if (style === STYLE.civic && centre && area > 5200 && h > 16 && h < 60) return STYLE.mall;
+  if (style === STYLE.civic && !b.sure && centre && area > 5200 && h > 16 && h < 60) return STYLE.mall;
   return style;
 }
 

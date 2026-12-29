@@ -22,15 +22,14 @@ A new body for the player, in one piece. The crowd (`people.js`) keeps its old d
 - **The traveller** (`LOOKS.traveller` in `src/life/avatar-dress.js`): hands with four fingers and a thumb, a face with nose, lips, eyes, brows,
   ears and a moustache, hair with a shape, glasses, a batik shirt, khaki trousers, brown shoes with a pale sole, a watch on the left wrist, a camera
   on a strap.
-- **Movement** (`src/life/rig.js`, all worked out on the processor, about 2 microseconds for one update on the Mac):
-  - the feet roll heel to toe, hips and shoulders turn against each other, arms swing against the legs;
+- **Movement** (`src/life/rig.js`, all worked out on the processor):
+  - a shoe that stands stays where it is and rolls from the heel to the toes, see [his walk](#his-walk-29-december-2026); hips and shoulders turn against each other, arms swing against the legs;
   - standing: the feet are a little apart with the toes a little out, the weight is on one leg (the hips go over it and tilt, the shoulders tilt
     the other way, the other knee is bent and forward) and changes legs every 5 to 15 seconds; the arms hang close with the elbows a little bent
     and the palms inwards; the head looks around; after 5 seconds of standing still the phone comes out (12 s out of every 22 s), never while
     walking, in the air or in a moving train;
   - running (the hands are loose fists), jumping (arms up, one knee up), landing (sinks and comes up);
-  - stairs: **going up**, the knee comes up higher and the body leans forward; **going down**, the steps are shorter, the knee does not lift so
-    high and the leg that takes the weight bends (`dn` in `Rig.leg()`, worked out from how fast the ground goes down under the feet);
+  - stairs: each foot goes to a step on which it fits, the knees do what that needs, and the body leans forward on the way up;
   - sitting: the hands lie on the thighs, the feet stand flat on the floor;
   - in a train that moves, the avatar works out from its own motion that the floor goes faster than the feet: legs wide apart, a hand holds on
     (a strap, a pole or the rail above, the fingers close round it; [which of them](#how-tall-he-looks) depends on his size), the body leans into
@@ -107,27 +106,74 @@ seats and the doors, and he reaches no strap.
   are. While he walks he lets go, and where he reaches nothing he stands with his legs further apart. The trains of the Ampang and Sri Petaling Lines and KLIA Transit have no straps, only
   poles. A man of 1.77 or 1.69 m takes the rail as before; if his arm is a little too short, the shoulder goes up, 7 cm at most (`SHRUG`).
 - **On a seat** (0.43 m high, as before) his thighs slope down, so that his feet stand flat on the floor.
-- With shorter legs he makes shorter steps, and more of them (`gait()` in `player.js`).
+- With shorter legs he makes shorter steps, and more of them (`rate()` in `gait.js`).
 - Through his eyes (key V) one looks from 1.30 m, before from 1.56 m. So everything is bigger there, too.
 - The people of the crowd have the same ratio when they come back (`pose()` in `people.js`), and the dark spots under their feet.
 - Found on the way and mended: the rooms of the stations on the ground said that the roof over their stairs begins with the first step. It begins 0.7 m later (`stairRoofFrom()` in
   `src/transit/rooms.js`). There the camera jumped by 0.3 m, at Hang Tuah (AG9) and Chan Sow Lin (AG11).
 
-## His feet on stairs and paving (29 December 2026)
+## His walk (29 December 2026)
 
-For his body a stair is a smooth slope, or he would go up in jerks. His shoes stand on the drawn steps: `Rig.step()` moves each foot up or down with two joints, knee and hip, and `src/life/soles.js` says where to.
-It asks the ground at the heel and at the tip (`Solids.tread()`), lifts a foot in the air over the next edge, lays the sole along a slope, and puts the body between both feet, a little lower when a leg does not reach.
+The owner said "Fix the feet first". Before, his legs swung like a pendulum: the shoe that stood slid over the ground, 1.2 m a second when he walked, and on a stair both shoes hovered over the steps for most of the time.
+**Now each shoe has a place of its own in the city.** It comes down there and stays, the body goes over it, and then it goes through the air to its next place.
+
+- `src/life/gait.js` is the rhythm: how many steps a second at which speed, for how much of the time a foot stands, how heel and toes go, how high a foot is in the air, how the hips go up and down. The numbers are about those
+  of people of his size. It knows nothing of the ground.
+- `src/life/soles.js` knows the two places. When a shoe leaves the ground, it works out where the body will be when it lands, also when he starts, stops or turns (`toX`, `toZ`, `grip`: the speed that the player wants, and how
+  soon he gets it). It looks there at the ground that one sees: on a stair for a step on which the shoe fits, at a kerb for the higher or the lower side, and for edges on the way that the shoe has to get over.
+  It also knows the floor one step ahead (`Way`): so the steps are short from before a stair until behind it. And it says how high the body goes: softly from print to print (`weight()`), not along the slope of the floor.
+- `legs()` in `src/life/rig.js` puts each leg between its hip and its shoe. The hips come down as far as the longer way needs, a little before the shoe lands, and softly up again.
+- `gait()` in `src/life/player.js` lets the steps go on. On a stair it takes the rhythm in which every step of his gets over a whole number of steps: two at a time when he walks, three when he runs. He is as quick as before.
+- `src/life/darkspots.js` lays a small dark spot under each shoe, at the height of the step that it stands on. The wide one is only there where the ground has no steps: it is one flat piece, and the next step cut it.
+- One hears a step when a shoe touches the ground (`touches()` in `gait.js`).
+
 What is a step stands nowhere: `src/world/underfoot.js` finds it in what a station, a street or a landmark has drawn near a sloped floor. The file only has to tell that floor (`t.floor`).
+In a train and in the viewer nothing is asked of the ground: there he walks in the same way on a level floor. Standing and sitting in a train are as before.
 
-Measured on a test stair (`tests/feet.test.js`): before, a shoe was on average 13 cm deep in the steps on the way up and 16 cm on the way down, now 0.1 to 0.3 cm. On level ground the walk is the same as before, to the
-hundredth of a millimetre. It costs about 0.005 ms a picture, up to 0.023 ms among many raised roads. In a train and in the air nothing of it runs.
+| Measured on made-up ground, a stair of 17 cm steps | Before | Now |
+| --- | --- | --- |
+| How far a shoe slides while it stands, with each step straight on | about 45 cm walking and running | 0.3 cm at most, on a stair 0.5 cm, at its ends 0.9 cm |
+| His steps walking (1.7 m a second), running (3.7), as fast as he can (7.6) | 87, 120, 143 cm | 72, 125, 173 cm |
+| Steps a second | 2.0, 3.1, 5.3 | 2.4, 3.0, 4.4 |
+| Pictures in which no shoe touches the ground, running and as fast as he can | 0 and 85 of 100 | 39 and 57 of 100 |
+| The same on a stair, walking up and down | 61 and 65 of 100 | 0 and 5 of 100 |
+| The same on a stair, running up and down | 89 and 82 of 100 | 28 and 39 of 100 |
+| How high the lower shoe is over its step, on average, walking and running | 2 to 3 cm and 4 cm | 0 to 1 cm and 1 to 2 cm |
+| How far a shoe is in a step, on average, walking and running | 0.0 to 0.2 cm | 0.0 to 0.2 cm |
+| How far a shoe goes into the edge of a kerb of 20 cm, at most, walking and running | 6.6 and 11.0 cm | 5.0 and 2.8 cm |
+| How far his shoes are in a wall that he goes on pushing against, walking and running | 10 and 14 cm | 0 |
+
+**The ends of a stair, mended in the same evening.** "0.3 cm at most" was only right on level ground and in the middle of a stair: the ends of the stairs had been left out of the tests of [143](https://github.com/umunero/klang-valley-3d/pull/143), and
+a fault went online there. Before the first step down his hips sank deep, as if he squatted, and at the foot of a stair the shoe that stood slid. The reason: the legs felt a stair only when the body was already on it. Now they look one step ahead.
+The numbers are from 24 starts for each line, on the same stair:
+
+| Where a stair begins and ends | With 143 | Now |
+| --- | --- | --- |
+| How high the hips are when they are lowest, walking, before the first step down: on average, at worst (on level ground 66 cm) | 54 and 32 cm | 64 and 58 cm |
+| The same, running | 52 and 44 cm | 60 and 53 cm |
+| How far a shoe slides while it stands, at most: walking, running, as fast as he can | 5.6, 8.9 and 11.5 cm | 0.9, 0.9 and 0.5 cm |
+| How far a shoe goes into a step, at most: walking, running, as fast as he can | 17.8, 25.0 and 33.6 cm | 6.3, 5.6 and 9.3 cm |
+| How far the hips jump in one picture, at most: stair up and down, walking | 6.2 and 5.1 cm | 1.1 and 0.6 cm |
+
+It costs 7 to 10 microseconds a picture in the cloud, before 4 to 8, and makes no new lists or objects. It asks for the ground less often than before, 0.6 to 2.7 times a picture and not 4 times. Tried with 12, 20, 30, 60 and 120
+pictures a second and with an uneven rhythm. `tests/feet.test.js` looks at all this without pictures.
+
+What stays:
+
+- When he turns on a stair, the shoe that stands can move by up to 5 cm in one picture, and a shoe can be deep in a step for a fifth of a second: up to 17 cm walking, and up to 38 cm when he runs down and turns right round. With 143 it was 8 cm, and 52 and 47 cm.
+- For a moment the edge of a shoe can still be in a step: at most 4 cm walking and running on stairs and escalators (more than 3 cm in about 1 of 100 pictures), 6 cm at their ends, and up to 9 cm as fast as he can.
+- At a walk he goes up and down by 8.6 cm (as a man of 1.77 m). Real people do so by about 7 to 8 cm with such long steps. That is worked out from the length of their legs, not looked up.
+- He goes up a stair as quickly as on level ground, so he takes two steps at a time also when he walks. Slower would look more like a real person, but it would change how one plays: a question for the owner.
+- Nobody has seen it on a real phone yet, and how smooth it is cannot be measured in the cloud.
 
 ## Files
 
 | File | What |
 | --- | --- |
-| `src/life/rig.js` | The skeleton: 27 bones, angles, grip, phone, lap, stairs (up and down), the arm IK (`reach()`), the matrices for the graphics chip |
-| `src/life/soles.js` | `Soles`: where the two feet go on stairs, kerbs and slopes |
+| `src/life/rig.js` | The skeleton: 27 bones, angles, grip, phone, lap, the legs between the hips and the shoes (`legs()`, `leg()`), the arm IK (`reach()`), the matrices for the graphics chip |
+| `src/life/gait.js` | The rhythm of the legs: steps a second, how long a foot stands, how it rolls and how high it goes |
+| `src/life/soles.js` | `Soles`: where the two feet stand in the city and where they go next, on level ground, stairs, kerbs and slopes |
+| `src/life/darkspots.js` | The soft dark spots on the ground: a wide one under everybody, and a small one under each shoe of the player |
 | `src/life/avatar-shape.js` | `Mesh.tube()`: the tool that makes every part (rings, sides, which bones a corner follows). Head, face, hands, feet |
 | `src/life/avatar-dress.js` | Clothes, shoes, hair, glasses, watch, the phone, and the traveller (`LOOKS.traveller`) |
 | `src/life/avatar.js` | `Avatar`: the mesh, the materials (`avatarMaterials`), the painted details (`faceOf()`, `outfit()`), the shadow, `draw()` |
@@ -136,6 +182,7 @@ hundredth of a millimetre. It costs about 0.005 ms a picture, up to 0.023 ms amo
 | `src/life/player.js` | Class `Player` uses `Avatar` with `LOOKS.traveller` |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet or a grid of pictures |
 | `tests/avatar.test.js` | 34 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, strap, pole or nothing, the hand takes the short way round and does not jump, a slope is not a stair, no tremble in a fast train when the step of the game is given, a step into a car is not a train, no NaN in 4000 random frames |
+| `tests/feet.test.js` | 19 tests: shoes on the paving, the kerbs, the bridges and the stairs that are drawn, and before a wall; a shoe that stands does not slide, the body does not jerk, the ends of a stair, turning on a stair in any direction, steps as long and as quick as those of people, whole steps on a stair, the sound and the dark spots of the shoes, the walk in a train |
 
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac). The buffers are 108 KB (the limit is 150 KB),
 46 KB on `low` and `lowest`.
@@ -211,9 +258,6 @@ in 313, before in 457.
 
 - The open neck is flat paint: no edge of cloth stands off the chest. The band of the collar is dark under the chin.
 - The hair has no strands that stand off the head; seen close, the ragged ends look a little like saw teeth.
-- When he walks, the foot on the ground slides forward, also on level ground: 1.2 m a second at 1.7 m a second. One step of his is 0.87 m of the way, but under his body the foot only moves 0.41 m.
-  Quicker legs, and a foot that is held where it stands, were tried on 29 December 2026: 66 cm instead of 69 cm a step, so both were taken out again. It needs a new walk, with longer steps that come from the
-  hips. That belongs to the avatar in [job 15](../NEXT.md#15-buildings-and-an-avatar-that-look-real).
 - Standing in a train, the hand holds a place in the air in the middle of the car if the train code does not tell where the rail is (below).
 - In the trains of the Kajang Line one can walk through the pole in the middle of the aisle at the doors. It was so before.
 
