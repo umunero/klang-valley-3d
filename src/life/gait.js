@@ -2,8 +2,9 @@
 // radians of the man that rig.js is made for. Of every foot this knows where it is in its cycle: 0 when it touches the ground, 1 when it does so again. This
 // runs at every picture, so it makes no new lists or objects.
 //
-// What it is made after: people of his size walk with 1.9 steps a second at 1.4 m/s and 2.4 at 2.1 m/s, a foot stands for 0.6 to 0.56 of the cycle, comes down
-// with its heel, 18 degrees up, and leaves with the heel up by 60. They run with 2.9 steps a second at 4.6 m/s and 4.4 at 9.5 m/s, and a foot stands for 0.29 and 0.22.
+// What it is made after, all of it about: people of his size walk with 1.9 steps a second at 1.4 m/s and 2.4 at 2.1 m/s, a foot stands for 0.6 of the cycle or a
+// little less, comes down with its heel, 18 degrees up, and leaves with the heel up by 60. They run with 2.9 steps a second at 4.6 m/s and 4.4 at 9.5 m/s, and a
+// foot stands for 0.29 and 0.22.
 
 import { clamp, lerp, smooth } from '../core/math.js';
 
@@ -25,7 +26,7 @@ export function share(v, r, slope, way) {
 }
 
 // How much of the way that the body makes over a standing foot lies before the foot, that is, how far ahead it lands. Up a slope further, down it less.
-export const ahead = (r, slope) => clamp(lerp(0.42, 0.29, r) + 0.42 * slope, 0.12, 0.68);
+export const ahead = (r, slope) => clamp(lerp(0.4, 0.29, r) + 0.42 * slope, 0.12, 0.68);
 
 // Where a foot is in its cycle. step: as the player counts it, half a turn for each step. i: 0 left, 1 right.
 export function phase(step, i) {

@@ -134,12 +134,13 @@ export class Player {
   // train is level, there it is null.
   gait(dt, speed, solids = null) {
     this.solids = solids;
-    const wish = solids ? Math.hypot(this.toX, this.toZ) : 0, v = speed / SIZE, on = speed >= 0.2, { slope, soles } = this.avatar.rig;
+    const wish = solids ? Math.hypot(this.toX, this.toZ) : 0, v = speed / SIZE, on = speed >= 0.2;
+    const rig = this.avatar?.rig, slope = rig?.slope ?? 0, soles = solids && rig?.soles, deep = soles ? soles.deep : 0; // the ground, as the feet feel it
     this.stride = ease(this.stride, !on ? 0 : speed < 2.7 ? clamp(v / 1.5, 0.45, 1) : 2, 10, dt);
-    const was = this.rate, r = clamp(this.stride - 1, 0, 1);
+    const was = this.rate || 0, r = clamp(this.stride - 1, 0, 1);
     // Whoever starts has the steps of the speed that is coming, so that the first one is not too long.
-    this.rate = wish / SIZE > v ? rate(wish / SIZE, wish > 2.7 ? 1 : r, slope, soles.deep) : rate(v, r, slope, solids ? soles.deep : 0);
-    if (on && soles.deep && solids) this.rate *= 1 - clamp((0.5 * soles.shift * this.rate) / v, -0.15, 0.15); // the next foot shall stand better on its step
+    this.rate = wish / SIZE > v ? rate(wish / SIZE, wish > 2.7 ? 1 : r, slope, deep) : rate(v, r, slope, deep);
+    if (on && deep) this.rate *= 1 - clamp((0.5 * soles.shift * this.rate) / v, -0.15, 0.15); // the next foot shall stand better on its step
     if (solids && !wish) this.rate = Math.max(this.rate, Math.min(was, 3.2)); // and whoever brakes does not step more slowly
     else if (solids && this.stride > 0.3) this.rate = ease(was, this.rate, 9, dt);
     if (on) this.step += dt * Math.PI * this.rate;

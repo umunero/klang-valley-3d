@@ -217,19 +217,19 @@ test('the hem of the shirt is higher at the sides than in front and behind, and 
 });
 
 test('going down a stair, the steps are shorter than on the flat', () => {
-  const reach = (descend) => {
+  const apart = (descend) => {
     const rig = new Rig(), p = state({ stride: 1, speed: 1.7 });
-    let hip = -9;
+    let most = 0;
     for (let i = 0; i < 500; i++) {
       p.step += FRAME * 5.5;
       if (descend) p.y -= 0.96 * FRAME;
       rig.update(FRAME, p);
-      if (i > 250) hip = Math.max(hip, rig.angle[B.thighL * 3 + 2], rig.angle[B.thighR * 3 + 2]);
+      if (i > 250) most = Math.max(most, Math.abs(joint(rig, 'footL')[0] - joint(rig, 'footR')[0]));
     }
-    return hip;
+    return most;
   };
-  const flat = reach(false), down = reach(true);
-  assert.ok(down < flat - 0.03, `the thigh goes ${flat.toFixed(2)} rad forward on the flat and ${down.toFixed(2)} rad down a stair`);
+  const flat = apart(false), down = apart(true);
+  assert.ok(down < 0.9 * flat, `the feet are ${flat.toFixed(2)} m apart on the flat and ${down.toFixed(2)} m down a stair`);
 });
 
 test('somebody who sits sinks into the seat', () => {

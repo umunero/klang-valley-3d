@@ -153,6 +153,21 @@ function stair(slope, high) {
   const seen = (x) => (x < FROM ? 0 : x >= FROM + LONG ? rise : n ? ((Math.floor(((x - FROM) / LONG) * n + 1e-9) + 1) * rise) / n : (x - FROM) * slope);
   return { solids: mine, seen };
 }
+// A pavement that lies so high over the road, from FROM on, 4 m wide
+function pavement(high) {
+  const floors = [[-60, -30, 0, 90, -30, 0, 90, 30, 0], [-60, -30, 0, 90, 30, 0, -60, 30, 0]].flat(), [a, b] = [FROM, FROM + 4];
+  const mine = new Solids({ terrain: { at: () => 0 }, tiles: new Map(), near: [] });
+  mine.add(10, 0, 90, [], floors, [], [], [], [[a, -30, high, a, 30, high, b, 30, high], [a, -30, high, b, 30, high, b, -30, high]].flat(), []);
+  Object.assign(mine, { push: (x, z) => ({ x, z, hit: false }), dry: () => 1, sinks: () => false, aloft: () => false, open: () => false });
+  return { solids: mine, seen: (x) => (x >= a && x < b ? high : 0) };
+}
+// How far a place of a shoe is over what is drawn there, or in it: then the shortest way out counts, up or to the side.
+const over = (seen) => ([x, h]) => {
+  if (h >= seen(x)) return h - seen(x);
+  let d = 0.002;
+  while (d < seen(x) - h && seen(x - d) > h && seen(x + d) > h) d += 0.002;
+  return -d;
+};
 // What one sees at every picture: the heel, the ball and the tip of both shoes in the world, how high the hips are in the body, and whether a foot stands.
 const PLACES = [['foot', -0.062], ['toe', 0.135], ['toe', 0.218]];
 function play({ solids: mine }, input, { from = 0, z = 0, turn = 0, seconds = 8, feet = true } = {}) {
@@ -168,7 +183,7 @@ function play({ solids: mine }, input, { from = 0, z = 0, turn = 0, seconds = 8,
       return [player.x + m[o] * ahead + m[o + 2] * side + m[o + 3], player.y + m[o + 4] * ahead + m[o + 6] * side + m[o + 7], player.z + m[o + 8] * ahead + m[o + 10] * side + m[o + 11]];
     }));
     const h = B.hips * 12, dark = [0, 1, 2].map((i) => [...spots.rows.array.subarray(i * 4, i * 4 + 4)].map((v, n) => v + (n < 3 ? [player.x, player.y, player.z][n] : 0)));
-    out.push({ x: player.x, step: player.step, shoes, hips: m[h + 5] * 0.93 + m[h + 7], stands: rig.soles.feet.map((f) => f.air === 0), body: Float32Array.from(m), dark });
+    out.push({ x: player.x, y: player.y, step: player.step, shoes, hips: m[h + 5] * 0.93 + m[h + 7], stands: rig.soles.feet.map((f) => f.air === 0), body: Float32Array.from(m), dark });
   }
   return out;
 }
@@ -179,17 +194,21 @@ const STAIRS = [['a stair', 0.63, 0.17], ['an escalator', 0.577, 0.21], ['low st
 test('going up and down, no shoe goes into a step, and one foot stands on the stair', (t) => {
   for (const [name, slope, high] of STAIRS) for (const up of [true, false]) for (const [how, y] of [['walking', 0.5], ['running', 1]]) {
     const s = stair(slope, high), all = [0, 1, 2, 3].flatMap((i) => play(s, (up ? east : west)(y), { from: up ? 3.4 - i * 0.41 : FROM + LONG + 2.2 + i * 0.41, turn: up ? 0 : Math.PI, seconds: y < 1 ? 10 : 5.5 })).filter(({ x }) => x > FROM + 1.5 && x < FROM + LONG - 1.5);
-    // How far a place of a shoe is over what is drawn there, or in it: then the shortest way out counts, up or to the side.
-    const over = ([x, h]) => {
-      if (h >= s.seen(x)) return h - s.seen(x);
-      let d = 0.002;
-      while (d < s.seen(x) - h && s.seen(x - d) > h && s.seen(x + d) > h) d += 0.002;
-      return -d;
-    };
-    const lows = all.map(({ shoes }) => shoes.map((f) => Math.min(...f.map(over)))), deep = lows.flat().map((v) => Math.max(0, -v)), most = Math.max(...deep), hovers = mean(lows.map((v) => Math.max(0, Math.min(...v)))), what = `${name} ${up ? 'up' : 'down'}, ${how}`;
+    const lows = all.map(({ shoes }) => shoes.map((f) => Math.min(...f.map(over(s.seen))))), deep = lows.flat().map((v) => Math.max(0, -v)), most = Math.max(...deep), hovers = mean(lows.map((v) => Math.max(0, Math.min(...v)))), what = `${name} ${up ? 'up' : 'down'}, ${how}`;
     t.diagnostic(`${what}: in a step ${cm(mean(deep))}, at most ${cm(most)}; the lower shoe ${cm(hovers)} over it`);
     assert.ok(all.length > 400 && mean(deep) < 0.002 && most < 0.07, `${what}: ${cm(mean(deep))}, at most ${cm(most)}`);
     assert.ok(hovers < (y < 1 ? 0.01 : 0.03), `${what}: ${cm(hovers)} over the steps`);
+  }
+});
+
+test('up a kerb and down from it, no shoe goes into the pavement, and the body goes softly', (t) => {
+  const s = pavement(0.15);
+  for (const [how, y] of [['walking', 0.5], ['running', 1]]) for (const edge of [FROM, FROM + 4]) {
+    const runs = [0, 1, 2, 3, 4, 5].map((i) => play(s, east(y), { from: edge - 3 - i * 0.27, seconds: y < 1 ? 4 : 2.5 }).filter(({ x }) => Math.abs(x - edge) < 1.6));
+    const lows = runs.flat().map(({ shoes }) => shoes.map((f) => Math.min(...f.map(over(s.seen))))), deep = lows.flat().map((v) => Math.max(0, -v)), jerk = Math.max(...runs.flatMap((all) => all.slice(2).map(({ y: h, hips }, k) => Math.abs(h + hips - 2 * (all[k + 1].y + all[k + 1].hips) + all[k].y + all[k].hips))));
+    const what = `${how} ${edge === FROM ? 'up' : 'down'}`, most = Math.max(...deep), often = deep.filter((v) => v > 0.02).length / deep.length;
+    t.diagnostic(`${what}: at most ${cm(most)} in it, more than 2 cm in ${(often * 100).toFixed(1)} % of the pictures, the hips ${cm(jerk)}`);
+    assert.ok(most < 0.05 && often < 0.01 && jerk < 0.025, `${what}: ${cm(most)}, the hips ${cm(jerk)}`);
   }
 });
 
