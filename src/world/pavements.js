@@ -10,9 +10,10 @@ import { Grow, hypot } from './mesh.js';
 const CELL = 20, MANY = 1000 / CELL + 2; // metres, and how many of them there are in a row, with one beyond each border
 const LEAST = 0.03; // metres: two shapes that lie on each other by no more than this only touch
 const UNDER = 0.02; // metres: so far a pavement goes on over the edge of the asphalt, so that no ground shows between the two
-const THIN = 0.06; // metres: a part that is less wide is left out. Most of it would lie below the edges of two roads, with a crack between them that nobody sees
+const THIN = 0.06; // metres: a part of a pavement that is less wide is left out
+const CRACK = 0.045; // metres: but between two roads asphalt closes everything that is wider than this. So much of it lies below their edges, see UNDER
 const SMALL = 0.3; // square metres: also what is not bigger than this and stands alone, it would look like litter on the road
-const NARROW = 0.25; // metres: between two roads that are so close there is no pavement, but asphalt
+const NARROW = 0.25; // metres: between two roads that are so close there is no pavement, but only this asphalt
 const NOTHING = [];
 const SAME = 1e-3; // metres: a corner as close to a line as this lies on it
 
@@ -131,6 +132,23 @@ function shut(ring) {
   }
   return open < NARROW;
 }
+// Adds to `parts` what of a ring lies between two roads: all of it, or what comes before and behind the edges where it is open. Those lead along the strip: at
+// one across it only another part begins
+function closed(ring, parts) {
+  let most = NARROW, p = null, q = null;
+  for (let i = 0, n = ring.length; i < n; i++) {
+    const a = ring[i], b = ring[i + 1 < n ? i + 1 : 0], l = hypot(b[0] - a[0], b[1] - a[1]);
+    if (l > most && (a[5] === back || (a[5] === inside && Math.abs(b[3] - a[3]) > Math.abs(b[2] - a[2])))) [most, p, q] = [l, a, b];
+  }
+  if (!p) {
+    if (width(ring) > CRACK) parts.push(ring);
+    return;
+  }
+  const nx = (q[0] - p[0]) / most, nz = (q[1] - p[1]) / most, rest = [];
+  divide(ring, nx, nz, q[0] * nx + q[1] * nz, end, rest);
+  divide(ring, -nx, -nz, -p[0] * nx - p[1] * nz, end, rest);
+  for (const part of rest) closed(part, parts);
+}
 // How much room there is: how wide a ring is on the average, along or across the strip, where that is less
 function room(ring) {
   let long = 0;
@@ -150,7 +168,7 @@ const shares = new Float64Array(4), partXZ = new Float64Array(128), partEdges = 
 
 // All asphalt and all pavements of a tile. A strip is { e, side, rank, on, first, n, … }:
 //   e, side: its road, and on which side of that it lies, -1 left or 1 right. rank: how wide it is, or less, see before()
-//   on: does the pavement go on where it starts, and where it ends?
+//   on: does the pavement go on where it starts, and where it ends? hidden: weak devices do not draw it
 //   first, n: where its first place begins in `places`, and how many it has
 export class Laid {
   constructor() {
@@ -294,7 +312,7 @@ export class Laid {
   // Takes the shape m out of a ring and adds what is left to `parts`. First it is cut along the edge that takes the smallest share of it: so it falls into
   // few parts, and not into long thin ones. Where the ring hardly reaches over an edge, only a part would be left there that is too thin.
   without(ring, m, parts) {
-    const list = this.edges.a, kind = this.strips[m] ? inside : step, under = this.strips[m] ? 0 : UNDER;
+    const list = this.edges.a, [kind, under, thin] = this.strips[m] ? [inside, 0, THIN] : [step, UNDER, CRACK];
     for (let k = 0; k < 4; k++) { // which share of the ring lies before the edge, times -1
       const nx = list[m * 12 + k * 3], nz = list[m * 12 + k * 3 + 1], far = list[m * 12 + k * 3 + 2] - under;
       let least = Infinity, most = -Infinity;
@@ -303,7 +321,7 @@ export class Laid {
         if (d < least) least = d;
         if (d > most) most = d;
       }
-      shares[k] = most > THIN ? least / (most - least) : -Infinity;
+      shares[k] = most > thin ? least / (most - least) : -Infinity;
     }
     for (let rest = ring; rest;) {
       let k = 0;
@@ -311,7 +329,7 @@ export class Laid {
       if (shares[k] === -Infinity) return;
       shares[k] = -Infinity;
       const nx = list[m * 12 + k * 3], nz = list[m * 12 + k * 3 + 1], far = list[m * 12 + k * 3 + 2] - under;
-      if (rest.some((p) => nx * p[0] + nz * p[1] - far > THIN)) rest = divide(rest, nx, nz, far, kind, parts);
+      if (rest.some((p) => nx * p[0] + nz * p[1] - far > thin)) rest = divide(rest, nx, nz, far, kind, parts);
     }
   }
 
@@ -350,7 +368,7 @@ export class Laid {
       }
       parts = left;
     }
-    return parts.filter((part) => width(part) > THIN);
+    return parts;
   }
 
   // What is left of all pieces of a strip. `pieces`: their numbers, -1: there is none. Gives { rests, gaps }: what is left of each one, see rest(), and the parts
@@ -358,10 +376,10 @@ export class Laid {
   left({ on, pieces }) {
     const gaps = [], sift = (parts, fits) => parts && parts.filter((part) => {
       const stays = fits(part);
-      if (!stays && shut(part)) gaps.push(part);
+      if (!stays && shut(part) && width(part) > CRACK) gaps.push(part);
       return stays;
     });
-    const rests = pieces.map((n) => (n < 0 ? NOTHING : sift(this.rest(n), (part) => !shut(part) || room(part) > NARROW)));
+    const rests = pieces.map((n) => (n < 0 ? NOTHING : sift(this.rest(n), (part) => (shut(part) ? room(part) > NARROW : width(part) > THIN))));
     // How big is all that hangs together with a part of the piece i? to: only further on in this direction, end or start. It stops where that is enough
     const size = (part, i, to = 0) => {
       let sum = has(part, inside) ? Infinity : area(part);
@@ -374,5 +392,12 @@ export class Laid {
       return sum;
     };
     return { rests: rests.map((parts, i) => sift(parts, (part) => size(part, i) > SMALL)), gaps };
+  }
+
+  // For a strip that nobody sees: all of it that lies between two roads
+  gaps({ pieces }) {
+    const parts = [];
+    for (const n of pieces) if (n >= 0) for (const part of this.rest(n) ?? NOTHING) closed(part, parts);
+    return parts;
   }
 }

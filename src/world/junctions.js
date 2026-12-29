@@ -111,12 +111,6 @@ export function surfaceOf(x, z, arms) {
   return edges;
 }
 
-// Does a place lie in one of the roads, from the middle of the junction on, or less than `pad` metres beside it?
-export function onArm(x, z, arm, px, pz, pad = 0) {
-  const dx = px - arm.x, dz = pz - arm.z, along = dx * arm.out[0] + dz * arm.out[1];
-  return along > -hypot(arm.x - x, arm.z - z) && along < arm.far && Math.abs(dx * arm.out[1] - dz * arm.out[0]) < arm.half + pad;
-}
-
 // How many metres a place lies inside the outer edge of one of these triangles. Below 0: it lies outside.
 export function depth(x, z, { p, q }, px, pz) {
   const ax = p[0] - x, az = p[1] - z, bx = q[0] - x, bz = q[1] - z, dx = px - x, dz = pz - z;

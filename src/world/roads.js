@@ -550,7 +550,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const w0 = p === m.b ? wp : (wp + wq) / 2, w1 = q === n.a ? wq : (wp + wq) / 2; // how wide it is at p and at q
       const on = [from === 0 && p === m.b && m.w2 > 0 && (paved || m.w2 < 1), to === 1 && q === n.a && n.w > 0 && (paved || n.w < 1)];
       const cuts = bendsOf(p[0], p[1], q[0], q[1], from, to, paved ? [from, (from + to) / 2, to] : [from, to]).sort((s, t) => s - t), { places } = laid;
-      strips.push({ e: { cls: ROAD.service, a: node, b: k, n: 0, pts: p }, side: -1, rank: paved ? 1 : 0, kind: (paved ? SURFACE.pavement : SURFACE.kerb) << 8, on, own, first: places.n, n: cuts.length });
+      strips.push({ e: { cls: ROAD.service, a: node, b: k, n: 0, pts: p }, side: -1, rank: paved ? 1 : 0, kind: (paved ? SURFACE.pavement : SURFACE.kerb) << 8, hidden: plain && !paved, on, own, first: places.n, n: cuts.length });
       for (const t of cuts) {
         const way = t === from ? start : t === to ? stop : out, w = w0 + (w1 - w0) * t, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t;
         places.room(PLACE);
@@ -657,7 +657,11 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
     // Also those of a ramp are on the ground: over the stairs and in the rooms of a station they are cut out like all others, see cut.js.
     mesh.idx = flat;
-    for (const strip of strips) if (strip.own) pave(strip);
+    for (const strip of strips) {
+      if (!strip.own) continue;
+      if (strip.hidden) for (const ring of laid.gaps(strip)) close(ring);
+      else pave(strip);
+    }
   }
 
   // All of a road that lies about as high as the ground, as shapes for the pavements. It is straight where only the ground has a fold
@@ -687,7 +691,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const side = k ? 1 : -1, w = pavementWidth(e, side), dir = k ? right : left;
       if (!w || (plain && w < 0.4)) continue;
       // on: does another one go on at its start, and at its end? For a junction see reach()
-      const first = places.n, strip = { e, side, rank: w, kind: (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8, on: [!!next[k][0], !!next[k][1]], own, first, n: 0 };
+      const first = places.n, strip = { e, side, rank: w, kind: (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8, hidden: plain && w < 1, on: [!!next[k][0], !!next[k][1]], own, first, n: 0 };
       strips.push(strip);
       for (let i = 0; i < n; i++) {
         if (fold[i]) continue;
@@ -757,7 +761,6 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   function pave(strip) {
     const { side, on, first, pieces, kind } = strip, { rests, gaps } = laid.left(strip), { places } = laid;
     for (const ring of gaps) close(ring);
-    if (plain && kind !== SURFACE.pavement << 8) return;
     const far = (p, q) => Math.sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2);
     // Does the pavement go on over the whole width at this edge of a piece, its start or its end?
     const whole = (i, edge) => {
