@@ -7,10 +7,12 @@ import { KIND } from '../../world/build.js';
 import { DOWN, UP, back, flat, front, mix } from '../../world/fronts.js';
 import { board, standing } from '../parts.js';
 import { DARK, bar, cladding as clad, outside, round, screen } from './helpers.js';
+import { PICTURES as AT_DOOR, lot10Door, lot10DoorNear } from './lot10door.js';
 
 // The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
 // Names must be different from all other boards and pictures, so begin them with the name of the place.
 export const PICTURES = {
+  ...AT_DOOR,
   // Over the glass house before the west wall: blue letters with a golden GO.
   lot10Pay: { w: 340, h: 48, paint(g, w, h) {
     g.fillStyle = '#16181b';
@@ -76,17 +78,22 @@ const Y0 = 48.4;
 const high = (h) => Y0 + h;
 const INSIDE = [33, 1278];
 
-// The north front, straight along Pintu D and 7.3 m away from it, and the round corner, up to where the west side begins. The map has them up to 3.5 m
-// further out: `corners` in shared/stations.js puts its house here. Measured in two photos of 2017, see chapter 13 of the handover.
+// The north front, 7.3 m away from Pintu D, and the round corner, up to where the west side begins. In its middle the front is open: the bay before the
+// door is in lot10door.js. The map has them up to 3.5 m further out: `corners` in shared/stations.js puts its house here. Measured in two photos of 2017,
+// see chapter 13 of the handover.
 export const TURN = [[30.21, 1211.3], [13.83, 1223.8], [9.16, 1227.36], [5.57, 1230.64], [2.61, 1234.5], [0.39, 1238.83], [-1.04, 1243.48], [-1.62, 1248.31], [-1.34, 1253.17], [-0.2, 1257.9]];
 // The outline, from the south end of the steps to the north front.
 export const LOT10 = [[30.9, 1341], [27.4, 1336.3], [19.7, 1321], [14.9, 1306], [14.6, 1301.9], ...[...TURN].reverse()];
 // The north front and the corner, then the long west side with the folded metal and ISETAN.
 const UPPER = [...TURN, [8.2, 1283]];
-// The north front, the corner at the crossing (the round part that looks at the crossing) and the west side, in the order of UPPER.
-const NORTH = UPPER.slice(0, 4), CORNER = UPPER.slice(3, 8), WEST = UPPER.slice(7);
-// The glass front of the corner and the canopy band over it, in H (2.2 at the corner): 8.8 and 9.2 m over the street.
-const GLASS_TOP = 11, BAND_TOP = 11.4;
+// The corner at the crossing (the round part that looks at the crossing) and the west side, in the order of UPPER. The corner begins beside the round
+// glass tower at the end of the north front; that front itself is in lot10door.js, up to the green of the upper floors.
+const START = TURN[3].map((v, k) => mix(v, TURN[4][k], 0.402)), CORNER = [START, ...UPPER.slice(4, 8)], WEST = UPPER.slice(7);
+// The glass front of the corner and the canopy band over it, in H (2.2 at the corner): 8.8 and 9.2 m over the street. And where the green begins on the
+// north front.
+const GLASS_TOP = 11, BAND_TOP = 11.4, GREEN_FROM = 19.95;
+// Where the name hangs.
+const NAME = [[4.07, 1232.6], TURN[4], TURN[5], TURN[5].map((v, k) => mix(v, TURN[6][k], 0.46))];
 // The same side further south: a tall field of windows with silver blinds.
 const BLINDS = [[8.2, 1283], [14.6, 1301.9], [14.9, 1306]];
 // The green and pink steps, seen from the walkways and the monorail.
@@ -122,8 +129,8 @@ function windows(t, line, top) {
   }
 }
 
-// Upright folds of white metal with a broken upper edge: their widths and heights go round in a pattern.
-function folds(t, line, y0, tops, widths, off, k = 0) {
+// Upright folds of white metal with a broken upper edge: their widths and heights go round in a pattern. shut: with a side at the end of the line.
+function folds(t, line, y0, tops, widths, off, { k = 0, shut = false } = {}) {
   const { b, plain } = t, s = outside(line, INSIDE, 0), p = s.push(off), scale = plain ? 2.6 : 1;
   for (let i = 1; i < s.line.length; i++) {
     const [a, c] = [p[i - 1], p[i]], long = Math.hypot(c[0] - a[0], c[1] - a[1]);
@@ -135,43 +142,36 @@ function folds(t, line, y0, tops, widths, off, k = 0) {
       at += w;
     }
   }
+  if (shut) {
+    const [x, z] = s.line.at(-1), [u, v] = p.at(-1), top = high(tops[(k - 1) % tops.length]);
+    flat(b, [[x, y0, z], [u, y0, v], [u, top, v], [x, top, z]], front(s.line.at(-2), s.line.at(-1)).along);
+  }
   return k;
 }
 
 // Lot 10: high shop windows, folded white metal above them, and at the top the wide green band with two red lines.
 function house(t) {
   const { b, plain } = t;
-  // The ground floor, all round. The names of the shops hang 0.16 in front of the wall, so the windows stay behind them.
-  clad(t, LOT10, INSIDE, high(0.3), [{ to: high(6.7), color: 0x4a4b4c, kind: KIND.stone, night: 0.6 }], { off: 0.1 });
-  windows(t, NORTH, high(6.6));
+  // The ground floor, up to the north front. The names of the shops hang 0.16 in front of the wall, so the windows stay behind them.
+  clad(t, [...LOT10.slice(0, -4), START], INSIDE, high(0.3), [{ to: high(6.7), color: 0x4a4b4c, kind: KIND.stone, night: 0.6 }], { off: 0.1 });
   windows(t, [...WEST, ...BLINDS.slice(1)], high(6.6));
   windows(t, STEPS, high(5.9));
-  // North front, corner and the west side up to the blinds: a dark ledge, white metal with its broken edge, green with two red strips.
-  // The corner has none of that below its canopy band: its glass front stands there. (A little light of its own keeps the ledge from mirroring the sky.)
+  // The west side up to the blinds: a dark ledge, white metal with its broken edge, green with two red strips. The corner has none of that below its
+  // canopy band: its glass front stands there. (A little light of its own keeps the ledge from mirroring the sky.)
   const ledge = paint(7.5, 0x3b3d41, 0.9, KIND.paint, { night: 0.5, lit: 0.03 });
-  for (const line of [NORTH, WEST]) clad(t, line, INSIDE, high(6.7), [ledge, paint(BAND_TOP, GREEN[0])], { panel: 4.5 });
-  clad(t, UPPER, INSIDE, high(BAND_TOP), [paint(22.2, pick(GREEN)), red(23.2), paint(31.6, pick(GREEN)), red(32.6), paint(35.2, pick(GREEN))], { panel: 4.5 });
-  // The metal starts 9.2 m over the street at the corner, above the canopy band, and 5 m over it on both sides.
+  clad(t, WEST, INSIDE, high(6.7), [ledge, paint(BAND_TOP, GREEN[0])], { panel: 4.5 });
+  // On the north front the green begins higher, over the panels of lot10door.js.
+  clad(t, [START, ...UPPER.slice(4)], INSIDE, high(BAND_TOP), [paint(GREEN_FROM, GREEN[0])], { panel: 4.5 });
+  clad(t, UPPER, INSIDE, high(GREEN_FROM), [paint(22.2, pick(GREEN)), red(23.2), paint(31.6, pick(GREEN)), red(32.6), paint(35.2, pick(GREEN))], { panel: 4.5 });
+  // The metal starts 9.2 m over the street at the corner, above the canopy band, and 5 m over it at the west side.
   const tops = [19.8, 20.5, 20.1, 19.4, 20.3, 19.9], widths = [1.4, 0.9, 2.1, 1.1, 1.7, 1.0, 2.4];
-  let k = folds(t, NORTH, high(7.5), tops, widths, 0.85);
-  k = folds(t, CORNER, high(BAND_TOP), tops, widths, 0.85, k);
-  folds(t, WEST, high(7.5), tops, widths, 0.85, k);
+  const k = folds(t, CORNER, high(BAND_TOP), tops, widths, 0.85, { shut: true });
+  folds(t, WEST, high(7.5), tops, widths, 0.85, { k });
   // The screen and the name above the folded metal.
   screen(t, 'festive', [[-1.5, 1254.2], [0.8, 1260.7]], INSIDE, high(9), high(18.1), { out: 1.2, deep: 0.5, edge: 0.25, frame: DARK });
   screen(t, 'lot10Isetan', [[-0.4, 1255.6], [4, 1268.9]], INSIDE, high(25.4), high(29.6), { out: 1.5, deep: 0.3, edge: 0, frame: 0x2f8a68 });
-  // The name in red, bent like the wall, and a slanted roof of green glass over the door of the north front: high over Pintu D, as a photo
-  // of the owner shows it. The corner itself has its glass front and its canopy band (`corner`).
-  const name = (line) => screen(t, 'lot10', line, INSIDE, high(25.2), high(30.4), { out: 0.95, deep: 0.3, edge: 0, frame: 0x1b8a5d });
-  name([...TURN.slice(5, 9).reverse(), [2.36, 1235]]);
-  name([[12.7, 1224.66], [28.45, 1212.65]]);
-  for (const [p, q] of [[TURN[2], TURN[1]]]) {
-    const f = front(...outside([p, q], INSIDE, 0).line), c = [f.at(0, high(13.6), 0.9), f.at(f.long, high(12.4), 0.9), f.at(f.long + 1, high(11.2), 4.4), f.at(-1, high(12.4), 4.4)];
-    b.use(0x2f7d5c, KIND.glass, { night: 0.6, lit: 0.1 });
-    flat(b, c, UP);
-    flat(b, c, back(UP));
-    b.use(0x20242a, KIND.steel, { night: 0.5 });
-    for (let i = 0, n = plain ? 2 : 5; i <= n; i++) b.beam(c[0].map((v, k) => mix(v, c[1][k], i / n)), c[3].map((v, k) => mix(v, c[2][k], i / n)), 0.12, 0.22);
-  }
+  // The name in red, bent like the wall: 10 m long, over the round corner and nowhere else (a photo of 30 October 2021).
+  screen(t, 'lot10', NAME, INSIDE, high(25.65), high(29.95), { out: 0.95, deep: 0.3, edge: 0, frame: 0x1b8a5d });
   // Further south: a field of windows with silver blinds under the green.
   clad(t, BLINDS, INSIDE, high(6.7), [
     ledge, paint(21.6, 0xaeb4bb, 0.15, KIND.louver, { night: 0.5, lit: 0.08 }), paint(22.2, pick(GREEN)), red(23.2), paint(31.6, pick(GREEN)), red(32.6), paint(35.2, pick(GREEN)),
@@ -325,6 +325,7 @@ export function lot10(t) {
   // Seen from across the street too, so it is with the houses.
   glassHouse(t);
   house(t);
+  lot10Door(t);
   corner(t);
   annex(t);
 }
@@ -428,8 +429,9 @@ function posts(t) {
   }
 }
 
-// What stands on the pavement before the food houses and the glass tower.
+// What stands before the door across from Pintu D, and on the pavement before the food houses and the glass tower.
 export function* lot10Near(t) {
+  yield* lot10DoorNear(t);
   waves(t);
   yield;
   for (const [x, z] of ROYAL.slice(0, t.plain ? 1 : 3)) palm(t, x, z, 9.5);
