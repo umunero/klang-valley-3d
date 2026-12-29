@@ -4,15 +4,15 @@
 // A slanted dashboard and a wheel with two spokes are known from texts. All the rest is how such a car was built in 1985: nobody measured it, see docs/handover/saga.md. When photos come, compare again.
 
 import { CHROME, GLOSSY, K, PAINT, PART, SAGA_HANDLES, SAGA_MIRRORS, SHADED, add, cross, dot, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
-import { clothOf, feltOf, hardOf, hideOf, strapOf, viewOf } from './cabinpaint.js';
+import { feltOf, hardOf, hideOf, strapOf, tweedOf, viewOf } from './cabinpaint.js';
+import { SEAT_Z, bench, seat } from './sagaseats.js';
 import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, bezel, dots, edge, flat, hoop, loft, panel, pebble, plane, rect, shrink, spline, strap, turned } from './shaping.js';
 
 const COCOA = hideOf(0x38302b), FAWN = hideOf(0x74665a), CREAM = hideOf(0xb9b1a0), LINING = hideOf(0xa79f8e); // the dashboard, the edges of seats and doors, the pillars, the roof
-const TWEED = clothOf(0x96846f), CARPET = feltOf(0x382f28), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc), RED = hardOf(0xa81f16);
+const TWEED = tweedOf(0x6a6259), CARPET = feltOf(0x382f28), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc), RED = hardOf(0xa81f16);
 const WEBBING = strapOf(0x37383c), VIEW = viewOf(0x9aa0a4), SEAL = hideOf(0x101113);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
-const PLAIN = () => 9; // cloth without pleats, see PLEAT in cabinpaint.js
-const SEAT = { x: 0, z: 0.34 };
+const SEAT = { x: 0, z: SEAT_Z };
 
 // ---------- how much light gets to a place ----------
 
@@ -33,17 +33,20 @@ const WALLS = [
   [0, 0.438, 0.899, 1.0236, 0.16, beside], [0, 0.438, -0.899, 1.0236, 0.16, beside], [0.618, 0.786, 0, 1.2018, 0.2, ahead], [-0.5737, 0.8193, 0, 1.6523, 0.2, behind],
 ];
 // What stands in there, as boxes a little smaller than the real things, and how much light each throws back
-const pair = ([a, b, c, d, z0, z1, own]) => [[a, b, c, d, SEAT.z + z0, SEAT.z + z1, own], [a, b, c, d, -SEAT.z - z1, -SEAT.z - z0, own]];
+// The last number: in which frame the box stands. 0 is straight, in 1 and 2 it leans back like the front seats and the back seat: x is then how far a place is in front of that, y how far up along it.
+const LEANS = [[1, 0], [0.9466, 0.3225], [0.938, 0.3466]];
+const pair = ([a, b, c, d, z0, z1, own, frame]) => [[a, b, c, d, SEAT.z + z0, SEAT.z + z1, own, frame], [a, b, c, d, -SEAT.z - z1, -SEAT.z - z0, own, frame]];
 const THINGS = [
-  ...pair([0.01, 0.44, 0.36, 0.455, -0.21, 0.21, 0.14]), ...pair([-0.105, -0.02, 0.45, 0.66, -0.21, 0.21, 0.14]), ...pair([-0.17, -0.09, 0.66, 0.93, -0.18, 0.18, 0.14]), ...pair([-0.23, -0.19, 1.02, 1.105, -0.1, 0.1, 0.14]),
-  [-0.69, -0.25, 0.3, 0.485, -0.6, 0.6, 0.14], [-0.84, -0.745, 0.485, 0.72, -0.6, 0.6, 0.14], [-0.9, -0.825, 0.72, 0.91, -0.6, 0.6, 0.14], [-1.45, -0.9, 0.88, 0.918, -0.66, 0.66, 0.07],
+  ...pair([0, 0.455, 0.345, 0.44, -0.215, 0.215, 0.1]), ...pair([0.09, 0.18, 0.425, 0.98, -0.19, 0.19, 0.1, 1]), ...pair([0.118, 0.188, 1.065, 1.215, -0.1, 0.1, 0.1, 1]),
+  [-0.7, -0.24, 0.33, 0.455, -0.59, 0.59, 0.12], [-0.538, -0.455, 0.68, 1.16, -0.57, 0.57, 0.12, 2], [-1.45, -0.9, 0.88, 0.918, -0.66, 0.66, 0.07],
   [0.605, 0.86, 0.755, 0.848, -0.66, 0.66, 0.05], [0.65, 0.86, 0.57, 0.655, -0.66, -0.15, 0.05], [0.63, 0.86, 0.55, 0.75, -0.12, 0.12, 0.05], [0.67, 0.86, 0.59, 0.74, 0.15, 0.66, 0.05],
   [0.57, 0.78, 0.903, 0.914, 0.16, 0.52, 0.05], [0.58, 0.78, 0.757, 0.903, 0.142, 0.15, 0.05], [0.58, 0.78, 0.757, 0.903, 0.53, 0.538, 0.05], [0.6, 0.78, 0.745, 0.757, 0.16, 0.52, 0.05],
   [0.26, 0.7, 0.3, 0.385, -0.075, 0.075, 0.05], [-0.68, 0.26, 0.3, 0.33, -0.075, 0.075, 0.05],
 ];
-const RAYS = LOOKS.map((d, i) => ({ d, out: OUTSIDE[i], over: d.map((v) => 1 / v), walls: WALLS.map((w) => [w, w[0] * d[0] + w[1] * d[1] + w[2] * d[2]]).filter(([, to]) => to > 1e-5) }));
+const RAYS = LOOKS.map((d, i) => ({ d, out: OUTSIDE[i], over: LEANS.map(([c, s]) => [1 / (d[0] * c + d[1] * s), 1 / (d[1] * c - d[0] * s), 1 / d[2]]), walls: WALLS.map((w) => [w, w[0] * d[0] + w[1] * d[1] + w[2] * d[2]]).filter(([, to]) => to > 1e-5) }));
 function light([x, y, z], [nx, ny, nz]) {
   const ox = x + nx * 0.006, oy = y + ny * 0.006, oz = z + nz * 0.006;
+  const from0 = LEANS.map(([c, s]) => [ox * c + oy * s, oy * c - ox * s]);
   let got = 0, all = 0;
   for (const { d, out, over, walls } of RAYS) {
     const share = d[0] * nx + d[1] * ny + d[2] * nz;
@@ -55,10 +58,10 @@ function light([x, y, z], [nx, ny, nz]) {
       if (t < far) { far = t; wall = w; }
     }
     for (const b of THINGS) {
-      const ax = (b[0] - ox) * over[0], bx = (b[1] - ox) * over[0];
+      const frame = b[7] ?? 0, [px, py] = from0[frame], [kx, ky, kz] = over[frame], ax = (b[0] - px) * kx, bx = (b[1] - px) * kx;
       let from = Math.min(ax, bx), to = Math.max(ax, bx);
       if (to < 0 || from > far) continue;
-      const ay = (b[2] - oy) * over[1], by = (b[3] - oy) * over[1], az = (b[4] - oz) * over[2], bz = (b[5] - oz) * over[2];
+      const ay = (b[2] - py) * ky, by = (b[3] - py) * ky, az = (b[4] - oz) * kz, bz = (b[5] - oz) * kz;
       from = Math.max(from, Math.min(ay, by), Math.min(az, bz));
       to = Math.min(to, Math.max(ay, by), Math.max(az, bz));
       if (from > 0 && from < to && from < far) { far = from; own = b[6]; }
@@ -210,45 +213,6 @@ function handles({ out, side, BONE }) {
   const lock = on(...LOCK_AT), twin = new Twin(out, BONE.door, BONE.door + 1);
   turned(twin, CHROME, lock(0, 0, -0.003), lock.out, [[0, 0.0116], [0.0046, 0.0116], [0.0064, 0.0108], [0.007, 0.0092], [0.0066, 0.0078], [0.0066, 0]], 22, 0);
   flat(twin, HOUSING, lock, 0.0038, rect(-0.0007, 0.0007, -0.0045, 0.0045));
-}
-
-// ---------- the seats ----------
-
-// Half of the cross-section of a cushion, from its middle outwards and around to its back. Of each place: how far out as a share of half the width, its height as shares of the heights of the middle, of the edge and of
-// the back, and a little more in metres. The seam between the cloth and the edge lies in a hollow.
-const FRONT = [[0, 1.08], [0.26, 1.065], [0.46, 1.02], [0.555, 0.985], [0.592, 0.97, 0, 0, -0.0035], [0.612, 0.96, 0, 0, -0.0078], [0.634, 0.7, 0.26, 0, -0.0035], [0.69, 0.22, 0.75], [0.775, 0, 0.98], [0.86, 0, 0.985], [0.935, 0, 0.8], [0.982, 0, 0.45], [1, 0, 0.06], [0.996, 0, 0, 0.4], [0.965, 0, 0, 0.8], [0.9, 0, 0, 0.98], [0.6, 0, 0, 1.02], [0, 0, 0, 1.03]];
-const BENCH = [[0, 1, 0, 0, 0.001], [0.045, 1], [0.062, 0.99, 0, 0, -0.0035], [0.07, 0.98, 0, 0, -0.0078], [0.08, 1, 0, 0, -0.0035], [0.12, 1.03], [0.26, 1.08], [0.43, 1.1], [0.6, 1.08], [0.72, 1.03], [0.776, 0.99, 0, 0, -0.0035], [0.788, 0.98, 0, 0, -0.0078], [0.802, 0.6, 0.38, 0, -0.0035], [0.84, 0.15, 0.84], [0.885, 0, 0.99], [0.93, 0, 0.97], [0.966, 0, 0.74], [0.99, 0, 0.4], [1, 0, 0.02], [0.995, 0, 0, 0.45], [0.97, 0, 0, 0.9], [0.9, 0, 0, 1], [0, 0, 0, 1]];
-// rows: along the cushion, [x, y of its middle, half its width, how high its edge, its middle and its back are]. way: where its front looks. cloth: from which share of the width to which one, and where the middle of its pleats is.
-function cushion(pen, z, way, half, rows, between, { from, to, middle = 0 }) {
-  const list = half.map(([u, m = 0, e = 0, b = 0, more = 0]) => [u, m, e, b, more]), ring = [...list, ...list.slice(1, -1).reverse().map(([u, ...rest]) => [-u, ...rest])], line = spline(rows, between);
-  const places = line.map(([x, y, w, e, m, b]) => ring.map(([u, km, ke, kb, more]) => { const far = m * km + e * ke - b * kb + more * Math.min(1, m / 0.04); return [x + way[0] * far, y + way[1] * far, z + u * w]; }));
-  const middleOf = (r) => { const c = places[r].reduce((s, p) => add(s, p, 1 / ring.length), [0, 0, 0]); return ring.map(() => c); };
-  const soft2 = (u) => Math.abs(u) > from - 1e-6 && Math.abs(u) < to + 1e-6, ends = [2, line.length - 3];
-  loft(pen, FAWN, [middleOf(0), ...places, middleOf(places.length - 1)], {
-    of: (r, i) => { const [a, b] = [ring[i], ring[(i + 1) % ring.length]]; return r > ends[0] && r <= ends[1] && a[3] === 0 && b[3] === 0 && soft2(a[0]) && soft2(b[0]) ? TWEED : FAWN; },
-    across: (r, i) => { const u = ring[i][0], w = line[Math.max(0, Math.min(line.length - 1, r - 1))][2]; return (Math.abs(u) - middle) * w; },
-  });
-}
-const FLAT = unit([-0.12, 1, 0]), LEAN = unit([0.93, 0.36, 0]);
-// A front seat. z: its middle
-function seat(pen, z) {
-    cushion(pen, z, FLAT, FRONT, [[-0.035, 0.405, 0.198, 0.012, 0.01, 0.03], [-0.02, 0.405, 0.222, 0.05, 0.036, 0.05], [0.03, 0.408, 0.235, 0.08, 0.05, 0.055], [0.16, 0.415, 0.2385, 0.088, 0.054, 0.058], [0.3, 0.424, 0.24, 0.087, 0.062, 0.06], [0.39, 0.428, 0.24, 0.076, 0.064, 0.062], [0.44, 0.424, 0.2365, 0.053, 0.049, 0.062], [0.467, 0.412, 0.227, 0.024, 0.024, 0.053], [0.478, 0.4, 0.21, 0.004, 0.004, 0.036]], 2, { from: 0, to: 0.612 });
-    cushion(pen, z, LEAN, FRONT, [[0.008, 0.432, 0.185, 0.012, 0.01, 0.022], [0.003, 0.455, 0.212, 0.048, 0.034, 0.042], [-0.012, 0.5, 0.232, 0.084, 0.046, 0.052], [-0.048, 0.595, 0.24, 0.093, 0.056, 0.056], [-0.082, 0.685, 0.2405, 0.09, 0.062, 0.056], [-0.118, 0.79, 0.232, 0.074, 0.056, 0.052], [-0.148, 0.875, 0.216, 0.057, 0.046, 0.045], [-0.166, 0.935, 0.199, 0.04, 0.036, 0.036], [-0.1745, 0.965, 0.182, 0.02, 0.02, 0.022], [-0.178, 0.978, 0.162, 0.003, 0.003, 0.008]], 2, { from: 0, to: 0.612 });
-    // The head rest: a pillow on two posts that go down into the seat
-    const on = plane([-0.2085, 1.063, z], LEFT, [-0.22, 0.975, 0]), form = arcs([[-0.127, -0.058, 0.034], [0.127, -0.058, 0.034], [0.119, 0.063, 0.042], [-0.119, 0.063, 0.042]], 5, [4, 1, 4, 1]);
-    const pillow = [[0, -0.0385], [0.55, -0.0378], [0.8, -0.034], [0.93, -0.026], [0.99, -0.014], [1, 0], [0.99, 0.015], [0.93, 0.0285], [0.8, 0.0375], [0.55, 0.0418], [0, 0.0425]];
-    loft(pen, FAWN, pillow.map(([k, far]) => form.map(([u, v]) => on(u * k, 0.0025 + (v - 0.0025) * k, far))), { of: (r) => (r > 6 ? TWEED : FAWN), across: PLAIN });
-    for (const w of [-0.056, 0.056]) {
-      bar(pen, STEEL, [[-0.167, 0.95, z + w], [-0.1955, 1.018, z + w]], 0.005, { n: 9 });
-      turned(pen, SOOT, [-0.1728, 0.9665, z + w], [-0.37, 0.93, 0], [[0, 0.0125], [0.007, 0.0118], [0.0095, 0.009], [0.0098, 0.005]], 12, 0);
-    }
-    // The rails on which it slides, and the hinge of its back
-    for (const w of [-0.165, 0.165]) pebble(pen, COATED, plane([0.21, 0.3, z + w], RIGHT, AHEAD), panel(-0.014, 0.014, -0.24, 0.23, 0.006, { n: 2 }), [[0, 0], [0, 0.045]], { lid: false });
-    for (const w of [-1, 1]) turned(pen, SOOT, [0.004, 0.437, z + w * 0.206], [0, 0, w], [[0, 0.033], [0.034, 0.033], [0.0385, 0.03], [0.041, 0.024], [0.042, 0]], 18, 0);
-}
-function bench(pen, wide) {
-  cushion(pen, 0, FLAT, BENCH, [[-0.735, 0.4, wide - 0.03, 0.012, 0.012, 0.05], [-0.72, 0.402, wide - 0.012, 0.052, 0.05, 0.09], [-0.66, 0.41, wide, 0.094, 0.08, 0.11], [-0.48, 0.425, wide, 0.1, 0.086, 0.12], [-0.33, 0.437, wide, 0.098, 0.09, 0.13], [-0.26, 0.435, wide - 0.002, 0.08, 0.078, 0.13], [-0.222, 0.423, wide - 0.008, 0.052, 0.052, 0.125], [-0.203, 0.408, wide - 0.018, 0.022, 0.022, 0.11], [-0.196, 0.392, wide - 0.03, 0.004, 0.004, 0.09]], 2, { from: 0.07, to: 0.788, middle: 0.429 });
-  cushion(pen, 0, LEAN, BENCH, [[-0.695, 0.452, wide - 0.03, 0.012, 0.012, 0.015], [-0.702, 0.475, wide - 0.012, 0.052, 0.042, 0.028], [-0.72, 0.53, wide, 0.086, 0.066, 0.038], [-0.765, 0.64, wide, 0.09, 0.072, 0.04], [-0.815, 0.765, wide, 0.084, 0.07, 0.04], [-0.85, 0.855, wide - 0.006, 0.062, 0.056, 0.036], [-0.868, 0.91, wide - 0.02, 0.038, 0.036, 0.028], [-0.876, 0.938, wide - 0.036, 0.016, 0.016, 0.016], [-0.879, 0.95, wide - 0.055, 0.002, 0.002, 0.006]], 2, { from: 0.07, to: 0.788, middle: 0.429 });
 }
 
 // ---------- the dashboard ----------
@@ -463,7 +427,7 @@ function card({ out, bone, i, ring, belt, wall, x0, tip }) {
   const roll = [[-0.03, 0.0025], [-0.012, 0.0045], [0.0005, 0.004], [0.008, -0.0005], [0.0118, -0.0085], [0.0122, -0.019], [0.0095, -0.031], [0.0045, -0.0405], [0.0005, -0.045]], tips = [x0 + 0.004, x0 + 0.007, x0 + 0.016], all = [...tips, ...across(x0 + 0.05, tip - 0.05, 0.13), tip - 0.012, tip - 0.003, tip];
   loft(twin, FAWN, all.map((x, k) => { const far = Math.min(k, all.length - 1 - k), thick = [0.12, 0.6, 1][Math.min(2, far)]; return roll.map(([w, h]) => on(x, belt(x) + 0.0005 + (h - 0.0025) * (h > 0 ? thick : mix(0.8, 1, thick)), w > 0 ? w * thick : w)); }), { closed: false, out: [0, 0.6, -1] });
   // Padded panels: cloth above, carpet below
-  const padded = (mat, [a, b, y0, y1], high, r) => pebble(twin, mat, on, panel(a, b, y0, y1, r, { across: 7, up: 2 }), [[-0.001, 0], [0, high * 0.42], [high * 0.3, high * 0.82], [high * 1, high], [r * 0.95, high * 1.06]], { across: PLAIN });
+  const padded = (mat, [a, b, y0, y1], high, r) => pebble(twin, mat, on, panel(a, b, y0, y1, r, { across: 7, up: 2 }), [[-0.001, 0], [0, high * 0.42], [high * 0.3, high * 0.82], [high * 1, high], [r * 0.95, high * 1.06]], { cloth: mat === TWEED });
   padded(TWEED, cloth, 0.0115, 0.026);
   padded(CARPET, low, 0.006, 0.02);
   // The arm rest: it swells out from the panel, and has a hollow for the hand that pulls the door shut
@@ -522,8 +486,8 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   out.dim = light;
   floor(pen, { belt, wall, sill: sill(low) });
   lever(out.part(LOOSE.console));
-  for (const s of [-1, 1]) seat(out.part(s > 0 ? LOOSE.seatRight : LOOSE.seatLeft), s * SEAT.z);
-  bench(out.part(LOOSE.bench), wall(-0.7) - 0.045);
+  for (const s of [-1, 1]) seat(out.part(s > 0 ? LOOSE.seatRight : LOOSE.seatLeft), s);
+  bench(out.part(LOOSE.bench));
   belts(out, BONE);
   dash(out.part(LOOSE.dash), { wall, sill: sill(foot) });
   dials(pen);

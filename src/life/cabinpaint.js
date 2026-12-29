@@ -6,17 +6,38 @@
 
 import { K, MODELS, SAGA_MIRRORS, sub, unit } from './carshapes.js';
 
-export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49 }, LACQUER = 50, RAW = 51;
+export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53 }, LACQUER = 50, RAW = 51;
 const own = (kind) => (hex) => ({ hex, kind, shady: true });
-export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view);
-export const PLEAT = 0.0475; // metres from one seam of the cloth to the next. The second number of its uv is how far a place is from the middle of the seat, 9 without pleats
+export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view), tweedOf = own(C.tweed);
+// Both cloths have three numbers for each place: its shade, and where it lay across and along the cloth before that was sewn, in metres. So the threads follow the cloth around every edge, see Fine in carparts.js.
 
 // Goes above the main part of the shader.
 export const CABIN_TOP = /* glsl */ `
 float room = 1.0;       // how much light of the sky is left in the cabin
 bool cabin = false, looksBack = false;
 float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and how blurred they are in it
-vec3 bump = vec3(0.0);  // how the surface is tilted by its grain and its pleats, in the directions of the car
+vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
+varying vec2 vCloth;    // the place on a cloth, across and along
+bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed}; }
+// The light cloth of the seats: slanting rows of thick stitches in cream, grey and a little blue, over a dark ground. px: how wide a dot of the picture is on it, in metres
+vec3 weave(vec2 p, float px) {
+  float t = dot(p, vec2(-0.5, 0.866)) / 0.0028, row = floor(t), across = fract(t) - 0.5, r = dot(p, vec2(0.866, 0.5)) / 0.0021 + across * 0.75 + hash(vec3(row, 5.0, 1.0)), one = floor(r), e = px * 200.0;
+  float a = hash(vec3(one, row, 3.0)), b = hash(vec3(row, one, 11.0)), cord = 1.0 - smoothstep(0.24 - e, 0.5 + e, abs(across)), grain = 1.0 - smoothstep(0.22 - e, 0.52 + e, abs(fract(r) - 0.5)); // each row is a cord of slanting grains
+  vec3 yarn = mix(vec3(1.56, 1.52, 1.44), vec3(1.4, 1.46, 1.54), smoothstep(0.55, 0.75, b)) * (0.72 + 0.5 * a);
+  float rows = 1.0 - smoothstep(0.0012, 0.0028, px), fine = 1.0 - smoothstep(0.0007, 0.0018, px);
+  return mix(vec3(1.0) + 0.2 * cos(across * 6.283) * rows, mix(vec3(0.4, 0.39, 0.38), yarn, cord * (0.5 + 0.5 * grain)), fine);
+}
+// The dark one: a herringbone, its columns 9.5 mm wide, with a pale thread at every fourth one, rust ones across, and blue dashes between those
+vec3 herring(vec2 p, float px) {
+  float col = floor(p.x / 0.0095), way = mod(col, 2.0) * 2.0 - 1.0, x = p.x - col * 0.0095, s = (p.y + way * x) / 0.0031 + way * 0.25, one = floor(s), e = px * 230.0;
+  float a = hash(vec3(col, one, 7.0)), thread = 1.0 - smoothstep(0.4 - e, 0.62 + e, abs(fract(s) - 0.5) * 2.0), near = 1.0 - smoothstep(0.0008, 0.0021, px);
+  vec3 c = mix(vec3(1.0) + 0.09 * way * (1.0 - smoothstep(0.003, 0.007, px)), mix(vec3(0.24, 0.23, 0.24), mix(vec3(1.5, 1.52, 1.56), vec3(1.95, 1.9, 1.8), a), thread), near);
+  float w = max(px, 0.0004), pale = abs(fract(p.x / 0.038 + 0.5) - 0.5) * 0.038, rust = abs(fract(p.y / 0.034 + 0.5) - 0.5) * 0.034, blue = abs(fract(p.y / 0.034) - 0.5) * 0.034;
+  float faded = 1.0 - smoothstep(0.004, 0.012, px), dash = mix(0.62, step(0.3, fract(p.y / 0.0033 + col * 0.5)), near), some = mix(0.4, step(0.55, hash(vec3(floor(p.x / 0.0031), floor(p.y / 0.017), 9.0))), 1.0 - smoothstep(0.001, 0.003, px));
+  c = mix(c, vec3(2.5, 2.05, 1.65), (1.0 - smoothstep(0.0007 - w * 0.5, 0.0007 + w * 0.5, pale)) * min(1.0, 0.0014 / w) * dash * 0.75 * faded);
+  c = mix(c, vec3(0.75, 0.3, 0.17), (1.0 - smoothstep(0.0007 - w * 0.5, 0.0007 + w * 0.5, rust)) * min(1.0, 0.0014 / w) * 0.85 * faded);
+  return mix(c, vec3(0.45, 0.85, 1.6), (1.0 - smoothstep(0.0008 - w * 0.5, 0.0008 + w * 0.5, blue)) * min(1.0, 0.0016 / w) * some * 0.75 * faded);
+}
 `;
 // In place of carSky() of carshine.js, which gets the name openSky(): the engine mirrors the open bonnet above it, not the sky behind that. at, way: GLSL for the place on the car and the cosine and sine of its direction.
 // uHood: where the bonnet turns, and the way in which it points.
@@ -36,7 +57,8 @@ vec3 carSky(vec3 r, float rough) {
 `;
 
 // In the vertex shader: an open door stands in the light. ajar: GLSL for how far the door is open that a point belongs to, 0 to 1.
-export const cabinVertex = (ajar) => `if (aInfo.x > ${C.strap}.0 - 0.5 && aInfo.x < ${C.view}.5) vM.x *= 1.0 - 0.8 * ${ajar};`;
+export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed}; }\n`;
+export const cabinVertex = (ajar) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM = vec2(aMore.x, 0.0); if (inner(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.8 * ${ajar};`;
 
 // The colour. skin: GLSL for the place on the car in metres. metallic: GLSL, 1 when the car has a metallic paint.
 export const cabinPaint = (skin, metallic) => /* glsl */ `
@@ -64,7 +86,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     mirror = 0.2;
   }
   underHood = k == ${LACQUER} || k == ${RAW} || ((k == ${K.cast} || k == ${K.vinyl}) && ${skin}.x > 0.86);
-  if (k >= ${C.strap} && k <= ${C.view}) {
+  if (inner(k)) {
     vec3 q = ${skin}, w = fwidth(q);
     float dotSize = max(w.x, max(w.y, w.z)), fine = 1.0 - smoothstep(0.0005, 0.002, dotSize), coarse = 1.0 - smoothstep(0.0018, 0.006, dotSize);
     cabin = true;
@@ -88,15 +110,18 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       sheen = 0.75;
       dull = 0.34;
     } else if (k == ${C.cloth}) {
-      // Tweed: threads of two colours, and seams along the seat
-      base *= (1.0 + 0.6 * a * coarse) * (1.0 + 0.3 * b);
-      bump = vec3(a, b, c) * 0.22 * fine;
-      if (abs(vM.y) < 1.0) {
-        float p = fract(vM.y / ${PLEAT} + 0.5) * 2.0 - 1.0, far = abs(p), seam = 1.0 - smoothstep(0.0, 0.06 + dotSize * 40.0, 1.0 - far);
-        bump.z += sign(p) * pow(far, 1.6) * 0.4;
-        base *= 1.0 - 0.42 * seam * coarse;
-        room *= 1.0 - 0.22 * pow(far, 5.0);
-      }
+      base *= weave(vCloth, max(fwidth(vCloth.x), fwidth(vCloth.y))) * (1.0 + 0.16 * b);
+      bump = vec3(a, b, c) * 0.2 * fine;
+    } else if (k == ${C.tweed}) {
+      base *= herring(vCloth, max(fwidth(vCloth.x), fwidth(vCloth.y))) * (1.0 + 0.16 * b);
+      bump = vec3(a, b, c) * 0.2 * fine;
+    } else if (k == ${C.skin}) {
+      // The vinyl behind the seats: soft creases all over, as in leather
+      float d = texture2D(uNoise, at2 * 3.1 + 0.13).r - 0.5, crease = 1.0 - abs(b + d * 0.6) * 5.0;
+      base *= 1.0 + 0.14 * a * fine + 0.06 * d;
+      bump = vec3(b + a * 0.5, c - max(crease, 0.0) * 0.25, d) * 0.2 * (1.0 - smoothstep(0.0015, 0.006, dotSize));
+      sheen = 0.95;
+      dull = 0.24;
     } else if (k == ${C.felt}) {
       base *= (1.0 + 1.1 * a * coarse) * (1.0 + 0.5 * b);
       bump = vec3(a, b, c) * 0.5 * fine;

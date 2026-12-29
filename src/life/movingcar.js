@@ -9,7 +9,7 @@ import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
 import { ALL, BONE, BONES } from './carparts.js';
-import { C, CABIN_MIRROR, CABIN_TOP, CABIN_VIEW, HOOD_TOP, LACQUER, RAW, cabinLight, cabinPaint, cabinVertex, hoodSky } from './cabinpaint.js';
+import { C, CABIN_MIRROR, CABIN_TOP, CABIN_VIEW, CLOTH_TOP, HOOD_TOP, LACQUER, RAW, cabinLight, cabinPaint, cabinVertex, hoodSky } from './cabinpaint.js';
 import { bonesOf } from './carmoves.js';
 import { CAR_GLSL, K, MODELS, SOLID, carPaint } from './carshapes.js';
 import { CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js';
@@ -24,7 +24,7 @@ int partOf() { return int(aMore.w + 0.5); }
 int boneOf() { int i = partOf(); return i < ${BONES} ? i : 0; } // what does not move on its own stands with the body
 `;
 const MORE = 'varying vec4 vCar, vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js
-const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
+const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
 const PLACE = 'transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);';
 const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
@@ -42,7 +42,7 @@ export class MovingCar {
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
-      uniforms, vertexTop: `${TOP}${CARRIES}${MORE} uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
+      uniforms, vertexTop: `${TOP}${CARRIES}${CLOTH_TOP}${MORE} uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
       vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
         vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${cabinVertex(AJAR)} ${SHOWN} ${PLACE}`,

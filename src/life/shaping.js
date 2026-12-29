@@ -126,8 +126,8 @@ export function shrink(ring, d) {
 // A skin over rings of places, all with the same number of them. It is smooth all over: each place has one direction and one light, whichever piece it belongs to.
 //   closed: false if the rings are open lines. out: where most of a sheet looks. Without it the skin looks away from the middle of its rings; a part that is folded inwards then looks inwards.
 //   inside: it is the wall of a hole, and looks to that middle.
-//   of(r, i): the surface of the piece that begins at place i of ring r, null for none. across(r, i): the second number of a place in its picture, else its height.
-export function loft(pen, mat, rings, { closed = true, out = null, inside = false, of = null, across = null } = {}) {
+//   of(r, i): the surface of the piece that begins at place i of ring r, null for none. across(r, i): the second number of a place in its picture, else its height. laid(r, i): for cloth, where it lies on that, [across, along].
+export function loft(pen, mat, rings, { closed = true, out = null, inside = false, of = null, across = null, laid = null } = {}) {
   const n = rings[0].length, last = rings.length - 1, light = pen.light ?? pen.dim;
   const raw = rings.map((ring, r) => ring.map((_, i) => cross(
     sub(ring[closed ? (i + 1) % n : Math.min(i + 1, n - 1)], ring[closed ? (i + n - 1) % n : Math.max(i - 1, 0)]),
@@ -141,7 +141,7 @@ export function loft(pen, mat, rings, { closed = true, out = null, inside = fals
     const all = [ways[r - 1], ways[r + 1], ring].flatMap((list) => list ?? []).filter(Boolean), way = all.length ? unit(all.reduce((s, v) => add(s, v), [0, 0, 0])) : UP;
     ring.forEach((v, i) => { if (!v) ring[i] = way; });
   });
-  const uvs = rings.map((ring, r) => ring.map((p, i) => [light ? light(p, ways[r][i]) : 0, across ? across(r, i) : p[1]]));
+  const uvs = rings.map((ring, r) => ring.map((p, i) => [light ? light(p, ways[r][i]) : 0, ...(laid ? laid(r, i) : [across ? across(r, i) : p[1]])]));
   for (let r = 1; r <= last; r++) for (let i = 0; i < (closed ? n : n - 1); i++) {
     const own = of ? of(r - 1, i) : mat, j = (i + 1) % n;
     if (!own) continue;
@@ -159,13 +159,14 @@ export function loft(pen, mat, rings, { closed = true, out = null, inside = fals
 // How an edge is rounded: [how far in, how high], from the wall up to the top. r: how round. n: into how many pieces.
 export const edge = (r, top, n = 3) => Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * (Math.PI / 2); return [r * (1 - Math.cos(a)), top - r + r * Math.sin(a)]; });
 
-// Something padded or moulded on a plane (or on a curved wall): its outline, and its profile from the foot to the top, [how far in, how high]. lid: another surface on top, false for none. back: it is closed below too.
-export function pebble(pen, mat, on, outline, profile, { lid = mat, back = false, across = null } = {}) {
-  const c = mean(outline), rings = profile.map(([d, high]) => shrink(outline, d).map(([u, v]) => on(u, v, high))), point = (high) => outline.map(() => on(c[0], c[1], high)), first = back ? 1 : 0;
+// Something padded or moulded on a plane (or on a curved wall): its outline, and its profile from the foot to the top, [how far in, how high]. lid: another surface on top, false for none. back: it is closed below too. cloth: it is covered with one.
+export function pebble(pen, mat, on, outline, profile, { lid = mat, back = false, across = null, cloth = false } = {}) {
+  const c = mean(outline), forms = profile.map(([d]) => shrink(outline, d)), rings = forms.map((form, r) => form.map(([u, v]) => on(u, v, profile[r][1]))), point = (high) => outline.map(() => on(c[0], c[1], high)), first = back ? 1 : 0;
   if (lid) rings.push(point(profile.at(-1)[1]));
   if (back) rings.unshift(point(profile[0][1]));
+  const laid = cloth ? (r, i) => forms[r - first]?.[i] ?? c : null;
   const lids = profile.length - 1 + first;
-  loft(pen, mat, rings, { of: lid && lid !== mat ? (r) => (r === lids ? lid : mat) : null, across });
+  loft(pen, mat, rings, { of: lid && lid !== mat ? (r) => (r === lids ? lid : mat) : null, across, laid });
 }
 
 // A frame around an opening, with a round rim, and what lies deep in it. wide: how wide the rim is. high: how far it stands out. deep: how far down the opening goes.

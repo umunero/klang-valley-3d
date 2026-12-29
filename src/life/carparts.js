@@ -48,6 +48,17 @@ class Notes extends Pen {
   }
 }
 
+// Draws the finished car. A place on a cloth has three numbers in place of two: how little light gets to it, and where it lies across and along the cloth. The first one goes to those of its part, which has no use for them there.
+class Fine extends Pen {
+  face(mat, pts, n = null, uv = null) {
+    if (uv?.[0].length !== 3) return super.face(mat, pts, n, uv);
+    super.face(mat, pts, n, uv.map(([, u, v]) => [u, v]));
+    const { extra } = this.b, from = extra.length - pts.length * 4;
+    uv.forEach(([shade], i) => { extra[from + i * 4] = shade; });
+    return this;
+  }
+}
+
 const middle = (pts) => mix3(pts.reduce((s, p) => add(s, p), [0, 0, 0]), [0, 0, 0], 1 - 1 / pts.length);
 const mirror = ([x, y, z]) => [x, y, -z];
 const inRing = (ring, x, y) => ring.reduce((odd, [x0, y0], i) => {
@@ -212,7 +223,7 @@ export function movingShape({ id }) {
   // From above also the windscreen and its black border, which have no name. In front only what is there, or one would find the tail of the car through an opening.
   const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), fins: skinOf(notes.list.filter((f) => f.mat === FINS), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(spec, at0), bonnet = cover(spec.opens.bonnet, at0), lid = cover(spec.opens.lid, at0);
-  const out = new Pen(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track };
+  const out = new Fine(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track };
   out.keeps = true;
   out.bowls = spec.bowls; // so that the covers of the lamps find their reflectors, see Pen.face()
   // What can be taken out of the body, though it does not move on its own: the windows in front and behind, and the lamps
