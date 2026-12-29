@@ -37,7 +37,6 @@ export class Player {
     this.aloft = false; // on a high bridge, or in the air above it?
     this.held = false; // has the water below the bridge stopped the jump at its rail?
     this.up = 0; // how far a pavement lifts the feet above the floor below it
-    this.soft = 0; // how much of that is only there because the floor itself has jumped, and they come after it softly
     this.solids = null; // what they walk on just now, for their feet, see soles.js
     this.dt = undefined; // the step of the game at this picture, set by the game before it draws (without it the avatar takes the clock)
     // In a train: the nearest point of the rail above, seen from the body (x ahead, z to the right), the nearest strap and the nearest pole. The train code sets them.
@@ -46,7 +45,7 @@ export class Player {
   }
 
   place(x, y, z, turn = this.turn) {
-    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, aloft: false, up: NaN, soft: 0, railX: undefined, railZ: undefined }); // up: not known yet
+    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, aloft: false, up: NaN, railX: undefined, railZ: undefined }); // up: not known yet
     this.avatar?.reset();
   }
 
@@ -92,10 +91,7 @@ export class Player {
         if (f < this.y - 0.7) this.ground = this.held = false; // walked off an edge
         else {
           // Onto a floor or down from it softly, like up a kerb. A slope is no step.
-          if (Math.abs(f - this.y) > 0.03 + STEEP * Math.hypot(this.x - x, this.z - z)) {
-            this.up += this.y - f;
-            this.soft += this.y - f;
-          }
+          if (Math.abs(f - this.y) > 0.03 + STEEP * Math.hypot(this.x - x, this.z - z)) this.up += this.y - f;
           this.y = f;
         }
       }
@@ -105,7 +101,6 @@ export class Player {
       this.y += this.vy * dt;
       const floor = solids.floor(this.x, this.z, this.y - Math.min(0, this.vy * dt), 0.3);
       this.up = solids.kerb(this.x, this.z, floor);
-      this.soft = 0;
       const f = floor + this.up;
       this.high = Math.max(0, this.y - f);
       if (this.vy <= 0 && this.y <= f) {
@@ -120,7 +115,6 @@ export class Player {
       this.vy = this.high = 0;
       // Up and down a kerb in one soft step.
       const kerb = solids.kerb(this.x, this.z, this.y);
-      this.soft = Number.isNaN(this.up) ? 0 : ease(this.soft, 0, 16, dt);
       this.up = Number.isNaN(this.up) ? kerb : ease(this.up, kerb, 16, dt);
       this.y += this.up;
     }
@@ -135,7 +129,7 @@ export class Player {
   gait(dt, speed, solids = null) {
     this.solids = solids;
     const wish = solids ? Math.hypot(this.toX, this.toZ) : 0, v = speed / SIZE, on = speed >= 0.2;
-    const rig = this.avatar?.rig, slope = rig?.slope ?? 0, soles = solids && rig?.soles, deep = soles ? soles.deep : 0; // the ground, as the feet feel it
+    const rig = this.avatar?.rig, soles = solids && rig?.soles, slope = soles ? soles.comes(dt, this) : rig?.slope ?? 0, deep = soles ? soles.deep : 0; // the ground, as the feet feel it
     this.stride = ease(this.stride, !on ? 0 : speed < 2.7 ? clamp(v / 1.5, 0.45, 1) : 2, 10, dt);
     const was = this.rate || 0, r = clamp(this.stride - 1, 0, 1);
     // Whoever starts has the steps of the speed that is coming, so that the first one is not too long.
@@ -143,7 +137,7 @@ export class Player {
     if (on && deep) this.rate *= 1 - clamp((0.5 * soles.shift * this.rate) / v, -0.15, 0.15); // the next foot shall stand better on its step
     if (solids && !wish) this.rate = Math.max(this.rate, Math.min(was, 3.2)); // and whoever brakes does not step more slowly
     else if (solids && this.stride > 0.3) this.rate = ease(was, this.rate, 9, dt);
-    if (on) this.step += dt * Math.PI * this.rate;
+    if (on) this.step += dt * Math.PI * this.rate * (1 + (soles?.hurry || 0));
     // Whoever stops makes the step to its end: then one foot has just come down, and the other one is the next to go.
     else this.step = Math.min(this.step + dt * Math.PI * 2.6, Math.ceil((this.step - REST) / Math.PI - 1e-6) * Math.PI + REST);
   }
