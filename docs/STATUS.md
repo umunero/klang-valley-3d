@@ -56,7 +56,7 @@ their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody
 No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. The Myvi has a front with real depth: a sample, the other 14 wait
 for the owner's word. A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
 
-**Finished, not in `main` yet: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; [82](https://github.com/umunero/klang-valley-3d/pull/82), with today's `main` in [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
+**New: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; in `main` and online since 16:48, [82](https://github.com/umunero/klang-valley-3d/pull/82) with [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
 the floor of another tunnel hung in the air, at 51 places. Now it does nowhere. And where a tunnel begins one saw the sky through the ground: now a wall with a round opening stands there, at all 26 mouths.
 [handover/tunnels.md](handover/tunnels.md)
 
@@ -254,7 +254,7 @@ The next steps are in [NEXT.md](NEXT.md).
   on a computer in the cloud that has no graphics chip: no error, but nobody could see how smooth it is. Firefox on the Mac and real phones are still missing, see job 8 in [NEXT.md](NEXT.md).
 - Nobody has ridden along every line from end to end with all new stations and trains.
 - **Tunnels:** none runs into another one any more, a test looks at all of them. How deep they really lie between the stations is not known, see [Tun Razak Exchange](places/trx.md#the-tunnels-around-the-station).
-  Five older faults in and before tunnels are [still open](handover/tunnels.md#open).
+  Six older faults in and before tunnels are [still open](handover/tunnels.md#open).
 - The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
 - **Ways that went through a river before:** from the KLCC park to Kampung Baru the guide now walks 2.3 km, because it does not know high bridges with a roof such as
   the Pintasan Saloma. From the south to Batu 11 Cheras it leads over the motorway, the only bridge that the map has there, and ends some 25 m before the

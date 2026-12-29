@@ -76,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 16:44.
+Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 16:51.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -94,10 +94,11 @@ the picture quality by how it really ran (115), a way back from the 3D city to t
 [roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121), also at [junctions](handover/junctions.md) (122), the back button of the phone from the 3D city to the guide (125), and saved trips
 and the switch for notifications that stay (126), small faults of the notifications repaired (131), [shoes that stand on the ground and on the steps](#the-feet-mended) (132),
 [pavements that end where the other road begins](handover/pavements.md) (129, with 133), [an own inside for the trains of every line](handover/trains.md#the-inside-28-december-2026) and
-[seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), and [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136).
+[seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136), and
+[tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138).
 
-**Finished, and waiting for the owner:** [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), 82), joined with the newest `main` in [pull request 138](https://github.com/umunero/klang-valley-3d/pull/138).
-**Open pull requests of other sessions:** [137](https://github.com/umunero/klang-valley-3d/pull/137), ramps, footbridges and stairs with sides from the ground on. Not looked at by the leader yet.
+**Finished, and waiting for the owner:** ramps, footbridges and stairs with sides from the ground on ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), another session). Not looked at by the leader yet.
+**Open pull requests of other sessions:** [137](https://github.com/umunero/klang-valley-3d/pull/137).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -881,7 +882,7 @@ What stays:
 
 ## 17. Faults in and before the tunnels
 
-Five faults, all of them old: a train of KLIA Transit that drives through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni, grass on the tracks where they begin to go down, a black sky at Ampang Park, and
-the ragged ends of the underground halls. Where they are: [handover/tunnels.md](handover/tunnels.md#open).
+Six faults, all of them old: a train of KLIA Transit that drives through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni, grass on the tracks where they begin to go down, a blue strip on the walls of the
+cuttings, a black sky at Ampang Park, and the ragged ends of the underground halls. Where they are, and how the first steps could look: [handover/tunnels.md](handover/tunnels.md#open).
 
-**Done when** pictures from the front window show none of them.
+**Done when** pictures from the front window, and from above on "lowest", show none of them.
