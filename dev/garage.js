@@ -9,7 +9,7 @@ import { movingShape } from '../src/life/carparts.js';
 import { MODELS } from '../src/life/carshapes.js';
 import { el } from '../src/ui/dom.js';
 import { icon } from '../src/ui/icons.js';
-import { ALWAYS, CARS, MADE, allPhotos, drawingLink, guesses, photoLink, sizeOf } from './carfacts.js';
+import { ALWAYS, CARS, MADE, allPhotos, drawingLink, guesses, paints, photoLink, sizeOf } from './carfacts.js';
 import { asText, openMarks } from './carmarks.js';
 import Maker from './garageworker.js?worker&inline';
 import { openYard } from './yard.js';
@@ -82,7 +82,7 @@ async function take(id) {
   $('wait').hidden = false;
   const shape = await shapeOf(id);
   if (now !== id) return; // another one was chosen meanwhile
-  yard.put(id, shape, MODELS[id].colors[CARS[id].first][0]);
+  yard.put(id, shape, paints(id)[CARS[id].first][1]);
   $('wait').hidden = true;
   showParts(shape);
   showPressed();
@@ -106,8 +106,8 @@ function showFacts() {
     el('section', { id: 'why', hidden: true }),
     ...(yard ? [showPieces()] : []),
     el('section', el('h3', 'Compare with the real car'),
-      el('div.row', ...c.photos.map(([text, file]) => link('a.link', text, photoLink(file))), link('a.link', 'More photos', allPhotos(c))),
-      el('p.soft', 'The photos open on Wikimedia Commons, in a new tab.')),
+      el('div.row', ...(c.like ? [link('a.link', ...c.like)] : []), ...c.photos.map(([text, file]) => link('a.link', text, photoLink(file))), link('a.link', 'More photos', allPhotos(c))),
+      el('p.soft', `${c.like ? 'The first link is an article with many photos. The others' : 'The photos'} open on Wikimedia Commons, in a new tab.`)),
     el('section', el('h3', 'Look here first'), el('p.soft', MADE[how] + (yard ? ' Tap a line to see the place.' : '')), el('ul.spots', ...guesses(now).map(line))),
     el('section', el('h3', 'Not a mistake'), el('ul.points', ...[...ALWAYS.meant, ...c.meant].map((text) => el('li', text)))),
     el('section', el('h3', 'Size'),
@@ -117,7 +117,7 @@ function showFacts() {
     el('div', { id: 'parts' }),
     el('section', el('h3', 'Where it comes from'),
       el('p.soft', 'Sizes: ', ...list(c.from), '.'),
-      numbers.length ? el('p.soft', 'Shape: measured on ', ...list(numbers.map((n) => [`Getoutlines ${n}`, drawingLink(n)])), ', licence ', link('a', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), '.') : el('p.soft', 'Shape: measured on photos on Wikimedia Commons.'),
+      numbers.length ? el('p.soft', 'Shape: measured on ', ...list(numbers.map((n) => [`Getoutlines ${n}`, drawingLink(n)])), ', licence ', link('a', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), '.') : el('p.soft', `Shape: measured on photos on Wikimedia Commons${c.like ? ' and in the article above' : ''}. They were only looked at.`),
       el('p.soft', 'The model is made in code for Klang Valley 3D. Drawn with three.js, MIT licence. Font: Signika, SIL Open Font License 1.1.')),
   );
   $('facts').scrollTop = 0;
@@ -126,14 +126,14 @@ function showFacts() {
 // The real size of the model, its colours, and a button for everything that moves. All that needs the finished shape.
 function showParts(shape) {
   sizeOf(shape).forEach((v, i) => { $(`size-${i}`).textContent = mm(v); });
-  const { motion, car } = yard, { joints } = car, { colors } = car.model, w = motion.want, s = motion.state, names = CARS[now].colors;
+  const { motion, car } = yard, { joints } = car, colors = paints(now), w = motion.want, s = motion.state;
   const sides = SIDES.slice(0, joints.doors.length * 2), panes = SIDES.slice(0, joints.glass.length * 2); // a car with three doors has none at the back
   const flip = (text, o, k) => flag(text, () => o[k] > 0.5, (on) => { o[k] = on ? 1 : 0; });
   const all = (text, list, n) => flag(text, () => { for (let i = 0; i < n; i++) if (list[i] < 0.5) return false; return true; }, (on) => list.fill(on ? 1 : 0, 0, n));
-  const name = el('p.soft', names[colors.findIndex(([hex]) => hex === car.hex)]);
-  const paint = ([hex], i) => {
-    const b = button('', () => { yard.paint(hex); name.textContent = names[i]; }, { className: 'paint', title: names[i], style: `background: #${hex.toString(16).padStart(6, '0')}` });
-    b.setAttribute('aria-label', names[i]);
+  const name = el('p.soft', colors.find(([, hex]) => hex === car.hex)?.[0]);
+  const paint = ([title, hex]) => {
+    const b = button('', () => { yard.paint(hex); name.textContent = title; }, { className: 'paint', title, style: `background: #${hex.toString(16).padStart(6, '0')}` });
+    b.setAttribute('aria-label', title);
     return keepDown(b, () => car.hex === hex);
   };
   $('parts').replaceChildren(
