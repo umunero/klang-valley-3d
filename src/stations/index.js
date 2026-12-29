@@ -144,20 +144,22 @@ export class Streets {
 
   *build(s, part) {
     const { stations } = this, { world, quality } = stations;
-    const { own, x, z, st } = s, b = new Build(), g = new Build(), boards = [new Signs(), new Signs()], walls = [];
+    const { own, x, z, st } = s, b = new Build(), g = new Build(), boards = [new Signs(), new Signs()], walls = [], floors = [];
     const move = (px, y, pz) => [px - x, y - st.y, pz - z];
     b.move = g.move = move;
     yield* own.file[part]({
       b, g, signs: { add: (corners, part, out) => boards[part[4] ?? 0].add(corners, part, out) }, move, plain: quality.plain, part: own.part, ground: (px, pz) => world.terrain.at(px, pz),
       wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi),
+      // The floor of a bridge or a slope with steps on it: the corners of a flat piece, [x, y, z]. What lies on the ground is found by itself, see underfoot.js.
+      floor: (corners) => { for (let k = 2; k < corners.length; k++) for (const [px, y, pz] of [corners[0], corners[k - 1], corners[k]]) floors.push(px, pz, y); },
     });
     yield;
-    const { raised } = yield* underfoot(b, x, st.y, z, { land: (px, pz) => world.terrain.at(px, pz) });
+    const { raised, steps } = yield* underfoot(b, x, st.y, z, { land: (px, pz) => world.terrain.at(px, pz), floors });
     if (b.idx.length) stations.put(s, part, yield* meshing(b, stations.solid), stations.open);
     yield;
     stations.put(s, part, boards[0].mesh(own.material), stations.open, false);
     if (own.file.pictures) stations.put(s, part, boards[1].mesh(own.houses), stations.open, false);
     if (g.idx.length) stations.put(s, part, yield* meshing(g, stations.glass), stations.open, false).renderOrder = 5;
-    if (walls.length || raised.length) s[part].entries.push(world.solids.add(x, z, s.r, walls, [], [], [], [], raised));
+    if (walls.length || floors.length || raised.length) s[part].entries.push(world.solids.add(x, z, s.r, walls, floors, [], [], [], raised, steps));
   }
 }

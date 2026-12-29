@@ -841,23 +841,29 @@ places. Where a wide road meets a narrow one there is no step in the kerb and no
 | Shoes in the kerb stones of small streets | they were drawn, but not told | `roads.js` tells them like pavements |
 | Shoes in the steps of all stairs | for the body a stair is a smooth slope, or he would go up in jerks | the body still goes smoothly, but each shoe stands on the step that is drawn, see [his feet](handover/avatar.md#his-feet-on-stairs-and-paving-29-december-2026) |
 | Shoes in or over a raised road where it leaves the land | its edges lie on the land there, but its floor was level from side to side | the floor has the same four corners as the road, `lifts` in `roads.js` |
+| Shoes in the corners of raised junctions, and in ramps over a fold of the ground | the floors there were straight strips | the triangles that are drawn there are floors, too, `tops` in `roads.js` |
+| Shoes in the footbridges and stairs to Lot 10 and Sungei Wang, up to 27 cm | the file of the street draws them higher than the floor of the map, and could not tell it | it can now: `t.floor(corners)`, see [the files of places](../src/stations/README.md) |
 | The courtyard of the temple at Pasar Seni half a metre too high on one side, and below the grass on the other | it was level, the land falls by 2 m | it follows the land |
 | He walked through the low wall round the KL Tower, up to the knees | it had no floor | he steps over it |
 | Grass through the paving, and arrows of the guide in it | the same: only the land was known | no grass grows there, and the arrows lie on top |
 
 | Where the shoes were more than 5 cm wrong, measured around 190 stations and landmarks | Before | Now |
 | --- | --- | --- |
-| In the paving of the streets around the stations | 4,359 m² | 6 m² |
+| In the paving of the streets around the stations | 4,565 m² | 0 |
 | In the paving of the landmarks | 10,626 m² | 12 m², a pool and a room behind walls |
-| In the floor of the entrances | 620 m² | 0 |
-| In kerb stones | 15,273 m² | 0 |
-| In raised roads and pavements on slopes | 1,088 m² | 321 m² |
-| Over such roads, or over the grass beside them | 1,275 m² | 863 m² |
+| In the floor of the entrances | 618 m² | 0 |
+| In kerb stones | 15,318 m² | 0 |
+| In raised roads and pavements on slopes | 1,002 m² | 116 m² |
+| Over such roads, or over the grass beside them | 949 m² | 546 m² |
 | On a stair, in the steps, on average | 13 cm on the way up, 16 cm on the way down | 0.1 to 0.3 cm |
 
+"Before" is `main` of 29 December 2026, after pull request 128. In twelve map tiles with 198,000 m² of raised roads the shoes were in the road on 2,201 m² and are on 355 m² now.
 At all 175 stations a shoe finds the drawn step at 99.2 of 100 places on stairs. The price is 0.005 ms for every picture; on a real phone nobody has measured it.
 
-`tests/feet.test.js` and one test in `tests/bends.test.js` look at all this without pictures. With the code of before they fail.
+`tests/feet.test.js` and two tests in `tests/bends.test.js` look at all this without pictures. With the code of before they fail.
+
+Mended beside it, at the stair to the lower door of Sungei Wang: its lowest step hovered 7 cm over the paving, and one looked into the three stone balls at its foot, because they were drawn inside out. On the bridge from Lot 10
+to Sungei Wang a piece of the floor lay over the first of the four steps with yellow edges.
 
 What stays:
 

@@ -71,7 +71,8 @@ walls with openings, shutters, mouldings, tile roofs, awnings, signs, trees.
 when somebody comes near its rooms. In `room` such boards go into `t.rooms` instead of `t.signs`: `board({ ...t, signs: t.rooms }, name, corners)`.
 
 **`t`** has `b` (a `Build`, see [the landmarks](../landmarks/README.md)), `g` (the same for glass), `plain` (a weak device:
-build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into) and `part(name)` (a board). `yield` now and then: the
+build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into), `floor(corners)` (what they walk on where it does not lie on the land: a
+bridge, or a stair as a slope from its first edge to its last one, with the steps drawn over it) and `part(name)` (a board). `yield` now and then: the
 game goes on with it at the next picture. Import only what needs no three.js, so that the tests can build it too.
 
 **Positions**

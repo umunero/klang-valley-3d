@@ -51,7 +51,7 @@ class Boards {
 function made(file, run, plain) {
   const b = new Build(), g = new Build(), signs = new Boards(), walls = [], plans = [file.boards, file.pictures ?? {}].map(arrange);
   const part = (name) => { const on = plans.findIndex((p) => name in p.at); return [...partOf(plans[on], name), on]; };
-  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, ground: (x, z) => terrain.at(x, z), wall: (...w) => walls.push(w) };
+  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, ground: (x, z) => terrain.at(x, z), wall: (...w) => walls.push(w), floor() {} };
   b.move = g.move = t.move;
   const steps = run(t);
   if (steps?.next) while (!steps.next().done);

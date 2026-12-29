@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { LANDMARKS } from '../shared/landmarks.js';
+import { SITES } from '../shared/stations.js';
 import { whole } from '../src/core/chores.js';
 import { SIZE } from '../src/life/avatar-dress.js';
 import { Marker } from '../src/life/marker.js';
@@ -60,6 +61,26 @@ test('in the streets around the stations the shoes stand on the paving that is d
     t.diagnostic(`${s.own.file.id}: ${all.toFixed(0)} m2 of paving, ${off.toFixed(1)} not under the shoes ${worst}`);
     assert.ok(off <= 0.02 * all + 1, `${s.own.file.id}: ${off.toFixed(1)} of ${all.toFixed(0)} m2, ${worst}`);
   }
+});
+
+test('and on the bridges and stairs that a street draws itself: at Bukit Bintang to Lot 10 and Sungei Wang', (t) => {
+  const { streets } = stations, s = streets.list.find(({ own }) => own.file.id === 'bukitbintang'), wrong = [];
+  streets.update(s.x, s.z);
+  const drawn = { x: 0, z: 0, r: 1e9, raised: Float64Array.from(tops(meshes([...s.far.objects, ...s.near.objects]))) };
+  let spots = 0, stairs = 0;
+  for (const line of SITES.find(({ id }) => id === 'bukitbintang').links) for (let i = 1; i < line.length; i++) {
+    const [[ax, az, ah], [bx, bz, bh]] = [line[i - 1], line[i]], l = Math.hypot(bx - ax, bz - az), ya = land(ax, az) + ah, yb = land(bx, bz) + bh;
+    for (let d = 0.1; d < l; d += 0.1) for (const o of [-0.8, 0, 0.8]) {
+      const x = ax + ((bx - ax) * d - (bz - az) * o) / l, z = az + ((bz - az) * d + (bx - ax) * o) / l, floor = solids.floor(x, z, ya + ((yb - ya) * d) / l + 0.1, 0.3);
+      const feet = floor + solids.tread(x, z, floor), seen = highest(drawn, 'raised', x, z, floor + 0.45);
+      spots++;
+      if (line.steps) stairs++;
+      if (Math.abs(feet - seen) > NEAR) wrong.push(`${x.toFixed(1)}, ${z.toFixed(1)}: ${cm(seen - feet)}`);
+    }
+  }
+  t.diagnostic(`${spots} spots, ${stairs} of them on stairs: the shoes are wrong at ${wrong.length}`);
+  assert.ok(stairs > 400);
+  assert.ok(wrong.length < spots * 0.005, wrong.slice(0, 20).join('; '));
 });
 
 test('and so at the landmarks', async (t) => {

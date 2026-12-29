@@ -117,7 +117,7 @@ seats and the doors, and he reaches no strap.
 
 For his body a stair is a smooth slope, or he would go up in jerks. His shoes stand on the drawn steps: `Rig.step()` moves each foot up or down with two joints, knee and hip, and `src/life/soles.js` says where to.
 It asks the ground at the heel and at the tip (`Solids.tread()`), lifts a foot in the air over the next edge, lays the sole along a slope, and puts the body between both feet, a little lower when a leg does not reach.
-What is a step stands nowhere: `src/world/underfoot.js` finds it in what a station or a landmark has drawn near a sloped floor.
+What is a step stands nowhere: `src/world/underfoot.js` finds it in what a station, a street or a landmark has drawn near a sloped floor. The file only has to tell that floor (`t.floor`).
 
 Measured on a test stair (`tests/feet.test.js`): before, a shoe was on average 13 cm deep in the steps on the way up and 16 cm on the way down, now 0.1 to 0.3 cm. On level ground the walk is the same as before, to the
 hundredth of a millimetre. It costs 0.005 ms a picture. In a train and in the air nothing of it runs.

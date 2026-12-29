@@ -16,6 +16,7 @@ export function standing(t, x, y, z, turn, make) {
   make({
     ...t, move, at,
     wall: (x0, z0, x1, z1, lo, hi) => t.wall(...at(x0, z0), ...at(x1, z1), y + lo, y + hi),
+    floor: (corners) => t.floor(corners.map(([a, h, r]) => { const [px, pz] = at(a, r); return [px, y + h, pz]; })),
   });
   b.move = g.move = before;
 }
