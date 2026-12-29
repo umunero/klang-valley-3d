@@ -37,7 +37,7 @@ function tile(tx, tz) {
     const walls = [];
     buildBuildings(t, terrain, 2, walls);
     const roads = buildRoads(t, terrain, 2, walls);
-    loaded.set(key, { key, tx, tz, ox: t.ox, oz: t.oz, detail: 2, graph: roads.graph, lifts: roads.lifts, walls: indexWalls(walls), names: t.names });
+    loaded.set(key, { key, tx, tz, ox: t.ox, oz: t.oz, detail: 2, graph: roads.graph, lifts: roads.lifts, tops: roads.tops, walls: indexWalls(walls), names: t.names });
   }
   return loaded.get(key);
 }

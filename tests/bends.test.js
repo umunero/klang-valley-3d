@@ -103,7 +103,7 @@ test('the pavement at the corners of junctions is to be seen from above', (t) =>
 });
 
 test('nobody falls through the bend of a bridge', (t) => {
-  const solids = new Solids({ terrain, underground: false, near: [], tiles: new Map(made.map(({ tile: { ox, oz }, lifts }, i) => [i, { ox, oz, lifts }])) });
+  const solids = new Solids({ terrain, underground: false, near: [], tiles: new Map(made.map(({ tile: { ox, oz }, lifts, tops }, i) => [i, { ox, oz, lifts, tops }])) });
   const bends = joints.filter((j) => j.high > 2 && j.sharp > 0.05), open = bends.filter(({ x, z, high, half, bend }) => [0.3, 0.6, 0.9].some((f) => {
     const px = x + bend[0] * half * f, pz = z + bend[1] * half * f;
     return solids.floor(px, pz, terrain.at(x, z) + high) < terrain.at(px, pz) + 1.5;
@@ -111,6 +111,57 @@ test('nobody falls through the bend of a bridge', (t) => {
   t.diagnostic(`${bends.length} bends of bridges`);
   assert.ok(bends.length > 40);
   assert.deepEqual(open.map((j) => `${j.x.toFixed(1)}, ${j.z.toFixed(1)}`), []);
+});
+
+test('who walks on a raised road stands on what is drawn there, also where it leaves the land', (t) => {
+  const solids = new Solids({ terrain, underground: false, near: [], tiles: new Map(made.map(({ tile: { ox, oz }, lifts, tops }, i) => [i, { ox, oz, lifts, tops }])) });
+  const way = (kind, raised) => raised && kind !== SURFACE.concrete && kind !== SURFACE.rail, sunk = [], over = [];
+  let spots = 0, low = 0;
+  for (const { tile: { ox, oz, roads } } of made) {
+    for (const e of roads) {
+      if (!e.lift) continue;
+      for (let i = 2; i < e.n * 2; i += 2) {
+        const ax = ox + e.pts[i - 2], az = oz + e.pts[i - 1], dx = ox + e.pts[i] - ax, dz = oz + e.pts[i + 1] - az, l = Math.hypot(dx, dz);
+        for (let d = 0.5; d < l; d += 1.5) for (const f of [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9]) {
+          const o = (e.width / 2) * f, x = ax + (dx * d - dz * o) / l, z = az + (dz * d + dx * o) / l;
+          if (!shows(x, z, way)) continue;
+          const y = top(x, z, way), floor = solids.floor(x, z, y, 0.6), land = terrain.at(x, z), place = `${x.toFixed(1)}, ${z.toFixed(1)}`;
+          if (y < land + 0.03) continue; // the land is over it
+          spots++;
+          if (y < land + 1) low++;
+          if (floor < y - 0.07) sunk.push(place);
+          if (floor > y + 0.07) over.push(place);
+        }
+      }
+    }
+  }
+  t.diagnostic(`${spots} spots on raised roads, ${low} of them less than a metre high: the shoes in the road at ${sunk.length}, over it at ${over.length}`);
+  assert.ok(spots > 100000 && low > 5000);
+  assert.ok(sunk.length < spots * 0.004, sunk.slice(0, 40).join('; '));
+  assert.ok(over.length < spots * 0.02, over.slice(0, 40).join('; '));
+});
+
+test('and so on raised junctions, up to their corners', (t) => {
+  const solids = new Solids({ terrain, underground: false, near: [], tiles: new Map(made.map(({ tile: { ox, oz }, lifts, tops }, i) => [i, { ox, oz, lifts, tops }])) }), sunk = [];
+  let all = 0, deep = 0;
+  for (const { tile: { ox, oz }, mesh: { pos, idx, a, dir } } of made) {
+    const kinds = a.length / (pos.length / 3), own = dir.length / (pos.length / 3);
+    for (let i = 0; i < idx.length; i += 3) {
+      if (dir[idx[i] * own + 1] < 100 || (a[idx[i] * kinds + 3] & 0xffff) >> 8 !== SURFACE.junction) continue;
+      const [p, q, r] = [0, 1, 2].map((k) => [ox + pos[idx[i + k] * 3], oz + pos[idx[i + k] * 3 + 2], pos[idx[i + k] * 3 + 1]]), area = Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / 2;
+      for (const [u, v] of [[0.34, 0.33], [0.8, 0.1], [0.1, 0.8], [0.1, 0.1]]) { // its middle, and near its corners
+        const [x, z, y] = [0, 1, 2].map((k) => p[k] * (1 - u - v) + q[k] * u + r[k] * v);
+        if (y < terrain.at(x, z) + 0.1) continue;
+        all += area / 4;
+        if (solids.floor(x, z, y, 0.6) > y - 0.07) continue;
+        deep += area / 4;
+        sunk.push(`${x.toFixed(1)}, ${z.toFixed(1)}`);
+      }
+    }
+  }
+  t.diagnostic(`${all.toFixed(0)} m2 of raised junctions, the shoes in the road on ${deep.toFixed(1)}`);
+  assert.ok(all > 5000);
+  assert.ok(deep < all * 0.001, sunk.slice(0, 40).join('; '));
 });
 
 test('neither the ground nor a footpath comes through a road', (t) => {

@@ -40,9 +40,6 @@ function kerb(o, x0, x1, inner, outer, up = UP) {
   }
 }
 
-// Whoever walks there stands on such ground, not in it: from inner(x) to outer(x), and on the kerb stones beside it.
-const stand = (o, x0, x1, inner, outer, up = UP) => o.raise([[x0, inner(x0)], [x1, inner(x1)], [x1, outer(x1) + 0.35], [x0, outer(x0) + 0.35]], up);
-
 // Kerb stones beside the road, like those of the city, for a stretch where the city has none: near to a lane it leaves them out, on weak devices everywhere.
 function stones(o, x0, x1, edge) {
   const inner = (x) => edge(x) - 0.02, outer = (x) => edge(x) + 0.35, n = Math.round((x1 - x0) / 3), y = (x) => o.low(x, inner(x));
@@ -81,12 +78,10 @@ export function* far(t) {
     b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
     lay(o, -0.1, 36.2, stone, EDGE);
     kerb(o, -0.1, 36.2, is(0), EDGE);
-    stand(o, -0.1, 36.2, is(-0.3), EDGE);
     if (plain) stones(o, 0.4, 33.8, EDGE);
     // The walkway on Jalan Sultan, below the upper floors.
     b.use(0xbca77c, KIND.mosaic, { night: 0.55 });
     lay(o, 0, 3.05, is(-30.4), is(0), UP + 0.02);
-    stand(o, 0, 3.05, is(-30.4), is(-0.35), UP + 0.02);
   });
   yield;
   // Before the houses 2 to 9, also into their open shops and the covered walkway, and before house 10.
@@ -95,7 +90,6 @@ export function* far(t) {
     lay(o, -0.3, o.wide + 0.02, is(-BACK.row), ROW_EDGE, 0.1, { scale: 1.6 }); // 2 cm past the side of house 9, or both would lie in one plane
     b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
     kerb(o, -0.3, o.wide + 0.02, is(-BACK.row), ROW_EDGE, 0.1);
-    stand(o, -0.3, o.wide + 0.02, is(-BACK.row), ROW_EDGE, 0.1);
     stones(o, plain ? -0.31 : 39.02, o.wide + 0.03, ROW_EDGE);
   });
   facing(t, FRONTS[10], (o) => {
@@ -103,7 +97,6 @@ export function* far(t) {
     lay(o, -0.2, o.wide + 0.4, is(-BACK.gable), GABLE_EDGE, 0.1, { scale: 1.6 });
     b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
     kerb(o, -0.2, o.wide + 0.4, is(-BACK.gable), GABLE_EDGE, 0.1);
-    stand(o, -0.2, o.wide + 0.4, is(-BACK.gable), GABLE_EDGE, 0.1);
     stones(o, -0.21, plain ? o.wide + 0.41 : 5.73, GABLE_EDGE);
   });
   yield;

@@ -71,14 +71,15 @@ walls with openings, shutters, mouldings, tile roofs, awnings, signs, trees.
 when somebody comes near its rooms. In `room` such boards go into `t.rooms` instead of `t.signs`: `board({ ...t, signs: t.rooms }, name, corners)`.
 
 **`t`** has `b` (a `Build`, see [the landmarks](../landmarks/README.md)), `g` (the same for glass), `plain` (a weak device:
-build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into) and `part(name)` (a board). `yield` now and then: the
+build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into), `floor(corners)` (what they walk on where it does not lie on the land: a
+bridge, or a stair as a slope from its first edge to its last one, with the steps drawn over it) and `part(name)` (a board). `yield` now and then: the
 game goes on with it at the next picture. Import only what needs no three.js, so that the tests can build it too.
 
 **Positions**
 
 - `far`, `near`: metres of the world, y above sea level. `t.ground(x, z)` is the height of the land. Pavements lie up to
-  0.15 m above it. A pavement that the file lays itself has to be told: `t.raise([[x, z], [x, z], [x, z], [x, z]], up)`, `up` metres above the land.
-  Without that the traveller stands in it up to the ankles.
+  0.15 m above it. What the file lays on the land itself carries the traveller by itself: `src/world/underfoot.js` finds it in the drawing. It has to look up, its pieces have to touch
+  at their corners, and it lies on average at most 0.36 m above the land. What is smaller than 0.4 m² or narrower than a kerb stone (0.1 m) counts as a thing, not as ground.
 - `entrances`: x runs down the stairs, z to the right, y = 0 is the ground at the exit. The stairs lie between x = -3.3 and 3.8
   and are there already, with low walls up to 4.5. `t.high(x, z)` is the height of the land.
   `t.floor(corners)` makes a floor to walk on. An entrance whose opening is in its long side, over a floor higher than the street, has `mouth` in

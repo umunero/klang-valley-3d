@@ -5,7 +5,7 @@ import { TILE } from '../../shared/geo.js';
 
 const STEP = KERB + 0.02; // up to a pavement: the road material draws it 2 cm higher than it is
 const OVER = 160; // a building belongs to the tile of its middle and can reach so far into the next one
-const STEEP = 0.7; // more than the steepest stairs
+export const STEEP = 0.7; // more than the steepest stairs
 const HOP = 0.6, SOFT = 1.2; // metres, see hurdle(): so much higher at most, and from so far away on
 const PARTS = new Float64Array(4 * 80); // see over()
 const share = (v) => Math.max(0, Math.min(1, v)); // see hurdle()
@@ -102,12 +102,12 @@ function beyond(f, i) {
   return wide >= 0 ? wide : Infinity;
 }
 
-// Which pieces of a list of e, 'walls', 'thin' or 'floors', can be within r of a place: small cells for somebody's body, bigger ones for a
+// Which pieces of a list of e, 'walls', 'thin', 'floors', 'raised' or 'steps', can be within r of a place: small cells for somebody's body, bigger ones for a
 // look, and all together for what is further away.
 const CELLS = [[2, 1], [8, 6], [1e6, 1e6]];
 function around(e, what, x, z, r) {
-  const n = r <= 1 ? 0 : r <= 6 ? 1 : 2, all = (e.cells ??= { walls: [], thin: [], floors: [] })[what];
-  if (all[n]?.list !== e[what]) all[n] = new Cells(e, e[what], what === 'floors' ? 3 : 2, ...CELLS[n]);
+  const n = r <= 1 ? 0 : r <= 6 ? 1 : 2, all = (e.cells ??= { walls: [], thin: [], floors: [], raised: [], steps: [] })[what];
+  if (all[n]?.list !== e[what]) all[n] = new Cells(e, e[what], what === 'walls' || what === 'thin' ? 2 : 3, ...CELLS[n]);
   return all[n].at(x, z);
 }
 
@@ -122,13 +122,13 @@ export class Solids {
   // walls: x0, z0, x1, z1, bottom, top. floors: triangles as x, z, y three times. over: the walls above doors, which only
   // the camera has to know: x0, z0, x1, z1, bottom. low: those of its walls it looks over, such as those of ticket machines: x0, z0, x1, z1,
   // top. thin: as walls, but only people walk around them, such as posts and handrails: the camera looks past them. If it did not, it would jump
-  // whenever one comes between it and the player. raised: pavements that the file of a street lays itself, for kerb(): four corners as x, z,
-  // and the metres above the land. World positions. r: about how far they reach from x, z.
-  add(x, z, r, walls, floors = [], over = [], low = [], thin = [], raised = []) {
-    r = Math.max(r, reach(x, z, walls, 6, 2, 2), reach(x, z, thin, 6, 2, 2), reach(x, z, floors, 9, 3, 3), reach(x, z, over, 5, 2, 2), reach(x, z, raised, 9, 4, 2));
+  // whenever one comes between it and the player. raised: the ground that a street, a landmark or an entrance lays itself, for kerb(), and
+  // steps: those of its stairs, for tread(): triangles as the floors, see underfoot.js. World positions. r: about how far they reach from x, z.
+  add(x, z, r, walls, floors = [], over = [], low = [], thin = [], raised = [], steps = []) {
+    r = Math.max(r, reach(x, z, walls, 6, 2, 2), reach(x, z, thin, 6, 2, 2), reach(x, z, floors, 9, 3, 3), reach(x, z, over, 5, 2, 2), reach(x, z, raised, 9, 3, 3), reach(x, z, steps, 9, 3, 3));
     const e = {
       x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), over: Float64Array.from(over), low: Float64Array.from(low), thin: Float64Array.from(thin),
-      raised: raised.length ? Float64Array.from(raised) : null, on: true, since: ++this.version,
+      raised: raised.length ? Float64Array.from(raised) : null, steps: steps.length ? Float64Array.from(steps) : null, on: true, since: ++this.version,
     };
     this.extras.add(e);
     return e;
@@ -524,15 +524,13 @@ export class Solids {
     return false;
   }
 
-  // How much higher a pavement is than the floor y below it. This is not a part of floor(): people and cars go
-  // up and down a kerb softly, see up in player.js, crowd.js and drive.js.
+  // How much higher the drawn ground is than the floor y below it: a pavement of the map, or what a street, a landmark or an entrance has laid. This is
+  // not a part of floor(): people and cars go up and down a kerb softly, see up in player.js, crowd.js and drive.js.
   kerb(x, z, y) {
-    const { near, terrain } = this.world;
-    for (const e of this.extras) {
-      const p = e.raised;
-      if (!p || !e.on || Math.abs(e.x - x) > e.r || Math.abs(e.z - z) > e.r) continue;
-      for (let a = 0; a < p.length; a += 9) if (inside(p, a, a + 2, a + 4, x, z) || inside(p, a, a + 4, a + 6, x, z)) return Math.abs(y - terrain.at(x, z)) < 0.3 && !this.open(x, z) ? p[a + 8] : 0;
-    }
+    const { near, terrain } = this.world, land = terrain.at(x, z);
+    if (!(Math.abs(y - land) < 0.3) || this.open(x, z)) return 0;
+    let top = y;
+    for (const e of this.extras) if (e.raised && e.on && Math.abs(e.x - x) <= e.r && Math.abs(e.z - z) <= e.r) top = Math.max(top, highest(e, 'raised', x, z, land + 0.7));
     for (let i = 0; near && i < near.length; i++) {
       const { ox, oz, pavements: p } = near[i];
       const lx = x - ox, lz = z - oz;
@@ -540,10 +538,27 @@ export class Solids {
       const c = wallCell(lx, lz);
       for (let k = p.start[c]; k < p.start[c + 1]; k++) {
         const a = p.items[k] * 8;
-        if (inside(p.segs, a, a + 2, a + 4, lx, lz) || inside(p.segs, a, a + 4, a + 6, lx, lz)) return Math.abs(y - terrain.at(x, z)) < 0.3 && !this.open(x, z) ? STEP : 0;
+        if (inside(p.segs, a, a + 2, a + 4, lx, lz) || inside(p.segs, a, a + 4, a + 6, lx, lz)) return Math.max(top, land + STEP) - y;
       }
     }
-    return 0;
+    return top - y;
+  }
+
+  // The same for one foot, which also finds the single steps of a stair. For the body a stair is a slope, or it would go up and down in jerks.
+  tread(x, z, y) {
+    let top = -Infinity;
+    for (const e of this.extras) if (e.steps && e.on && Math.abs(e.x - x) <= e.r && Math.abs(e.z - z) <= e.r) top = Math.max(top, highest(e, 'steps', x, z, y + 0.45));
+    const laid = this.kerb(x, z, y), land = this.world.terrain.at(x, z);
+    if (!(top > y - 0.2)) return laid;
+    // The lowest steps of a stair can lie under the land, or under what is laid on it.
+    return Math.max(top - y, laid || (land <= y && !this.open(x, z) ? land - y : top - y));
+  }
+
+  // What has laid ground within r metres of a place, in the list out: for who asks for many places there, see grass() in greenery.js.
+  laid(x, z, r, out) {
+    out.length = 0;
+    for (const e of this.extras) if (e.raised && e.on && Math.abs(e.x - x) <= e.r + r && Math.abs(e.z - z) <= e.r + r) out.push(e);
+    return out;
   }
 
   // The highest thing to stand on at a place that is not above y + reach.
@@ -555,7 +570,7 @@ export class Solids {
       const lx = x - t.ox, lz = z - t.oz;
       if (lx < -40 || lz < -40 || lx > TILE + 40 || lz > TILE + 40) continue;
       const f = t.lifts;
-      for (let i = 0; i < f.length; i += 7) {
+      for (let i = 0; i < f.length; i += 9) {
         const ax = f[i], az = f[i + 1], w = f[i + 6];
         if (Math.abs(ax - x) > 120 || Math.abs(az - z) > 120) continue;
         const dx = f[i + 3] - ax, dz = f[i + 4] - az;
@@ -564,11 +579,18 @@ export class Solids {
         if (s < -0.02 || s > 1.02) continue;
         const ex = x - ax - dx * s, ez = z - az - dz * s;
         if (ex * ex + ez * ez > w * w) continue;
-        const h = f[i + 2] + (f[i + 5] - f[i + 2]) * s;
+        // Its four corners are drawn as two triangles, with the fold from the left one at the beginning to the right one at the end. across: 0 at the left edge, 1 at the right.
+        const l0 = f[i + 2] + f[i + 7], r1 = f[i + 5] - f[i + 8], across = l2 ? 0.5 - (dz * ex - dx * ez) / (2 * w * Math.sqrt(l2)) : 0.5;
+        const h = across > s ? l0 - 2 * f[i + 7] * (across - s) + (r1 - l0) * s : l0 + (f[i + 5] + f[i + 8] - l0) * (s - across) + (r1 - l0) * across;
         // Over stairs that lead down, the low pieces of raised ways are cut away, see cut.js.
         if (h < ground + 2.3 && this.open(x, z, true)) continue;
         // The low part of a ramp is solid: who is in it, because it was not loaded yet, gets on top.
         if (h > best && (h <= y + reach || (h < ground + 2 && y > ground - 0.5))) best = h;
+      }
+      for (let i = 0, { tops } = t; tops && i < tops.length; i += 9) {
+        if (Math.abs(tops[i] - x) > 120 || Math.abs(tops[i + 1] - z) > 120) continue;
+        const h = triangle(tops, i, x, z);
+        if (h > best && h <= y + reach && !(h < ground + 2.3 && this.open(x, z, true))) best = h;
       }
     }
     for (const e of this.extras) {
@@ -608,6 +630,17 @@ export class Solids {
     }
     return best;
   }
+}
+
+// The highest piece in a list of e at a place, 'raised' or 'steps', that is not higher than most, or -Infinity.
+export function highest(e, what, x, z, most) {
+  const p = e[what], list = around(e, what, x, z, 0);
+  let top = -Infinity;
+  for (let n = 0; n < list.length; n++) {
+    const h = triangle(p, list[n], x, z);
+    if (h > top && h < most) top = h;
+  }
+  return top;
 }
 
 // Is a point in the triangle of three corners of a list?

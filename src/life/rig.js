@@ -4,6 +4,7 @@
 // point of the standing body to where it is now. This runs at every picture, so it makes no new lists or objects.
 
 import { clamp, ease } from '../core/math.js';
+import { Soles } from './soles.js';
 
 export const PARENT = [];
 // How far from the middle the shoulder, the elbow, the wrist and the thumb are, of a man. The arms hang a little away from the body
@@ -55,6 +56,7 @@ const SIDE = ['L', 'R'].map((k) => {
 // What the sole of a foot reaches, in the standing body: heel and tip, for grounding.
 const HEEL = -0.062, TIP = 0.218;
 const L1 = 0.41, L2 = 0.405, REACH = L1 + L2; // the thigh and the shin: from the hip to the ankle
+const LONG = REACH - 0.004; // a leg is never quite straight
 const LEG = 0.9, ANKLE = 0.085; // from the hip joint and from the ankle to the floor
 const SEAT = 0.4, UNDER = 0.1; // the seats of the trains are 0.43 m high and give way a little; so much of the body is below the hip joint
 const THIGH = 1.5; // how far the thighs of somebody who sits go forward, in radians, if the legs are long enough for the feet to stand on the floor
@@ -109,11 +111,13 @@ export class Rig {
     this.angle = new Float64Array(COUNT * 3); // rx (sideways), ry (twist), rz (forward and back) of every bone
     this.G = new Float64Array(COUNT * 12); // a turn (three rows of three) and the place of every joint now
     this.matrices = new Float32Array(COUNT * 12); // three rows of four numbers for every bone, for the vertex shader
+    this.soles = new Soles();
     this.reset();
   }
 
   // Forgets what the body was doing: for somebody who is put in a new place.
   reset() {
+    this.soles.reset();
     this.time = 0;
     this.idle = 0; // seconds of standing or sitting still
     this.sway = 0; // which leg carries the weight when somebody stands
@@ -185,6 +189,27 @@ export class Rig {
     a[f + 2] = pitch - hip - knee;
     a[f] = -a[t]; // the sole stays flat
     a[e + 2] = clamp(-pitch * 0.9, 0, 0.7) * (1 - sit);
+  }
+
+  // How much lower the foot of a leg could stand with its knee straight.
+  spare(i) {
+    const { angle: a } = this, K = SIDE[i], hip = a[K.thigh * 3 + 2], both = hip + a[K.shin * 3 + 2];
+    const x = L1 * Math.sin(hip) + L2 * Math.sin(both), y = L1 * Math.cos(hip) + L2 * Math.cos(both);
+    return Math.max(0, Math.sqrt(LONG * LONG - x * x) - y);
+  }
+
+  // Moves the foot of a leg up by dy, seen from the hip: the knee bends more or less, and the sole keeps its angle to the floor. stairs: more than 0 on steps,
+  // where nobody comes down on the heel. tilt: the slope under the sole.
+  step(i, dy, stairs, tilt) {
+    if (Math.abs(dy) < 1e-4 && !stairs && !tilt) return;
+    const { angle: a } = this, K = SIDE[i], t = K.thigh * 3 + 2, s = K.shin * 3 + 2, f = K.foot * 3 + 2, both = a[t] + a[s], toes = Math.max(0, both + a[f]) * stairs;
+    dy += HEEL * Math.sin(toes);
+    const x = L1 * Math.sin(a[t]) + L2 * Math.sin(both), y = L1 * Math.cos(a[t]) + L2 * Math.cos(both) - dy; // y: down
+    const far = clamp(Math.hypot(x, y), 0.25, LONG), bend = Math.acos(clamp((far * far - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1));
+    const short = Math.max(0, y - Math.sqrt(Math.max(0, LONG * LONG - x * x))); // so much the sole would hang over the step: the heel goes up, and the tip reaches it
+    a[t] = Math.atan2(x, y) + Math.atan2(L2 * Math.sin(bend), L1 + L2 * Math.cos(bend));
+    a[s] = -bend;
+    a[f] += both - a[t] - a[s] - toes + tilt - Math.min(0.6, short / 0.2);
   }
 
   arm(i, swing, g, r, air, sit, rising) {
@@ -455,7 +480,7 @@ export class Rig {
 
     // Up to here the body feels what happens. While nobody sees it (somebody looks through its eyes), that is all: the pose, which is
     // most of the work, comes from this alone, and is there again with the first picture that shows it.
-    if (p.visible === false) return;
+    if (p.visible === false) return void (this.soles.fresh = true);
 
     const sw = this.sway * stand;
     const tilt = 0.06 * sw;
@@ -496,8 +521,23 @@ export class Rig {
     this.compose(0, 0, 0, hipZ);
     const m = this.matrices;
     const lf = B.footL * 12, lt = B.toeL * 12, rf = B.footR * 12, rt = B.toeR * 12;
-    const floor = Math.min(sole(m, lf, HEEL, -0.09), sole(m, lt, TIP, -0.09), sole(m, rf, HEEL, 0.09), sole(m, rt, TIP, 0.09));
+    const lowL = Math.min(sole(m, lf, HEEL, -0.09), sole(m, lt, TIP, -0.09)), lowR = Math.min(sole(m, rf, HEEL, 0.09), sole(m, rt, TIP, 0.09)), floor = Math.min(lowL, lowR);
     let down = (1 - air) * (1 - sit) * -floor - sit * this.sink;
+    // Where the ground is not level each foot goes to its own height, and the body between them
+    const { soles } = this;
+    if (p.solids && p.ground && sit < 0.01 && air < 0.5) {
+      const y = p.y - (p.up || 0), ll = smooth(0.005, 0.06, lowL - floor), lr = smooth(0.005, 0.06, lowR - floor);
+      for (let i = 0; i < 2; i++) {
+        const h = i ? rf : lf, e = i ? rt : lt, z = i ? 0.09 : -0.09;
+        const hx = (m[h] * HEEL + m[h + 2] * z + m[h + 3]) * size, hz = (m[h + 8] * HEEL + m[h + 10] * z + m[h + 11]) * size;
+        const ex = (m[e] * TIP + m[e + 2] * z + m[e + 3]) * size, ez = (m[e + 8] * TIP + m[e + 10] * z + m[e + 11]) * size;
+        soles.feel(i, dt, p.solids, y, p.x + c * hx - s * hz, p.z + s * hx + c * hz, p.x + c * ex - s * ez, p.z + s * ex + c * ez, i ? lr : ll, 1 - dn, size);
+        soles.at[i] -= (p.up || 0) / size; // the player stands on the kerb already
+      }
+      soles.settle(dt, this.spare(0), this.spare(1), ll, lr);
+    } else soles.forget(dt);
+    for (let i = 0; i < 2; i++) this.step(i, soles.at[i] - soles.body, 0.7 * clamp(soles.edge[i] / 0.1, 0, 1), soles.tilt[i]);
+    down += soles.body;
     down += (1 - air) * r * g * 0.04 * Math.abs(Math.cos(step));
 
     // The hands lie on the lap when somebody sits; the right one only while it holds no phone
