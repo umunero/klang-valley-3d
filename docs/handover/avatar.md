@@ -120,7 +120,7 @@ It asks the ground at the heel and at the tip (`Solids.tread()`), lifts a foot i
 What is a step stands nowhere: `src/world/underfoot.js` finds it in what a station, a street or a landmark has drawn near a sloped floor. The file only has to tell that floor (`t.floor`).
 
 Measured on a test stair (`tests/feet.test.js`): before, a shoe was on average 13 cm deep in the steps on the way up and 16 cm on the way down, now 0.1 to 0.3 cm. On level ground the walk is the same as before, to the
-hundredth of a millimetre. It costs 0.005 ms a picture. In a train and in the air nothing of it runs.
+hundredth of a millimetre. It costs about 0.005 ms a picture, up to 0.023 ms among many raised roads. In a train and in the air nothing of it runs.
 
 ## Files
 

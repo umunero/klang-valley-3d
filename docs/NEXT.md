@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads are mended and in `main` ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet are mended on the branch `main-q0kjph`, open: a yes of the owner for `main`, and the foot of ramps and footbridges |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads are mended and in `main` ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet with [132](https://github.com/umunero/klang-valley-3d/pull/132), which waits for a yes of the owner; open: the foot of ramps and footbridges |
 
 ## Who does what
 
@@ -92,12 +92,13 @@ both versions of [the heights](#the-new-heights-28-december-2026) joined to one,
 the guide takes these doors where that is shorter (112), two more cars, a Rusa and an Arena, switched off like the others (110), the cursor that stays in its field (113), the walkway across the river at Pasar Seni (114),
 the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), cars in the jams of 22 roads (119), and the first street that looks real, [Jalan Panggong](places/jalanpanggong.md) (120). Since 29 December
 [roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121), also at [junctions](handover/junctions.md) (122), the back button of the phone from the 3D city to the guide (125), and saved trips
-and the switch for notifications that stay (126).
+and the switch for notifications that stay (126), and small faults of the notifications repaired (131).
 
-**Finished, and waiting for the owner:** [the feet that stood in the ground](#the-feet-mended-not-in-main-yet), on the branch `main-q0kjph`; the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Finished, and waiting for the owner:** [the feet that stood in the ground](#the-feet-mended), [pull request 132](https://github.com/umunero/klang-valley-3d/pull/132); the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
 **Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. Before it can come into `main`, two lines have to be joined: `KIND` in `src/world/build.js`
 (keep both: 18 to 25 are for the trains, 100 to 105 for the surfaces of Jalan Panggong), and `this.far` in `src/life/fleet.js` (changed by the cars in the jam, 119).
-Also open: [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars, and [129](https://github.com/umunero/klang-valley-3d/pull/129), pavements and kerbs that end at the other road.
+Also open: [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars, and [129](https://github.com/umunero/klang-valley-3d/pull/129), pavements and kerbs that end at the other road. 129 and 132 change the same lines of `src/world/roads.js`:
+whoever comes second joins them. A strip in `lifts` has nine numbers since 132, `tops` are its triangles, and kerb stones are told in `pavements`.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -824,10 +825,10 @@ covered lane in front of a mall; a white line can stop where two roads run into 
 places. Where a wide road meets a narrow one there is no step in the kerb and no gap in the rail. It costs 1 of 100 more triangles and about 9 ms more for each tile. How it works, what is left and how it was checked:
 [handover/junctions.md](handover/junctions.md) and [handover/bends.md](handover/bends.md). `tests/junctions.test.js` and `tests/turns.test.js` guard it.
 
-### The feet: mended, not in `main` yet
+### The feet: mended
 
 "Fix the feet", the owner said on 29 December 2026. Five stations were known where the traveller stood in the paving: 12 to 32 cm deep under the porch of Stadium Negara (Merdeka), 9 to 22 cm before Berjaya Times Square
-(Imbi), 4 to 8 cm at Masjid Jamek, Maluri and Bukit Bintang. A look at 190 places, all stations and all landmarks, showed the same in many more, so it is mended for the whole city. It is on the branch `main-q0kjph`.
+(Imbi), 4 to 8 cm at Masjid Jamek, Maluri and Bukit Bintang. A look at 190 places, all stations and all landmarks, showed the same in many more, so it is mended for the whole city, with [pull request 132](https://github.com/umunero/klang-valley-3d/pull/132).
 
 | What one saw | Why | What the code does now |
 | --- | --- | --- |
@@ -852,7 +853,8 @@ places. Where a wide road meets a narrow one there is no step in the kerb and no
 | On a stair, in the steps, on average | 13 cm on the way up, 16 cm on the way down | 0.1 to 0.3 cm |
 
 "Before" is `main` of 29 December 2026, after pull request 128. In twelve map tiles with 198,000 m² of raised roads the shoes were in the road on 2,201 m² and are on 355 m² now.
-At all 175 stations a shoe finds the drawn step at 99.2 of 100 places on stairs. The price is 0.005 ms for every picture; on a real phone nobody has measured it.
+At all 175 stations a shoe finds the drawn step at 99.2 of 100 places on stairs. The price is about 0.005 ms for every picture, and up to 0.023 ms
+among many raised roads, because `Solids.floor()` goes through all strips of a map tile. A grid like that of the walls would save most of it. On a real phone nobody has measured it.
 
 `tests/feet.test.js` and two tests in `tests/bends.test.js` look at all this without pictures. With the code of before they fail.
 
