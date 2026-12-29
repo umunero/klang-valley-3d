@@ -23,7 +23,8 @@ function server() {
     s.calls.push({ url, ...options });
     return new Response(s.words ?? null, { status: s.status(url) });
   };
-  s.post = new Post({ run, site: SITE, fetch, now: () => s.now });
+  s.begin = () => (s.post = new Post({ run, site: SITE, fetch, now: () => s.now })); // also when it is started anew: only the store stays
+  s.begin();
   s.ask = async (path, body, origin = 'https://example.org') => {
     const res = await s.post.answer(new Request(`https://post${path}`, body && { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { Origin: origin } }));
     return { status: res.status, ...await res.json() };
@@ -130,6 +131,37 @@ test('many devices get their turn, no more than a free server may call in a minu
   assert.equal(new Set(all.flat()).size, 100);
 });
 
+test('Apple gets the same signed pass for all devices, also a minute later and after the server was started anew', async () => {
+  const s = server(), passes = [];
+  for (let n = 0; n < 100; n++) await s.ask('/me', { address: `${apple}${n}`, lines: ['KJ'] });
+  s.notices = [KJ];
+  for (let i = 0; i < 3; i++) {
+    await s.tick();
+    passes.push(...s.calls.map((c) => c.headers.Authorization));
+    s.begin();
+  }
+  assert.deepEqual([passes.length, new Set(passes).size], [100, 1]);
+});
+
+test('a new pass comes in time, but never two within an hour, and old ones are not kept', async () => {
+  const s = server(), HOUR = 60 * MINUTE, first = new Map(), windows = 'https://a.notify.windows.com/x';
+  for (const address of [apple, google(1), windows]) await s.ask('/me', { address, lines: ['KJ'] });
+  s.status = (url) => (url === windows ? 410 : 201); // only called once
+  for (let i = 0; i < 100; i++) {
+    s.notices = [{ ...KJ, text: `Notice ${i}.`, from: '2027-01-03 10:00', to: '2027-01-09 10:00' }];
+    assert.equal((await s.tick(25)).length, i ? 2 : 3);
+    for (const { url, headers: { Authorization: pass } } of s.calls) {
+      const { origin } = new URL(url), { aud, exp } = JSON.parse(Buffer.from(pass.split('.')[1], 'base64url'));
+      assert.equal(aud, origin);
+      assert.ok(exp * 1000 > s.now + HOUR && exp * 1000 <= s.now + 24 * HOUR, `it is good for ${(exp * 1000 - s.now) / HOUR} hours more`);
+      if (origin === new URL(apple).origin && !first.has(pass)) first.set(pass, s.now);
+    }
+  }
+  const made = [...first.values()];
+  assert.ok(made.length > 2 && made.every((at, i) => !i || at - made[i - 1] >= HOUR), `${made.length} passes in ${(100 * 25) / 60} hours`);
+  assert.deepEqual(s.post.run('SELECT origin FROM passes ORDER BY origin').map((r) => r.origin), [google(1), apple].map((a) => new URL(a).origin));
+});
+
 test('only the page may write, and only addresses that wake devices', async () => {
   const s = server(), good = { address: apple, lines: ['KJ'] };
   assert.equal((await s.ask('/me', good, 'https://evil.example')).status, 403);
@@ -201,22 +233,23 @@ registerHooks({
   },
 });
 
-const ON = 'Notifications are on. Tap to stop', OFF = 'Send me news about my trips', LINES = ['KJ', 'MR'].map((id) => ({ id, name: id }));
+const ON = 'Notifications are on. Tap to stop', OFF = 'Send me news about my trips', AGAIN = 'Switch notifications on again', LINES = ['KJ', 'MR'].map((id) => ({ id, name: id }));
 const point = (name) => ({ kind: 'point', name, x: name.length, z: name.charCodeAt(0) });
 let tabs = 0;
 
 // What the tabs of a phone share: the memory of the browser, the address that wakes the phone, and whether it may be woken. net: is there internet?
 // deaf: the tabs do not hear at once what another one has saved. slow: what the server waits for before it takes a phone on its list or off it.
-// full: the browser gives no new address.
+// full: the browser gives no new address. lost: how often the page asked without internet. looks: how often it looked for the address.
 function phone(t) {
-  const s = server(), memory = new Map(), p = { s, memory, tabs: [], calls: [], net: true, deaf: false, slow: null, full: false, address: null };
+  const s = server(), memory = new Map(), p = { s, memory, tabs: [], calls: [], net: true, deaf: false, slow: null, full: false, address: null, lost: 0, looks: 0 };
   let made = 0, flying = 0;
   const helper = { pushManager: {
-    getSubscription: async () => p.address,
+    getSubscription: async () => (p.looks++, p.address),
     subscribe: async ({ applicationServerKey: key }) => (p.full ? Promise.reject(new Error('no address')) : p.address ??= { endpoint: google(++made), options: { applicationServerKey: key.buffer }, async unsubscribe() { if (p.address === this) p.address = null; } }),
   } };
   t.mock.method(Date, 'now', () => s.now);
   t.mock.method(console, 'warn', () => {});
+  t.mock.timers.enable({ apis: ['setTimeout'] }); // its clock goes on in p.later()
   Object.assign(document, { hidden: false, baseURI: SITE });
   for (const [name, value] of Object.entries({
     __PUSH__: 'https://post.example', __OFFLINE__: true, window: globalThis, PushManager: class {},
@@ -225,7 +258,10 @@ function phone(t) {
     localStorage: { getItem: (key) => memory.get(key) ?? null, setItem(key, value) { memory.set(key, value); if (!p.deaf) for (const tab of p.tabs) setImmediate(tab.hear, 'storage'); } },
     caches: { open: async () => ({ put: async () => {} }) },
     async fetch(url, { method = 'GET', body } = {}) {
-      if (!p.net) throw new TypeError('Failed to fetch');
+      if (!p.net) {
+        p.lost++;
+        throw new TypeError('Failed to fetch');
+      }
       p.calls.push(`${method} ${new URL(url).pathname}`);
       flying++;
       if (method === 'POST') await p.slow;
@@ -252,9 +288,13 @@ function phone(t) {
     const ui = { finder: { told: new Set(), lines: LINES, network: { lines: LINES, stations: [] } }, notices: { told: new Set(), list: () => [], along: () => [], load() {} }, game: {}, sheet: () => new Node(), toast: (words) => said.push(words) };
     ui.trips = new Trips(ui);
     ui.push = new Push(ui);
+    const add = (from, to, ...legs) => ui.trips.add(point(from), point(to), { legs: [{ kind: 'walk' }, ...legs] });
     const tab = {
-      save, said, settings, trip: (from, to, line) => ui.trips.add(point(from), point(to), { legs: [{ kind: 'ride', line }] }), drop: (i) => ui.trips.drop(ui.trips.list[i]), tap: () => ui.push.button.click(),
-      hear: (name) => heard.forEach(([n, run]) => n === name && run({})), get says() { return ui.push.words.textContent; }, get trips() { return ui.trips.list.map((o) => `${o.from.name} to ${o.to.name}`); },
+      save, said, settings, trip: (from, to, line) => add(from, to, { kind: 'ride', line }), walk: (from, to) => add(from, to), drop: (i) => ui.trips.drop(ui.trips.list[i]), tap: () => ui.push.button.click(),
+      hear: (name) => heard.forEach(([n, run]) => n === name && run({})), get trips() { return ui.trips.list.map((o) => `${o.from.name} to ${o.to.name}`); },
+      // What stands on the switch and below it. Nothing at all when it is hidden.
+      get says() { return ui.push.node.hidden ? null : ui.push.words.textContent; }, get note() { return ui.push.note.textContent; }, get words() { return ui.push.node.hidden ? null : ui.push.node.words; },
+      get marked() { return ui.push.node.classList.contains('kv-push--stopped'); },
     };
     p.tabs.push(tab);
     ui.finder.told.forEach((run) => run());
@@ -263,6 +303,14 @@ function phone(t) {
   };
   // The screen comes back to this tab.
   p.back = async (tab) => { tab.hear('visibilitychange'); await p.calm(); };
+  // The page stays open, and nobody touches it.
+  p.later = async (minutes) => {
+    s.now += minutes * MINUTE;
+    t.mock.timers.tick(minutes * MINUTE);
+    await p.calm();
+  };
+  // Klang Valley 3D is installed on an Android phone: Chrome hands the permission over to the app, which has not asked yet, and throws the address away.
+  p.install = () => { Notification.permission = 'default'; p.address = null; };
   // Somebody saves a trip and switches notifications on.
   p.start = async () => {
     const tab = await p.open();
@@ -314,10 +362,144 @@ test('the browser has dropped the address: as soon as somebody looks there is a 
   p.address = null;
   p.net = false;
   await p.back(tab);
-  assert.equal(tab.says, OFF, 'without internet');
+  assert.equal(tab.says, AGAIN, 'without internet');
+  assert.match(tab.note, /stopped.*internet/);
   p.net = true;
   await p.back(tab);
   assert.deepEqual([tab.says, p.s.devices().at(-1)], [ON, `${google(2)} KJ `]);
+});
+
+test('it comes back with the internet, although nobody touches the page', async (t) => {
+  const p = phone(t), tab = await p.start();
+  p.address = null;
+  p.net = false;
+  await p.back(tab);
+  p.net = true;
+  tab.hear('online');
+  await p.calm();
+  assert.deepEqual([tab.says, p.s.devices().at(-1)], [ON, `${google(2)} KJ `]);
+});
+
+test('a line that was saved without internet comes to the server as soon as the internet is back', async (t) => {
+  const p = phone(t), tab = await p.start();
+  p.net = false;
+  tab.trip('Home', 'School', 1);
+  await p.calm();
+  assert.deepEqual(p.s.devices(), [`${google(1)} KJ `]);
+  p.net = true;
+  tab.hear('online');
+  await p.calm();
+  assert.deepEqual(p.s.devices(), [`${google(1)} KJ MR `]);
+});
+
+test('no event tells that the internet is back: the page tries again by itself, less and less often, and stops when all is well', async (t) => {
+  const p = phone(t), tab = await p.start(), tried = [];
+  p.address = null;
+  p.net = false;
+  await p.back(tab);
+  for (let minute = 1; minute <= 40; minute++) {
+    const { lost } = p;
+    await p.later(1);
+    if (p.lost > lost) tried.push(minute);
+  }
+  assert.deepEqual(tried, [1, 3, 7, 15, 31]);
+  p.net = true;
+  await p.later(30);
+  assert.deepEqual([tab.says, p.s.devices().at(-1)], [ON, `${google(2)} KJ `]);
+  const { looks } = p;
+  await p.later(300);
+  assert.equal(p.looks, looks, 'nothing to do any more');
+});
+
+test('several tries at the same time do not become more and more', async (t) => {
+  const p = phone(t), tab = await p.start();
+  p.address = null;
+  p.net = false;
+  for (let i = 0; i < 5; i++) tab.hear('online');
+  await p.calm();
+  const { lost } = p;
+  await p.later(1);
+  assert.equal(p.lost - lost, 1);
+});
+
+test('installed after it was switched on: the page says that nothing comes any more and what to do, and one tap brings it back', async (t) => {
+  const p = phone(t), tab = await p.start();
+  p.install();
+  await p.back(tab);
+  assert.deepEqual([tab.says, tab.marked, (await p.open()).says], [AGAIN, true, AGAIN]);
+  assert.match(tab.note, /stopped.*permission/);
+  tab.tap();
+  await p.calm();
+  assert.deepEqual([tab.says, tab.marked, tab.said.at(-1), p.s.devices().at(-1)], [ON, false, 'Notifications are on', `${google(2)} KJ `]);
+  assert.doesNotMatch(tab.note, /stopped/);
+});
+
+test('who then says no does not read for ever that it has stopped', async (t) => {
+  for (const [answer, note] of [['default', /our server/], ['denied', /blocked/]]) {
+    const p = phone(t), tab = await p.start();
+    p.install();
+    await p.back(tab);
+    Notification.requestPermission = async () => (Notification.permission = answer);
+    tab.tap();
+    await p.calm();
+    assert.deepEqual([tab.says, tab.marked, tab.said.at(-1), (await p.open()).says], [OFF, false, 'Notifications are not allowed', OFF], answer);
+    assert.match(tab.note, note);
+    t.mock.reset();
+  }
+});
+
+test('who switched it off, or never had it on, does not read that it has stopped', async (t) => {
+  const p = phone(t), tab = await p.open();
+  tab.trip('Home', 'Work', 0);
+  await p.calm();
+  assert.doesNotMatch(tab.words, /stopped|again/);
+  tab.tap();
+  await p.calm();
+  assert.equal(tab.says, ON);
+  assert.doesNotMatch(tab.words, /stopped|again/);
+  tab.tap();
+  await p.calm();
+  p.install();
+  await p.back(tab);
+  assert.equal(tab.says, OFF);
+  assert.doesNotMatch(tab.words, /stopped|again/);
+});
+
+test('a way on foot has no line to hear of: no switch for it, and the switch comes back with the next trip by train', async (t) => {
+  const p = phone(t), tab = await p.open();
+  tab.walk('Home', 'Shop');
+  await p.calm();
+  assert.deepEqual([tab.trips, tab.says], [['Home to Shop'], null]);
+  tab.trip('Home', 'Work', 0);
+  assert.equal(tab.says, OFF, 'at once, not only when the server has answered');
+  tab.tap();
+  await p.calm();
+  assert.equal(tab.says, ON);
+  tab.drop(1);
+  await p.calm();
+  assert.deepEqual([tab.trips, tab.says, p.s.devices()], [['Home to Shop'], null, []]);
+  tab.trip('Home', 'School', 1);
+  await p.calm();
+  assert.deepEqual([tab.says, p.s.devices()], [ON, [`${google(1)} MR `]]);
+});
+
+test('an iPhone reads how to get notifications, but only when a trip by train is saved', async (t) => {
+  const p = phone(t);
+  delete globalThis.PushManager;
+  Object.assign(navigator, { standalone: false, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)' });
+  const tab = await p.open();
+  tab.walk('Home', 'Shop');
+  assert.equal(tab.words, null);
+  tab.trip('Home', 'Work', 0);
+  assert.equal(tab.says, '', 'no switch');
+});
+
+// due and tries: whether it still has to be told of a notice.
+test('the words below the switch name all that the server keeps of a device', async (t) => {
+  const p = phone(t), tab = await p.open();
+  tab.trip('Home', 'Work', 0);
+  assert.deepEqual(p.s.post.run("SELECT name FROM pragma_table_info('devices')").map((r) => r.name), ['address', 'lines', 'seen', 'due', 'tries']);
+  for (const word of [/lines of your trips/, /address/, /last opened/]) assert.match(tab.note, word);
 });
 
 test('Google does not know the phone any more: a day later it is on the list again, with a new address', async (t) => {
@@ -343,7 +525,7 @@ test('the old address wakes nobody and there is no new one: it does not say "on"
   s.now += 25 * 60 * MINUTE;
   p.full = true;
   await p.back(tab);
-  assert.deepEqual([tab.says, p.address], [OFF, null]);
+  assert.deepEqual([tab.says, p.address], [AGAIN, null]);
   p.full = false;
   await p.back(tab);
   assert.deepEqual([tab.says, s.devices()], [ON, [`${google(2)} KJ `]]);
