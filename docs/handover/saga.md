@@ -27,7 +27,7 @@ await test.look({ from: [7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 - `src/life/carshapes.js`, from "old cars of Malaysia" on: first what the old cars share, then the Kancil, the Saga and the Wira. `SAGA` is the table with all places, `sagaOutside`
   puts on lamps, plates, strips, handles and mirrors, `sagaSmall` what one only sees near by. `SAGA_COLORS` are the colours.
-- Triangles: 6,676 near, 778 in the middle, 144 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
+- Triangles: 6,660 near, 778 in the middle, 144 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
   no more than the heaviest of the other cars has: 778 and 144.
 - It took 5 kB (compressed), the Kancil 9 kB: most of what it needs is shared now. Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/saga.test.js` checks size, wheels, lamps, number plates, the lines around the doors, the bonnet and the boot, and what one sees at 85 places. The checks that all

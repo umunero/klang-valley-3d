@@ -71,6 +71,28 @@ The body of a car is made of flat pieces that meet at folds. Most small faults c
 - **The light at a corner** comes from all pieces around it that look nearly the same way. Along a fold in a bumper that is sharp only in one part, every corner decides once for the pieces on both sides (`turns` in
   `bumpersOf()`, only in the near shape). Else one sees an upright line in the shine. `crease` in the table of a bumper keeps the edge of a step sharp all the way, as on the [Savvy](savvy.md).
 
+- **What nobody can see is left out**, to have triangles for what one sees: the ends of hoses, caps and pipes in the engine bay where they stick in something else, and those of the driver's neck and legs. Before something else goes, send out rays from it in all
+  directions: if one of them leaves the car, the piece is seen. The ends of the arms at the shoulders had to stay for that reason.
+
+## Openings in a front
+
+Since 29 December 2026 an opening in a bumper can go in, instead of being a black patch on the paint. The [Myvi](myvi.md#the-front-that-is-not-flat) is the sample, the other 14 still have patches. Only the near shape and the one with
+moving parts have it. All in `src/life/carshapes.js`:
+
+| Name | What it does |
+|---|---|
+| `Panels.open(end, ring, made, parts)` | cuts a hole with any outline into the paint and gives its edges to `made`. `parts` says how to cut the outline into pieces without inner corners |
+| `rim(pen, edges, steps)` | strips along these edges: first the paint that turns inwards, then the wall |
+| `slat(pen, mat, line, form)` | a bar along a line, with a cross section of its own |
+| `between(pen, mat, a, b, out, shade)` | what lies between two lines |
+| `relief(pen, mat, points, rings)` | what stands out of the paint, such as a badge |
+
+- **What lies in an opening brings its own shade** (`DEEP`, `BAR`, `SHADED`, `FINS`), see [car-paint.md](car-paint.md#openings). Only strong devices draw a soft shade in corners.
+- **The outline of an opening and what fills it share the same points.** Else one sees past the edge, from above first of all.
+- **Under the bonnet** all pieces stay below the edge of the bumper, which slopes down behind the gap. Look at it with the bonnet open.
+- `tests/myvi.test.js` checks all this for the Myvi. A second car should take these tests over, not copy them: put them into `tests/carlook.js` then.
+- **Room:** the Myvi needed 524 triangles. Free up to the limit of 10,000 are 376 on the Inspira, 462 on the Bezza, 496 on the Saga, 530 on the Gen-2 and 666 to 2,028 on the others.
+
 ## A new car
 
 One more line in its table in `carshapes.js`, here that of the Myvi:
@@ -81,7 +103,7 @@ opens: { bonnet: [[1.164, 3], [1.81]], lid: [[-1.41, 3], [-1.8]], hatch: true },
 
 Each entry is a row of the ribbon by its x, from the hinge to the free edge. The second number is the last column that belongs to the part from there on: 3 is the flat part, 6 is down to the side
 of the car. `hatch`: the lid opens into the cabin. `side`: it turns around its right edge, as on the Kenari. `coupe: true` beside `opens` is for a car without rear doors, as the Satria Neo. `small`, and `slide` beside `opens`, are for a van, see [rusa.md](rusa.md). `bed` is for a pick-up, see [arena.md](arena.md). A row of the bonnet with `true` behind its column has a slanted edge from there to the next row. All the rest comes from what the table has already, and `mirrors`, `wipers` and `petrol` say themselves which pieces are theirs. The near shape
-should stay under about 6,600 triangles, because doors, engine and boot add about 3,300.
+should stay under about 6,800 triangles, because doors, engine and boot add up to 3,164.
 
 ## Guessed
 

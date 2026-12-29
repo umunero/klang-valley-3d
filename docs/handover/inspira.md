@@ -25,7 +25,7 @@ await test.look({ from: [-4.7, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The pillar between the doors is black: two thin strips on the doors, beside the gap.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/inspira.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,550 near, 768 in the middle, 144 far away. With everything that moves it is just below the limit of 10,000.
+- Triangles: about 6,550 near, 768 in the middle, 144 far away. With everything that moves it has about 9,620, the limit is 10,000.
 - Far away the wheels of all cars are drawn 4 % bigger. The test for that allowed 12 mm; for wheels as big as these it now allows 4 %.
 
 ## Sizes

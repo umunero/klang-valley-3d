@@ -26,7 +26,7 @@ await test.look({ from: [-4.7, 2.4, 3.4], to: [-0.4, 0.7, 0], hours: 11, fov: 38
 - `tests/arena.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps, and that the bed is open and deep. `tests/movingcar.test.js` checks that the tailgate lies flat when
   it is open and does not touch the bumper.
 - The edge of the bonnet runs down beside the head lamp in a slanted line, see `opens`. For that `shares` moves the two points on the round corner in one row of the ribbon: the gap has to go through them.
-- Triangles: about 6,040 near, 776 in the middle, 144 far away, and about 8,270 with everything that moves.
+- Triangles: about 6,020 near, 776 in the middle, 144 far away, and about 7,970 with everything that moves.
 
 ## Sizes
 

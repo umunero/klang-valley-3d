@@ -24,7 +24,7 @@ await test.look({ from: [-4.2, 1.6, 2.6], to: [-0.1, 0.8, 0], hours: 11, fov: 38
   `src/life/carparts.js`, and `bonesOf()` in `src/life/carmoves.js`. `tests/movingcar.test.js` checks that it swings out and does not go up. The spoiler stays on the roof.
 - The black bands of the bumpers are a `hole` without `deep`: it only paints the band.
 - `tests/kenari.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,310 near, 772 in the middle, 138 far away, and about 9,530 with everything that moves.
+- Triangles: about 6,300 near, 772 in the middle, 138 far away, and about 9,230 with everything that moves.
 
 ## Sizes
 

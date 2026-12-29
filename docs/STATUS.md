@@ -94,7 +94,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
   Since 28 December 2026 there is one exception, wished by the owner: [cars in the jams](roads.md#the-cars-in-the-3d-city) of 22 roads.
 - **Fifteen real cars with moving parts** (28 December 2026): Kancil, Saga, Wira, Myvi, and new the [Bezza](handover/bezza.md), the [Axia](handover/axia.md), the [Viva](handover/viva.md), the [Savvy](handover/savvy.md), the [Gen-2](handover/gen2.md), the [Waja](handover/waja.md), the [Inspira](handover/inspira.md), the [Kenari](handover/kenari.md), the [Satria Neo](handover/satria-neo.md), the [Rusa](handover/rusa.md), a van with sliding doors, and the [Arena](handover/arena.md), a pick-up with an open bed: doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. There the owner checks
-  which cars are right. Only four of them were compared with photos so far. Since 29 December 2026 all number plates are blank, a wish of the owner, and small faults at lamps, grilles, bumpers and gaps are repaired. See [moving-cars.md](handover/moving-cars.md).
+  which cars are right. Only four of them were compared with photos so far. Since 29 December 2026 all number plates are blank, a wish of the owner, and small faults at lamps, grilles, bumpers and gaps are repaired. The [Myvi](handover/myvi.md#the-front-that-is-not-flat) has a front with depth: openings with bars, a lip, a raised badge. It is a sample, the other 14 wait for the owner's word. See [moving-cars.md](handover/moving-cars.md).
 - **Traffic on the map**: roads with jams and accidents, with the names and links of those who say so. The jams of a working day are a simulation. It works in the 3D city and in the light version, and also
   without internet after the first visit. In the 3D city cars stand on these roads. [roads.md](roads.md)
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
@@ -147,7 +147,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,617 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,624 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.

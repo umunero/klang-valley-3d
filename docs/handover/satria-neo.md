@@ -25,7 +25,7 @@ await test.look({ from: [-4.7, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The light on the long side behind the door follows the table of the body also near by (`round` on its pieces), or one would see where it is put together.
 - The hinge of a door lies at most 11 cm inside its widest place. That is for this car, whose door is very round. The test in `tests/movingcar.test.js` asks for it, the other cars had it already.
 - `tests/neo.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,400 near, 772 in the middle, 144 far away, and about 8,990 with everything that moves.
+- Triangles: about 6,350 near, 772 in the middle, 144 far away, and about 8,690 with everything that moves.
 
 ## Sizes
 

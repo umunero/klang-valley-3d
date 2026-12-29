@@ -26,7 +26,7 @@ await test.look({ from: [-3.6, 0.9, 1.9], to: [-1.75, 0.6, 0.4], hours: 11, fov:
 - `grips` makes the handles of the Myvi and of the Bezza. It was cut out of the Myvi, which did not change by it.
 - `bar`, the upright in the window of the rear door, needs its corners in this order: lower rear, lower front, upper front, upper rear. The moving window reads them that way.
 - `tests/bezza.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps. `tests/movingcar.test.js` checks the parts that move.
-- Triangles: about 6,300 near, 778 in the middle, 144 far away.
+- Triangles: about 6,380 near, 778 in the middle, 144 far away.
 
 ## Sizes
 
