@@ -195,10 +195,11 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   // Lays a piece on the ground, which is folded along the edges of its triangles: there it is cut, or grass would come through the road.
   // ring: the numbers of its corners in the mesh. FLAT: metres, a fold that lifts it less is left out.
   // high: some of its corners are above the ground. An edge at such a corner is straight, and is lifted only where the ground would come through.
+  // floor: one walks on just what is drawn here, see turns()
   const FLAT = plain ? 0.004 : 0.0002;
   const least = new Float64Array(3), most = new Float64Array(3);
   let lifted = false; // does this piece lie higher at a fold than it would without it?
-  const lay = (ring, high = false) => {
+  const lay = (ring, high = false, floor = false) => {
     lifted = false;
     least.fill(Infinity);
     most.fill(-Infinity);
@@ -213,17 +214,16 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (let k = 0; k < 3; k++) {
       for (let g = Math.floor((least[k] + 0.005) / GRID) + 1; g * GRID < most[k] - 0.005; g++) {
         if (!parts && ring.length > 3 && !convex(ring)) {
-          lay([ring[0], ring[1], ring[2]], high);
-          lay([ring[0], ring[2], ring[3]], high);
+          lay([ring[0], ring[1], ring[2]], high, floor);
+          lay([ring[0], ring[2], ring[3]], high, floor);
           return;
         }
         parts = (parts ?? [ring]).flatMap((p) => halves(p, k, g * GRID, high));
       }
     }
-    if (!parts) for (let k = 2; k < ring.length; k++) mesh.tri(ring[0], ring[k - 1], ring[k]);
-    else for (const p of parts) for (let k = 2; k < p.length; k++) {
+    for (const p of parts ?? [ring]) for (let k = 2; k < p.length; k++) {
       mesh.tri(p[0], p[k - 1], p[k]);
-      if (near && lifted) for (const v of [p[0], p[k - 1], p[k]]) tops.push(ox + mesh.pos.a[v * 3], oz + mesh.pos.a[v * 3 + 2], mesh.pos.a[v * 3 + 1]);
+      if (near && (lifted || floor)) for (const v of [p[0], p[k - 1], p[k]]) tops.push(ox + mesh.pos.a[v * 3], oz + mesh.pos.a[v * 3 + 2], mesh.pos.a[v * 3 + 1]);
     }
   };
   // Where a corner is, across the edges of one of the three directions: along z, slanted, along x.
@@ -324,8 +324,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const a = put(lx, height(i, lx, lz), lz, 0, 1, 0, -half, s[i] + on, half, code);
       put(rx, height(i, rx, rz), rz, 0, 1, 0, half, s[i] + on, half, code);
       if (prev >= 0) {
-        if (near) lay([prev, prev + 1, a + 1, a], !low || !before);
-        else mesh.quad(prev, prev + 1, a + 1, a);
+        if (!near) mesh.quad(prev, prev + 1, a + 1, a);
+        else if (Math.max(h[i - 1], h[i]) > 0.05 && turns(line, i)) wind(prev, a, s[i - 1], s[i], half, code);
+        else lay([prev, prev + 1, a + 1, a], !low || !before);
         if (line.more) beside(line, from, i, half, height, code, !low || !before);
       }
       prev = a;
@@ -490,6 +491,22 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
   }
 
+  // A piece of a raised footpath that turns, from the two corners u and u + 1 to v and v + 1. On stairs one edge is much steeper than the other there. Two triangles
+  // would have a fold in the middle, up to 60 cm deep, so it is cut more often, and the steps go round the corner evenly. One walks on just that. from, to: metres along it
+  // up: 1 for the steps, -1 for the underside. It goes round in the same way, or it would come through the steps
+  function wind(u, v, from, to, half, code, up = 1) {
+    const p = (i, k) => mesh.pos.a[i * 3 + k], long = (q) => Math.hypot(p(v + q, 0) - p(u + q, 0), p(v + q, 2) - p(u + q, 2)), a = long(0), b = long(1);
+    const cuts = Math.max(1, Math.ceil((Math.abs(p(v, 1) - p(u, 1)) * Math.abs(a - b)) / (a + b) / 0.16)); // so the fold is never deeper than 8 cm
+    for (let k = 1, last = u; k <= cuts; k++) {
+      const t = k / cuts, at = (q, j) => p(u + q, j) + (p(v + q, j) - p(u + q, j)) * t;
+      const next = k < cuts ? put(at(0, 0), at(0, 1), at(0, 2), 0, up, 0, -half, from + (to - from) * t, half, code) : v;
+      if (k < cuts) put(at(1, 0), at(1, 1), at(1, 2), 0, up, 0, half, from + (to - from) * t, half, code);
+      if (up > 0) lay([last, last + 1, next + 1, next], true, true);
+      else mesh.quad(last, next, next + 1, last + 1);
+      last = next;
+    }
+  }
+
   // Where a road gets narrow, see trace(), its surface goes on out to the slanted edges, from its point i to its point m. Dust and the line at the kerb
   // follow them. high: see lay()
   function beside({ x, z, s, left, right, more }, i, m, half, height, code, high) {
@@ -512,7 +529,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     // Where it leaves the land its edges lie on the land, and there it leans like a hillside.
     const edge = (i, dir) => (h[i] > 0.02 ? y(i) : ground(x[i] + dir[i * 2] * half, z[i] + dir[i * 2 + 1] * half));
     for (let i = 1; i < n; i++) {
-      if (h[i] <= 0.05 && h[i - 1] <= 0.05) continue;
+      if ((h[i] <= 0.05 && h[i - 1] <= 0.05) || turns(line, i)) continue;
       const l0 = edge(i - 1, left), r0 = edge(i - 1, right), l1 = edge(i, left), r1 = edge(i, right);
       floor(x[i - 1], z[i - 1], (l0 + r0) / 2, x[i], z[i], (l1 + r1) / 2, half, (l0 - r0) / 2, (l1 - r1) / 2);
       if (more) for (const [k, dir] of [left, right].entries()) { // where it gets narrow: beside that, along the slanted edge
@@ -523,12 +540,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         floor(ax + nx * deep, az + nz * deep, y(a), bx + nx * deep, bz + nz * deep, y(b), Math.abs(deep) + 0.02);
       }
     }
-    // Where it turns and is not steep, the straight floors leave a hole at the outside of the bend. A short piece closes it.
+    // Where a road turns and is not steep, the straight floors leave a hole at the outside of the bend. A short piece closes it.
     const steep = (i) => i > 0 && i < n && Math.abs(h[i] - h[i - 1]) > (s[i] - s[i - 1]) * 0.2;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; drive && i < n; i++) {
       // k: so many times further from the middle the edge is in the bend
       const [k, dir] = [left, right].map((dir) => [Math.hypot(dir[i * 2], dir[i * 2 + 1]), dir]).sort((p, q) => q[0] - p[0])[0], nx = dir[i * 2], nz = dir[i * 2 + 1];
-      if (k < 1.0003 || h[i] < (drive ? 0.05 : 2) || steep(i) || steep(i + 1)) continue;
+      if (k < 1.0003 || h[i] < 0.05 || steep(i) || steep(i + 1)) continue;
       const w = half + (more ? Math.max(more[i * 2], more[i * 2 + 1]) : 0), q = (w * Math.sqrt(1 - 1 / (k * k)) + 0.1) / k;
       floor(x[i] + nz * q, z[i] - nx * q, y(i), x[i] - nz * q, z[i] + nx * q, y(i), w * k);
     }
@@ -921,7 +938,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     if (own) return;
     if (e.roofed) canopy(e, line, half);
     const outer = (k, i) => [sides[k][i].ix + sides[k][i].nx * wide, sides[k][i].iz + sides[k][i].nz * wide];
-    // The underside.
+    // The underside. It is folded along the same line as the surface above it.
     let prev = -1;
     const w = half + wide;
     for (let i = 0; i < n; i++) {
@@ -933,7 +950,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const y = ground(x[i], z[i]) + h[i] - thick, [ax, az] = outer(0, i), [bx, bz] = outer(1, i);
       const v = put(ax, y, az, 0, -1, 0, -w - extra(line, i, 0), s[i], w, code);
       put(bx, y, bz, 0, -1, 0, w + extra(line, i, 1), s[i], w, code);
-      if (prev >= 0) mesh.quad(prev + 1, prev, v, v + 1);
+      if (prev >= 0 && near && turns(line, i)) wind(prev, v, s[i - 1], s[i], w, code, -1);
+      else if (prev >= 0) mesh.quad(prev, v, v + 1, prev + 1);
       prev = v;
     }
 
@@ -1434,6 +1452,10 @@ const rim = ({ x, z, left, right, rims }, i, k, reach) => {
   const dir = k ? right : left, nx = dir[i * 2], nz = dir[i * 2 + 1];
   return rims?.[k][i] ?? [x[i] + nx * reach, z[i] + nz * reach, nx, nz];
 };
+// Does a footpath turn between its points i - 1 and i? There it is not cut square, and a straight strip would be no floor for it, see floors(): its floor is what is
+// drawn. So it is where it is very short: its strip would end a hair before the next floor.
+const turns = ({ s, left, right, rims }, i) => !!rims && (s[i] - s[i - 1] < 0.3
+  || [i - 1, i].some((j) => rims[0][j] || rims[1][j] || Math.max(Math.hypot(left[j * 2], left[j * 2 + 1]), Math.hypot(right[j * 2], right[j * 2 + 1])) > 1.0005));
 
 // The same line for one of its sides: where its edge lies further out there, its points move with it.
 function outwards(line, k) {
