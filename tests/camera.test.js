@@ -100,6 +100,25 @@ test('beside a wall the camera does not come close only because the player looks
   }
 });
 
+// On the steps before Pintu D of Bukit Bintang the camera went into the head of the avatar: the edge of the floor beside them reaches up to their knees,
+// and the way to the camera ran along it. Far beyond the camera, but only there, that line would have come down to it.
+test('a wall that lies lower than all of the way to the camera does not move it, also where that runs along the wall', () => {
+  const at = (yaw, pitch, side, wall) => {
+    const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), follow = new Follow(new THREE.PerspectiveCamera());
+    solids.add(0, 0, 50, wall);
+    Object.assign(follow, { yaw, pitch, side });
+    follow.update(1 / 60, 0, 0, 0, { solids });
+    return follow.camera.position;
+  };
+  const moved = [];
+  for (const side of [0, 0.35]) for (const away of [0.18, 0.4]) for (let a = 0; a < 360; a++) { // straight behind them, as on narrow stairs, and past their shoulder
+    const [there, none] = [[away, -30, away, 30, -1, 0.5], []].map((wall) => at((a * Math.PI) / 180, 0.15, side, wall));
+    if (there.distanceTo(none) > 0.001) moved.push(`${away} m beside them, ${a} degrees: ${there.distanceTo(none).toFixed(2)} m`);
+  }
+  assert.deepEqual(moved, []);
+  assert.ok(at(Math.PI / 2, 0.6, 0, [2, -30, 2, 30, -1, 0.5]).x < 1.8, 'one that it would go through still stops it');
+});
+
 // Behind the player, from z = 2 on, the ceiling is lower than above them, as on the way up from a low room.
 const low = { place: (x, z) => ({ ceiling: z > 2 ? 2.2 : 5, rail: false }) };
 

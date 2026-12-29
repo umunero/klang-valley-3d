@@ -270,8 +270,8 @@ test('from the street into the hall and back one walks without a dark moment, se
         // It never stands in the ground: over the street, in the opening, or in one of the rooms below.
         const { x, y, z } = camera, room = [0.3, 1.1, 1.9].some((h) => passage.part(x, y - h, z));
         assert.ok(room || solids.open(x, z) || y > terrain.at(x, z) + 0.2, `Pintu ${e.name} ${how}: the camera is ${(terrain.at(x, z) - y).toFixed(1)} m in the ground at ${here}`);
-        // Up and down softly. Closer it comes at once, where somebody turns round a corner.
-        assert.ok(Math.abs(y - was.y) < 0.25 && camera.distanceTo(was) < 1.5, `Pintu ${e.name} ${how}: the camera jumps ${camera.distanceTo(was).toFixed(2)} m, ${(y - was.y).toFixed(2)} m of it up, at ${here}`);
+        // Softly on the stairs. In the glass house it comes closer at once where somebody turns round a corner, as everywhere, but not by much.
+        assert.ok(Math.abs(y - was.y) < 0.25 && camera.distanceTo(was) < (part.id === 'house' ? 1 : 0.3), `Pintu ${e.name} ${how}: the camera jumps ${camera.distanceTo(was).toFixed(2)} m, ${(y - was.y).toFixed(2)} m of it up, at ${here}`);
       });
       assert.ok(joined > 100 && high - low > 7, `Pintu ${e.name} ${how}: ${joined} pictures on the way, the camera from ${low.toFixed(1)} to ${high.toFixed(1)} m`);
     }

@@ -150,6 +150,7 @@ function build([st]) {
   // The ways to the street, each in a frame of its own: from its mouth in the wall of the hall up. People go up on the escalator where there is one, and come in
   // on the stairs or on the one that runs down. At the top they turn on the level floor in the glass house, and the way ends in the street right before its door.
   // Pintu C has stairs of their own besides: nobody is led there, but who is on them goes on up or down.
+  // rail: it is narrow there, so the camera stays straight behind people. Past their shoulder a wall was in its way right where the stairs begin, and it came closer all at once.
   const names = st.exits.map((e) => e.name), base = st.ys[0], houses = [], mouths = [], climbs = names.map(() => []), peeks = [];
   for (const way of CLIMBS) {
     const { name, at: [u, v], dir: [a, c], half: wide, foot, flights, landing, street } = way, i = names.indexOf(name), main = way.door !== undefined, o = `o${i}${main ? '' : 's'}`, f = 1 + frames.length;
@@ -163,7 +164,7 @@ function build([st]) {
     const low = point(0, from, up.q, way.floor), inn = point(2, from - (up === come ? 0.6 : 0), come.q, way.floor), last = way.top[0].q, high = point('h', turn, main ? up.q : last, street), down = up === come ? high : point('k', turn, come.q, street);
     if (out) boxes.push([...order(u, u - a * (FOOT - foot)), ...order(v - wide, v + wide)]); // they lead along the hall
     hall.push(inn);
-    const room = (q, more) => ({ id: 'out', said: `out${i}`, exit: i, f, home: 0, v0: q.q - q.wide / 2, v1: q.q + q.wide / 2, deep: true, unpaid: true, top: top - STREET, ...more });
+    const room = (q, more) => ({ id: 'out', rail: true, said: `out${i}`, exit: i, f, home: 0, v0: q.q - q.wide / 2, v1: q.q + q.wide / 2, deep: true, unpaid: true, top: top - STREET, ...more });
     // How high it is over the steps: up to the ceiling, and where that ends to the roof of the house
     const lane = (q, at) => {
       const stairs = q.kind === 'stairs', part = room(q, { u0: q.from === foot ? 0 : q.from, u1: q.y1 === street ? q.head : q.to, along: 'u', foot: q.from, head: q.to, y: base + q.y0, y2: base + q.y1, at });
@@ -174,7 +175,7 @@ function build([st]) {
     };
     if (main) {
       const { porch } = way, end = point(1, ...way.from(...way.goal), street - (porch?.up ?? 0)), door = porch ? point('f', ...way.from(...porch.front), street) : end, [far] = way.from(way.door, 0), [, mid] = way.from(0, 0);
-      const house = { id: 'house', said: `house${i}`, exit: i, f, home: 0, y: top, high: HOUSE, deep: true, unpaid: true };
+      const house = { id: 'house', rail: true, said: `house${i}`, exit: i, f, home: 0, y: top, high: HOUSE, deep: true, unpaid: true };
       peeks.push([0, ...way.spot(...points[door].slice(1, 3)), top, NEAR]);
       goals[o] = [end];
       starts.both ??= inn;

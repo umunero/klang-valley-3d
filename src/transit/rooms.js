@@ -7,7 +7,7 @@
 //   max: the camera is no further away there
 //   shaft: stairs without a ceiling of their own, open up to that of the room above
 //   cap: here the ceiling of the stairs ends and that of the room above begins
-//   rail: a handrail leads down the middle, or the edges of two escalators
+//   rail: a handrail leads down the middle, or the edges of two escalators, or it is narrow: the camera stays straight behind people, not at their shoulder
 //   line: stairs with landings: [along, height] wherever their slope changes, from the foot up
 
 import { EXIT, FLOOR, STAIR } from '../../shared/station.js';

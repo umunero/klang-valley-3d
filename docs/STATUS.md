@@ -204,12 +204,12 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,995 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,996 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
 - `npm run check:stations` looks over all 175 stations for faults that pictures miss, see [its page](../scripts/stations/README.md).
-- **From the street straight into the MRT station Bukit Bintang** (29 December 2026): a robot with the real camera walks down and up at all five Pintu, never in the dark. Looked at in rows of pictures from the
+- **From the street straight into the MRT station Bukit Bintang** (29 December 2026): a robot with the real camera walks down and up at all five Pintu, never in the dark, and on the stairs the camera moves softly. Looked at in rows of pictures from the
   cloud, by day, at 21 o'clock and on "lowest", also with the avatar close up. Counted what goes to the graphics chip in one picture: at Pintu C 38 MB before, about 1 MB now.
   **Not checked:** how smooth it is on a device with a graphics chip, a real phone, Safari and Firefox.
 - **The new order of the start** (28 December 2026): 177 pictures of ten stations before and after, "medium" by day and at night and "lowest", are the same but for faint dots at the horizon. Also looked at:

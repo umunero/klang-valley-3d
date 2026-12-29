@@ -366,7 +366,7 @@ export class Solids {
     if (l < 1e-6) return best;
     const steps = Math.max(1, Math.ceil(l / 10));
     const touch = (t, cross, lo, hi) => {
-      const y = y0 + dy * t, there = y0 + dy * cross; // where it touches, and where it would go through
+      const y = y0 + dy * t, there = y0 + dy * Math.min(cross, 1); // where it touches, and where it would go through, or ends before that
       if (t < best && Math.max(y, there) > lo && Math.min(y, there) < hi) best = Math.max(0, t);
     };
     const end = (x, z, lo, hi) => {

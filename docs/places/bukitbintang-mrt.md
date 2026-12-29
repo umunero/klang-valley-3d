@@ -251,6 +251,12 @@ hall below at the same time. The monorail station next door never had such a mom
 - **Nothing should stand still in place of the dark moment.** What shows up on the way went to the graphics chip in the very picture where one saw it first, up to 38 MB for a single one at Pintu C. Now it goes
   there before, one thing with every picture while somebody is near the stairs ([ahead.js](../../src/world/ahead.js)): about 1 MB at most on the way up, 3 MB on the way down. How smooth that is on a real
   device has not been looked at yet.
+- **The camera stays straight behind people** on these stairs and in the glass houses (`rail`, see [rooms.js](../../src/transit/rooms.js)). At their shoulder, as elsewhere, a wall came in its way right where the
+  stairs begin, and it moved closer all at once: 1.3 m in one picture at Pintu D, which looked like a cut. Now it is less than 0.3 m on the stairs. On the steps outside Pintu D it could even end in the head of
+  the avatar: a wall that reaches up to the knees counted, although the way to the camera never came down to it. That was wrong in the whole city, and is mended there, too (`sweep()` in
+  [solids.js](../../src/world/solids.js)).
+- **What is left at Pintu D:** its opening is in the long side, so one turns right before the stairs, close to the glass, and there the camera still comes closer at once, as at every corner. Who jogs in notices it
+  most: of 36 robots on the way down it moved once or twice each, by up to 2.2 m. To let it step aside from the glass by up to 35 cm was tried, and gained too little.
 - **The file of this place is loaded when somebody comes near.** Until it is there a slab of stone closes the stairs, or people would fall in. Usually that is over long before somebody is there.
 - **At all other stations below the ground** the picture still goes dark for a moment at the stairs to the street.
 
