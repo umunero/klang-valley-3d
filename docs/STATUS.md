@@ -48,8 +48,9 @@ road. Both are gone, and with them pavements that lay across side roads. In `mai
 went through the steps. Now he stands on what one sees: paving, kerb stones, and each foot on its own step. Also mended: the courtyard of the temple at Pasar Seni, which did not follow the land, the floor of raised roads where they leave the land, and the stairs of the bridges to Lot 10 and Sungei Wang.
 Around 190 stations and landmarks the shoes were in the ground on 32,135 m², now on 135 m². What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended).
 
-**New: another walk for the avatar** (29 December 2026, "Fix the feet first"; not in `main` yet, [143](https://github.com/umunero/klang-valley-3d/pull/143)). The shoe that stood slid forward, about 45 cm with every step, and on stairs both shoes hovered over the steps for more than half of the time. Now a shoe that stands stays where it is until the body has gone over it,
+**New: another walk for the avatar** (29 December 2026, "Fix the feet first"; in `main` and online since 20:51, [143](https://github.com/umunero/klang-valley-3d/pull/143)). The shoe that stood slid forward, about 45 cm with every step, and on stairs both shoes hovered over the steps for more than half of the time. Now a shoe that stands stays where it is until the body has gone over it,
 on level ground, at kerbs and on stairs. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
+**One fault of it is online:** before the first step down a stair he sinks as if he squatted, and at the ends of a stair the shoes slide a little. It is mended in [145](https://github.com/umunero/klang-valley-3d/pull/145), which waits for the owner.
 
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
@@ -63,7 +64,7 @@ their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody
 No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. All 15 have a front with real
 depth ("Build the other 14"; in `main` and online since 17:18, [140](https://github.com/umunero/klang-valley-3d/pull/140)). A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
 
-**Finished, not in `main` yet: the first Saga after the notes of the owner** (29 December 2026; "do the saga first"; pull request [144](https://github.com/umunero/klang-valley-3d/pull/144)): plates that are one straight sheet, an aerial that stands on the roof, rims like metal, a new inside, and an engine and a boot of its own.
+**New: the first Saga after the notes of the owner** (29 December 2026; "do the saga first"; in `main` and online since 23:27, [144](https://github.com/umunero/klang-valley-3d/pull/144)): plates that are one straight sheet, an aerial that stands on the roof, rims like metal, a new inside, and an engine and a boot of its own.
 What is known and what is guessed: [handover/saga.md](handover/saga.md#the-inside-the-engine-and-the-boot)
 
 **New: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; in `main` and online since 16:48, [82](https://github.com/umunero/klang-valley-3d/pull/82) with [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
@@ -74,7 +75,7 @@ the floor of another tunnel hung in the air, at 51 places. Now it does nowhere. 
 the wall bends back to a deep bay with two round columns, a curved shop on each side and the door of the mall, and one can walk in at the door for 8.5 m. The sizes are measured in films and a photo, good to about half a metre. The leader looked at it
 by day, at 21 o'clock and on "lowest", walked in and out, and opened the online page. Not checked: a real phone. [handover/bukitbintang.md](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026)
 
-**New: ramps, footbridges and stairs stand on the ground** (29 December 2026; "Join 137"; not in `main` yet, [137](https://github.com/umunero/klang-valley-3d/pull/137) with [143](https://github.com/umunero/klang-valley-3d/pull/143)). The lowest piece of many ramps and stairs hung in the
+**New: ramps, footbridges and stairs stand on the ground** (29 December 2026; "Join 137"; in `main` and online since 20:51, [137](https://github.com/umunero/klang-valley-3d/pull/137) with [143](https://github.com/umunero/klang-valley-3d/pull/143)). The lowest piece of many ramps and stairs hung in the
 air like a sheet of paper, without sides and without a rail, also close to stations like Titiwangsa, Bangsar, Sultan Ismail, Pasar Seni and Ampang Park. Now the sides and the rails begin on the ground. The leader compared 48 places before and after,
 walked up and down six stairs at stations, and mended small bright dots on the rails of weak devices. Not checked: a real phone, and how smooth it is. [handover/ramps.md](handover/ramps.md)
 
@@ -198,7 +199,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,964 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,966 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.

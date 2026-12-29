@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)) and the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132)) are mended and in `main`; the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) waits for the owner |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143)) and the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) are mended and in `main`; raised ways that end in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142)) wait for the owner |
 
 ## Who does what
 
@@ -76,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:50.
+Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:52.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -96,11 +96,11 @@ and the switch for notifications that stay (126), small faults of the notificati
 [pavements that end where the other road begins](handover/pavements.md) (129, with 133), [an own inside for the trains of every line](handover/trains.md#the-inside-28-december-2026) and
 [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136),
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
-[its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), and [fronts with depth for all 15 real cars](handover/moving-cars.md) (140).
+[its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
+ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143), and [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144).
 
-**Finished, and waiting for the owner,** both in [pull request 143](https://github.com/umunero/klang-valley-3d/pull/143): ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137)). It comes from another
-session, the leader looked at it and joined it with `main`, together with a small repair for weak devices. And [the walk of the avatar](handover/avatar.md#his-walk-29-december-2026): each shoe stays where it comes down.
-**Not joined yet:** [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open. It stands on 137.
+**Finished, and waiting for the owner:** [145](https://github.com/umunero/klang-valley-3d/pull/145), the walk [where a stair begins and ends](#the-walk-mended); and [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open.
+The leader has not looked at 142 yet. It clashes with `main` in two places of this file, nowhere else.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -883,17 +883,20 @@ What stays:
 - Where two raised roads or two stairs of a footbridge meet, a shoe can still be some centimetres in the floor or over it.
 - At the top of some escalators the ceiling of the floor below reaches over the last steps. One sees it only from below.
 
-### The walk: mended, waits for the owner
+### The walk: mended
 
 "Fix the feet first", the owner said on 29 December 2026, before the next version goes online. His shoes stood on the right ground now, but the walk itself was still wrong: **the shoe that stood slid forward,** about 45 cm with every step, on a stair
 both shoes hovered over the steps for more than half of the time, and the dark spot under him was cut by the next step. Now each shoe has a place of its own in the city: it comes down there, stays until the body has gone over it, and goes on to the
 next one, on a stair to a step on which it fits. With that come steps about as long and as quick as those of real people, two steps of a stair at a time, hips that go up and down softly, a dark spot under each shoe, and the sound of a step when the shoe
-touches the ground. He is as quick as before. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026). Not in `main` yet, see [143](https://github.com/umunero/klang-valley-3d/pull/143).
+touches the ground. He is as quick as before. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026). In `main` and online since 29 December 2026, 20:51 ([143](https://github.com/umunero/klang-valley-3d/pull/143)).
 
-### The foot of ramps and footbridges: built, waits for the owner
+**A fault of this new walk is online, too:** before the first step down a stair his hips sink deep, as if he squatted, and where a stair begins and ends the shoes slide by up to 6 cm when he walks. The leader found it after going online: the ends of the stairs had
+been left out of the tests. It is mended in [145](https://github.com/umunero/klang-valley-3d/pull/145), with two new tests, and waits for the owner: [the numbers](handover/avatar.md#his-walk-29-december-2026).
+
+### The foot of ramps and footbridges: done
 
 **The foot of many ramps and footbridges hung in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. Now the sides and the rails begin on the ground,
-in the whole city: [handover/ramps.md](handover/ramps.md). Not in `main` yet, see [137](https://github.com/umunero/klang-valley-3d/pull/137) and [143](https://github.com/umunero/klang-valley-3d/pull/143). What is left stands [there](handover/ramps.md#what-is-left).
+in the whole city: [handover/ramps.md](handover/ramps.md). In `main` and online since 29 December 2026, 20:51 ([137](https://github.com/umunero/klang-valley-3d/pull/137) with [143](https://github.com/umunero/klang-valley-3d/pull/143)). What is left stands [there](handover/ramps.md#what-is-left).
 
 ## 17. Faults in and before the tunnels
 
