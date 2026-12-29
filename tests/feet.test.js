@@ -212,6 +212,16 @@ test('up a kerb and down from it, no shoe goes into the pavement, and the body g
   }
 });
 
+test('whoever pushes against a wall walks on the spot, with the shoes before it', () => {
+  const ground = stair(0, 0), WALL = 3, BODY = 0.32; // the body stops so far before a wall, see player.js
+  ground.solids.push = (x, z) => ({ x: Math.min(x, WALL - BODY), z, hit: x > WALL - BODY });
+  for (const [what, y, run] of [['walking', 0.5, false], ['running', 1, false], ['as fast as he can', 1, true]]) {
+    const all = play(ground, east(y, run), { from: -1, seconds: 6 }).slice(-120), tip = Math.max(...all.flatMap(({ shoes }) => shoes.flat().map(([x]) => x)));
+    assert.ok(tip < WALL, `${what}: a shoe is ${cm(tip - WALL)} in the wall`);
+    assert.ok(new Set(all.map(({ stands }) => String(stands))).size > 1, `${what}: the feet still go up and down`);
+  }
+});
+
 test('standing on a stair, both shoes lie on a step', () => {
   for (let i = 0; i < 12; i++) {
     const s = stair(0.63, 0.17), { shoes } = play(s, () => ({ yaw: 0 }), { from: 9 + i * 0.09, turn: i * 0.8, seconds: 0.7 }).at(-1);

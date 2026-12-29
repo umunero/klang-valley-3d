@@ -169,7 +169,7 @@ What stays:
 | `src/life/player.js` | Class `Player` uses `Avatar` with `LOOKS.traveller` |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet or a grid of pictures |
 | `tests/avatar.test.js` | 34 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, strap, pole or nothing, the hand takes the short way round and does not jump, a slope is not a stair, no tremble in a fast train when the step of the game is given, a step into a car is not a train, no NaN in 4000 random frames |
-| `tests/feet.test.js` | 16 tests: shoes on the paving, the kerbs, the bridges and the stairs that are drawn; a shoe that stands does not slide, the body does not jerk, steps as long and as quick as those of people, whole steps on a stair, the sound and the dark spots of the shoes, the walk in a train |
+| `tests/feet.test.js` | 17 tests: shoes on the paving, the kerbs, the bridges and the stairs that are drawn, and before a wall; a shoe that stands does not slide, the body does not jerk, steps as long and as quick as those of people, whole steps on a stair, the sound and the dark spots of the shoes, the walk in a train |
 
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac). The buffers are 108 KB (the limit is 150 KB),
 46 KB on `low` and `lowest`.
