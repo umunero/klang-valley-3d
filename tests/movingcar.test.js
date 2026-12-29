@@ -8,7 +8,8 @@ import { BONE, BONES, canMove, movingShape } from '../src/life/carparts.js';
 import { MODELS, MODEL_IDS, carShape } from '../src/life/carshapes.js';
 import { NOTHING, dotAt, photo } from './carlook.js';
 
-const IDS = MODEL_IDS.filter(canMove), MOST = 10000; // triangles
+// Triangles. The first Saga has an engine, a boot and linings of its own, see sagaparts.js: only the page to check the cars shows this form, one car at a time.
+const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 22000 };
 const each = (make) => Object.fromEntries(IDS.map((id) => [id, make(id)]));
 const shapes = each((id) => movingShape({ id })), stills = each((id) => carShape({ id, lod: 0 })); // stills: the simple form for the traffic, near by
 const boneOf = (layer, i) => layer.more[i * 4 + 3];
@@ -101,8 +102,8 @@ test('what is only made for open doors and lids stays hidden while they are shut
 
 test('a moving car stays light, and every part has something to show', () => {
   for (const id of IDS) {
-    const { solid, glass } = shapes[id], n = (solid.idx.length + glass.idx.length) / 3;
-    assert.ok(n <= MOST, `${id} has ${n} triangles, at most ${MOST}`);
+    const { solid, glass } = shapes[id], n = (solid.idx.length + glass.idx.length) / 3, most = OWN[id] ?? MOST;
+    assert.ok(n <= most, `${id} has ${n} triangles, at most ${most}`);
     const seen = new Set();
     for (const layer of [solid, glass]) for (let i = 0; i < layer.pos.length / 3; i++) {
       const b = boneOf(layer, i);
@@ -197,6 +198,31 @@ test('bonnet and lid open, and the rod meets the bonnet', () => {
 });
 
 const run = (m, seconds, each = () => {}) => { for (let t = 0; t < seconds; t += 1 / 30) { m.update(1 / 30); each(); } };
+
+test('with the bonnet open the painted edge below it is free: nothing of the openings in the front lies on it', () => {
+  const TIMES = 3, wrong = []; // three times as big, so one dot of the photo is 1.7 mm wide
+  for (const id of IDS) {
+    const { pos, idx, info, uv, more } = shapes[id].solid, nose = MODELS[id].length / 2, large = { idx, pos: pos.map((v, i) => (v - [nose - 0.3, 0.69, 0][i % 3]) * TIMES) };
+    const of = (i, kinds) => more[i * 4 + 3] === BONE.body && pos[i * 3] > nose - 0.75 && kinds.includes(info[i * 4]);
+    // From above, and from above in front. 38 and 39: the radiator, and what else lies in an opening. Paint with such a number is the edge along a gap. What is 3 cm before it is the edge of the opening.
+    for (const [turn, up] of [[0, 90], [0, 65], [25, 65]]) {
+      const [opening, edge] = [(i) => of(i, [38, 39]), (i) => of(i, [20]) && uv[i * 2] <= -19.9].map((wanted) => photo(large, wanted, (turn * Math.PI) / 180, (up * Math.PI) / 180).near);
+      let looked = 0, on = 0;
+      edge.forEach((y, i) => { if (y !== NOTHING) { looked++; if (opening[i] > y + 0.0002 * TIMES && opening[i] < y + 0.03 * TIMES) on++; } });
+      if (looked < 3000 || on) wrong.push(`${id} from ${turn} and ${up} degrees: something lies on ${on} of ${looked} dots`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('only what lies on the bonnet opens with it: the front below stays, with its panel and its badge', () => {
+  // Surfaces by their numbers in carshapes.js: paint and the lining below it. The Saga has bare painted metal there instead of a lining. The Myvi has more on its bonnet: a wing of chrome and the upper half of the slim grille.
+  const lining = { saga: '39 painted' }, more = { myvi: ['29', '30', '39', '39 painted'] };
+  for (const id of IDS) {
+    const { solid } = shapes[id], { info, idx } = solid, found = new Set([...idx].filter((i) => boneOf(solid, i) === BONE.bonnet).map((i) => `${info[i * 4]}${info[i * 4 + 3] ? ' painted' : ''}`));
+    assert.deepEqual([...found].sort(), ['20 painted', lining[id] ?? '31', ...(more[id] ?? [])].sort(), id);
+  }
+});
 
 test('what is wanted happens, and shuts again', () => {
   for (const id of IDS) {

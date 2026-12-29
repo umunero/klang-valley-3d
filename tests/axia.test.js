@@ -27,9 +27,9 @@ const PLACES = [
   ['side', FRONT, 0.05, 'tyre', 2], ['side', REAR, 0.05, 'tyre', 2], ['side', FRONT, 0.62, 'black', 1], ['side', REAR, 0.6, 'black', 1],
   // What goes round the corners: the lamps and both bumpers
   ['side', 1.55, 0.78, 'head lamp', 1], ['side', 1.43, 0.89, 'head lamp', 1], ['side', -1.63, 0.95, 'red lamp', 1], ['side', -1.7, 0.8, 'red lamp', 1], ['side', 1.55, 0.6, 'body', 2], ['side', -1.65, 0.62, 'body', 2],
-  // The front: the grille with the badge, the lamps beside it, the plate, a wide opening and a dark hollow at each side of it
-  ['front', 0.6, 0.78, 'head lamp', 2], ['front', 0.71, 0.77, 'head lamp', 1], ['front', 0.2, 0.71, 'black', 1], ['front', 0.2, 0.687, 'metal', 0], ['front', 0, 0.702, 'metal', 0], ['front', 0.655, 0.862, 'amber', 1],
-  ['front', 0, 0.54, 'plate', 1], ['front', 0.35, 0.56, 'body', 2], ['front', 0.2, 0.38, 'black', 1], ['front', 0.2, 0.351, 'metal', 0], ['front', 0.65, 0.41, 'black', 1], ['front', 0.55, 0.275, 'body', 1],
+  // The front: the grille with the badge, the lamps beside it, the plate, a wide opening and a dark hollow at each side of it. Their bars: carfronts.test.js
+  ['front', 0.6, 0.78, 'head lamp', 2], ['front', 0.71, 0.77, 'head lamp', 1], ['front', 0.2, 0.71, 'black', 1], ['front', 0, 0.702, 'metal', 0], ['front', 0.655, 0.862, 'amber', 1],
+  ['front', 0, 0.54, 'plate', 1], ['front', 0.35, 0.56, 'body', 2], ['front', 0.2, 0.38, 'black', 1], ['front', 0.65, 0.41, 'black', 1], ['front', 0.55, 0.275, 'body', 1],
   ['front', 0, 0.85, 'body', 2], ['front', 0, 1.25, 'window', 2], ['front', 0.45, 1.2, 'window', 1], ['front', 0, 1.46, 'body', 2], ['front', 0.88, 1.09, 'body', 1],
   // The back: the glass with a frame in the colour of the car, high lamps with a clear field, the badge, and in the bumper the plate and two reflectors
   ['back', 0, 1.2, 'window', 2], ['back', 0.4, 1.2, 'window', 1], ['back', 0.62, 1.1, 'body', 1], ['back', 0, 1.44, 'body', 1], ['back', 0.69, 0.9, 'red lamp', 1], ['back', 0.6, 0.77, 'red lamp', 1],

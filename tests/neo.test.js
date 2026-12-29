@@ -29,7 +29,7 @@ const PLACES = [
   ['side', 1.74, 0.74, 'head lamp', 1], ['side', -1.79, 0.9, 'red lamp', 1], ['side', 1.7, 0.45, 'body', 2], ['side', -1.8, 0.5, 'body', 2],
   // The front: no grille, only the badge, two round reflectors in each lamp, a wide opening and a fog lamp at each side of it
   ['front', 0.63, 0.74, 'head lamp', 1], ['front', 0.5, 0.71, 'head lamp', 2], ['front', 0, 0.695, 'metal', 0], ['front', 0.25, 0.7, 'body', 2], ['front', 0, 0.55, 'body', 2], ['front', 0, 0.43, 'plate', 1], ['front', 0.2, 0.36, 'black', 1],
-  ['front', 0.6, 0.4, 'black', 1], ['front', 0.535, 0.38, 'metal', 0], ['front', 0.55, 0.255, 'black', 0], ['front', 0.38, 0.38, 'body', 1], ['front', 0, 0.9, 'body', 2], ['front', 0, 1.2, 'window', 2], ['front', 0.2, 1.39, 'body', 1],
+  ['front', 0.6, 0.4, 'black', 1], ['front', 0.535, 0.38, 'head lamp', 0], ['front', 0.55, 0.255, 'black', 0], ['front', 0.38, 0.38, 'body', 1], ['front', 0, 0.9, 'body', 2], ['front', 0, 1.2, 'window', 2], ['front', 0.2, 1.39, 'body', 1],
   // The back: the window under the spoiler, the plate in a hollow of the tailgate, lamps with two round ones inside, and the exhaust in the middle
   ['back', 0, 1.2, 'window', 1], ['back', 0.4, 1.12, 'window', 1], ['back', 0, 1.33, 'body', 1], ['back', 0, 0.872, 'plate', 1], ['back', 0.3, 0.88, 'black', 1], ['back', 0.45, 0.85, 'body', 2], ['back', 0.58, 0.87, 'red lamp', 1],
   ['back', 0.64, 0.905, 'amber', 0], ['back', 0.625, 0.838, 'metal', 0], ['back', 0, 0.6, 'body', 2], ['back', 0.3, 0.4965, 'black', 0], ['back', 0, 0.275, 'metal', 0],

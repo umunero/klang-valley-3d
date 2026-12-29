@@ -262,6 +262,16 @@ test('where the solid part of a way ends close to a corner, there is an undersid
   }
 });
 
+test('on weak devices the outside of a rail stands a little further out than the floor: in one plane with it, dots of the floor shine through', () => {
+  for (const [what, more, l, high] of KINDS) for (const e of rising(more, l, high)) {
+    const look = looks(buildRoads(tileOf([e]), flat, 2, null, true).mesh);
+    for (const t of [0.25, 0.5, 0.9]) for (const side of [-1, 1]) for (const up of [-0.1, 0.1]) {
+      const far = look(l * t, side * (e.width / 2 + 2), l * t, 0, high * t + up);
+      assert.ok(far > 1.95 && far < 1.99, `${what}: from 2 m beside its floor one sees ${far.toFixed(3)} m far at x ${(l * t).toFixed(1)}`);
+    }
+  }
+});
+
 test('beside a street of the same height a ramp has no rail, and one begins where it is a step higher', () => {
   const street = piece(0, 1, [-60, 0, 80, 0], { width: 9 }), ramp = piece(2, 3, [-10, 4, 70, 12], { width: 4.6, lift: Float32Array.of(0, 4) }), { walls } = bodies([street, ramp]);
   for (let i = 0; i < walls.length; i += 6) {

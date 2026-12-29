@@ -37,14 +37,14 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
 
 - **Four doors**, each with its lining, arm rest, handle and crank. They swing out, go a little too far and come back. Let go they fall shut, and the car trembles.
 - **Four windows** go down into the doors. A rear window stops where the wheel arch leaves no room, and the small pane behind its upright is fixed, as in the real cars.
-- **Bonnet** with its rod, below it the engine, battery, radiator, air filter and bottles. **Boot lid or tailgate**, below it the boot with the red case for the warning triangle.
+- **Bonnet** with its rod, below it the engine, battery, radiator, air filter and bottles. **Boot lid or tailgate**, below it the boot with the red case for the warning triangle. The [Saga](saga.md#the-inside-the-engine-and-the-boot) has an engine, a boot and linings of its own.
 - **Mirrors** fold, the **petrol flap** opens, the **wipers** always finish their way back.
 - **Driving:** wheels roll and steer, the steering wheel turns, the body leans in bends and dips when it brakes. Brake lamps and indicators follow. Before it drives, everything is shut.
 
 ## Weak devices
 
 - It is a **fourth shape** of a car, only for a car that really moves. The three shapes for the traffic are the same as before, to the last triangle, so the city costs nothing more.
-- At most 10,000 triangles with the glass. All parts move in the graphics chip, by one list of 23 places: a car is one piece to draw, and one more for its glass.
+- At most 10,000 triangles with the glass, only the Saga may have 22,000 (`OWN` in `tests/movingcar.test.js`): the page shows one car at a time. All parts move in the graphics chip, by one list of 23 places: a car is one piece to draw, and one more for its glass.
 - `plain: true` gives the simple shine for weak devices, as in the traffic.
 - **It is not in the city yet.** The cars in the jams ([roads.md](../roads.md#the-cars-in-the-3d-city)) have only the three simple shapes, and nothing of this is loaded there.
 
@@ -56,7 +56,9 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
 | `src/life/carmoves.js` | where the parts are in a pose. No three.js, no new lists |
 | `src/life/carmotion.js` | how they get there: doors, springs, driving |
 | `src/life/movingcar.js` | draws it |
+| `src/life/sagaparts.js` | the parts that only the Saga has |
 | `tests/movingcar.test.js` | checks every car that has `opens`, also that nothing from inside is seen while all is shut |
+| `tests/sagaparts.test.js` | checks the parts of the Saga, and that the city does not load them |
 | `tests/carskin.test.js` | checks that lamps and plates are seen whole, near and far, and that the shine of a front bumper has no upright edge |
 
 ## Clean edges
@@ -76,12 +78,23 @@ The body of a car is made of flat pieces that meet at folds. Most small faults c
 
 ## Openings in a front
 
-Since 29 December 2026 an opening in a bumper can go in, instead of being a black patch on the paint. The [Myvi](myvi.md#the-front-that-is-not-flat) is the sample, the other 14 still have patches. Only the near shape and the one with
-moving parts have it. All in `src/life/carshapes.js`:
+Since 29 December 2026 what is open in a front goes in, instead of being a black patch on the paint: grilles, openings in the bumpers, hollows for fog lamps and indicators. The [Myvi](myvi.md#the-front-that-is-not-flat) came first, then the
+other 14 real cars. Only the near shape and the one with moving parts have it. All in `src/life/carshapes.js`, each front in a function of its own, from `kancilFront` to `arenaFront`:
+
+| Name | What it does |
+|---|---|
+| `mouth(pen, panels, skin, ring, …)` | an opening: the paint turns into it all around, black walls go back, bars lie in it, and at its end stands the radiator |
+| `nook(pen, panels, skin, ring, …)` | a hollow with a black floor. `fogLamp` and `pane` draw what lies in it |
+| `socket(pen, panels, mat, ring, …)` | a lamp that lies a little back in the paint, in a black frame |
+| `emblem(…)`, `strip(…)` | a raised badge, and a raised strip such as a frame of chrome |
+| `gape`, `edgesOf`, `along`, `under` | outlines that follow the lines of the body, and the slope below the edge of the bonnet |
+
+They are made of these simpler ones:
 
 | Name | What it does |
 |---|---|
 | `Panels.open(end, ring, made, parts)` | cuts a hole with any outline into the paint and gives its edges to `made`. `parts` says how to cut the outline into pieces without inner corners |
+| `sewn(piece, places)` | where an outline ends in the middle of an edge of the paint, the piece on the other side gets a corner there too. Else single dots of that edge stay open |
 | `rim(pen, edges, steps)` | strips along these edges: first the paint that turns inwards, then the wall |
 | `slat(pen, mat, line, form)` | a bar along a line, with a cross section of its own |
 | `between(pen, mat, a, b, out, shade)` | what lies between two lines |
@@ -89,10 +102,26 @@ moving parts have it. All in `src/life/carshapes.js`:
 
 - **What lies in an opening brings its own shade** (`DEEP`, `BAR`, `SHADED`, `FINS`), see [car-paint.md](car-paint.md#openings). Only strong devices draw a soft shade in corners.
 - **The outline of an opening and what fills it share the same points.** Else one sees past the edge, from above first of all.
+- **An outline follows a line of the body exactly, or stays clearly beside it**, more than 1 mm. Between a fold and an outline that nearly lies on it a splinter of paint is left, and its light is wrong.
 - **A narrow strip of paint that looks down** below a sharp edge is a row of light dots from some metres away. Make it black, like the lower side of the lip of the Myvi (`lip` in `bumpersOf()`).
-- **Under the bonnet** all pieces stay below the edge of the bumper, which slopes down behind the gap. Look at it with the bonnet open.
-- `tests/myvi.test.js` checks all this for the Myvi. A second car should take these tests over, not copy them: put them into `tests/carlook.js` then.
-- **Room:** the Myvi needed 524 triangles. Free up to the limit of 10,000 are 376 on the Inspira, 462 on the Bezza, 496 on the Saga, 530 on the Gen-2 and 666 to 2,028 on the others.
+- **No strip of paint of a few millimetres** beside or below a number plate or between two openings: from a few metres away it is a row of light dots. The edge there is `dark`.
+- **Paint that turns inwards is `SHADED`, not `PAINT`**: it has the metal and the dust of the paint around it, but no clear coat. In the coat of so small a round edge the sun is a row of white dots.
+- **A slat in a hollow bends where the floor of the hollow does** (`folds`): give its line a corner there, or the floor comes through it.
+- **Where an opening gets narrow at its outer end**, the radiator is cut aslant, or its corner stands in the paint. `mouth` does that itself.
+- **One looks into some grilles from above, over the bonnet.** Bars there are closed behind (`CLOSED`), and a badge in front of an opening has a back (`free` in `emblem`).
+- **Under the bonnet** all pieces stay below the edge of the bumper, which slopes down behind the gap. An opening right below that edge needs a `high` made with `under`, so that its upper wall slopes too, or the wall lies as a black wedge on the
+  painted edge when the bonnet is open. The felt below the bonnet keeps away from its free edge. The walls of the engine room right behind a radiator that one sees are black, and what
+  is painted there keeps 1 cm away from what one sees of it (`src/life/carparts.js`). What lies on the body has no name of its own and moves with the part that is nearest, but never with the bonnet if it lies below its free edge. Look at it with
+  the bonnet open.
+- **Both sides of a piece are drawn.** One that is wound the wrong way looks right in a picture: only the tests see it.
+- `tests/carfronts.test.js` checks all 15 fronts. A new car needs a line in its table `FRONTS`.
+- **Room:** the fronts took 222 to 522 triangles each near by. With everything that moves the Myvi has 9,992 now, the Gen-2 and the Inspira 9,956, and 10,000 is the limit. The Arena has most room: 1,634.
+
+## The upper edge of a bumper
+
+A bumper with `joined` ends at the lowest line of the body, whose corners lie elsewhere than those of the line below it. Joined by their numbers, the pieces between both run aslant on some cars, and the light on them is creased. With `zip: true` in
+its table each corner meets the nearest one on the other line instead: the shortest way along the whole edge on which no piece turns over. Ten bumpers have it: the rear ones of the Savvy and the Inspira, both of the Waja, the Satria Neo, the
+Rusa and the Arena. On the Myvi, the Bezza, the Axia and the Viva it was worse than before, so they do not. Compare both in a picture, near by and from the side, before you choose.
 
 ## A new car
 
@@ -106,19 +135,36 @@ Each entry is a row of the ribbon by its x, from the hinge to the free edge. The
 of the car. `hatch`: the lid opens into the cabin. `side`: it turns around its right edge, as on the Kenari. `coupe: true` beside `opens` is for a car without rear doors, as the Satria Neo. `small`, and `slide` beside `opens`, are for a van, see [rusa.md](rusa.md). `bed` is for a pick-up, see [arena.md](arena.md). A row of the bonnet with `true` behind its column has a slanted edge from there to the next row. All the rest comes from what the table has already, and `mirrors`, `wipers` and `petrol` say themselves which pieces are theirs. The near shape
 should stay under about 6,800 triangles, because doors, engine and boot add up to 3,164.
 
+## A car with parts of its own
+
+Since 29 December 2026 the Saga has an engine, a boot, linings of the doors and small things in the cabin that no other car has. `OWN` in `carparts.js` names the file with them. Each entry stands in for what all other cars share:
+
+| Name | What it is |
+|---|---|
+| `bay`, `dim` | how little light gets to a place under the bonnet, and everywhere else, see [car-paint.md](car-paint.md#metal-vinyl-and-cloth) |
+| `metal` | the surface of the bay and of the inner sides of bonnet and boot lid |
+| `lining`, `roof` | the colours of the doors and of the roof |
+| `card`, `ends` | what is on the inner side of a door, and what one sees at the end of the dashboard with a door open |
+| `cabin` | the small things inside: dials, switches, levers, pedals, belts, grips |
+| `scuttle`, `engine`, `lids`, `boot` | the wall behind the engine, the engine, the frames in the lids, the boot |
+
+- The tools at the top of `sagaparts.js` can serve the next car too: `turned` for all that is round, `hose` for hoses and cables, `block` for boxes with round edges, `Twin` for what is on both sides. Then move them into a file of their own.
+- What stands behind the seats belongs to the boot of such a car: `carparts.js` leaves out the pieces with the names `raised` and `back`.
+- **The engine has to stay under the shut bonnet**, which is lowest in front. A test measures it: at least 1 cm.
+
 ## Guessed
 
-- **The engine, the boot and the linings of the doors** are the same simple ones for all four cars, by eye. No photos of the real ones were used.
+- **The engine, the boot and the linings of the doors** are the same simple ones for all cars but the Saga, by eye. Those of the [Saga](saga.md#the-inside-the-engine-and-the-boot) are like such a car was built then. No photos of the real ones were used, for none of them.
 - **How far things open:** doors 65 to 69 degrees, bonnet 50, tailgate 77, boot lid 72.
 - **Pulling away, braking and springs** are set by eye, not by the data of the makers.
 
 ## Joined with the newest `main`
 
-29 December 2026, "Join 124", on the branch `main-q0kjph`, pull request [136](https://github.com/umunero/klang-valley-3d/pull/136). In between the insides of the trains, the buses at Pasar Seni and the pavements had come into `main`.
+29 December 2026, "Join 124", [136](https://github.com/umunero/klang-valley-3d/pull/136), in `main` and online since 15:48. In between the insides of the trains, the buses at Pasar Seni and the pavements had come into `main`.
 
 - **Blank plates also for the 20 buses, vans and taxis** that came with 117: the wish holds for every vehicle.
 - **Two rows of light dots on the new front of the Myvi are gone:** along the lower edge of the lip, and where the paint turns into the openings. Now the first is black and the second has no shine, see
-  [Openings in a front](#openings-in-a-front) and [car-paint.md](car-paint.md#openings). The private page "Vehicle check" still shows them.
+  [Openings in a front](#openings-in-a-front) and [car-paint.md](car-paint.md#openings).
 - **Checked:** all 2,912 tests pass, `npm run build` and `npm run build:garage` work, `npm run check:stations` finds nothing new at 175 stations. All 15 cars from in front and behind, before and after. The jam at Ampang
   Park by day and at night, and the buses at Pasar Seni. The page to check the cars with 1240 × 800 and 320 × 568 points. The street before Lot 10 is as heavy as before.
 - **Not checked:** a real phone, and a computer with a graphics chip.

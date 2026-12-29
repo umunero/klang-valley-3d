@@ -8,7 +8,7 @@ import { movingShape } from '../src/life/carparts.js';
 import { MODELS } from '../src/life/carshapes.js';
 import { el } from '../src/ui/dom.js';
 import { icon } from '../src/ui/icons.js';
-import { ALWAYS, CARS, MADE, allPhotos, drawingLink, photoLink, sizeOf } from './carfacts.js';
+import { ALWAYS, CARS, MADE, allPhotos, drawingLink, guesses, photoLink, sizeOf } from './carfacts.js';
 import { asText, openMarks } from './carmarks.js';
 import Maker from './garageworker.js?worker&inline';
 import { openYard } from './yard.js';
@@ -105,7 +105,7 @@ function showFacts() {
     el('section', el('h3', 'Compare with the real car'),
       el('div.row', ...c.photos.map(([text, file]) => link('a.link', text, photoLink(file))), link('a.link', 'More photos', allPhotos(c))),
       el('p.soft', 'The photos open on Wikimedia Commons, in a new tab.')),
-    el('section', el('h3', 'Look here first'), el('p.soft', MADE[how] + (yard ? ' Tap a line to see the place.' : '')), el('ul.spots', ...[...c.guess, ...ALWAYS.guess.filter(([, , not]) => not !== now)].map(line))),
+    el('section', el('h3', 'Look here first'), el('p.soft', MADE[how] + (yard ? ' Tap a line to see the place.' : '')), el('ul.spots', ...guesses(now).map(line))),
     el('section', el('h3', 'Not a mistake'), el('ul.points', ...[...ALWAYS.meant, ...c.meant].map((text) => el('li', text)))),
     el('section', el('h3', 'Size'),
       el('table', el('thead', el('tr', el('th', { scope: 'col' }, 'Without mirrors'), el('th', { scope: 'col' }, 'Model'), el('th', { scope: 'col' }, 'Real car'))),

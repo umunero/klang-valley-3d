@@ -32,8 +32,9 @@ await test.look({ from: [-7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 - The other cars are one smooth shell. One knows a Kancil by its windows, lamps and bumpers, so its body is put together from panels (`Panels`): a ribbon from the front
   bumper over the roof to the rear bumper, two sides and two bumpers. Pieces that meet at a small angle share their light, all others have an edge.
 - The wheels are those of the other cars, with a cap of their own that has eight slots (`cap` in the table).
-- Triangles: 6,408 near, 736 in the middle, 144 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
+- Triangles: 6,646 near, 736 in the middle, 144 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
   no more than the heaviest of the other cars has: 778 and 144.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): three slats in the slot between the lamps, a bar in the opening of the bumper and the radiator behind the number plate, the indicators a little back in the paint, a raised badge. **Guessed:** how deep all this is.
 - It took 9 kB (compressed), the Saga 5 kB more. Since 28 December 2026 only somebody who sees cars loads their shapes, see `src/workshop/cars.js`.
 - `tests/kancil.test.js` checks size, wheels, lamps, number plates, the lines around the doors, what one sees at 64 places, that there are no gaps, that nothing of the inside sticks
   out, and that the driver sees the steering wheel.
@@ -74,7 +75,8 @@ y 0.566, the tail lamps reach around the corner to z 0.677, and the rear plate i
 
 ## Not like the real one
 
-- **Left out on purpose:** the names "Kancil" and "Perodua" and the sign in the badge (no logos), locks, the nuts on the wheel caps, the fine slats in the slot between the lamps.
+- **Left out on purpose:** the names "Kancil" and "Perodua" and the sign in the badge (no logos), locks and the nuts on the wheel caps.
+- **Simpler:** the slot between the lamps has three slats, those of the real car are finer.
 - **Guessed:** the inside. It has the light grey dashboard and dark seats of the photos, but its sizes are by eye. Also the numbers of the colours and how common each one is.
   Six names are from [Wikipedia](https://en.wikipedia.org/wiki/Perodua_Kancil): Kristal White, Kilauan Silver, Bunga Raya Red, Blue Mica, Classic Blue, Violet Purple. The light
   blue one was seen on a photo, its name is not known.

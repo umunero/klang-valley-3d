@@ -26,7 +26,8 @@ await test.look({ from: [-3.6, 0.9, 1.9], to: [-1.75, 0.6, 0.4], hours: 11, fov:
 - `grips` makes the handles of the Myvi and of the Bezza. It was cut out of the Myvi, which did not change by it.
 - `bar`, the upright in the window of the rear door, needs its corners in this order: lower rear, lower front, upper front, upper rear. The moving window reads them that way.
 - `tests/bezza.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps. `tests/movingcar.test.js` checks the parts that move.
-- Triangles: about 6,380 near, 778 in the middle, 144 far away.
+- Triangles: 6,682 near, 776 in the middle, 142 far away. With everything that moves 9,838, the limit is 10,000.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille with two bright bars and the badge on them, an opening in the bumper with two black bars and the radiator behind them, and at each side a hollow with two bars and the fog lamp. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also which bars are bright.
 
 ## Sizes
 

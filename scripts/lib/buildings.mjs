@@ -72,7 +72,8 @@ function guessFloors(kind, tags, area, cx, cz) {
   }
 }
 
-// "building=yes" says nothing, so go by size and by what the neighbours are.
+// "building=yes" says nothing, so go by size and by what the neighbours are. Of what comes out as a shop here, the city takes back what stands on the ground of a
+// school, hospital or place of worship, or has the name of one in it: shared/grounds.js.
 function kindOfUnknown(area, cx, cz, around) {
   const near = around.at(cx, cz);
   const votes = { house: 0, shop: 0, factory: 0, flat: 0 };
