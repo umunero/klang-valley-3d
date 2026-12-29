@@ -15,7 +15,7 @@ are called with `yield*`: they draw in pieces. Every block says in a comment abo
 | [flights.js](flights.js) | `*escalator(t, { foot, top, y0, y1, … })` and `*stairs(…)` that people really walk on, with what is closed below them. With `bare: true` an escalator is only steps, glass and handrails: the station draws its sides and what one sees from below itself, as in [bukitbintang/under.js](../bukitbintang/under.js). Strong devices also get a small light beside every step, and in the round ends of the glass a steel knob |
 | [climb.js](climb.js) | Only numbers: `climb(row, hall)` makes a whole way from the hall up to the street out of one row of a plan, see [below](#from-the-hall-up-to-the-street) |
 | [ways.js](ways.js) | `*wayUp(t, hall, way, …)` draws such a way below the ground: its stairs and escalators, walls, ceiling and lamps. A `way` comes from `climb.js` |
-| [heads.js](heads.js) | `heads(t, openings(t.ways), { x0, x1, w, … })` draws what lies around its upper end, between the glass walls in the street: the level floor, low walls around the openings, and the white wall that says where they lead |
+| [heads.js](heads.js) | `heads(t, openings(t.ways), { x0, x1, w, … })` draws what lies around its upper end, between the glass walls in the street: the level floor, low walls around the openings, and the white wall that says where they lead. `stoop(t, { x0, w })`: a low step before the door, and a second one where the street lies lower |
 | [fittings.js](fittings.js) | What stands and hangs there: `*gateRow` (across the hall or along it), `overGates` (the yellow plate over the lanes), `*counter` (the round desk), `column` (`under`: before this long side the ceiling is dark, `color`: of its glass, `joints`: so high its panels end), `*machines` (for tickets, in a wall or in a white block that is `deep`), `*vending`, `*kiosk`, `*parcels` (lockers), `standee`, `posts` (with a band between them), `fence` (frames of square steel with glass), `doors`, `fireBox`, `frame`, `hanging` (signs) |
 | [wallside.js](wallside.js) | What stands and hangs at the walls: `totem` and `maps`, `*cafe`, `leaf` (a flat white door), `hatch` and `escape` (doors for the fire service and to get out), `gadget` (buttons and boxes), `sheets`, `note`, `fares`, `darkPane`, `banner`, `shutter`, `steelFrame`, `streetLift`, `ledge`, `flag` (a sign that sticks out), `exitLamp` |
 | [shops.js](shops.js) | Two shops that one looks into: `*shop` (donuts) and `*teaShop`. `shining()` writes a word in letters of light. Names and goods are ours, not those of real shops |
@@ -46,7 +46,7 @@ how high the street is there and where the glass house stands. All else follows 
 | --- | --- |
 | `src/transit/walks/bukitbintang.js` | the parts and points of the walk: `out` (the stairs) and `house` (the floor above), with `top`, `line` and `peeks` |
 | `src/transit/stations.js` | `holeOf()`: the opening in the ground. `tunnelOf()`: where the way lies close below it. `entranceOf()`: where the house stands. Both worlds are drawn on these stairs |
-| `wayUp()` and `heads()` | what one sees |
+| `wayUp()`, `heads()` and `stoop()` | what one sees |
 | `shared/stations.js` | has the places of the entrances once more, because the tools for the map know no plan. A test compares them |
 
 - The ways are drawn in meshes of their own, one set for each entrance (`way` of the `room` of a station). They show with the rooms below, and from the street when somebody is near.

@@ -240,17 +240,23 @@ hall below at the same time. The monorail station next door never had such a mom
 | F | stairs, an escalator up | 9.73 m | four times 14 steps | 1.9 m further |
 
 - **What is real, what is a guess:** which of them have escalators is [M] and [P], how high the hall lies [H]. The heights of the street are those of the map in the 3D city. How many steps a flight has, how
-  deep they are and how long the landings, are guesses [E], but for the lower half of the stairs of Pintu C. No flight has more than 16 steps.
+  deep they are and how long the landings, are guesses [E], but for the lower half of the stairs of Pintu C. No flight has more than 16 steps. The low step before the doors of A, C, E and F is one
+  too, and the second one at the left half of C, where the pavement lies up to 24 cm lower: nobody has measured what is there.
 - **Three glass houses moved a little** ([shared/stations.js](../../shared/stations.js)), so that they stand right over the ways that come up from the hall. Their openings are now as wide as the ways. Two footpaths of
   the map were moved aside for that, at Pintu F and along the long house of Pintu C, and at Pintu E a railing at the kerb is gone.
 - **One place says where everything is:** `EXITS` in [plan.js](../../src/stations/bukitbintang/plan.js), made into steps by [climb.js](../../src/stations/hall/climb.js). The opening in the ground, the walk, the
   tunnel, the floor of the glass house and the tests all read it. So whoever changes a number there changes all of them.
-- **The two worlds are both drawn** from 7 m before a mouth in the hall up to the glass house, and in the street a few metres before a door. The street gets quieter on the way down, not silent all at once,
-  and the cars in the jam stay as long as one sees them.
+- **The two worlds are both drawn** from 7 m before a mouth in the hall up to the glass house, and in the street from 12 m before a door. From farther away they are too when the camera looks down from high
+  over the street, for then one sees down the stairs. The street gets quieter on the way down, not silent all at once, and the cars in the jam stay as long as one sees them.
+- **Nothing should stand still in place of the dark moment.** What shows up on the way went to the graphics chip in the very picture where one saw it first, up to 38 MB for a single one at Pintu C. Now it goes
+  there before, one thing with every picture while somebody is near the stairs ([ahead.js](../../src/world/ahead.js)): about 1 MB at most on the way up, 3 MB on the way down. How smooth that is on a real
+  device has not been looked at yet.
 - **The file of this place is loaded when somebody comes near.** Until it is there a slab of stone closes the stairs, or people would fall in. Usually that is over long before somebody is there.
 - **At all other stations below the ground** the picture still goes dark for a moment at the stairs to the street.
 
 `tests/hall-ways.test.js` goes over every step of these ways, `tests/bukitbintang-walk.test.js` walks down and up at each Pintu with the real camera: never dark, both worlds there, no jump.
+`tests/bukitbintang-see.test.js` looks from many places in the hall and in the street, also from high up and through the eyes, whether one sees through a door into a world that is not drawn.
+`tests/ahead.test.js` is about what goes to the graphics chip before.
 `tests/open-over-stairs.test.js` and `tests/openings.test.js` look that nothing of the map hangs into them or lies on the floor of the glass houses.
 
 ## The tracks

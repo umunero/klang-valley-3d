@@ -423,6 +423,9 @@ on the floor, and the guide and the lesson say one step at a time. At the other 
 
 The distance is the straight line between the two stations in the map data. How to make a new place: `docs/handover/walks.md`. Look at videos of the real way first.
 
+**Bukit Bintang is half done:** since 29 December 2026 one can walk the whole way there, from the platform of the monorail over the street down to the platforms of the MRT and back, and nothing goes dark
+([how](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall)). Open: the planner, the guide and the lesson do not lead along it yet. They still offer the button "Change to …", which jumps.
+
 **Watch out: the Ampang Line and the Sri Petaling Line share the same track** and the same platforms, from Sentul Timur to
 Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra Heights.
 

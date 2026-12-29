@@ -12,6 +12,33 @@ const HIGH = 2.7; // the white wall
 const HOLD = 3; // up to here nobody jumps over them. The camera looks past that
 const LAP = 0.002; // the pieces of the floor reach over each other, or one could see through the joints
 
+const SILL = 0.3, RISER = 0.13, GOING = 0.35, SUNK = 0.02; // metres, the steps before the door: how deep the upper one is, how high and how deep the next, and so far they reach into the ground
+
+// Of a flat piece, or a line, the part over the ground. Its corners: { x, z, over }, over: how far each is over the ground.
+const dry = (ring) => ring.flatMap((p, i) => {
+  const q = ring[(i + 1) % ring.length], k = p.over / (p.over - q.over), more = (p.over > 0) !== (q.over > 0) ? [{ x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k, over: 0 }] : [];
+  return p.over > 0 ? [p, ...more] : more;
+});
+
+// The steps of granite from the street up to the level floor of a house: one, and before it a second where the street lies lower than that. x0, w: as in heads().
+// They end at the ground: it is drawn a little farther from the camera than it is (uPush in world/materials.js), so what lies just below it would show.
+export function stoop({ b, floor, high }, { x0, w }) {
+  const half = w - 0.05, out = x0 - SILL, n = Math.ceil(half / 0.3);
+  b.use(GRANITE, KIND.tile, { night: 0.35 });
+  for (const [front, back, y] of [[out, x0, 0], [out - GOING, out, -RISER]]) {
+    const corner = (x, z) => ({ x, z, over: y - high(x, z) });
+    const side = ([p, q]) => q && b.face([[p.x, y - p.over - SUNK, p.z], [q.x, y - q.over - SUNK, q.z], [q.x, y, q.z], [p.x, y, p.z]]);
+    for (let i = 0; i < n; i++) {
+      const [z0, z1] = [i, i + 1].map((k) => ((2 * k) / n - 1) * half), top = dry([corner(front, z1), corner(back, z1), corner(back, z0), corner(front, z0)]);
+      if (top.length > 2) b.face(top.map(({ x, z }) => [x, y, z]));
+      side(dry([corner(front, z0), corner(front, z1)]));
+    }
+    side(dry([corner(back, -half), corner(front, -half)]));
+    side(dry([corner(front, half), corner(back, half)]));
+  }
+  for (const [from, to, y] of [[out - 0.7, out, -0.3], [out, x0, 0]]) floor([[from, y, half], [to, 0, half], [to, 0, -half], [from, y, -half]]);
+}
+
 // The openings of all ways of an exit, from left to right for whoever goes down: { x0, x1, z0, z1, drop }.
 export const openings = (ways) => ways.flatMap(openingsOf).sort((a, b) => a.z0 - b.z0);
 

@@ -105,7 +105,7 @@ test('and so at the landmarks', async (t) => {
 
 // On the stairs of a station: what is drawn there, and where a foot goes.
 test('on all kinds of stairs a foot finds the steps that are drawn', (t) => {
-  for (const [code, what] of [['KG12', 'a raised station'], ['KG17', 'the entrances of one below the ground'], ['KG16', 'a big hall'], ['MR4', 'the monorail'], ['AG7', 'an old station']]) {
+  for (const [code, what] of [['KG12', 'a raised station'], ['KG17', 'the entrances of one below the ground'], ['KG18A', 'one where the stairs go on down to the hall'], ['KG16', 'a big hall'], ['MR4', 'the monorail'], ['AG7', 'an old station']]) {
     const st = by(code), s = stations.list[st.id], { around, seen } = look([st]);
     let many = 0, good = 0, most = 0;
     for (const { floors: f } of s.inner.entries) for (let i = 0; i < f.length; i += 9) {

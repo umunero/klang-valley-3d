@@ -5,10 +5,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { climb, holeOf, openingsOf } from '../src/stations/hall/climb.js';
-import { heads, openings } from '../src/stations/hall/heads.js';
+import { heads, openings, stoop } from '../src/stations/hall/heads.js';
 import { wayUp } from '../src/stations/hall/ways.js';
 import { CEILINGS, CLIMBS, EXITS, FLOORS } from '../src/stations/bukitbintang/plan.js';
 import { standing } from '../src/stations/parts.js';
+import { Build } from '../src/world/build.js';
 import { heights, stage, walk } from './stage.js';
 
 const F = FLOORS.hall, hall = { y: F, high: CEILINGS.hall }, RAIL = 2.75;
@@ -211,5 +212,26 @@ test('the ceiling of the hall goes on into the way before it rises, and ends hal
     assert.ok(way.ceiling(0) === F + hall.high && way.bend > 0.4, `${title(way)}: it rises ${way.bend.toFixed(2)} m from the mouth on`);
     const drop = way.street - way.ceiling(way.tail);
     assert.ok(drop > 0.45 && drop < 1.6, `${title(way)}: it ends ${drop.toFixed(2)} m below the street`);
+  }
+});
+
+test('the steps before a door end at the pavement, and there is a second one only where the street lies lower', () => {
+  const x0 = -8, w = 3;
+  for (const [what, high, lower] of [
+    ['level with the floor', () => 0, []], ['a little lower', () => -0.05, []], ['falling to the left, as before Pintu C', (x, z) => -0.15 + z * 0.028, [-2.95, 0.71]], ['much lower', () => -0.24, [-2.95, 2.95]],
+  ]) {
+    const b = new Build(), floors = [];
+    stoop({ b, floor: (ring) => floors.push(ring), high }, { x0, w });
+    const at = (k) => b.pos.slice(k * 3, k * 3 + 3), low = [];
+    for (let i = 0; i < b.idx.length; i += 3) {
+      const [p, q, r] = [0, 1, 2].map((k) => at(b.idx[i + k])), [u, v] = [q, r].map((o) => o.map((n, k) => n - p[k])), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      for (const [x, y, z] of [p, q, r]) assert.ok(y > high(x, z) - 0.021, `${what}: ${((high(x, z) - y) * 100).toFixed(0)} cm under the pavement at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+      const level = Math.abs(n[1]) > Math.hypot(n[0], n[2]);
+      if (level) assert.ok(n[1] > 0, `${what}: the top of a step looks up`);
+      else assert.ok(n[0] < 1e-9 && (Math.abs(n[2]) < 1e-9 || n[2] * p[2] > 0), `${what}: the front looks to the street, and the ends to the sides`);
+      if (level && p[1] < -0.01) low.push(p[2], q[2], r[2]);
+    }
+    assert.deepEqual(low.length ? [Math.min(...low), Math.max(...low)].map((z) => +z.toFixed(2)) : [], lower, `${what}: from where to where the lower step goes`);
+    assert.equal(floors.length, 2, 'one walks up over a slope, not over steps');
   }
 });

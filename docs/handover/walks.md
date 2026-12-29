@@ -49,7 +49,8 @@ Every room and every piece of the way is a part. `guide.where()` says in which o
 | `own` | a piece of the way that is a room of its station: with the one named in `begins` the raised station begins, at KL Sentral the main hall | "You have arrived", the time and metres left, the step "Change" |
 
 At Bukit Bintang the stairs to the street have a `top` too, since 29 December 2026. So nobody is moved from the hall into the street there: one just walks on
-([how](../places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall)). `peeks` in the plan of such a way are the doors in the street from where one sees down into the rooms below.
+([how](../places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall)). `peeks` in the plan of such a way are the doors in the street from where one sees down into the rooms below:
+from close by (`peek()` in `passage.js`), and from farther away when the camera looks down from high over the street (`above()`).
 
 Masjid Jamek has no marks for gates: all of it is behind them. At all other raised stations `guide.where()` says it from the platform somebody was on
 last (`travel.from`).

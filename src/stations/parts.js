@@ -49,8 +49,8 @@ function plate(b, ring, x0, x1) {
 // x0, x1: from the mouth to the back. w: half the width. h0, h1: height in front and behind. slant: how much higher the right side is.
 // name: the board above the stairs. frame: colour of the doorway. down: the board behind the stairs. bare: a side without glass.
 // rim: colour of the metal round the mouth; edge: a colour for a lit strip along the top of it, if there is one. tint: the colour of the glass.
-// inside: where the stairs go on down to the hall in one piece. It draws all that lies between the glass walls itself, from the level floor to the white wall, see
-// hall/heads.js. portal: there the doorway stands then.
+// inside: where the stairs go on down to the hall in one piece. It draws all that lies between the glass walls itself, from the steps before the door and the level
+// floor to the white wall, see hall/heads.js. portal: there the doorway stands then.
 export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high, rim = GREY, edge, tint = GLASS, inside = null, portal }) {
   const { b, g, plain } = t;
   const top = (x, z) => mix(h0, h1, (x - x0) / (x1 - x0)) + (slant * z) / w, lean = 0.22, [ends, tail] = inside ? [x1, x1] : [-3.3, 4.5];
@@ -59,13 +59,7 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
     const n = Math.max(1, Math.round((to - from) / step));
     return Array.from({ length: n + 1 }, (_, i) => mix(from, to, i / n));
   };
-  if (inside) {
-    // Its floor is level: where the street before the door lies lower, two steps of granite lead up to it.
-    const out = x0 - 0.3, low = rise(out) - 0.4, wide = w - 0.05;
-    b.use(GRANITE, KIND.tile, { night: 0.35 }).box(out, x0, low, 0, -wide, wide, 'xY').box(out - 0.35, out, low, -0.13, -wide, wide, 'xY');
-    for (const [from, to, y] of [[out - 0.7, out, -0.3], [out, x0, 0]]) t.floor([[from, y, wide], [to, 0, wide], [to, 0, -wide], [from, y, -wide]]);
-    inside();
-  }
+  inside?.();
   // The floor in front of the stairs follows the ground.
   const porch = inside ? [] : row(x0, ends - 0.6);
   for (let i = 1; i < porch.length; i++) {

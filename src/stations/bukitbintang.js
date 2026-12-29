@@ -12,7 +12,7 @@ import { motorbikes } from './bukitbintang/bikes.js';
 import { shopBoard } from './bukitbintang/helpers.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { passage } from './bukitbintang/passage.js';
-import { heads, openings } from './hall/heads.js';
+import { heads, openings, stoop } from './hall/heads.js';
 import { pintuD } from './bukitbintang/pintud.js';
 import { room } from './bukitbintang/room.js';
 import { shell } from './bukitbintang/shell.js';
@@ -66,7 +66,7 @@ const names = { name: 'station', down: 'trains' };
 const house = (x1, look) => ({
   build(t) {
     const open = openings(t.ways), [{ door: x0, w }] = t.ways, size = { x0, x1, w };
-    crystal(t, { ...size, ...names, ...look, high: t.high, portal: open.reduce((x, q) => Math.min(x, q.x0), 0) - 0.45, inside: () => heads(t, open, { ...size, ...names }) });
+    crystal(t, { ...size, ...names, ...look, high: t.high, portal: open.reduce((x, q) => Math.min(x, q.x0), 0) - 0.45, inside: () => (stoop(t, size), heads(t, open, { ...size, ...names })) });
   },
 });
 const entrances = {
