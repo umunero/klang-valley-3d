@@ -218,8 +218,9 @@ const lined = (pts) => pts.map((p, i) => [EDGE + (i < 2 ? 0 : 0.05), p[1]]);
 // ---------- the whole shape ----------
 
 // The shape of one car, as plain lists like those of carShape(), and joints: how each part moves, see bonesOf() in carmoves.js.
-export function movingShape({ id }) {
-  const spec = KNOWN[id], own = OWN[id], notes = new Notes(), parts = known(notes, own ? { ...spec, inside: own.inside } : spec, 0), { on, rows, body } = parts;
+// dressed: false leaves the outside of the first Saga as it is in the city, for the tests that compare both.
+export function movingShape({ id, dressed = true }) {
+  const spec = KNOWN[id], own = OWN[id], notes = new Notes(), parts = known(notes, own ? { ...spec, inside: own.inside, ...(dressed && own.shape) } : spec, 0), { on, rows, body } = parts;
   // From above also the windscreen and its black border, which have no name. In front only what is there, or one would find the tail of the car through an opening.
   const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), fins: skinOf(notes.list.filter((f) => f.mat === FINS), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(spec, at0), bonnet = cover(spec.opens.bonnet, at0), lid = cover(spec.opens.lid, at0);
@@ -288,6 +289,7 @@ export function movingShape({ id }) {
   for (const f of notes.list) {
     const [px, py, pz, kind] = f.now, side = pz < 0 ? 1 : 0, m = middle(f.pts), left = m[2] < 0 ? 1 : 0;
     if (kind === PART.front || kind === PART.rear) {
+      if (own && dressed) continue; // it has its own wheels, see sagaskin.js
       // The inner side of a wheel is one dark disc: it is hardly ever seen, and that saves some triangles.
       const inner = f.pts.every((p) => Math.abs(p[2]) < Math.abs(pz) - spec.tyre * 0.49);
       if (inner && f.mat.kind === TYRE.kind) continue;
@@ -364,7 +366,9 @@ export function movingShape({ id }) {
   joints.front = bonnet.hinge[3];
   out.dim = own?.dim ?? null;
   doorsOf({ spec, ways, both, block, joints, on, skin, own, out });
-  own?.cabin({ out, ways, parts, joints, eye: MODELS[id].eye, side: ([x, y]) => { const z = on([x, y])[2]; return [x, y, skin.right(x, y, z) ?? z]; }, BONE, LOOSE });
+  const side = ([x, y]) => { const z = on([x, y])[2]; return [x, y, skin.right(x, y, z) ?? z]; };
+  own?.cabin({ out, ways, parts, joints, eye: MODELS[id].eye, side, BONE, LOOSE });
+  if (own && dressed) own.dress({ out, spec, rows, skin, side, BONE });
   if (spec.slide) Object.assign(joints.doors[1], { slide: spec.slide });
   coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose, own });
   if (spec.opens.small) bottlesOf({ out, joints, bonnet });

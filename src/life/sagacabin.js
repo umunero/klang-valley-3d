@@ -3,7 +3,7 @@
 //
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: there stands too what they do not show, and what the restorers changed.
 
-import { CHROME, K, PAINT, SAGA_HANDLES, SAGA_MIRRORS, SHADED, add, cross, dot, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { CHROME, DEEP, K, PAINT, SAGA_HANDLES, SAGA_MIRRORS, SHADED, add, cross, dot, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, strapOf, viewOf } from './cabinpaint.js';
 import { buckles, middle } from './sagaconsole.js';
 import { HUB, TILT, dash, wheel } from './sagadash.js';
@@ -126,7 +126,8 @@ const HOUSING = { hex: 0x1d1f22, kind: K.trim };
 const LOCK_AT = SAGA_HANDLES.lock, WIDE = 0.148, TALL = 0.079;
 const anew = ({ mat, pts }) => (mat === CHROME ? pts.every(([x, y]) => Math.hypot(x - LOCK_AT[0], y - LOCK_AT[1]) < 0.013) : pts.every((p) => Math.abs(p[2]) > 0.6) && SAGA_HANDLES.at.some(([a, b]) => pts.every(([x, y]) => x > a - 0.002 && x < a + WIDE + 0.002 && y > b - 0.002 && y < b + TALL + 0.002)));
 // A frame in the colour of the car with a hollow for the fingers, and over that a dark flap that one pulls. The hollow is lit as if it were 14 mm deep, but it lies in the 5 mm of the frame: the door behind it has no hole.
-function handles({ out, side, BONE }) {
+// painted: on the car of 1990 the flap has the colour of the car too, and the hollow below it is black.
+function handles({ out, side, BONE }, painted) {
   const on = (x, y) => { const o = side([x, y]); return plane(o, sub(side([x + 0.03, y]), side([x - 0.03, y])), sub(side([x, y + 0.03]), side([x, y - 0.03]))); };
   SAGA_HANDLES.at.forEach(([x, y], i) => {
     const place = on(x + WIDE / 2, y + TALL / 2), twin = new Twin(out, BONE.door + 2 - i * 2, BONE.door + 3 - i * 2), form = panel(-WIDE / 2, WIDE / 2, -TALL / 2, TALL / 2, 0.009);
@@ -136,9 +137,9 @@ function handles({ out, side, BONE }) {
     const flatter = Object.create(twin, { face: { value: (mat, pts, n, uv) => twin.face(mat, pts.map((p) => { const far = dot(sub(p, place(0, 0)), place.out); return add(p, place.out, 0.0046 + (far - 0.0046) * 0.13 - far); }), n, uv) } });
     out.dim = (p, way) => { const v = dot(sub(p, place(0, 0)), unit(sub(place(0, 1), place(0, 0)))); return Math.min(0.92, 0.25 + 0.6 * soft(-0.026, 0.002, v) + 0.25 * Math.max(0, -way[1])); };
     const ring = (d, far, k = 1) => panel(d - WIDE / 2, WIDE / 2 - d, d - TALL / 2, TALL / 2 - d, Math.max(0.003, 0.009 - d)).map(([u, v]) => place(u, v * k, far));
-    loft(flatter, SHADED, [ring(0.0068, 0.0046), ring(0.0082, 0.002), ring(0.0108, -0.003), ring(0.0148, -0.0072), ring(0.0193, -0.0092), ring(0.0248, -0.0098), ring(0.0248, -0.0098, 0)], { out: place.out });
-    out.dim = null;
-    pebble(twin, HOUSING, place, panel(-0.0705, 0.0705, -0.003, 0.0295, 0.006), [[0.002, 0.001], [0, 0.0024], [0, 0.0058], ...edge(0.0032, 0.0088)]);
+    loft(flatter, painted ? DEEP : SHADED, [ring(0.0068, 0.0046), ring(0.0082, 0.002), ring(0.0108, -0.003), ring(0.0148, -0.0072), ring(0.0193, -0.0092), ring(0.0248, -0.0098), ring(0.0248, -0.0098, 0)], { out: place.out });
+    out.dim = painted ? () => 9 : null;
+    pebble(twin, painted ? PAINT : HOUSING, place, painted ? panel(-0.0595, 0.0595, -0.0045, 0.0265, 0.005) : panel(-0.0705, 0.0705, -0.003, 0.0295, 0.006), [[0.002, 0.001], [0, 0.0024], [0, 0.0058], ...edge(0.0032, 0.0088)]);
   });
   const lock = on(...LOCK_AT), twin = new Twin(out, BONE.door, BONE.door + 1);
   turned(twin, CHROME, lock(0, 0, -0.003), lock.out, [[0, 0.0116], [0.0046, 0.0116], [0.0064, 0.0108], [0.007, 0.0092], [0.0066, 0.0078], [0.0066, 0]], 22, 0);
@@ -251,7 +252,7 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   mirror(pen, [eye.x, eye.y, eye.z]);
   doorMirrors({ out, BONE });
   wipers({ out, joints, BONE });
-  handles({ out, side, BONE });
+  handles({ out, side, BONE }, parts.spec.dressed);
   out.dim = light;
 }
 

@@ -8,6 +8,7 @@ import { hardOf } from './cabinpaint.js';
 import { SAGA_CABIN } from './sagacabin.js';
 import { bay, engine, walls } from './sagaengine.js';
 import { light } from './sagalight.js';
+import { SHAPE, dress } from './sagaskin.js';
 import { LEFT, Twin, UP, block, dots, flat, hose, plane } from './shaping.js';
 
 const cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl }), cloth = (hex) => ({ hex, kind: K.weave });
@@ -96,4 +97,4 @@ function boot({ out, both, mouth, BONE }) {
 // The arches of the rear wheels go 0.42 m to the middle of the car. In front of the axle they end sooner, there is the back seat
 const arch = (p) => (p[0] < -0.4 && p[0] > -0.965 && p[1] > 0.3 && Math.abs(Math.abs(p[2]) - 0.42) < 1e-4 ? [p[0], p[1], Math.sign(p[2]) * 0.575] : p);
 
-export const SAGA_PARTS = { ...SAGA_CABIN, arch, dim: light, bay, metal: SHADED, ends, walls, engine, lids, boot, seal: (i) => (i > 4 ? SHADED : undefined) }; // around the bay only the bulkhead has a strip of rubber
+export const SAGA_PARTS = { ...SAGA_CABIN, arch, dim: light, bay, metal: SHADED, ends, walls, engine, lids, boot, shape: SHAPE, dress, seal: (i) => (i > 4 ? SHADED : undefined) }; // around the bay only the bulkhead has a strip of rubber
