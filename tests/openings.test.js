@@ -55,7 +55,8 @@ for (const plain of [false, true]) {
       const { mesh } = buildRoads(tile, terrain, 2, null, plain), before = flatParts(mesh), tall = mesh.idx.slice(0, mesh.high);
       cutOut(mesh, rings);
       const after = flatParts(mesh), corners = mesh.pos.length / 3;
-      assert.deepEqual(mesh.idx.slice(0, mesh.high), tall, 'raised roads stay as they are');
+      // Only the numbers count: with more than 65,535 corners cutOut() takes a list of a larger kind.
+      assert.deepEqual([...mesh.idx.subarray(0, mesh.high)], [...tall], 'raised roads stay as they are');
       assert.ok(mesh.pos.every(Number.isFinite) && mesh.idx.every((i) => i < corners) && mesh.dir.length === corners * 4 && mesh.a.length === corners * 4);
       assert.ok(area(after) <= area(before) + 0.01 && area(before) - area(after) < rings.length * 80, `${key}: ${area(before) - area(after)} m2 are gone`);
       for (const e of exits) {
