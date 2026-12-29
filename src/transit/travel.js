@@ -5,7 +5,7 @@ import { clamp, ease, smooth, turnTo } from '../core/math.js';
 import { Hall } from '../stations/hall.js';
 import { RATIO } from '../life/avatar-dress.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
-import { CEIL, DECK, LOOKS, RAIL, holdsOf, layoutOf, seatsOf } from './cars.js';
+import { CEIL, DECK, LOOKS, holdsOf, kindOf, layoutOf, seatsOf, waysOf } from './cars.js';
 import { OnFoot } from './onfoot.js';
 import { platformNo } from './passage.js';
 
@@ -450,11 +450,15 @@ export class Ride {
     this.turn = q.turn;
     this.face = this.game.player.turn - q.turn;
     this.from = this.now.stop;
-    this.look = LOOKS[line.family];
+    this.look = LOOKS[kindOf(line.family, k)];
     this.doors = layoutOf(line).doors; // of one car
-    this.seats = [seatsOf(line, false), seatsOf(line, true)]; // of a car in the middle, and of one at the end
-    this.holds = [holdsOf(line, false), holdsOf(line, true)];
-    this.place = { x: 0, z: 0 };
+    const both = (of) => [of(line, false, this.look), of(line, true, this.look)]; // of a car in the middle, and of one at the end
+    this.seats = both(seatsOf);
+    this.holds = both(holdsOf);
+    this.ways = both(waysOf);
+    this.place = { x: 0, z: 0, face: 0 };
+    this.past = 0; // on which side the camera goes past a pole in the aisle
+    this.lz = NaN; // and how far from the middle it is
     if (!this.wasFirst) this.aim = (this.car - (line.cars - 1) / 2) * line.carLen + this.x > 0 ? Math.PI : 0;
   }
 
@@ -465,10 +469,21 @@ export class Ride {
     return least;
   }
 
+  // The first car has its nose the other way: its places are turned round.
+  get turned() {
+    return this.car === 0 ? -1 : 1;
+  }
+
+  // Of a car in the middle, or of one at the end.
+  own(both) {
+    return both[this.car === 0 || this.car === this.line.cars - 1 ? 1 : 0];
+  }
+
   // How far from the middle people can stand at this place in the car.
   room(x, z) {
-    const { line, now } = this;
+    const { line, now } = this, ways = this.own(this.ways), at = x * this.turned;
     const W = line.width / 2, door = this.toDoor(x);
+    for (let i = 0; i < ways.narrow.length; i++) if (at > ways.narrow[i][0] && at < ways.narrow[i][1]) return ways.tight;
     if (door < 0.62) {
       const side = Math.sign(z) || 1;
       return now.stop && now.stop.side === side && now.doors > OPEN && door < 0.45 ? W + 1 : W - 0.42;
@@ -477,7 +492,7 @@ export class Ride {
       const end = (x > 0 && this.car === line.cars - 1) || (x < 0 && this.car === 0);
       if (!end) return 0.34;
     }
-    return W - 0.13 - 0.46 - 0.26;
+    return ways.side;
   }
 
   ends() {
@@ -506,6 +521,7 @@ export class Ride {
       if (this.sitting) {
         this.sitting.x *= -1;
         this.sitting.z *= -1;
+        this.sitting.face += Math.PI;
       }
     }
     let q = trains.car(line, t, this.car, this.pose);
@@ -533,6 +549,18 @@ export class Ride {
     this.vx = ease(this.vx, gx, 11, dt);
     this.vz = ease(this.vz, gz, 11, dt);
     let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
+    if (!this.sitting) {
+      // Round the poles in the aisle. Who walks straight at one goes past it.
+      const { poles, clear } = this.own(this.ways);
+      for (let i = 0; i < poles.length; i++) {
+        const px = poles[i] * this.turned, d = Math.hypot(nx - px, nz);
+        if (d >= clear) continue;
+        const ox = d > 1e-3 ? (nx - px) / d : 0, oz = d > 1e-3 ? nz / d : 1, along = this.vz * ox - this.vx * oz, go = Math.hypot(this.vx, this.vz);
+        const more = Math.max(0, 0.6 * go - Math.abs(along)) * dt * (along < 0 ? -1 : 1);
+        nx = px + ox * clear - oz * more;
+        nz = oz * clear + ox * more;
+      }
+    }
     const [lo, hi] = this.ends();
     nx = clamp(nx, lo, hi);
     const width = this.sitting ? Infinity : this.room(nx, nz); // seats are beside the aisle
@@ -557,7 +585,7 @@ export class Ride {
     if (this.sitting) {
       this.x = ease(this.x, this.sitting.x, 9, dt);
       this.z = ease(this.z, this.sitting.z, 9, dt);
-      this.face += turnTo(this.face, this.sitting.z > 0 ? -Math.PI / 2 : Math.PI / 2) * (1 - Math.exp(-10 * dt));
+      this.face += turnTo(this.face, this.sitting.face) * (1 - Math.exp(-10 * dt));
     }
 
     // Where that is in the world
@@ -581,13 +609,13 @@ export class Ride {
   // What the avatar can hold on to, seen from the body, x ahead and z to the right: the rail above, the nearest strap that hangs from it, and
   // the nearest pole. Which of them a hand gets to, rig.js knows.
   reach(player) {
-    const { x, z, face, car, line } = this, first = car === 0, { straps, high, poles } = this.holds[first || car === line.cars - 1 ? 1 : 0];
-    const c = Math.cos(face), s = Math.sin(face), rail = (z < 0 ? -RAIL : RAIL) - z;
+    const { x, z, face, turned } = this, { straps, high, poles, rail: far } = this.own(this.holds);
+    const c = Math.cos(face), s = Math.sin(face), rail = (z < 0 ? -far : far) - z;
     player.railX = rail * s;
     player.railZ = rail * c;
     let along = 99, least = Infinity;
     for (const at of straps) {
-      const d = (first ? -at : at) - x; // the first car has its nose the other way
+      const d = turned * at - x;
       if (Math.abs(d) < Math.abs(along)) along = d;
     }
     player.strapX = along * c + rail * s;
@@ -644,34 +672,38 @@ export class Ride {
     this.game.time = (this.game.time + seconds / 60) % 1440;
   }
 
-  // The seat beside the player, or null.
+  // The seat beside the player, or null: on the side where they stand, or look to from the middle of the aisle.
   seat() {
-    const { line, place } = this;
-    const first = this.car === 0, end = first || this.car === line.cars - 1;
-    if (Math.abs(this.x) > line.carLen / 2 - (end ? this.look.nose + 0.4 : 0.5)) return null;
-    if (this.toDoor(this.x) < 1.1 || Math.abs(this.z) < 0.2) return null;
+    const { line, place, turned } = this, look = Math.sin(this.face);
+    const side = Math.abs(this.z) >= 0.2 ? Math.sign(this.z) : Math.abs(look) > 0.7 ? Math.sign(look) : 0;
+    if (!side || this.toDoor(this.x) < 1.1 || Math.abs(this.x) > line.carLen / 2 - 0.4) return null;
     // Not on somebody's lap. In a full car people make room for one more.
-    const free = this.game.passersby?.freeSeat(this);
+    const free = this.game.passersby?.freeSeat(this, side);
     if (free) return free;
-    let least = Infinity;
-    for (const at of this.seats[end ? 1 : 0]) {
-      const x = first ? -at : at, d = Math.abs(x - this.x); // the first car has its nose the other way
-      if (d < least) [least, place.x] = [d, x];
+    const seats = this.own(this.seats);
+    let least = Infinity, best = null;
+    for (let i = 0; i < seats.length; i++) {
+      const at = seats[i], z = at.z * turned;
+      if (z * side < 0) continue;
+      const d = Math.abs(at.x * turned - this.x) + Math.abs(z - this.z) * 0.2; // of two seats side by side the one at the aisle
+      if (d < least) [least, best] = [d, at];
     }
-    if (least > 0.45) return null; // some cars have no seats beside the driver's place
-    place.z = Math.sign(this.z) * (line.width / 2 - 0.42);
+    if (!best || Math.abs(best.x * turned - this.x) > 0.53) return null; // some cars have no seats beside the driver's place
+    place.x = best.x * turned;
+    place.z = best.z * turned;
+    place.face = best.face + (turned < 0 ? Math.PI : 0);
     return place;
   }
 
   // Sits down. The view turns to the player, seen from over the aisle, or through the eyes to the other side.
   sit(seat) {
-    const { yaw } = this.game.follow, { c, s } = this.pose, side = Math.sign(seat.z);
-    this.sitting = { x: seat.x, z: seat.z };
-    if (this.camera === 1) this.aim = (-side * Math.PI) / 2;
+    const { yaw } = this.game.follow, { c, s } = this.pose, side = Math.sign(seat.z), ahead = Math.cos(seat.face);
+    this.sitting = { x: seat.x, z: seat.z, face: seat.face };
+    if (this.camera === 1) this.aim = seat.face;
     else if (!this.camera) {
-      // Forwards or backwards, whichever is closer. Near the end of the car away from it, or its wall is in the way.
+      // Forwards or backwards, whichever is closer. Near the end of the car away from it, or its wall is in the way. Who looks along the car is seen from ahead.
       const last = this.line.carLen / 2 - 2.5;
-      const back = Math.abs(seat.x) > last ? seat.x < 0 : Math.sin(yaw) * c + Math.cos(yaw) * s > 0;
+      const back = Math.abs(ahead) > 0.5 ? ahead > 0 : Math.abs(seat.x) > last ? seat.x < 0 : Math.sin(yaw) * c + Math.cos(yaw) * s > 0;
       this.aim = back ? Math.PI - side * 0.5 : side * 0.5;
     }
   }
@@ -704,11 +736,20 @@ export class Ride {
     const W = line.width / 2 - 0.3;
     // Near the middle of the car there is more to see than close to the windows, or between the people who sit
     // there. It also stays away from the rails with the straps, which hang 0.5 m from the middle.
-    const lz = clamp((-dx * q.s + dz * q.c) * 0.5, -0.24, 0.24);
+    let lz = clamp((-dx * q.s + dz * q.c) * 0.5, -0.24, 0.24), need = 0;
     let lx = dx * q.c + dz * q.s;
     const end = this.look.face ? line.carLen / 2 - this.look.nose - 0.15 : line.carLen / 2 - this.look.nose * 0.5; // before the wall behind the nose, as far as the camera can see without the nose inside
     if (this.car === line.cars - 1) lx = Math.min(lx, end);
     if (this.car === 0) lx = Math.max(lx, -end);
+    // It goes past the poles in the aisle, too, on the side where it is.
+    const { poles } = this.own(this.ways);
+    for (let i = 0; i < poles.length; i++) need = Math.max(need, 0.34 * (1 - smooth(0, 0.9, Math.abs(lx - poles[i] * this.turned))));
+    if (need < 0.02) this.past = 0;
+    else {
+      this.past ||= Math.sign(this.lz || lz || this.z) || 1;
+      lz = this.past * Math.max(lz * this.past, need);
+    }
+    this.lz = lz = Number.isNaN(this.lz) ? lz : ease(this.lz, lz, 14, dt);
     c.x = q.x + q.c * lx - q.s * lz;
     c.z = q.z + q.s * lx + q.c * lz;
     if (Math.hypot(c.x - player.x, c.z - player.z) < 0.5 / RATIO) player.visible = false;

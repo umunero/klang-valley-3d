@@ -1,15 +1,14 @@
 // Pasar Seni: the MRT station below Jalan Sultan (KG16) and the raised LRT station on Jalan Sultan Mohamed (KJ14), with Petaling
 // Street, the Sri Maha Mariamman Temple, Central Market and the bus hub around them. Looked up on 25 December 2026, see
 // docs/places/pasarseni.md for every source. The entrances stand where OpenStreetMap has them. Simplified: the lifts are
-// missing, the shop houses of Petaling Street are the made-up ones of the map, and the signs of the bus hub carry only the lines
-// that klia2.info listed on 15 November 2026.
+// missing, and the shop houses of Petaling Street are the made-up ones of the map.
 
 import { SITES } from '../../shared/stations.js';
 import { KIND } from '../world/build.js';
 import { flat } from '../world/fronts.js';
 import { boardAcross, covered, crystal, pylon, signpost, standing, tactile } from './parts.js';
 import { boards as hallBoards, hall } from './pasarseni/hall.js';
-import { BAYS, RAIL_THINGS, boards as hubBoards, hub } from './pasarseni/hub.js';
+import { BAYS, BUSES, RAIL_THINGS, boards as hubBoards, hub } from './pasarseni/hub.js';
 import { bridge, house } from './pasarseni/link.js';
 import { boards as marketBoards, market } from './pasarseni/market.js';
 import { boards as templeBoards, temple } from './pasarseni/temple.js';
@@ -166,7 +165,7 @@ export default {
   id: 'pasarseni', x: -1700, z: 1530, r: 330,
   // Strips without trees: [x, z, x, z, width].
   bare: [[-1665, 1705, -1624, 1708, 10], [-1796, 1735, -1778, 1742, 9]],
-  boards, entrances, doors: [], hall, walk,
+  boards, entrances, doors: [], hall, walk, buses: BUSES,
   *far(t) { yield* far(t); },
   *near(t) { yield* near(t); },
 };

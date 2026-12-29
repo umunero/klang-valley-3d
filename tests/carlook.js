@@ -27,25 +27,26 @@ const kept = new Map();
 export function look(id, lod) {
   assert.ok(MODEL_IDS.includes(id), `there is no ${id} among the vehicles`);
   const key = `${id}${lod}`;
-  if (!kept.has(key)) {
-    const shape = carShape({ id, lod }), points = [], triangles = [];
-    for (const list of [shape.solid, shape.glass]) {
-      if (!list) continue;
-      const from = points.length;
-      for (let i = 0; i < list.pos.length / 3; i++) {
-        points.push({
-          at: list.pos.slice(i * 3, i * 3 + 3), dir: list.dir.slice(i * 4, i * 4 + 3), uv: list.uv.slice(i * 2, i * 2 + 2),
-          what: surface(list, i), kind: list.info[i * 4], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
-        });
-      }
-      for (let i = 0; i < list.idx.length; i += 3) {
-        const [a, b, c] = [0, 1, 2].map((k) => points[from + list.idx[i + k]]), u = b.at.map((v, k) => v - a.at[k]), w = c.at.map((v, k) => v - a.at[k]);
-        triangles.push({ a: a.at, u, w, n: cross(u, w), corners: [a, b, c], what: a.what, part: a.part });
-      }
-    }
-    kept.set(key, { points, triangles });
-  }
+  if (!kept.has(key)) kept.set(key, parts(carShape({ id, lod })));
   return kept.get(key);
+}
+export function parts(shape) {
+  const points = [], triangles = [];
+  for (const list of [shape.solid, shape.glass]) {
+    if (!list) continue;
+    const from = points.length;
+    for (let i = 0; i < list.pos.length / 3; i++) {
+      points.push({
+        at: list.pos.slice(i * 3, i * 3 + 3), dir: list.dir.slice(i * 4, i * 4 + 3), uv: list.uv.slice(i * 2, i * 2 + 2),
+        what: surface(list, i), kind: list.info[i * 4], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
+      });
+    }
+    for (let i = 0; i < list.idx.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => points[from + list.idx[i + k]]), u = b.at.map((v, k) => v - a.at[k]), w = c.at.map((v, k) => v - a.at[k]);
+      triangles.push({ a: a.at, u, w, n: cross(u, w), corners: [a, b, c], what: a.what, part: a.part });
+    }
+  }
+  return { points, triangles };
 }
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

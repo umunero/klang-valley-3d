@@ -22,6 +22,7 @@ import { Follow, Player } from './life/player.js';
 import { Places } from './places.js';
 import { loadStreets, tilesNear } from './roads/streets.js';
 import { preload } from './stations/index.js';
+import { Buses } from './transit/buses.js';
 import { Guide } from './transit/guide.js';
 import { Planner } from './transit/planner.js';
 import { Stations, stationSurfaces } from './transit/stations.js';
@@ -530,6 +531,7 @@ async function fillCity(game, { shop, files, lines, from, back, share }) {
     guide: () => new Guide(game, game.planner),
     places: () => new Places(game),
     fountains: () => new Fountains(world),
+    buses: () => new Buses(world, game.stations.streets.list, (material) => programs.make(material)),
     ...(await others),
     sound: () => new Sound(game),
   };
@@ -596,6 +598,7 @@ export async function openCity(game, { lines, files, from, back, loading }) {
           game.stations.update(x, z, game.travel.foot.passage);
           game.landmarks.update(x, z, game.dots);
           game.fountains.update(x, z);
+          game.buses.update(x, game.player.y, z);
         }
         game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y, game.hours);
       },
