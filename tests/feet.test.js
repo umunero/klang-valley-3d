@@ -1,0 +1,201 @@
+// The foot of ramps, footbridges and stairs, see raise() and split() in src/world/roads.js: from where they leave the ground they have sides down to it and
+// a rail, and one still gets on to them there.
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ROAD } from '../shared/kinds.js';
+import { SOLID, SURFACE, buildRoads } from '../src/world/roads.js';
+import { Solids } from '../src/world/solids.js';
+import { indexWalls } from '../src/world/walls.js';
+import { above, cityTile, flat, piece, terrain, tileOf } from './streets.js';
+
+const THICK = SOLID[0] - 2; // metres, of a road for cars. Up to SOLID there is a wall below it, above that it is a bridge
+
+// How far one sees level from a to b before some concrete is in the way that looks at them, in metres, at the height y. Infinity: nothing is.
+function looks({ pos, idx, dir, a }) {
+  const cells = new Map(), cell = (v) => Math.floor(v / 4);
+  for (let i = 0; i < idx.length; i += 3) {
+    if ((a[idx[i] * 4 + 3] & 0xffff) >> 8 !== SURFACE.concrete || Math.abs(dir[idx[i] * 4 + 1]) > 60) continue; // it does not stand
+    const f = [0, 1, 2].flatMap((k) => [...pos.subarray(idx[i + k] * 3, idx[i + k] * 3 + 3)]);
+    for (let x = cell(Math.min(f[0], f[3], f[6])); x <= cell(Math.max(f[0], f[3], f[6])); x++) for (let z = cell(Math.min(f[2], f[5], f[8])); z <= cell(Math.max(f[2], f[5], f[8])); z++) {
+      const key = x * 65536 + z;
+      if (cells.has(key)) cells.get(key).push(f);
+      else cells.set(key, [f]);
+    }
+  }
+  return (ax, az, bx, bz, y) => {
+    const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
+    let best = Infinity;
+    for (const key of new Set(Array.from({ length: Math.ceil(l) + 1 }, (_, i) => cell(ax + dx * Math.min(i, l)) * 65536 + cell(az + dz * Math.min(i, l))))) for (const [px, py, pz, qx, qy, qz, rx, ry, rz] of cells.get(key) ?? []) {
+      if (y < Math.min(py, qy, ry) - 1e-4 || y > Math.max(py, qy, ry) + 1e-4) continue;
+      const ux = qx - px, uy = qy - py, uz = qz - pz, vx = rx - px, vy = ry - py, vz = rz - pz, hy = dz * vx - dx * vz, det = ux * -dz * vy + uy * hy + uz * dx * vy; // as Möller and Trumbore do it
+      if (det < 1e-9) continue; // one sees its back only
+      const sx = ax - px, sy = y - py, sz = az - pz, u = (sx * -dz * vy + sy * hy + sz * dx * vy) / det, cx = sy * uz - sz * uy, cy = sz * ux - sx * uz, cz = sx * uy - sy * ux, v = (dx * cx + dz * cz) / det;
+      if (u < -1e-3 || v < -1e-3 || u + v > 1.001) continue;
+      const t = (vx * cx + vy * cy + vz * cz) / det;
+      if (t >= 0 && t <= l) best = Math.min(best, t);
+    }
+    return best;
+  };
+}
+
+// How high the drawn surface of a road is at a place, if one lies there about as high as y
+const BESIDE = new Set([SURFACE.concrete, SURFACE.pavement, SURFACE.kerb]);
+const surface = (mesh) => {
+  const at = above([mesh, 0, 0]);
+  return (x, z, y) => at(x, z).filter(([h, kind]) => !BESIDE.has(kind) && Math.abs(h - y) < 0.7).sort((p, q) => Math.abs(p[0] - y) - Math.abs(q[0] - y))[0]?.[0];
+};
+
+// Somebody walks from place to place, [x, z], as in src/life/player.js. h: so high above the ground they start. Returns where they end, and how high.
+function walk(solids, land, places, h = 0) {
+  let [x, z] = places[0], y = solids.floor(x, z, land.at(x, z) + h, 0.55);
+  for (const [px, pz] of places.slice(1)) for (let i = 0; i < 2000 && Math.hypot(px - x, pz - z) > 0.03; i++) {
+    const l = Math.hypot(px - x, pz - z), p = solids.push(x + ((px - x) / l) * Math.min(l, 0.05), z + ((pz - z) / l) * Math.min(l, 0.05), 0.32, y + 0.45, y + 1.75);
+    if (Math.hypot(p.x - x, p.z - z) < 1e-3) break;
+    [x, z] = [p.x, p.z];
+    y = solids.floor(x, z, y, 0.55);
+  }
+  return { x, z, up: y - land.at(x, z) };
+}
+
+const bodies = (roads, land = flat) => {
+  const walls = [], { lifts } = buildRoads(tileOf(roads), land, 2, walls);
+  return { walls, solids: new Solids({ terrain: land, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) }) };
+};
+
+const KINDS = [['a road', { width: 7 }, 40, 3.5], ['a narrow road', { cls: ROAD.service, width: 3.5 }, 24, 2.2], ['a footpath', { cls: ROAD.path, width: 2.2 }, 14.1, 3], ['stairs', { cls: ROAD.steps, width: 2.4 }, 9.4, 5.8]];
+const LANDS = [['flat', flat], ['a slope', { at: (x) => x * 0.06 }], ['a slope across it', { at: (x, z) => z * 0.08 }], ['a crease', { at: (x, z) => Math.max(0, x * 0.1, z * 0.1 - 0.2) }]];
+// A way that rises from the ground at x = 0, h metres on l metres, one way round and the other, also where it comes over the ground from further away.
+const rising = (more, l, h) => [[[0, 0, l, 0], [0, h]], [[l, 0, 0, 0], [h, 0]], [[-15, 0, 0, 0, l, 0], [0, 0, h]], [[l, 0, 0, 0, -15, 0], [h, 0, 0]]].map(([pts, lift]) => piece(-1, -1, pts, { ...more, lift: Float32Array.from(lift) }));
+
+test('from the ground on a ramp, a footbridge and stairs have sides, and nobody looks through under them, also from far away and on weak devices', () => {
+  for (const [what, more, l, high] of KINDS) for (const [where, land] of LANDS) for (const e of rising(more, l, high)) for (const [detail, plain] of more.cls > ROAD.service ? [[2, false], [2, true]] : [[2, false], [2, true], [1, false], [0, false]]) {
+    if (detail < 2 && e.n > 2) continue; // from far away it is drawn with fewer points, and rises from another place on
+    const { mesh } = buildRoads(tileOf([e]), land, detail, null, plain), look = looks(mesh), at = surface(mesh), half = e.width / 2, solid = SOLID[more.cls > ROAD.service ? 1 : 0], thick = solid - 2;
+    for (let x = 0.1; x < l - 0.1; x += 0.15) for (const side of [-1, 1]) {
+      const h = (high * x) / l, floor = at(x, side * (half - 0.02), land.at(x, 0) + h), low = h < solid - 0.05 ? land.at(x, side * (half + 0.4)) : floor - thick;
+      assert.ok(floor < Infinity, `${what} on ${where}, detail ${detail}: no surface at x ${x.toFixed(2)}`);
+      for (const t of [0.04, 0.35, 0.7, 0.97]) {
+        const y = low + (floor - low) * t;
+        if (floor - low < 0.05) continue; // the ground is as high as it there
+        const far = look(x, side * (half + 2.3), x, 0, y);
+        assert.ok(far < 2.31, `${what} on ${where}, detail ${detail}${plain ? ', weak' : ''}: nothing at x ${x.toFixed(2)}, ${(y - low).toFixed(2)} m above the ground, below a floor ${h.toFixed(2)} m high`);
+      }
+    }
+  }
+});
+
+test('the rail of a ramp rises from the ground without a step, and higher up it is as high as anywhere', () => {
+  for (const [what, more, l, high] of KINDS) for (const e of rising(more, l, high)) for (const detail of more.cls > ROAD.service || e.n > 2 ? [2] : [2, 1, 0]) {
+    const look = looks(buildRoads(tileOf([e]), flat, detail, null).mesh), half = e.width / 2, full = more.cls > ROAD.service ? 1.05 : 0.85, step = 0.05;
+    let last = 0;
+    for (let x = 0; x < l - 0.1; x += step) {
+      const h = (high * x) / l;
+      let up = 0;
+      while (up < 2 && look(x, half + 2.3, x, 0, h + up + 0.005) < 2.31) up += 0.01;
+      assert.ok(h > 0.03 || up < 0.15, `${what}: a rail ${up.toFixed(2)} m high at the very foot`);
+      assert.ok(h < 0.6 || Math.abs(up - full) < 0.03, `${what}, detail ${detail}: a rail of ${up.toFixed(2)} m where it is ${h.toFixed(2)} m high`);
+      assert.ok(up > last - 0.02 && up - last < ((high * step) / l) * 4 + 0.03, `${what}, detail ${detail}: a step in the rail from ${last.toFixed(2)} to ${up.toFixed(2)} m at x ${x.toFixed(2)}`);
+      last = up;
+    }
+  }
+});
+
+test('one gets on to it at the foot over its whole width, and further up neither on to it from the side nor off it', () => {
+  for (const [what, more, l, high] of KINDS) for (const [where, land] of LANDS) for (const e of rising(more, l, high)) {
+    const { solids } = bodies([e], land), half = e.width / 2, name = `${what} on ${where}`;
+    for (const z of [0.35 - half, 0, half - 0.35]) {
+      const on = walk(solids, land, [[-3, z], [l - 0.5, z]]);
+      assert.ok(Math.abs(on.x - l + 0.5) < 0.05 && Math.abs(on.up - high * (1 - 0.5 / l)) < 0.4, `${name}: from the foot at z ${z.toFixed(2)} only to x ${on.x.toFixed(2)}, ${on.up.toFixed(2)} m high`);
+      const down = walk(solids, land, [[l - 0.5, z], [-3, z]], high * (1 - 0.5 / l));
+      assert.ok(Math.abs(down.x + 3) < 0.05 && down.up < 0.05, `${name}: down only to x ${down.x.toFixed(2)}, ${down.up.toFixed(2)} m high`);
+    }
+    for (const side of [-1, 1]) for (const h of [0.7, 1.4]) {
+      const x = (l * h) / high, held = walk(solids, land, [[x, side * (half + 3)], [x, 0]]);
+      assert.ok(Math.abs(held.z) > half + 0.2, `${name}: through its side where it is ${h} m high`);
+      const inside = walk(solids, land, [[-3, 0], [x, 0], [x, side * (half + 3)]]);
+      assert.ok(Math.abs(inside.z) < half, `${name}: off it where it is ${h} m high`);
+    }
+  }
+});
+
+test('where a footpath on the ground leads over a low side, the rail is open, but not beside one that runs along it', () => {
+  const ramp = (more) => piece(-1, -1, [0, 0, 20, 0], { cls: ROAD.path, width: 2.2, lift: Float32Array.of(0, 2), ...more });
+  const path = (pts) => piece(-1, -1, pts, { cls: ROAD.path, width: 2.2 });
+  for (const more of [{}, { cls: ROAD.tertiary, width: 7 }]) {
+    const half = (more.width ?? 2.2) / 2, over = (x) => walk(bodies([ramp(more), path([x, -12, x, 12])]).solids, flat, [[x, -8], [x, 8]]);
+    for (const x of [0.5, 1.5, 2.5]) assert.ok(Math.abs(over(x).z - 8) < 0.05, `held at ${over(x).z.toFixed(2)} on the way over a ramp ${x / 10} m high`);
+    assert.ok(over(8).z < -half, 'through a ramp 0.8 m high');
+    const slanted = bodies([ramp(more), path([-8, -10, 12, 10])]).solids; // it crosses the edges at an angle
+    assert.ok(half > 2 || Math.abs(walk(slanted, flat, [[-6, -8], [10, 8]]).z - 8) < 0.05, 'a footpath at an angle');
+    const alone = bodies([ramp(more)]).walls, along = bodies([ramp(more), path([-5, half + 0.5, 25, half + 0.5])]).walls;
+    assert.deepEqual(along, alone, 'a footpath beside the ramp opens its rail');
+  }
+});
+
+test('where several ways come down to one foot, one gets on to each of them from between them', () => {
+  const up = (a, l, h, more) => piece(-1, -1, [0, 0, Math.cos(a) * l, Math.sin(a) * l], { cls: ROAD.steps, width: 2.2, lift: Float32Array.of(0, h), ...more });
+  const both = piece(-1, -1, [-9, 0, 0, 0, 9, 0], { cls: ROAD.steps, width: 2.2, lift: Float32Array.of(5.5, 0, 5.5) }); // down and up again in one line
+  for (const [name, roads, from, ends] of [
+    ['two flights, one after the other', [both], [0, 4], [0, Math.PI]],
+    ['two flights in one line', [up(0, 9, 5.5), up(Math.PI, 9, 5.5)], [0, 4], [0, Math.PI]],
+    ['three ways', [up(1.54, 10.6, 6.8), up(-0.89, 8.2, 7), up(-2.48, 22.3, 5.1, { cls: ROAD.path })], [Math.cos(0.32) * 4, Math.sin(0.32) * 4], [1.54, -0.89, -2.48]],
+  ]) {
+    const { solids } = bodies(roads);
+    for (const a of ends) {
+      const on = walk(solids, flat, [from, [0, 0], [Math.cos(a) * 5, Math.sin(a) * 5]]);
+      assert.ok(Math.hypot(on.x - Math.cos(a) * 5, on.z - Math.sin(a) * 5) < 0.1 && on.up > 0.9, `${name}: only to ${on.x.toFixed(2)}, ${on.z.toFixed(2)}`);
+    }
+  }
+});
+
+test('beside a street of the same height a ramp has no rail, and one begins where it is a step higher', () => {
+  const street = piece(0, 1, [-60, 0, 80, 0], { width: 9 }), ramp = piece(2, 3, [-10, 4, 70, 12], { width: 4.6, lift: Float32Array.of(0, 4) }), { walls } = bodies([street, ramp]);
+  for (let i = 0; i < walls.length; i += 6) {
+    const [ax, az, bx, bz] = walls.slice(i, i + 4);
+    for (const [x, z] of [[ax, az], [(ax + bx) / 2, (az + bz) / 2], [bx, bz]]) assert.ok(z > 4.4 || ((x + 10) / 80) * 4 > 0.4, `a rail in the street at ${x.toFixed(1)}, ${z.toFixed(1)}, where the ramp is ${(((x + 10) / 80) * 4).toFixed(2)} m high`);
+  }
+  assert.ok(walls.length, 'no rail at all');
+});
+
+test('the end of a rail at an opening is closed', () => {
+  // A footpath on the ground leads over a low ramp. Somebody on it looks along the ramp from inside the opening, between the two sides of its rail.
+  for (const more of [{ cls: ROAD.path, width: 2.2 }, { width: 7 }]) for (const pts of [[0, 0, 20, 0], [20, 0, 0, 0]]) {
+    const ramp = piece(-1, -1, pts, { lift: Float32Array.from(pts, (x) => x / 10).filter((_, i) => i % 2 === 0), ...more }), path = piece(-1, -1, [2.5, -12, 2.5, 12], { cls: ROAD.path, width: 2.2 });
+    const look = looks(buildRoads(tileOf([ramp, path]), flat, 2, null).mesh);
+    for (const side of [-1, 1]) for (const [to, y] of [[9, 0.6], [0.5, 0.3]]) {
+      const z = side * (more.width / 2 + 0.15), far = look(2.5, z, to, z, y);
+      assert.ok(far > 1 && far < 1.4, `a ramp ${more.width} m wide: one looks ${far.toFixed(2)} m into its rail`);
+    }
+  }
+});
+
+// ---------- the city ----------
+
+// Every ramp and footbridge of a tile from its foot to where it is 2 m high, or to its next point, but not in a junction: how many metres of its sides
+// one looks through under.
+async function open(tx, tz) {
+  const tile = await cityTile(tx, tz), { mesh } = buildRoads(tile, terrain, 2, []), look = looks(mesh), at = surface(mesh), ground = (x, z) => terrain.at(tile.ox + x, tile.oz + z), found = [];
+  let all = 0;
+  for (const e of tile.roads) if (e.lift && !e.steel) for (let i = 1; i < e.n; i++) for (const [f, g] of [[i - 1, i], [i, i - 1]]) {
+    const [ax, az, bx, bz] = [f, f, g, g].map((k, n) => e.pts[k * 2 + (n % 2)]), l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, half = e.width / 2;
+    if (e.lift[f] >= 0.06 || e.lift[g] < 0.3 || l < 0.5) continue;
+    const cut = (k) => (k ? (k === e.n - 1 ? e.tb : 0) : e.ta); // so far the junction at this end reaches
+    for (let s = 0.1 + cut(f); s < l - 0.6 - cut(g) && (e.lift[g] * s) / l < 2; s += 0.2) for (const side of [-1, 1]) {
+      const x = ax + dx * s, z = az + dz * s, nx = -dz * side, nz = dx * side, low = ground(x + nx * half, z + nz * half);
+      const floor = at(x + nx * (half - 0.05), z + nz * (half - 0.05), ground(x, z) + e.lift[f] + ((e.lift[g] - e.lift[f]) * s) / l);
+      if (!(floor - low > 0.1)) continue; // so little is not seen
+      all += 0.2;
+      if (look(x + nx * (half + 1.2), z + nz * (half + 1.2), x, z, (floor + low) / 2) === Infinity && look(x + nx * (half + 7), z + nz * (half + 7), x, z, (floor + low) / 2) === Infinity) found.push([tile.ox + x, tile.oz + z, floor - low]);
+    }
+  }
+  return { all, found };
+}
+
+test('the ramps and footbridges of the real city have sides at the foot', async () => {
+  for (const [tx, tz] of [[-3, -2], [2, -1], [-2, 2], [-2, 1], [0, 1], [0, 0]]) {
+    const { all, found } = await open(tx, tz);
+    assert.ok(all > 20, `tile ${tx}, ${tz}: only ${all.toFixed(0)} m looked at`);
+    assert.ok(found.length * 0.2 < all * 0.01, `tile ${tx}, ${tz}: one looks through under ${(found.length * 0.2).toFixed(1)} of ${all.toFixed(0)} m, as at ${found.slice(0, 5).map(([x, z, h]) => `${x.toFixed(1)}, ${z.toFixed(1)} (${h.toFixed(2)} m)`).join(' and ')}`);
+  }
+});
