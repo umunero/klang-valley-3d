@@ -1354,7 +1354,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const end = way.at(-last), other = way.at(last - 1), i = last ? n - 1 : 0, j = last ? i - 1 : 1, next = last ? meet.after : meet.before, dx = x[i] - x[j], dz = z[i] - z[j];
         const p = ends[last] ?? (next && { ...other, top: other.y + other.up, rail: way.at(last ? 1 : -1).open % 3 === 0 }); // or is it so short that all of it lies at the inside of a corner?
         if (!p || !same(p, end) || !Number.isFinite(p.top)) continue;
-        const mine = { ...p, dx, dz, next, alone: { ...p, top: end.y + end.up, dx: -dx, dz: -dz } }, list = seams.get(next) ?? [], at = list.findIndex((q) => q.next === e && Math.hypot(q.ix - p.ix, q.iz - p.iz) < 0.3);
+        const down = Math.min(p.down, end.down); // where stairs go up at one place, at the inside of a corner, one sees the way below them from its end up
+        const mine = { ...p, down, dx, dz, next, alone: { ...p, top: next ? end.y + end.up : down, dx: -dx, dz: -dz } }, list = seams.get(next) ?? [], at = list.findIndex((q) => q.next === e && Math.hypot(q.ix - p.ix, q.iz - p.iz) < 0.3);
         if (!next || Math.abs(next.width - e.width) > 0.21) seam(mine, mine.alone);
         else if (at >= 0) seam(mine, ...list.splice(at, 1));
         else if (seams.has(e)) seams.get(e).push(mine);
@@ -1388,11 +1389,16 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const [px, pz] = under(i, o);
         return put(px, y, pz, 0, -1, 0, Math.abs(o) === w ? o + Math.sign(o) * extra(line, i, o < 0 ? 0 : 1) : o, s[i], w, code);
       });
-      if (prev >= 0 && near && line.posts?.[i]) wind(...round(line, i, w, (j, px, pz, o) => put(px, ground(x[j], z[j]) + h[j] - thick, pz, 0, -1, 0, o, s[j], w, code)), s[i - 1], s[i], [-w, w], code, -1);
+      if (prev >= 0 && near && line.posts?.[i]) wind(...round(line, i, w, (j, px, pz, o) => {
+        const k = o < 0 ? 0 : 1, [cx, cz] = k === line.posts[i].k ? [px, pz] : outer(k, j);
+        return put(cx, ground(x[j], z[j]) + h[j] - thick, cz, 0, -1, 0, o, s[j], w, code);
+      }), s[i - 1], s[i], [-w, w], code, -1);
       else if (prev >= 0 && near && turns(line, i)) wind(prev, v, s[i - 1], s[i], edges, code, -1);
       else if (prev >= 0) for (let q = 0; q < edges.length - 1; q++) mesh.quad(prev + q, v + q, v + q + 1, prev + q + 1);
       prev = v;
     }
+    // Where more than two footpaths meet, one that ends square lies over the first steps of stairs beside it: from there one would look into its end
+    if (near && !drive) for (const [i, on, shut] of [[0, meet.before, 1], [n - 1, meet.after, 2]]) if (!on && h[i] > 0.02 && !(e.shut & shut)) front(i, i ? n : -1, true);
     for (const { i, side, rim: corners } of slices) if (h[i] >= solid) { // and that of a slice
       const y = ground(x[i], z[i]) + h[i] - thick, at = (dx, dz) => put(x[i] + dx, y, z[i] + dz, 0, -1, 0, dx, dz, w, code), middle = at(0, 0);
       const outside = corners.map(([px, pz]) => {
@@ -1420,8 +1426,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
 
     // The wall under the road where the solid part ends, seen from the higher side. It has the same edges as the underside, or there would be a gap between them.
-    function front(i, to) {
-      const line = edges.map((o) => under(i, o)), top = ground(x[i], z[i]) + h[i] - 0.05, low = Math.min(...line.map(([px, pz]) => ground(px, pz))) - 0.4;
+    // Or what one sees of the road itself at its end, where it does not go on as another one
+    function front(i, to, end = false) {
+      const line = edges.map((o) => under(i, o)), top = ground(x[i], z[i]) + h[i] - (end ? 0.01 : 0.05), low = end ? Math.min(sides[0][i].down, sides[1][i].down) : Math.min(...line.map(([px, pz]) => ground(px, pz))) - 0.4;
       if (to > i) line.reverse();
       for (let q = 1, along = 0; q < line.length; q++) {
         const [ax, az, bx, bz] = [...line[q - 1], ...line[q]], l = Math.hypot(bx - ax, bz - az), nx = (az - bz) / l, nz = (bx - ax) / l;
@@ -1430,7 +1437,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         put(bx, top, bz, nx, 0, nz, top - low, along + l, top - low, code);
         put(ax, top, az, nx, 0, nz, top - low, along, top - low, code);
         mesh.quad(v, v + 1, v + 2, v + 3);
-        if (walls) walls.push(ax, az, bx, bz, low, top - 0.25);
+        if (walls && !end) walls.push(ax, az, bx, bz, low, top - 0.25);
         along += l;
       }
     }

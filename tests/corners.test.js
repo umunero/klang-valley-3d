@@ -165,6 +165,22 @@ test('the underside goes round every such corner as the steps do, and nowhere co
   assert.deepEqual(wrong, []);
 });
 
+test('under a short flight between two bends the underside reaches the outside of the rail', () => {
+  // On stairs that wind around a post. Halfway down that flight its solid part ends, so it has one more point there
+  const wrong = [];
+  for (const long of [1.4, 1.9, 2.3]) for (const one of [60, 90]) for (const two of [60, 90]) for (const side of [1, -1]) {
+    const A = [M, M, 3], D = along(A, one * side, [long, 3 - 0.55 * long], long), ends = [along(A, 180, [6, 6.3], 6), A, D, along(D, (one + two) * side, [D[2] / 0.55, 0], D[2] / 0.55)];
+    const low = below(buildRoads(tileOf([piece(-1, -1, ends.flatMap(([x, z]) => [x, z]), { cls: ROAD.steps, width: 2.4, flags: BRIDGE, lanes: 0, name: -1, lift: Float32Array.from(ends, (q) => q[2]) })]), flat, 2, []).mesh);
+    // The outside of the rail is 1.5 m from the middle, and around each corner it goes along the line that halves it. Just inside of that
+    const [p, q] = [[A, 0, one], [D, one, one + two]].map(([[x, z], from, to]) => { const [dx, dz] = heading(((from + to) / 2 - 90) * side), far = 1.47 / Math.cos(((to - from) * Math.PI) / 360); return [x + dx * far, z + dz * far]; });
+    for (let t = 0.02; t < 0.98; t += 0.02) {
+      const h = 3 - 0.55 * long * t, under = low(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t).filter(([, kind]) => kind === SURFACE.concrete);
+      if (h > 2.5 && !under.some(([y]) => Math.abs(y - h + 0.45) < 0.06)) wrong.push(`${long} m, bends of ${one * side} and ${two * side}: open ${(t * 100).toFixed(0)} % down the flight`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
 // What does a look from a place in a direction meet first? If that is the back of something, one looks into a thing that is open there. Returns how far it is then, else 0
 function backs({ pos, idx }) {
   const all = Array.from({ length: idx.length / 3 }, (_, i) => [0, 1, 2].flatMap((k) => [...pos.subarray(idx[i * 3 + k] * 3, idx[i * 3 + k] * 3 + 3)]));
@@ -175,26 +191,47 @@ function backs({ pos, idx }) {
       if (Math.abs(det) < 1e-9) continue;
       const sx = x - px, sy = y - py, sz = z - pz, u = (sx * hx + sy * hy + sz * hz) / det, cx = sy * uz - sz * uy, cy = sz * ux - sx * uz, cz = sx * uy - sy * ux, v = (dx * cx + dy * cy + dz * cz) / det;
       const t = u < 0 || u > 1 || v < 0 || u + v > 1 ? 0 : (vx * cx + vy * cy + vz * cz) / det;
-      if (t > 1e-3 && t < far) [far, back] = [t, det < 0];
+      if (t > 1e-3 && t < far + (det > 0 ? 1e-4 : -1e-4)) [far, back] = [t, det < 0]; // two faces back to back hide each other
     }
     return back ? far : 0;
   };
 }
 
-test('nobody on such a corner looks into the end of a rail', () => {
-  // Paths and stairs as wide as on the map: they differ by 20 cm. two: two ways meet there, or one turns
-  const open = [], wide = (way) => (way[2] === ROAD.steps ? 2.4 : 2.2), beside = [[0.012, 0, 0], [-0.012, 0, 0], [0, 0.012, 0], [0, -0.012, 0], [0, 0, 0.012], [0, 0, -0.012]];
-  for (const [name, [a, b]] of Object.entries(PAIRS)) for (const two of a[2] === b[2] ? [true, false] : [true]) for (const [i, bend] of [20, 45, 62, 90, 105].entries()) for (const side of [1, -1]) {
-    const ends = [along(C, 180, a, a[0]), along(C, bend * side, b, b[0])], turned = piece(-1, -1, [ends[0], C, ends[1]].flatMap(([x, z]) => [x, z]), { cls: a[2], width: wide(a), flags: BRIDGE, lanes: 0, name: -1, lift: Float32Array.of(ends[0][2], H, ends[1][2]) });
-    const back = backs(buildRoads(tileOf(two ? [arm(C, 180, a, { back: i & 1, width: wide(a) }), arm(C, bend * side, b, { back: side > 0, width: wide(b) })] : [turned]), flat, 2, []).mesh);
-    // From both ways, at the height of the eyes, to places evenly spread around the corner
-    for (const [degrees, way] of [[180, a], [bend * side, b]]) for (const d of [0.7, 2.2]) for (const off of [-0.7, 0.7]) for (let k = 0; k < 250; k++) {
-      const [x, z, h] = along(C, degrees, way, d), [ux, uz] = heading(degrees), eye = [x - uz * off, h + 1.4, z + ux * off];
+// Looks at a corner from the ways that leave it, a list of [degrees, way], and from the street around it. Returns where they end in something hollow, beside the corner
+function hollow(ways, leave) {
+  const back = backs(buildRoads(tileOf(ways), flat, 2, []).mesh), found = [], beside = [[0.012, 0, 0], [-0.012, 0, 0], [0, 0.012, 0], [0, -0.012, 0], [0, 0, 0.012], [0, 0, -0.012]];
+  const eyes = leave.flatMap(([degrees, way]) => [0.7, 2.2].flatMap((d) => [-0.7, 0.7].map((off) => {
+    const [x, z, h] = along(C, degrees, way, d), [ux, uz] = heading(degrees);
+    return [x - uz * off, h + 1.4, z + ux * off];
+  })));
+  for (let i = 0; i < 12; i++) eyes.push([M + heading(i * 30 + 8)[0] * (i % 2 ? 7 : 3.5), 1.6, M + heading(i * 30 + 8)[1] * (i % 2 ? 7 : 3.5)]);
+  for (const eye of eyes) {
+    if ([[0.01, 1, 0.02], [1, 0.01, 0.02], [-1, 0.01, 0.03], [0.02, 0.01, 1], [0.03, 0.01, -1]].some((way) => back(...eye, ...way))) continue; // in the solid part of a ramp
+    for (let k = 0; k < 250; k++) { // to places evenly spread around the corner
       const to = [M - 2.5 + ((k * 0.8191725) % 1) * 5, H - 0.8 + ((k * 0.6710436) % 1) * 3, M - 2.5 + ((k * 0.5497005) % 1) * 5].map((v, j) => v - eye[j]), far = back(...eye, ...to);
       if (!far || Math.hypot(eye[0] + to[0] * far - M, eye[2] + to[2] * far - M) > 4 || !beside.every((by) => back(...eye, ...to.map((v, j) => v + by[j])))) continue; // not just along an edge
-      open.push(`${name}${two ? '' : ' in one'}, a bend of ${bend * side}: at ${eye.map((v, j) => (v + to[j] * far - [M, H, M][j]).toFixed(1)).join(', ')}`);
+      found.push(eye.map((v, j) => (v + to[j] * far - [M, H, M][j]).toFixed(1)).join(', '));
     }
   }
+  return found;
+}
+const wide = (way) => (way[2] === ROAD.steps ? 2.4 : 2.2); // as on the map: they differ by 20 cm
+
+test('nobody at such a corner looks into the end of a rail or of the floor', () => {
+  // two: two ways meet there, or one turns
+  const open = [];
+  for (const [name, [a, b]] of Object.entries(PAIRS)) for (const two of a[2] === b[2] ? [true, false] : [true]) for (const [i, bend] of [20, 45, 62, 90, 105].entries()) for (const side of [1, -1]) {
+    const ends = [along(C, 180, a, a[0]), along(C, bend * side, b, b[0])], turned = piece(-1, -1, [ends[0], C, ends[1]].flatMap(([x, z]) => [x, z]), { cls: a[2], width: wide(a), flags: BRIDGE, lanes: 0, name: -1, lift: Float32Array.of(ends[0][2], H, ends[1][2]) });
+    const ways = two ? [arm(C, 180, a, { back: i & 1, width: wide(a) }), arm(C, bend * side, b, { back: side > 0, width: wide(b) })] : [turned];
+    for (const at of hollow(ways, [[180, a], [bend * side, b]])) open.push(`${name}${two ? '' : ' in one'}, a bend of ${bend * side}: at ${at}`);
+  }
+  assert.deepEqual(open, []);
+});
+
+test('nor where three ways meet, and one ends square beside the others', () => {
+  const open = [];
+  for (const [name, b, c] of [['a path and stairs down', LEVEL, DOWN], ['stairs down and up', DOWN, UP], ['two flights down', DOWN, DOWN], ['two paths', LEVEL, LEVEL]]) for (const [one, two] of [[-90, 0], [0, 90], [0, -90], [90, 0], [-90, 90], [-60, 60], [60, -60], [-90, 30], [30, -60]])
+    for (const at of hollow([arm(C, 180, LEVEL), arm(C, one, b, { back: true, width: wide(b) }), arm(C, two, c, { width: wide(c) })], [[180, LEVEL], [one, b], [two, c]])) open.push(`a path with ${name} at ${one} and ${two}: at ${at}`);
   assert.deepEqual(open, []);
 });
 
