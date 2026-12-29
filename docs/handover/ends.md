@@ -68,7 +68,8 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **Short pieces stay,** as small bays with a rail: two side roads of a raised street at -1320, 1748, and 32 at a group of huts in the water at 15450, 11780. The map calls the walkway there a bridge, so it stands 5.8 m high, about
   2 m above the roofs of the huts. How high it really is is not known.
 - **Beside a street on the ground the rail is open** where a way is lower than 1.6 m, as at every ramp of the map, see `gate()`. At -5648, -3150 that is a notch of 70 cm.
-- **Raised roads for cars are still open at 21 places** where people come on to them from a footpath. One falls 2 to 6 m there, once 11 m. All are older, and eleven lie within 500 m of a station. There are three kinds:
+- **Raised roads for cars are still open at 21 places** where people come on to them from a footpath. One falls 2 to 6 m there, once 11 m. All are older, and eleven lie within 500 m of a station. Falls between such roads alone
+  stand in [junctions.md](junctions.md#what-is-left). There are three kinds:
   - *The edge of the road above a lower footpath.* The rail is open as soon as another way is close (`joined()` in `gate()`), also where the two floors do not touch. Footpaths have a more exact rule since the corners:
     `passage()`. -2247.7, -741.2; -1171.6, 1003.4; 892.5, 1947.7; -4359, 4503.7; -5235, 4777; -29198.5, 12349.8; -6127.6, -3552.9; -9619, 3012.9; -18440.9, 6109.4; 5319.6, 6527.2.
   - *Between two raised roads that part.* -1150, 970.8; -3230.1, 2888; -3270.9, 3681.5; -5258.3, -3501.1; -4721.6, 25513.7; -2669.4, 27315.1.

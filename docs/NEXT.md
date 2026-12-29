@@ -829,7 +829,8 @@ The price: 14 of 100 more triangles for the roads (12 of 100 on weak devices), m
 A map tile takes about 20 ms longer to make, of 170, in the background. **How smooth it is on a real phone or computer nobody has measured:** the cloud has no graphics chip.
 
 What stays, and is small: where a road begins to climb on a hillside the ground reaches a little above its edge (213 m² of 6.1 million in the middle of the city); steps and zebra stripes end square, as they should; a pavement goes on over
-a parking lane with a roof, because that is in a house; a white line can stop where two roads run into each other.
+a parking lane with a roof, because that is in a house; a white line can stop where two roads run into each other; at 21, 7446 a small piece of asphalt between two roads is missing, because two of its points have no number (`fill()` in
+`src/world/roads.js`).
 
 `tests/bends.test.js` looks at nine tiles from above. The version that was online before fails all of its seven tests.
 

@@ -63,7 +63,7 @@ instead of 24, in the background.
 - **61 junctions still show some ground**, mostly a few centimetres at the edge. The largest place is a roundabout of 4 m at -1308, -236, with a small triangle of grass in it. The other three over
   1 m² (881, 2111; 539, -6329; -17433, 13445) showed no grass in the road on pictures of 28 December.
 - **At some raised places one can still fall down** by more than 60 cm: at 11 junctions within 3 km, for example at -2252, -1143 and 916, 1861, and at 23 places beside raised roads within 2 km, for example at
-  979, 1971 and -1143, 969.
+  979, 1971 and -1143, 969. Those where people come on to the road from a footpath were counted again on 29 December 2026, in the whole map: 21, all listed in [ends.md](ends.md#what-is-left).
 - **Between two one-way roads** the strip stays as the map has it, also where it is under a metre wide. In a junction it has no kerb.
 - **Raised roads that lie too close above each other on the map**, about 60 within 6 km: there a rail or the side of the higher one stands in the lower one.
 - **37 raised junctions keep a step of over 25 cm** within 6 km, for example at 3662, 2454 and 3217, -3500: there the map gives their roads different heights.
