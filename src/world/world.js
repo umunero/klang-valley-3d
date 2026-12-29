@@ -195,7 +195,7 @@ export class World {
 
   update(x, z) {
     shared.uEye.value.set(x, this.terrain.at(x, z), z);
-    this.greenery.update(x, z, this.near, this.changed, this.terrain);
+    this.greenery.update(x, z, this.near, this.changed, this.terrain, this.solids);
     this.lamps.update(x, z, this.near, this.changed);
     this.lampLight.update(x, z, this.near, this.changed, this.chores);
     this.changed = false;

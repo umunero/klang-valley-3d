@@ -121,6 +121,8 @@ export class Landmarks {
       this.world.finished(l.group);
     }
     if (this.world.light) this.world.light.stale = true;
+    if (l.underfoot) this.world.solids.remove(l.underfoot);
+    l.underfoot = data?.raised.length || data?.steps.length ? this.world.solids.add(l.x, l.z, l.r, [], [], [], [], [], data.raised, data.steps) : null;
     if (!old) return;
     this.world.surface.remove(old);
     old.traverse((o) => o.geometry?.dispose());

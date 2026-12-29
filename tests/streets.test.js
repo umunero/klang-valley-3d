@@ -45,7 +45,7 @@ const world = { terrain, underground: false, near: around, tiles: new Map(around
 const solids = new Solids(world);
 
 test('pavements are where they are drawn, and as high', (t) => {
-  let tops = 0, found = 0, wrong = 0, streets = 0;
+  let tops = 0, found = 0, stones = 0, stood = 0, wrong = 0, streets = 0;
   for (const { ox, oz, mesh } of around) {
     const { pos, idx, dir, a } = mesh, own = dir.length / (pos.length / 3), kinds = a.length / (pos.length / 3);
     for (let i = 0; i < idx.length; i += 3) {
@@ -62,14 +62,18 @@ test('pavements are where they are drawn, and as high', (t) => {
       if (kind === SURFACE.pavement && Math.abs(high - KERB) < 0.02) {
         tops++;
         if (step > 0) found++;
+      } else if (kind === SURFACE.kerb && Math.abs(high - KERB) < 0.02) {
+        stones++;
+        if (step > 0) stood++;
       } else if (kind === SURFACE.road && Math.abs(high) < 0.06) {
         streets++;
         if (step > 0) wrong++;
       }
     }
   }
-  t.diagnostic(`${found} of ${tops} pieces of pavement can be stood on, and ${wrong} of ${streets} pieces of street`);
+  t.diagnostic(`${found} of ${tops} pieces of pavement can be stood on, ${stood} of ${stones} kerb stones, and ${wrong} of ${streets} pieces of street`);
   assert.ok(tops > 3000 && found / tops > 0.99, 'people stand on the pavement');
+  assert.ok(stones > 300 && stood / stones > 0.99, 'and on a kerb stone where there is none');
   assert.ok(streets > 3000 && wrong / streets < 0.05, 'and on the road beside it');
   // A piece of pavement: one stands on it, but not on a bridge above it, nor where the stairs of a station cut it open.
   const { ox, oz, pavements: { segs } } = around[2], middle = (i) => [ox + (segs[i] + segs[i + 4]) / 2, oz + (segs[i + 1] + segs[i + 5]) / 2];

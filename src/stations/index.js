@@ -5,6 +5,7 @@
 import { SITES } from '../../shared/stations.js';
 import { Build } from '../world/build.js';
 import { meshing } from '../world/built.js';
+import { underfoot } from '../world/underfoot.js';
 import { Signs, signMaterial, texture } from '../transit/signs.js';
 import { arrange, draw, partOf } from './boards.js';
 import files from './files/later.js';
@@ -143,14 +144,15 @@ export class Streets {
 
   *build(s, part) {
     const { stations } = this, { world, quality } = stations;
-    const { own, x, z, st } = s, b = new Build(), g = new Build(), boards = [new Signs(), new Signs()], walls = [], raised = [];
+    const { own, x, z, st } = s, b = new Build(), g = new Build(), boards = [new Signs(), new Signs()], walls = [];
     const move = (px, y, pz) => [px - x, y - st.y, pz - z];
     b.move = g.move = move;
     yield* own.file[part]({
       b, g, signs: { add: (corners, part, out) => boards[part[4] ?? 0].add(corners, part, out) }, move, plain: quality.plain, part: own.part, ground: (px, pz) => world.terrain.at(px, pz),
-      wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi), raise: (corners, up) => raised.push(...corners.flat(), up),
+      wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi),
     });
     yield;
+    const { raised } = yield* underfoot(b, x, st.y, z, { land: (px, pz) => world.terrain.at(px, pz) });
     if (b.idx.length) stations.put(s, part, yield* meshing(b, stations.solid), stations.open);
     yield;
     stations.put(s, part, boards[0].mesh(own.material), stations.open, false);

@@ -2,7 +2,9 @@
 // the background, or by index.js on the page where a browser has no background helpers.
 
 import { Terrain } from '../../shared/terrain.js';
+import { whole } from '../core/chores.js';
 import { Build } from '../world/build.js';
+import { underfoot } from '../world/underfoot.js';
 
 const MODELS = Object.fromEntries(Object.values(import.meta.glob(['./*.js', '!./index.js', '!./worker.js', '!./models.js'], { eager: true })).map((m) => [m.default.id, m.default]));
 
@@ -15,16 +17,13 @@ export class Models {
   make({ id, detail, x, y, z }) {
     const model = MODELS[id];
     const ground = (u, v) => this.terrain.at(x + u, z + v) - y;
-    if (detail !== 'solids') return shapes(model, detail, ground);
-    return { ...solidParts(model, x, y, z, ground), color: model.paint ?? '', top: model.paintTop ?? '' };
+    if (detail === 'solids') return { ...solidParts(model, x, y, z, ground), color: model.paint ?? '', top: model.paintTop ?? '' };
+    const solid = new Build(), glass = new Build();
+    (model[detail] ?? model.near).call(model, solid, { ground, glass });
+    // The ground it lays around itself, and the steps of its stairs
+    const { raised, steps } = whole(underfoot(solid, x, y, z, { land: (px, pz) => this.terrain.at(px, pz), floors: solidParts(model, x, y, z, ground).floors }));
+    return { solid: solid.idx.length ? solid.data() : null, glass: glass.idx.length ? glass.data() : null, raised: Float64Array.from(raised), steps: Float64Array.from(steps) };
   }
-}
-
-// The building itself and its see-through panes. detail is 'near' or 'far'.
-export function shapes(model, detail, ground) {
-  const solid = new Build(), glass = new Build();
-  (model[detail] ?? model.near).call(model, solid, { ground, glass });
-  return { solid: solid.idx.length ? solid.data() : null, glass: glass.idx.length ? glass.data() : null };
 }
 
 // What people bump into and walk on, in world positions. y counts from the ground at the model's origin.

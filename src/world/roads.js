@@ -27,7 +27,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const ground = (x, z) => terrain.at(ox + x, oz + z);
   const lamps = [];
   const lifts = [];
-  const pavements = []; // the tops of those one can walk on, four corners each
+  const pavements = []; // the tops of those one can walk on, and of the kerb stones where there is none, four corners each
   const near = detail === 2;
 
   // Every road for cars, also those just behind the border of this tile, to find out where a pavement or barrier would block another
@@ -363,7 +363,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
               if (side > 0) mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
               else mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
             }
-            if (w > 1) pavements.push(lax, laz, lbx, lbz, bx, bz, ax, az);
+            pavements.push(lax, laz, lbx, lbz, bx, bz, ax, az);
           }
           if (w > 1 && !Number.isInteger(i)) { // it ends in front of another road, with a step
             const back = i === part[0] ? -1 : 1, ex = -nz * side * back, ez = nx * side * back; // to that road
