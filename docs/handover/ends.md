@@ -84,4 +84,7 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - `npm run check:stations` over all 175 stations shows nothing new.
 - Pictures of the 18 places before and after, and of 54 views by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/ends-town.json --out=check-results/ends.jpg`, with `--hour=23` or
   `--level=lowest`. The eyes of a view have to be on the ground or on a bridge: in the air he falls 3 m before the picture is taken.
+- **Once more after it was joined with the newest `main`** (30 December 2026, by the leader), with the new walk of the avatar and the houses of [146](wrong-shops.md): all 2,997 tests, the station check with nothing new, six stairs of stations up and down.
+  He walked and ran, straight on and slanted, to the end in the 28 views of the list that look along a way: before he fell off in 134 of 168 tries, now in none. He also gets up again on the nine ways that come down there. At Bukit Bintang
+  14 triangles more, to unpack a tile takes at most 0.3 ms more. `check:stations` reads the map with the heights of the land now, as the city does.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
