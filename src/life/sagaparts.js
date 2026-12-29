@@ -1,20 +1,18 @@
 // What one only sees on the first Proton Saga when the bonnet or the boot is open: the engine, the boot, the inner sides of both lids. Its cabin is in sagacabin.js.
 // Only carparts.js loads this, for the page that shows one car whose parts move. The city never does, so nothing here makes it heavier.
 //
-// Nobody measured any of it, see docs/handover/saga.md: it is how such a car was built then, made to fit into the room that the body leaves.
+// Engine and cabin follow photos of a restored one from 1990, see docs/handover/saga.md. The boot is how such a car was built then. All of it is made to fit into the room that the body leaves.
 
-import { K, SHADED, SOOT, add, clamp01, cross, eased, mix, soft, sub, unit } from './carshapes.js';
+import { K, SHADED, SOOT, clamp01, mix, soft, sub, unit } from './carshapes.js';
 import { hardOf } from './cabinpaint.js';
 import { SAGA_CABIN } from './sagacabin.js';
 import { bay, engine, walls } from './sagaengine.js';
 import { light } from './sagalight.js';
-import { AHEAD, LEFT, RIGHT, Twin, UP, block, bolt, dots, flat, hose, plane, rect, slab, turned } from './shaping.js';
+import { LEFT, Twin, UP, block, dots, flat, hose, plane } from './shaping.js';
 
 const cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl }), cloth = (hex) => ({ hex, kind: K.weave });
-const IRON = cast(0x55585a), ALU = cast(0x8a8e8f), BRIGHT = cast(0xaeb1b1), COATED = cast(0x141516), RUST = cast(0x857a6c), BRASS = cast(0xa08a4a);
-const RUBBER = soot(0x1b1c1d), BOTTLE = soot(0xc3c5b6), WHITE = soot(0xd6d6cf), YELLOW = soot(0xc79a1c), RED = soot(0x9c2018), BLUE = soot(0x27477d), AMBER = soot(0xb8691c), GREEN = soot(0x3d7a3c);
+const IRON = cast(0x55585a), BRIGHT = cast(0xaeb1b1);
 const RIBS = cloth(0x44464a), BOARD = soot(0x57483a);
-const MARKS = { hex: 0xe8ecdf, kind: K.lit }, DISPLAY = { hex: 0xa9c070, kind: K.lit }; // they shine at night while the lamps are on
 
 // ---------- how little light gets to a place ----------
 

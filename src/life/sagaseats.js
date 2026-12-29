@@ -6,7 +6,7 @@ import FRONT from '../models/saga-seat.js';
 import { model } from '../world/model.js';
 import { K, add, dot, spread, sub, unit } from './carshapes.js';
 import { hardOf } from './cabinpaint.js';
-import { AHEAD, LEFT, RIGHT, arcs, bar, edge, panel, pebble, plane, turned } from './shaping.js';
+import { AHEAD, RIGHT, arcs, bar, edge, panel, pebble, plane, turned } from './shaping.js';
 
 const DARK = hardOf(0x1e1d1c), BROWN = hardOf(0x464441), COATED = hardOf(0x141517), IRON = { hex: 0x3b3b36, kind: K.cast }, STEEL = { hex: 0xaeb1b1, kind: K.cast };
 export const SEAT_Z = 0.34, SEAT_X = -0.09; // how far the middle of a front seat is from the middle of the car, and how far it is pushed back on its rails

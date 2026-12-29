@@ -5,9 +5,9 @@
 import { K, PART, add, dot, mix, soft, sub } from './carshapes.js';
 import { hardOf, hideOf } from './cabinpaint.js';
 import { around } from './sagalight.js';
-import { LEFT, RIGHT, TURN, UP, arcs, arrow, bar, bezel, bolster, dots, edge, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, spline, stroke, turned, write } from './shaping.js';
+import { LEFT, RIGHT, TURN, UP, arcs, arrow, bar, bezel, bolster, dots, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, spline, stroke, turned, write } from './shaping.js';
 
-const PAD = hideOf(0x454648), TRIM = hardOf(0x424345), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x3f3b36), COLUMN = hardOf(0x353230);
+const PAD = hideOf(0x464544), TRIM = hardOf(0x434241), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x3f3b36), COLUMN = hardOf(0x353230);
 const HOLE = { hex: 0x030303, kind: K.trim }, GLASSY = hardOf(0x0b0c0d), STEEL = { hex: 0xaeb1b1, kind: K.cast }, MILK = hardOf(0xd9d7cc);
 const MARKS = { hex: 0xe8ecdf, kind: K.lit }, HOT = { hex: 0xc23a22, kind: K.lit }, NEEDLE = { hex: 0xe07a1c, kind: K.lit }; // these shine at night while the lamps are on
 export const HUB = [0.385, 0.853, 0.335], TILT = 0.482; // the middle of the steering wheel, and how far it leans back

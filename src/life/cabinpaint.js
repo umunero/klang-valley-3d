@@ -218,7 +218,7 @@ if (cabin) {
     float brush = 1.0 - clamp(-dot(dir, wn), 0.0, 1.0);
     vec4 seen = cabinSeen(${skin}, vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y), dull);
     vec3 air = ${sky};
-    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), 0.55) * 2.0, seen.a) * sheen * sqrt(room) * (0.04 + (0.75 - dull * 0.9) * brush * brush * brush * brush);
+    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), 0.7) * 2.0, seen.a) * sheen * sqrt(room) * (0.04 + (0.75 - dull * 0.9) * brush * brush * brush * brush);
   }
   // What looks down gets its light from the ground outside only by way of the seats and the floor, and so it is less coloured
   vec3 dust = uEarthPower / max(dot(uEarthPower, vec3(0.3333)), 1e-4);

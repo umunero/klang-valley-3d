@@ -20,6 +20,7 @@ import { noise } from '../src/world/spots.js';
 import { OPENS, PLACES, TILT, fit, outline, outside, slide } from './places.js';
 
 const SIGHT = 38, INSIDE = 68; // degrees, of the whole height of the picture
+const SHADE = 1.6; // how much brighter the picture is for somebody who sits in the car: the eye gets used to the shade there
 const DAY = 10.5, NIGHT = 21; // hours. In the morning the sun shines on the front and into the engine bay
 const GAP = 0.3; // metres: nearer than that nobody comes to the car
 const AROUND = ['apart', 'pieces', 'corner', 'front', 'side', 'back', 'top']; // views of PLACES that also show a car in its pieces
@@ -208,6 +209,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     motion.pose.driver = driver;
     light.update(motion.x, 0, motion.z, sky.dir, 1);
     sky.follow(motion.x, 0, motion.z);
+    picture.exposure = eye.inside ? SHADE : 1;
     picture.draw(scene, camera);
     // Only now: the programs of the graphics chip stay because the new car uses them already.
     old?.dispose();

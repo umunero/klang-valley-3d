@@ -5,10 +5,10 @@
 import { add, mix, soft, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, tweedOf } from './cabinpaint.js';
 import { around, light } from './sagalight.js';
-import { LEFT, Twin, UP, arcs, bar, dots, edge, flat, loft, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
+import { LEFT, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
-export const VINYL = hideOf(0x404143);
-const GRIP = hideOf(0x424345), TWEED = tweedOf(0x6c6c69), CARPET = feltOf(0x33312e), SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), PLATED = hardOf(0x2b2a29);
+export const VINYL = hideOf(0x41403f);
+const GRIP = hideOf(0x434241), TWEED = tweedOf(0x6c6c69), CARPET = feltOf(0x33312e), SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), PLATED = hardOf(0x2b2a29);
 
 // Between the places of a list [x, y] in a straight line, before and after it as at its ends
 const along = (list) => (x) => {

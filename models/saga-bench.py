@@ -12,19 +12,14 @@ from kit_cloth import Pad, every, fill, looks, panels, piping, rim, sheet, simpl
 WEAVE, TWEED, VINYL, CORD, BOARD = (paint(k, c, n) for k, c, n in (("46", 0x7D7E7E, "weave"), ("52", 0x5F5F5E, "tweed"), ("53", 0x333436, "vinyl"), ("45", 0x1F1D1C, "cord"), ("47", 0x292725, "board")))
 
 
-def bench(pad, cloth, places, flip, rows, cols, first=0):
-    """The panels of a filled cloth and the piping along its four seams. places: what the two seats are made of, from near to far. first: the row where the piping begins."""
+def bench(pad, cloth, places, flip, rows, cols):
+    """The panels of a filled cloth and the piping along its four seams. places: what the two seats are made of, from near to far."""
     m, last, n = pad.middle, len(cloth) - 1, looks(cloth, flip)
     (a, b), stops = pad.seam_at, [0, *pad.row_at, last]
     plain = [(0, last, 0, m - b, WEAVE), (0, last, m - a, m + a, WEAVE), (0, last, m + b, 2 * m, WEAVE)]
     panels("cloth", pad, cloth, rows, cols, [*plain, *[(p, q, c, c + b - a, what) for c in (m - b, m + a) for p, q, what in zip(stops, stops[1:], places)]], flip)
-    along = [r for r in rows if r >= first]
     for k in (m - b, m - a, m + a, m + b):
-        piping("cord", cloth[along, k], n[along, k], 0.0029, CORD, lift=0.001)
-    if first:
-        for c, d in ((m - b, m - a), (m + a, m + b)):
-            across = [k for k in cols if c <= k <= d]
-            piping("cord", cloth[first, across], n[first, across], 0.0029, CORD, lift=0.001)
+        piping("cord", cloth[rows, k], n[rows, k], 0.0029, CORD, lift=0.001)
     return n
 
 

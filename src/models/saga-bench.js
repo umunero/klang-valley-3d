@@ -1,6 +1,6 @@
 // Made by "npm run models" from models/saga-bench.py. Do not change it by hand.
 export default {
-  source: 'saga-bench.py', made: '695accd6cbfc',
+  source: 'saga-bench.py', made: '58c91f25aba4',
   size: [0.8, 0.74, 1.31], triangles: [8616, 448],
   full: {
     low: [-1.13308, 0.302, -0.65669], step: 0.0005,

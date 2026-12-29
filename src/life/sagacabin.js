@@ -1,19 +1,19 @@
-// The cabin of the first Proton Saga for the car whose parts move: seats, belts, mirrors, dashboard, linings, all of them round and padded, with the light that really gets to each place.
-// Only sagaparts.js loads this. The Saga in the city keeps the simple inside of carshapes.js.
+// The cabin of the first Proton Saga for the car whose parts move: belts, mirrors, floor, pedals, roof, pillars and wipers. The big pieces have files of their own: sagaseats.js, sagadash.js, sagaconsole.js, sagadoors.js.
+// All of them are round and padded, with the light that really gets to each place. Only sagaparts.js loads this. The Saga in the city keeps the simple inside of carshapes.js.
 //
-// A slanted dashboard and a wheel with two spokes are known from texts. All the rest is how such a car was built in 1985: nobody measured it, see docs/handover/saga.md. When photos come, compare again.
+// It follows photos of a restored one from 1990, see docs/handover/saga.md: there stands too what they do not show, and what the restorers changed.
 
-import { CHROME, GLOSSY, K, PAINT, PART, SAGA_HANDLES, SAGA_MIRRORS, SHADED, add, cross, dot, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
-import { feltOf, hardOf, hideOf, strapOf, tweedOf, viewOf } from './cabinpaint.js';
+import { CHROME, K, PAINT, SAGA_HANDLES, SAGA_MIRRORS, SHADED, add, cross, dot, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { feltOf, hardOf, hideOf, strapOf, viewOf } from './cabinpaint.js';
 import { buckles, middle } from './sagaconsole.js';
 import { HUB, TILT, dash, wheel } from './sagadash.js';
 import { VINYL, card, sills, tube } from './sagadoors.js';
 import { around, light } from './sagalight.js';
-import { SEAT_Z, bench, seat } from './sagaseats.js';
-import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, bezel, dots, edge, flat, hoop, loft, panel, pebble, plane, rect, shrink, spline, strap, turned } from './shaping.js';
+import { SEAT_X, SEAT_Z, bench, seat } from './sagaseats.js';
+import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, rect, shrink, spline, strap, turned } from './shaping.js';
 
 const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827), CREAM = hideOf(0xaeaeac), LINING = hideOf(0x9f9f9d); // the shelf behind the seats, the pillars, the sun visors, the roof
-const TWEED = tweedOf(0x6c6c69), CARPET = feltOf(0x33312e), MAT = feltOf(0x1a1a1b), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc), RED = hardOf(0xa81f16);
+const CARPET = feltOf(0x33312e), MAT = feltOf(0x1a1a1b), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc);
 const WEBBING = strapOf(0x6b5955), VIEW = viewOf(0x9aa0a4), SEAL = hideOf(0x101113);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
 const SEAT = { x: 0, z: SEAT_Z };
@@ -227,12 +227,12 @@ function wipers({ out, joints: { wipers: list, screen: [sx, sy] }, BONE }) {
 
 // What belongs to the wheel and to the driver, see movingShape(): the rest is drawn by cabin(), right where it stands.
 function inside(pen, { spec }) {
-  const { seat: sx, seatZ: sz, cabin: { hips, head } } = spec;
+  const { seatZ: sz, cabin: { head } } = spec;
   pen.name('inside');
   pen.dim = light;
   wheel(pen);
   pen.dim = null;
-  driver(pen, sx + 0.02, hips, head, sz, HUB);
+  driver(pen, SEAT_X + 0.08, 0.505, head, sz, HUB); // the real seat is lower and stands further back than the one in the city
   pen.name();
 }
 

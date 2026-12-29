@@ -98,7 +98,7 @@ function sides({ out, body, ring, floor, clear }) {
 
 // The wall to the cabin. Its upper part is a box below the windscreen that hangs over the bay, with fields pressed into it; under that the wall stands further back.
 const BACK = 0.988, BOX = 0.772;
-function bulkhead({ out, both, body, ring }) {
+function bulkhead({ out, body, ring }) {
   const edge = ring.slice(0, 4), at = (z) => { const i = Math.max(1, edge.findIndex((p) => p[2] >= Math.abs(z) - 1e-9)), [a, b] = [edge[i - 1], edge[i]], t = (Math.abs(z) - a[2]) / (b[2] - a[2]); return [mix(a[0], b[0], t), mix(a[1], b[1], t)]; };
   // Its shape from above down: the face of the box, a round edge, then the wall with a bead along it
   const line = (z) => { const [x, y] = at(z), back = Math.min(BACK, x - 0.008); return [[x, y], [x + 0.002, BOX + 0.03], [x + 0.001, BOX + 0.007], [x - 0.006, BOX], [back + 0.012, BOX - 0.004], [back + 0.002, BOX - 0.012], [back, BOX - 0.03], [back + 0.006, 0.722], [back + 0.006, 0.712], [back, 0.704], [back, 0.56], [back, 0.3]].map(([p, q]) => [p, q, z]); };
@@ -111,7 +111,7 @@ function bulkhead({ out, both, body, ring }) {
   field(0.035, 0.155, -0.026, 0.03);
   field(0.165, 0.245, -0.014, 0.03);
   // Small plates of metal, their words left out
-  for (const [u, v, a, b, high] of [[-0.195, -0.019, 0.034, 0.0085, 0], [-0.1, -0.0185, 0.0325, 0.015, 0], [-0.045, 0.014, 0.024, 0.0135, 0], [0.066 + 0.0, 0.002, 0.0, 0.0, 0], [0.095, 0.003, 0.043, 0.019, 0.005], [0.205, 0.009, 0.0325, 0.0155, 0.005]]) if (a) { flat(pen, BLACK, face, high + 0.0012, rect(u - a, u + a, v - b, v + b)); flat(pen, BRIGHT, face, high + 0.0018, rect(u - a + 0.0015, u + a - 0.0015, v - b + 0.0015, v + b - 0.0015)); }
+  for (const [u, v, a, b, high] of [[-0.195, -0.019, 0.034, 0.0085, 0], [-0.1, -0.0185, 0.0325, 0.015, 0], [-0.045, 0.014, 0.024, 0.0135, 0], [0.095, 0.003, 0.043, 0.019, 0.005], [0.205, 0.009, 0.0325, 0.0155, 0.005]]) { flat(pen, BLACK, face, high + 0.0012, rect(u - a, u + a, v - b, v + b)); flat(pen, BRIGHT, face, high + 0.0018, rect(u - a + 0.0015, u + a - 0.0015, v - b + 0.0015, v + b - 0.0015)); }
   // Below the box the two thin pipes and the wall further back
   hose(pen, PALE, 0.0032, [[0.996, 0.745, 0.33], [1.0, 0.752, 0.15], [1.0, 0.754, -0.1], [0.996, 0.748, -0.33]], { n: 5, between: 3 });
   hose(pen, PALE, 0.0045, [[1.002, 0.66, 0.03], [1.004, 0.7, 0.015], [1.004, 0.722, -0.03], [1.004, 0.73, -0.2], [1.008, 0.722, -0.32], [1.03, 0.69, -0.39], [1.05, 0.62, -0.405]], { n: 5, between: 3 });
@@ -367,7 +367,7 @@ function exhaust(pen) {
     const a = i / M, z = mix(0.016, -0.2, a), hump = Math.exp(-(((a - 0.2) / 0.13) ** 2)) + Math.exp(-(((a - 0.8) / 0.13) ** 2)), end = Math.min(1, Math.min(a, 1 - a) / 0.07);
     rows.push(line.map(([x, y], k) => {
       const b = k / (line.length - 1), up = (0.016 * hump - 0.02 * (1 - hump) * (1 - soft(0.4, 0.85, b))) * (1 - 0.45 * b), rim = (1 - end) * 0.02;
-      return [x + up * b * 0.9 - rim * soft(0.2, 0.7, b), y + up * (1 - b * 0.6) - rim * (1 - soft(0.4, 0.9, b)), z + (k ? 0 : 0) + (0.5 - a) * 0.02 * soft(0.5, 1, b)];
+      return [x + up * b * 0.9 - rim * soft(0.2, 0.7, b), y + up * (1 - b * 0.6) - rim * (1 - soft(0.4, 0.9, b)), z + (0.5 - a) * 0.02 * soft(0.5, 1, b)];
     }));
   }
   loft(pen, ROUGH, rows, { closed: false, out: [0.6, 0.8, 0] });
@@ -682,8 +682,8 @@ function steering(pen) {
 }
 
 // What stays in the car when all that is taken out. ring: the inner edge of the opening, from the middle at the back round to the middle in front. clear(x, y, z): how far forward the wall may stand there.
-export function walls({ out, both, body, ring, floor, clear }) {
-  bulkhead({ out, both, body, ring });
+export function walls({ out, body, ring, floor, clear }) {
+  bulkhead({ out, body, ring });
   sides({ out, body, ring, floor, clear });
 }
 export function engine({ out, rod, BONE, LOOSE }) {
