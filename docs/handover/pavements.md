@@ -72,7 +72,7 @@ The price: 12 of 100 more triangles for the streets of a tile, most of them for 
 
 - `tests/pavements.test.js` guards it: made-up streets at eight angles, slip roads across a pavement, roads side by side, borders of tiles, ramps, folds of the ground, parking lanes, and 123 km of pavements in six tiles
   of the city, all of it also as weak devices see it. With the code before, seven of its eight tests fail.
-- Pictures of 19 places before and after, each by day, by night and as weak devices see it: `node scripts/look-town.mjs scripts/views/pavements-town.json --out=check-results/pavements.jpg`.
+- 19 pictures of 16 places before and after, each by day, by night and as weak devices see it: `node scripts/look-town.mjs scripts/views/pavements-town.json --out=check-results/pavements.jpg`.
 - The station Bukit Bintang (MRT) inside and two trains at a platform by day and by night: the same as before. A practice trip from Hang Tuah to Imbi works to the end. In front of Bukit Bintang a picture has 2 of 100 more
   triangles than before.
 - `npm run check:stations`: nothing new.
