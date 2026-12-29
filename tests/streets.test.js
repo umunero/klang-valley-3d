@@ -34,7 +34,7 @@ function tile(tx, tz) {
     const walls = [];
     buildBuildings(raw, terrain, 2, walls);
     const roads = buildRoads(raw, terrain, 2, walls);
-    loaded.set(key, { key, tx, tz, ox: raw.ox, oz: raw.oz, raw, mesh: roads.mesh, graph: roads.graph, lifts: roads.lifts, walls: indexWalls(walls), pavements: indexPavements(roads.pavements) });
+    loaded.set(key, { key, tx, tz, ox: raw.ox, oz: raw.oz, raw, mesh: roads.mesh, graph: roads.graph, lifts: roads.lifts, tops: roads.tops, walls: indexWalls(walls), pavements: indexPavements(roads.pavements) });
   }
   return loaded.get(key);
 }

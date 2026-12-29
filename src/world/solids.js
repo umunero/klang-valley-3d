@@ -587,6 +587,11 @@ export class Solids {
         // The low part of a ramp is solid: who is in it, because it was not loaded yet, gets on top.
         if (h > best && (h <= y + reach || (h < ground + 2 && y > ground - 0.5))) best = h;
       }
+      for (let i = 0, { tops } = t; tops && i < tops.length; i += 9) {
+        if (Math.abs(tops[i] - x) > 120 || Math.abs(tops[i + 1] - z) > 120) continue;
+        const h = triangle(tops, i, x, z);
+        if (h > best && h <= y + reach && !(h < ground + 2.3 && this.open(x, z, true))) best = h;
+      }
     }
     for (const e of this.extras) {
       if (!e.on || Math.abs(e.x - x) > e.r || Math.abs(e.z - z) > e.r) continue;

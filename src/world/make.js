@@ -114,6 +114,7 @@ export function* makeTile(tile, job, terrain) {
     yield;
     out.lamps = roads.lamps;
     out.lifts = roads.lifts;
+    out.tops = roads.tops;
     out.graph = roads.graph;
     out.walks = roads.walks;
     out.walls = indexWalls(walls);

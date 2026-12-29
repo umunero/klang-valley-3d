@@ -221,6 +221,7 @@ function mallStairs(t) {
       b.use(0x2e3034, KIND.concrete, { night: 0.5 });
       flat(b, [[0, 0, -half - 0.15], [run, rise, -half - 0.15], [run, rise, half + 0.15], [0, 0, half + 0.15]], UP, [[0, 0], [run, 0], [run, half * 2 + 0.3], [0, half * 2 + 0.3]]);
     } else b.use(0x3c3f44, KIND.tile, { night: 0.5 }).steps(0, run, 0, rise, -half - 0.15, half + 0.15, 0.17);
+    b.box(0, 0.3, low(0), 0, -half - 0.15, half + 0.15, 'x'); // down to the ground, because of these 7 cm
     b.use(0x4a4d52, KIND.tile, { night: 0.5 }).box(run, end, rise - 0.4, rise, -half - 0.15, half + 0.15, 'Y');
     // Low walls of dark panels on both sides, going up with the steps, with a steel rail on top.
     for (const k of [-1, 1]) {
@@ -246,7 +247,7 @@ function mallStairs(t) {
         // A ball of 8 sides: rings at 5 heights between its foot and its top.
         const base = t.ground(...o.at(a, r)) - y0 - nudge - rad * 0.2, ring = (angle) => Array.from({ length: 8 }, (_, i) => {
           const q = (i / 8) * Math.PI * 2, e = Math.cos(angle) * rad;
-          return [a + Math.cos(q) * e, base + rad * (1 + Math.sin(angle)), r + Math.sin(q) * e];
+          return [a + Math.cos(q) * e, base + rad * (1 + Math.sin(angle)), r - Math.sin(q) * e]; // this way round, or one looks into them
         });
         const rings = [-1.13, -0.44, 0.26, 0.96, 1.48].map(ring);
         b.skin(rings);
