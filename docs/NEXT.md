@@ -97,11 +97,11 @@ and the switch for notifications that stay (126), small faults of the notificati
 [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136),
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
-ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), and [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144).
+ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144), and
+[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146).
 
 **Finished, and waiting for the owner:** [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open.
-It clashes with `main` in two places of this file, nowhere else. And [146](https://github.com/umunero/klang-valley-3d/pull/146) of another session, hospitals, schools and places of worship that are no rows of shops any more. It joins by itself.
-The leader has only read what both say, and not tried them yet.
+It clashes with `main` in two places of this file, nowhere else. The leader has only read what it says, and not tried it yet.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -603,7 +603,7 @@ others what the satellites measured. 268,677 of 798,473 buildings have another h
 ### Wrong shops, 29 December 2026
 
 "Fix the wrong shops", the owner said. 3,940 hospitals, schools, places of worship and other public buildings looked like rows of shops with made-up signs. Now they do not:
-[handover/wrong-shops.md](handover/wrong-shops.md). Not in `main` yet, see [146](https://github.com/umunero/klang-valley-3d/pull/146). Open:
+[handover/wrong-shops.md](handover/wrong-shops.md). In `main` and online since 29 December 2026, 23:50 ([146](https://github.com/umunero/klang-valley-3d/pull/146)). Open:
 
 - **23 places still look like shops, and nobody here knows if that is right,** such as the Malaysian Institute of Art at Dang Wangi and ITTAR at Taman Jaya. A photo of the owner would tell.
 - **Houses and flats on the ground of schools and hospitals** are often guesses, too, 3,300 of them.
