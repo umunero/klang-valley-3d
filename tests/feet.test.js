@@ -275,6 +275,43 @@ test('where a stair begins and where it ends, the hips stay up and go on softly,
   }
 });
 
+// The stairs of the map are smooth, and some begin a high step below their footbridge. deep: that step. slant: the edge of the bridge lies so much further ahead for each
+// metre to the right. ledge: just beside the way on the right it goes on for so many metres.
+function below(deep, slant, ledge) {
+  const floors = [], edge = (z) => FROM + slant * z + (z > 0.03 ? ledge : 0), sides = Array.from({ length: 41 }, (_, i) => i - 20).toSpliced(21, 0, 0.0299, 0.0301), end = FROM + LONG, foot = -deep - LONG * 0.62;
+  const lay = (x0, y0, x1, y1, z0, z1, far0 = x1, far1 = x1) => floors.push(x0, z0, y0, far0, z0, y1, far1, z1, y1, x0, z0, y0, far1, z1, y1, x0, z1, y0);
+  sides.slice(1).forEach((z, i) => lay(-60, 0, 0, 0, sides[i], z, edge(sides[i]), edge(z)));
+  lay(FROM - 0.4, -deep + 0.4 * 0.62, end, foot, -20, 20); // it begins a little under the bridge
+  lay(end, foot, 70, foot, -20, 20);
+  const mine = new Solids({ terrain: { at: () => -50 }, tiles: new Map(), near: [] });
+  mine.add(10, 0, 90, [], floors, [], [], [], [], []);
+  return Object.assign(mine, { push: (x, z) => ({ x, z, hit: false }), dry: () => 1, sinks: () => false, aloft: () => false, open: () => false });
+}
+
+// Until 30 December 2026 the feet lost the floor there: the body went down the stair, and he stayed up in the air.
+test('where a stair begins a high step below its bridge the feet go down with the body, also where the edge is not straight', (t) => {
+  for (const [deep, slant, ledge, name] of [[0.3, 0, 0, ''], [0.45, 0, 0, ''], [0.6, 0, 0, ''], [0.6, 0.7, 0, ', a slanted edge'], [0.6, -1, 0, ', a slanted edge'], [0.02, 0, 0.8, ', a ledge beside it'], [0.02, 0, 1.6, ', a ledge beside it']]) for (const [how, y] of [['walking', 0.5], ['running', 1]]) {
+    const solids = below(deep, slant, ledge), what = `${how}, ${cm(deep)}${name}`, all = [0, 1, 2, 3, 4, 5].map((i) => play({ solids }, east(y), { from: FROM - (y < 1 ? 2.2 : 4) - i * 0.13, seconds: y < 1 ? 7 : 4 }).slice(20));
+    const wrong = all.map((run) => run.filter(({ x, y: h, hips }) => Math.abs(h + hips - solids.floor(x, 0, h, 0.1) - 0.7) > 0.4).length * FRAME), far = Math.min(...all.map((run) => run.at(-1).x));
+    // On a slope he puts his shoes down as level as on a step, so one end of them is a little over it. And with one foot 80 cm lower the other leg is folded as far as it goes.
+    const off = Math.max(...all.flat().flatMap(({ stands, shoes }) => [0, 1].filter((i) => stands[i]).map((i) => Math.min(...shoes[i].map(([x, h, z]) => Math.abs(h - solids.floor(x, z, h + 0.3, 0)))))));
+    t.diagnostic(`${what}: the hips are where they cannot be for ${Math.max(...wrong).toFixed(2)} s at most, a shoe that stands is ${cm(off)} off the ground`);
+    assert.ok(far > FROM + 5, `${what}: he only gets to ${far.toFixed(1)}`);
+    assert.ok(Math.max(...wrong) < 0.35 && off < 0.3, `${what}: ${Math.max(...wrong).toFixed(2)} s, ${cm(off)}`);
+  }
+});
+
+test('before the side of a ramp, whose low part is solid, he stays down on the ground', () => {
+  const SIDE = 3, BODY = 0.32;
+  for (const high of [0.7, 1.2, 1.9]) for (const y of [0.5, 1]) {
+    const solids = new Solids({ terrain: { at: () => 0 }, tiles: new Map([[0, { ox: 0, oz: 0, lifts: Float32Array.of(SIDE + 2, -20, high, SIDE + 2, 20, high, 2, 0, 0) }]]), near: [] });
+    Object.assign(solids, { push: (x, z) => ({ x: Math.min(x, SIDE - BODY), z, hit: x > SIDE - BODY }), dry: () => 1, sinks: () => false, aloft: () => false, open: () => false });
+    assert.equal(solids.floor(SIDE + 0.1, 0, 0, 0.3), Math.fround(high), 'the ramp is there');
+    const all = play({ solids }, east(y), { from: -2, seconds: 5 }).slice(20), top = Math.max(...all.flatMap(({ shoes }) => shoes.flat().map(([, h]) => h))), hips = all.map((q) => q.y + q.hips);
+    assert.ok(top < 0.6 && Math.max(...hips) < 0.95 && Math.min(...hips) > 0.5, `${cm(high)}, ${y}: a shoe gets up to ${cm(top)}, the hips ${cm(Math.min(...hips))} to ${cm(Math.max(...hips))}`);
+  }
+});
+
 test('whoever turns on a stair, in any direction, does not squat, slide or step into it', (t) => {
   const wide = stair(0.63, 0.17, 25);
   for (const [how, y] of [['walking', 0.5], ['running', 1]]) {
