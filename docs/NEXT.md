@@ -789,9 +789,9 @@ It is all in `src/world/roads.js`, the map files stay as they are. In `main` sin
 | Green patches and bits of a footpath in the middle of a road | the ground is folded every 62.5 m, and the road lay over it like a stiff strip | all that is flat is cut at these folds, `lay()` |
 | Patches where two roads lie on each other | it was chance which one was higher there | each has its own height, about a tenth of a millimetre apart |
 | Light brown junctions, and a step in them where one of the roads climbs | dust in their colour, and one height for all of the junction | asphalt like the roads, and every road arrives at its own height |
-| A pavement right across a side road, or a whole piece of it missing | other roads were only looked for at the points of a road | they are looked for every 4 m, and then exactly, `parts()` |
-| A thin line of grass between two roads side by side | no room for a kerb there, so nothing was drawn | asphalt closes the gap, as wide as it is, `fill()` |
-| No pavement at the corners of many junctions | a piece there could only be seen from below | `turning()` turns it round, and goes on straight where no road leaves |
+| A pavement right across a side road, or a whole piece of it missing | other roads were only looked for at the points of a road | it is cut exactly along the edge of the other road, see [handover/pavements.md](handover/pavements.md) |
+| A thin line of grass between two roads side by side | no room for a kerb there, so nothing was drawn | asphalt closes the gap, as wide as it is, `close()`, beside highways `fill()` |
+| No pavement at the corners of many junctions | a piece there could only be seen from below | there is one from the end of each pavement to the next one, `corners()` |
 | A hole in the floor at the bend of a bridge | both floors ended square, too | a short piece of floor closes it |
 
 | Measured from above | Online before | Now |
@@ -806,14 +806,18 @@ It is all in `src/world/roads.js`, the map files stay as they are. In `main` sin
 The price: 14 of 100 more triangles for the roads (12 of 100 on weak devices), much of it pavement that was missing. In a whole picture before Lot 10 that is 2 of 100, with as many drawing calls as before.
 A map tile takes about 20 ms longer to make, of 170, in the background. **How smooth it is on a real phone or computer nobody has measured:** the cloud has no graphics chip.
 
-What stays, and is small: where a road begins to climb on a hillside the ground reaches a little above its edge (213 m² of 6.1 million in the middle of the city); steps and zebra stripes end square, as they should; a pavement can lie over a
-covered lane in front of a mall; a white line can stop where two roads run into each other.
+What stays, and is small: where a road begins to climb on a hillside the ground reaches a little above its edge (213 m² of 6.1 million in the middle of the city); steps and zebra stripes end square, as they should; a pavement goes on over
+a parking lane with a roof, because that is in a house; a white line can stop where two roads run into each other.
 
 `tests/bends.test.js` looks at nine tiles from above. The version that was online before fails all of its seven tests.
 
 **[Pull request 122](https://github.com/umunero/klang-valley-3d/pull/122) goes on from there.** At 9,326 junctions of the whole map the ground still showed in the road, now at 61. Raised junctions have a floor without holes, and rails around them at nearly all
 places. Where a wide road meets a narrow one there is no step in the kerb and no gap in the rail. It costs 1 of 100 more triangles and about 9 ms more for each tile. How it works, what is left and how it was checked:
 [handover/junctions.md](handover/junctions.md) and [handover/bends.md](handover/bends.md). `tests/junctions.test.js` and `tests/turns.test.js` guard it.
+
+**Pavements and kerbs end exactly where the other road begins** (asked for on 28 December 2026, built on 29 December, on the branch `claude/beautiful-pasteur-tafr89`). Within 3 km of the centre 324 of 6,665 pavements still began
+too late at a junction, now 1; 1,051 m lay on another road, now 5 m; 6 km lay on each other, now 1 m. Where a pavement ends one sees its side, no longer the hole below it. A tile takes no longer than before, with 12 of 100 more
+triangles for its streets. How it works, what is left and how it was checked: [handover/pavements.md](handover/pavements.md). `tests/pavements.test.js` guards it.
 
 ### The feet: open
 

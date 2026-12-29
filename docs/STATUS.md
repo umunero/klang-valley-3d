@@ -39,6 +39,9 @@ road. Both are gone, and with them pavements that lay across side roads. In `mai
 [job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). **Junctions** had notches of grass, too, and raised ones had gaps in their rails. That is mended, too, in `main` and online since 29 December 2026, 09:47
 ([122](https://github.com/umunero/klang-valley-3d/pull/122)): [handover/junctions.md](handover/junctions.md). Nobody has measured on a real device how smooth it is.
 
+**New: pavements that reach the other road** (29 December 2026). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
+whole city. Built on the branch `claude/beautiful-pasteur-tafr89`; it comes into `main` when the owner says so. [handover/pavements.md](handover/pavements.md)
+
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
 [places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
