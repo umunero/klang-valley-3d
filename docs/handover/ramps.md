@@ -7,7 +7,7 @@ With this "The foot of ramps and footbridges" in [job 16](../NEXT.md#16-faults-i
 
 ## What it brought
 
-"Before" is `main` with [pull request 132](https://github.com/umunero/klang-valley-3d/pull/132). Looked at from both sides, every 25 cm, half way between the ground and the road.
+"Before" is `main` with [pull request 135](https://github.com/umunero/klang-valley-3d/pull/135). Looked at from both sides, every 25 cm, half way between the ground and the road.
 
 | Within 3 km of the centre, sides below which one looks through | Before | Now |
 | --- | ---: | ---: |
@@ -26,9 +26,9 @@ At the corners of stairs something else was wrong, too. On the 6,700 raised foot
 | Where one fell through | 405 | **53** |
 | Where the shoes are more than 7 cm in the steps | 16,272 | **132** |
 | Where they are more than 7 cm over the steps | 32,867 | 2,477 |
-| Where the underside comes up through the steps, of 4.5 million that are high enough for one | 2,425 | **682** |
+| Where the underside comes up through the steps, of 4.5 million that are high enough for one | 2,444 | **682** |
 
-The price, in 144 tiles within 6 km: 1.9 % more triangles for the streets of a tile, 8 % more for those that are seen from far away. The streets of a tile take about 49 ms instead of 45, of about 175 ms for
+The price, in 144 tiles within 6 km: 1.7 % more triangles for the streets of a tile, 8 % more for those that are seen from far away. The streets of a tile take about 45 ms instead of 42, of about 170 ms for
 the whole tile, in the background. To find the floor below somebody takes up to 0.002 ms longer.
 
 ## How it works
@@ -83,5 +83,5 @@ Nearly all of it is in `src/world/roads.js`.
   from one end to the other, up and down in five lanes: of 590 ways 359 were free before, 524 are now.
 - Around all 175 stations: every place that one can walk to from an exit, before and after. `npm run check:stations` shows nothing new.
 - Pictures of 28 views before and after, by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/ramps-town.json --out=check-results/ramps.jpg`. More words for it stand in that script.
-  The 65 views of [junctions.md](junctions.md) and [bends.md](bends.md), too.
+  The 65 views of [junctions.md](junctions.md) and [bends.md](bends.md), too: nothing changed there but the rails at the foot of ramps.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.

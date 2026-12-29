@@ -239,8 +239,10 @@ test('at a corner, too, one stands on the steps that are drawn, and falls throug
         if (y === undefined) continue;
         spots++;
         const floor = solids.floor(x, z, y, 0.55); // around the inside of a corner steps of several heights meet
-        assert.ok([[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]].some(([dx, dz]) => at(x + dx, z + dz).some(([h]) => Math.abs(h - floor) < 0.1)),
-          `${what} on ${where}, ${high} m high at a turn of ${turn * side}${back ? ', from above' : ''}: at ${x.toFixed(2)}, ${z.toFixed(2)} the shoes are ${(floor - y).toFixed(2)} m off`);
+        const about = [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]], place = `${what} on ${where}, ${high} m high at a turn of ${turn * side}${back ? ', from above' : ''}: at ${x.toFixed(2)}, ${z.toFixed(2)}`;
+        assert.ok(about.some(([dx, dz]) => at(x + dx, z + dz).some(([h]) => Math.abs(h - floor) < 0.1)), `${place} the shoes are ${(floor - y).toFixed(2)} m off`);
+        // Its low part is solid: who is in it, because it was not loaded yet, gets on top
+        if (y < land.at(x, z) + 1.9) assert.ok(about.some(([dx, dz]) => solids.floor(x + dx, z + dz, land.at(x, z), 0.55) > y - 0.1), `${place} somebody stays inside`);
       }
       assert.ok(spots > 300, `${spots} spots`);
     }
