@@ -5,8 +5,9 @@
 
 import { K, SHADED, SOOT, add, clamp01, cross, eased, mix, soft, sub, unit } from './carshapes.js';
 import { hardOf } from './cabinpaint.js';
-import { SAGA_CABIN, light } from './sagacabin.js';
+import { SAGA_CABIN } from './sagacabin.js';
 import { bay, engine, walls } from './sagaengine.js';
+import { light } from './sagalight.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, block, bolt, dots, flat, hose, plane, rect, slab, turned } from './shaping.js';
 
 const cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl }), cloth = (hex) => ({ hex, kind: K.weave });

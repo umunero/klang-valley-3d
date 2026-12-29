@@ -52,8 +52,8 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
     if (i < 2) turn(out, o, x, radius, z, 0, 1, 0, -pose.steer);
     turn(out, o, x, radius, z, 0, 0, 1, -pose.roll);
   }
-  const [hx, hy, hz] = joints.wheel;
-  turn(out, BONE.steering * 16, hx, hy, hz, Math.cos(0.42), -Math.sin(0.42), 0, pose.steer * 6);
+  const [hx, hy, hz, tilt] = joints.wheel;
+  turn(out, BONE.steering * 16, hx, hy, hz, Math.cos(tilt), -Math.sin(tilt), 0, pose.steer * 6);
   if (pose.driver < 0.5) out.fill(0, BONE.driver * 16, BONE.driver * 16 + 15);
 
   // A car with three doors has none at the back: joints.doors and joints.glass then have one entry.

@@ -198,3 +198,58 @@ export function bar(pen, mat, line, r, { n = 8, closed = false, ends = false, fl
   }
   loft(pen, mat, rings);
 }
+
+// A flat piece of any outline, also with hollows, cut into triangles.
+export function filled(pen, mat, pts, way) {
+  const list = [...pts], turn = (a, b, c) => dot(cross(sub(b, a), sub(c, a)), way), sum = pts.reduce((s, p, i) => s + (i > 1 ? turn(pts[0], pts[i - 1], p) : 0), 0);
+  if (sum < 0) list.reverse();
+  while (list.length > 2) {
+    const free = (b, i) => { const a = list.at(i - 1), c = list[(i + 1) % list.length]; return turn(a, b, c) > 0 && !list.some((p) => p !== a && p !== b && p !== c && turn(a, b, p) > 0 && turn(b, c, p) > 0 && turn(c, a, p) > 0); };
+    const k = Math.max(0, list.findIndex(free)), one = [list.at(k - 1), list[k], list[(k + 1) % list.length]];
+    if (turn(...one) > 1e-9) pen.look(mat, one, way);
+    list.splice(k, 1);
+  }
+}
+
+// Something long that runs from side to side: its outline [x, y] at some places z, and how round its left and its right end is, 0 for an end that stays open. form: one outline, or a function of z whose outlines all have the same number of places.
+// of(z, i): the surface of the piece that begins at place i of the outline, around z; null for a hole.
+export function bolster(pen, mat, form, line, round = 0.012, { n = 3, of = null } = {}) {
+  const at = typeof form === 'function' ? form : () => form, [a, b] = Array.isArray(round) ? round : [round, round], bend = Array.from({ length: n + 1 }, (_, k) => { const t = (k / n) * (Math.PI / 2); return [1 - Math.sin(t), 1 - Math.cos(t)]; });
+  const end = (z, r, s) => (r ? bend.map(([d, far]) => [z + far * r * s, d * r]) : [[z, 0]]);
+  const rows = [...end(line[0], a, 1), ...line.slice(1, -1).map((z) => [z, 0]), ...end(line.at(-1), b, -1).reverse()], rings = rows.map(([z, d]) => shrink(at(z), d).map(([x, y]) => [x, y, z]));
+  loft(pen, mat, rings, { of: of && ((r, i) => of((rows[r][0] + rows[r + 1][0]) / 2, i)) });
+  if (a) filled(pen, mat, rings[0], LEFT);
+  if (b) filled(pen, mat, rings.at(-1), RIGHT);
+}
+
+// A flat piece with straight or bulging sides and a hole from u0 to u1, from v0 to v1: the four parts around that hole.
+export function pierced(pen, mat, on, far, outline, [u0, u1, v0, v1]) {
+  const half = (list, k, at, sign) => list.flatMap((p, i) => { const q = list[(i + 1) % list.length], [a, b] = [(p[k] - at) * sign, (q[k] - at) * sign], cross = a * b < 0 ? [p.map((v, n) => v + ((q[n] - v) * a) / (a - b))] : []; return a >= 0 ? [p, ...cross] : cross; });
+  const middle = half(half(outline, 0, u0, 1), 0, u1, -1);
+  for (const part of [half(outline, 0, u0, -1), half(outline, 0, u1, 1), half(middle, 1, v0, -1), half(middle, 1, v1, 1)]) if (part.length > 2) flat(pen, mat, on, far, part);
+}
+
+// A painted line of one width through some places [u, v] of a flat piece. closed: it goes back to its beginning.
+export function stroke(pen, mat, on, far, pts, wide, closed = false) {
+  const n = pts.length, at = (i) => pts[closed ? (i + n) % n : i], across = (a, b) => { if (!a || !b) return null; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(a[1] - b[1]) / l, (b[0] - a[0]) / l]; };
+  const side = (i) => { const p = across(at(i - 1), at(i)), q = across(at(i), at(i + 1)), [a, b] = [p ?? q, q ?? p], k = wide / 2 / Math.max(0.35, 1 + a[0] * b[0] + a[1] * b[1]); return [(a[0] + b[0]) * k, (a[1] + b[1]) * k]; };
+  for (let i = 0; i < (closed ? n : n - 1); i++) { const [p, q, a, b] = [at(i), at(i + 1), side(i), side(i + 1)]; flat(pen, mat, on, far, [[p[0] - a[0], p[1] - a[1]], [q[0] - b[0], q[1] - b[1]], [q[0] + b[0], q[1] + b[1]], [p[0] + a[0], p[1] + a[1]]]); }
+}
+// A painted arrow with its tip at u + s * long. s: 1 to the right, -1 to the left.
+export function arrow(pen, mat, on, far, u, v, s, long) {
+  flat(pen, mat, on, far, [[u + s * long, v], [u, v + long * 0.72], [u, v - long * 0.72]]);
+  flat(pen, mat, on, far, rect(Math.min(u, u - s * long * 0.9), Math.max(u, u - s * long * 0.9), v - long * 0.29, v + long * 0.29));
+}
+// Numbers and single letters made of such lines. size: how high they are. The place is their middle.
+const SIGNS = {
+  0: [[0, 1], [0, 5], [1, 6], [3, 6], [4, 5], [4, 1], [3, 0], [1, 0], [0, 1]], 1: [[0.8, 5], [2.2, 6], [2.2, 0]], 2: [[0, 5], [1, 6], [3, 6], [4, 5], [4, 3.9], [0, 0], [4, 0]], 3: [[0, 6], [4, 6], [2, 3.6], [3, 3.6], [4, 2.6], [4, 1], [3, 0], [1, 0], [0, 1]],
+  4: [[3, 0], [3, 6], [0, 1.8], [4, 1.8]], 5: [[4, 6], [0.5, 6], [0, 3.4], [3, 3.7], [4, 2.7], [4, 1], [3, 0], [1, 0], [0, 1]], 6: [[3.6, 5.6], [2.6, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1], [4, 2.6], [3, 3.6], [1, 3.6], [0, 2.8]], 7: [[0, 6], [4, 6], [1.4, 0]],
+  8: [[1, 3.2], [0, 4.1], [0, 5.1], [1, 6], [3, 6], [4, 5.1], [4, 4.1], [3, 3.2], [4, 2.2], [4, 0.9], [3, 0], [1, 0], [0, 0.9], [0, 2.2], [1, 3.2], [3, 3.2]], 9: [[0.4, 0.4], [1.4, 0], [3, 0], [4, 1], [4, 5], [3, 6], [1, 6], [0, 5], [0, 3.4], [1, 2.4], [3, 2.4], [4, 3.2]], E: [[[4, 6], [0, 6], [0, 0], [4, 0]], [[0, 3.1], [3.2, 3.1]]], F: [[[4, 6], [0, 6], [0, 0]], [[0, 3.1], [3.2, 3.1]]], C: [[4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1]], H: [[[0, 0], [0, 6]], [[0, 3], [4, 3]], [[4, 0], [4, 6]]],
+};
+export function write(pen, mat, on, far, u, v, size, text, wide = size * 0.13) {
+  const k = size / 6, step = 5.6 * k;
+  [...String(text)].forEach((sign, i, all) => {
+    const lines = Array.isArray(SIGNS[sign][0][0]) ? SIGNS[sign] : [SIGNS[sign]];
+    for (const line of lines) stroke(pen, mat, on, far, line.map(([a, b]) => [u + (i - (all.length - 1) / 2) * step + (a - 2) * k, v + (b - 3) * k]), wide);
+  });
+}

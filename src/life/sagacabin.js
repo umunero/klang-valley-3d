@@ -5,79 +5,18 @@
 
 import { CHROME, GLOSSY, K, PAINT, PART, SAGA_HANDLES, SAGA_MIRRORS, SHADED, add, cross, dot, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, strapOf, tweedOf, viewOf } from './cabinpaint.js';
+import { buckles, middle } from './sagaconsole.js';
+import { HUB, TILT, dash, wheel } from './sagadash.js';
+import { VINYL, card, seal } from './sagadoors.js';
+import { around, light } from './sagalight.js';
 import { SEAT_Z, bench, seat } from './sagaseats.js';
 import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, bezel, dots, edge, flat, hoop, loft, panel, pebble, plane, rect, shrink, spline, strap, turned } from './shaping.js';
 
-const COCOA = hideOf(0x38302b), FAWN = hideOf(0x74665a), CREAM = hideOf(0xb9b1a0), LINING = hideOf(0xa79f8e); // the dashboard, the edges of seats and doors, the pillars, the roof
+const COCOA = hideOf(0x38302b), DARK = hideOf(0x2b2826), CREAM = hideOf(0xb9b1a0), LINING = hideOf(0xa79f8e); // the shelf behind the seats, the pillars, the sun visors, the roof
 const TWEED = tweedOf(0x6a6259), CARPET = feltOf(0x382f28), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc), RED = hardOf(0xa81f16);
-const WEBBING = strapOf(0x37383c), VIEW = viewOf(0x9aa0a4), SEAL = hideOf(0x101113);
+const WEBBING = strapOf(0x6b5249), VIEW = viewOf(0x9aa0a4), SEAL = hideOf(0x101113);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
 const SEAT = { x: 0, z: SEAT_Z };
-
-// ---------- how much light gets to a place ----------
-
-// 96 looks all around, evenly spread, and how bright it is outside there: the ground gives back less than half of what the sky gives.
-const MANY = 96, LOOKS = Array.from({ length: MANY }, (_, i) => { const y = 1 - (2 * i + 1) / MANY, r = Math.sqrt(1 - y * y), t = i * 2.399963; return [Math.cos(t) * r, y, Math.sin(t) * r]; });
-const OUTSIDE = LOOKS.map(([, y]) => mix(0.42, 1, soft(-0.08, 0.08, y)));
-// The windows, told by a place on their plane: 1 where one looks out, 0 where there is a pillar or a frame
-const within = (v, a, b) => soft(a - 0.015, a + 0.015, v) * (1 - soft(b - 0.015, b + 0.015, v));
-const beside = (x, y) => {
-  if (y < 0.86 || y > 1.31) return 0;
-  const post = -0.172 - (y - 0.872) * 0.15;
-  return within(y, 0.89, 1.287) * Math.max(within(x, post + 0.038, 0.67 - (y - 0.9) * 1.27), within(x, -1.05 + (y - 0.95) * 0.45, post - 0.038));
-};
-const ahead = (_, y, z) => within(y, 0.915, 1.295) * within(Math.abs(z), -1, 0.66 - (y - 0.9) * 0.42), behind = (_, y, z) => within(y, 1.01, 1.295) * within(Math.abs(z), -1, 0.57 - (y - 1) * 0.3);
-// The cabin as planes: which way each looks, how far out it is, how much light its lining throws back, and its windows
-const WALLS = [
-  [0, -1, 0, -0.3, 0.05], [0, 1, 0, 1.345, 0.26], [1, 0, 0, 0.86, 0.05], [-1, 0, 0, 1.45, 0.05], [0, 0, 1, 0.68, 0.1], [0, 0, -1, 0.68, 0.1],
-  [0, 0.438, 0.899, 1.0236, 0.16, beside], [0, 0.438, -0.899, 1.0236, 0.16, beside], [0.618, 0.786, 0, 1.2018, 0.2, ahead], [-0.5737, 0.8193, 0, 1.6523, 0.2, behind],
-];
-// What stands in there, as boxes a little smaller than the real things, and how much light each throws back
-// The last number: in which frame the box stands. 0 is straight, in 1 and 2 it leans back like the front seats and the back seat: x is then how far a place is in front of that, y how far up along it.
-const LEANS = [[1, 0], [0.9466, 0.3225], [0.938, 0.3466]];
-const pair = ([a, b, c, d, z0, z1, own, frame]) => [[a, b, c, d, SEAT.z + z0, SEAT.z + z1, own, frame], [a, b, c, d, -SEAT.z - z1, -SEAT.z - z0, own, frame]];
-const THINGS = [
-  ...pair([0, 0.455, 0.345, 0.44, -0.215, 0.215, 0.1]), ...pair([0.09, 0.18, 0.425, 0.98, -0.19, 0.19, 0.1, 1]), ...pair([0.118, 0.188, 1.065, 1.215, -0.1, 0.1, 0.1, 1]),
-  [-0.7, -0.24, 0.33, 0.455, -0.59, 0.59, 0.12], [-0.538, -0.455, 0.68, 1.16, -0.57, 0.57, 0.12, 2], [-1.45, -0.9, 0.88, 0.918, -0.66, 0.66, 0.07],
-  [0.605, 0.86, 0.755, 0.848, -0.66, 0.66, 0.05], [0.65, 0.86, 0.57, 0.655, -0.66, -0.15, 0.05], [0.63, 0.86, 0.55, 0.75, -0.12, 0.12, 0.05], [0.67, 0.86, 0.59, 0.74, 0.15, 0.66, 0.05],
-  [0.57, 0.78, 0.903, 0.914, 0.16, 0.52, 0.05], [0.58, 0.78, 0.757, 0.903, 0.142, 0.15, 0.05], [0.58, 0.78, 0.757, 0.903, 0.53, 0.538, 0.05], [0.6, 0.78, 0.745, 0.757, 0.16, 0.52, 0.05],
-  [0.26, 0.7, 0.3, 0.385, -0.075, 0.075, 0.05], [-0.68, 0.26, 0.3, 0.33, -0.075, 0.075, 0.05],
-];
-const RAYS = LOOKS.map((d, i) => ({ d, out: OUTSIDE[i], over: LEANS.map(([c, s]) => [1 / (d[0] * c + d[1] * s), 1 / (d[1] * c - d[0] * s), 1 / d[2]]), walls: WALLS.map((w) => [w, w[0] * d[0] + w[1] * d[1] + w[2] * d[2]]).filter(([, to]) => to > 1e-5) }));
-function light([x, y, z], [nx, ny, nz]) {
-  const ox = x + nx * 0.006, oy = y + ny * 0.006, oz = z + nz * 0.006;
-  const from0 = LEANS.map(([c, s]) => [ox * c + oy * s, oy * c - ox * s]);
-  let got = 0, all = 0;
-  for (const { d, out, over, walls } of RAYS) {
-    const share = d[0] * nx + d[1] * ny + d[2] * nz;
-    if (share < 0.02) continue;
-    all += share * out;
-    let far = Infinity, wall = null, own = -1;
-    for (const [w, to] of walls) {
-      const t = Math.max(0, (w[3] - w[0] * ox - w[1] * oy - w[2] * oz) / to);
-      if (t < far) { far = t; wall = w; }
-    }
-    for (const b of THINGS) {
-      const frame = b[7] ?? 0, [px, py] = from0[frame], [kx, ky, kz] = over[frame], ax = (b[0] - px) * kx, bx = (b[1] - px) * kx;
-      let from = Math.min(ax, bx), to = Math.max(ax, bx);
-      if (to < 0 || from > far) continue;
-      const ay = (b[2] - py) * ky, by = (b[3] - py) * ky, az = (b[4] - oz) * kz, bz = (b[5] - oz) * kz;
-      from = Math.max(from, Math.min(ay, by), Math.min(az, bz));
-      to = Math.min(to, Math.max(ay, by), Math.max(az, bz));
-      if (from > 0 && from < to && from < far) { far = from; own = b[6]; }
-    }
-    if (own >= 0) got += share * own;
-    else { const open = wall[5] ? wall[5](ox + d[0] * far, oy + d[1] * far, oz + d[2] * far) : 0; got += share * (wall[4] + (out - wall[4]) * open); }
-  }
-  return 1 - Math.min(1, 0.05 + 1.35 * (got / all));
-}
-
-// The light around a small thing: looked up once for each of the six directions, and mixed for all of its places.
-const SIX = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-function around(c, far = 0.015) {
-  const six = SIX.map((d) => light(add(c, d, far), d));
-  return (_, [x, y, z]) => x * x * six[x > 0 ? 0 : 1] + y * y * six[y > 0 ? 2 : 3] + z * z * six[z > 0 ? 4 : 5];
-}
 
 // ---------- the belts ----------
 
@@ -119,16 +58,7 @@ function belts(out, BONE) {
   loft(twin, STEEL, [at(outer, 0.0018), at(hole, 0.0018)], { out: grip.out.map((v) => -v) });
   loft(twin, STEEL, [at(hole, 0.0018), at(hole, 0.004)], { inside: true });
   turned(twin, SOOT, grip(0, -0.066, 0.0005), grip.out, [[0, 0.0068], [0.0018, 0.0066], [0.0028, 0.005]], 12);
-
-  // The buckles between the seats, each on its stalk, with a red button
-  for (const s of [-1, 1]) {
-    out.dim = around([0.012, 0.46, s * 0.0885], 0.03);
-    const pen = out.part(BONE.body), way = unit([0.32, 1, -0.05 * s]), top = plane([-0.004, 0.432, s * 0.09], RIGHT, cross(way, RIGHT));
-    bar(pen, COATED, spline([[-0.062, 0.328, s * 0.1], [-0.045, 0.362, s * 0.0965], [-0.022, 0.402, s * 0.0925], [0, 0.445, s * 0.0895]], 2), 0.0125, { flat: 0.34, up: RIGHT, n: 8 });
-    pebble(pen, SOOT, top, panel(-0.0108, 0.0108, -0.0195, 0.0195, 0.006, { n: 3 }), [[0.004, 0], [0, 0.004], [0, 0.0545], [0.0012, 0.0582], [0.0036, 0.0596]]);
-    flat(pen, { hex: 0x030303, kind: K.trim }, top, 0.0599, panel(-0.0068, -0.0034, -0.0138, 0.0138, 0.0015, { n: 2 }).map(([u, v]) => [u * s, v]));
-    pebble(pen, RED, top, panel(-0.0018, 0.0068, -0.0138, 0.0138, 0.0022, { n: 3 }).map(([u, v]) => [u * s, v]), [[0, 0.0588], [0.0002, 0.0604], [0.001, 0.0612]]);
-  }
+  buckles(out.part(BONE.body));
 }
 
 // ---------- the pillar between the doors ----------
@@ -147,7 +77,7 @@ function post({ out, line, BONE }) {
     sheet(SEAL, () => [[e - s * 0.001, 0.0015], [e + s * 0.0045, 0.004], [e + s * 0.0068, 0.0105], [e + s * 0.006, 0.0175], [e + s * 0.002, 0.0225]], [s, 0, 0]);
   }
   const round = Array.from({ length: 5 }, (_, k) => (k / 4) * (Math.PI / 2)), r = 0.0135;
-  sheet(CREAM, (y, z) => {
+  sheet(DARK, (y, z) => {
     const deep = z - Math.min(z - 0.036, 0.6605 + 0.02 * soft(0.86, 0.98, y)), wide = 0.0385 + 0.0045 * (1 - soft(0.84, 0.99, y)), half = [[wide, 0.017], ...round.map((t) => [wide - r * (1 - Math.cos(t)), deep - r + r * Math.sin(t)]), [wide * 0.35, deep + 0.0009], [0, deep + 0.0011]];
     return [...half, ...half.slice(0, -1).reverse().map(([a, b]) => [-a, b])].map(([a, b]) => [a + 0.001, b]);
   }, LEFT);
@@ -215,119 +145,9 @@ function handles({ out, side, BONE }) {
   flat(twin, HOUSING, lock, 0.0038, rect(-0.0007, 0.0007, -0.0045, 0.0045));
 }
 
-// ---------- the dashboard ----------
+// ---------- floor, gear lever, pedals ----------
 
 const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)); };
-// What has the same outline all the way from z0 to z1: an open line of places [x, y, how round], from its rear end over its front and back
-const beam = (pen, mat, line, z0, z1, { step = 0.055, n = 4, out = [-1, 0.2, 0] } = {}) => { const ring = arcs(line, n); loft(pen, mat, across(z0, z1, step).map((z) => ring.map(([x, y]) => [x, y, z])), { closed: false, out }); };
-
-// x: how far forward the front of the instruments is at a height. It leans back.
-const face = (y) => 0.545 + (0.918 - y) * 0.18, dialAt = (y) => 0.6175 - (y - 0.845) * 0.109;
-function dash(pen, { wall, sill }) {
-  const z = wall(0.6), sz = SEAT.z, [a, b] = [sz - 0.205, sz + 0.205];
-  // A padded beam from door to door. Only the instruments interrupt it: their hood is a box of its own with round edges.
-  const pad = [[0.8, 0.868], [0.7, 0.867, 0], [0.583, 0.864, 0.03], [0.562, 0.8, 0.02], [0.588, 0.742, 0.015], [0.8, 0.736]];
-  beam(pen, COCOA, pad, -z, a + 0.012, { n: 5 });
-  beam(pen, COCOA, pad, b - 0.012, z, { n: 5, step: 0.035 });
-  // Its ends, and those of what lies below it. One only sees them with a door open, so they get the light that comes in there.
-  const { dim } = pen;
-  pen.dim = (p) => 0.3 + 0.35 * soft(0.75, 0.55, p[1]);
-  for (const [s, low] of [[-1, [[0.607, 0.691], [0.612, 0.667], [0.652, 0.545, 0.024], [0.8, 0.54]]], [1, [[0.626, 0.7365], [0.666, 0.575, 0.034], [0.8, 0.562]]]]) {
-    pen.look(COCOA, arcs([[0.8, 0.8675], [0.583, 0.8635, 0.03], [0.5625, 0.8, 0.02], [0.588, 0.7425, 0.015], ...low], 5).map(([x, y]) => [x, y, s * (z - 0.0015)]), [0, 0, s]);
-  }
-  pen.dim = dim;
-  const shell = (w, y0, y1, r, x) => panel(-w, w, y0, y1, 0.012, { top: r, n: 5, across: 6, up: 3 }).map(([u, y]) => [x(y), y, sz + u]), w = (b - a) / 2;
-  const inner = [[0.021, dialAt], [0.019, (y) => face(y) + 0.014], [0.0155, (y) => face(y) + 0.0045], [0.0105, (y) => face(y) + 0.0002], [0.005, (y) => face(y) + 0.0012], [0.0012, (y) => face(y) + 0.0055]];
-  const hood = [[0, 0.06, 0.918], [0, 0.22, 0.9235], [0, 0.42, 0.9265], [0.001, 0.62, 0.92], [0.003, 0.78, 0.906], [0.006, 0.9, 0.889], [0.01, 1, 0.866]];
-  loft(pen, COCOA, [...inner.map(([d, x]) => shell(w - d, 0.7505 + d, 0.918 - d, 0.04 - d, x)), ...hood.map(([d, s, top]) => shell(w - d, 0.7505 - Math.min(0.012, s * 0.03), top, 0.04, (y) => mix(face(y), 0.8, s)))], { of: (r) => (r < 2 ? SOOT : COCOA) });
-  const plate = shell(w - 0.021, 0.7715, 0.897, 0.019, dialAt);
-  loft(pen, { ...GLOSSY, hex: 0x0b0c0d }, [plate, plate.map(() => [dialAt(0.835), 0.835, sz])], { out: [-1, 0, 0] });
-
-  // From its rear edge to the windscreen, with two slots for the warm air
-  const glass = lineOf(sill), side = glass.half, slope = [0, 0.34, 0.68, 1];
-  loft(pen, COCOA, slope.map((s) => across(-side, side, 0.09).map((v) => { const [x, y] = glass(v); return [mix(0.796, x, s), mix(0.868, y, s) - Math.sin(s * Math.PI) * 0.004, v]; })), { closed: false, out: UP });
-  for (const [v0, v1] of [[-0.52, -0.09], [0.09, 0.5]]) flat(pen, SOOT, plane([0.833, 0.8805, (v0 + v1) / 2], RIGHT, [0.93, 0.37, 0]), 0.0022, panel(-(v1 - v0) / 2, (v1 - v0) / 2, -0.0065, 0.0065, 0.006, { n: 3, across: 5 }));
-
-  // On the left an open tray with a round lip, below it the glove box. In the middle what stands between both seats, on the right the panel below the wheel
-  beam(pen, SOOT, [[0.79, 0.742], [0.79, 0.668, 0.012], [0.612, 0.668]], -z, -0.136, { step: 0.1, out: [-0.6, 1, 0] });
-  beam(pen, COCOA, [[0.645, 0.667], [0.6335, 0.692, 0.009], [0.6065, 0.692, 0.011], [0.607, 0.667, 0], [0.652, 0.545, 0.024], [0.8, 0.54]], -z, -0.136, { n: 5 });
-  beam(pen, COCOA, [[0.8, 0.738], [0.625, 0.738, 0.01], [0.666, 0.575, 0.034], [0.8, 0.562]], 0.136, z, { n: 5 });
-  const stack = [[0.742, 0.586], [0.7, 0.5917], [0.65, 0.5985], [0.6, 0.6053], [0.566, 0.6105], [0.546, 0.618], [0.531, 0.634], [0.522, 0.658], [0.518, 0.69], [0.517, 0.79]];
-  loft(pen, COCOA, stack.map(([y, x]) => arcs([[0.8, -0.142], [x, -0.142, 0.016], [x, 0.142, 0.016], [0.8, 0.142]], 5, [1, 6, 1, 1]).map(([p, v]) => [p, y, v])), { closed: false, out: [-1, 0, 0] });
-
-  // The vents: a rim, slats and a lever in the middle
-  const vent = plane([0.5735, 0.7735, 0], RIGHT, [-0.026, 0.058, 0]);
-  for (const [v0, v1] of [[-0.118, -0.004], [0.004, 0.118], [-z + 0.02, -z + 0.134], [z - 0.134, z - 0.02]]) {
-    bezel(pen, SOOT, vent, panel(v0, v1, -0.0255, 0.0255, 0.007, { n: 3 }), 0.005, 0.003, 0.016, { hex: 0x030303, kind: K.trim }, { foot: -0.002 });
-    for (let i = 0; i < 4; i++) { const v = -0.0145 + i * 0.0097; pebble(pen, SOOT, (u, h, c) => vent(u, v + h * 0.55 - c * 0.7, -0.0075 + c * 0.75 + h * 0.85), rect(v0 + 0.004, v1 - 0.004, -0.0045, 0.0045), [[0, -0.0008], [0, 0.0004], [0.0008, 0.0012]]); }
-    bar(pen, SOOT, [vent((v0 + v1) / 2, -0.019, -0.0015), vent((v0 + v1) / 2, 0.019, -0.0015)], 0.0022, { n: 6, ends: true });
-  }
-  // The levers of the heater, the radio with its two knobs, the ashtray
-  const on = plane([0.5975, 0.646, 0], RIGHT, [-0.026, 0.192, 0]), knob = (u, v, r, high, mat = SOOT) => turned(pen, mat, on(u, v), on.out, [[0, r * 1.06], [high * 0.35, r], [high * 0.86, r * 0.9], [high * 0.97, r * 0.8], [high, r * 0.62], [high, 0]], 16, 0);
-  bezel(pen, SOOT, on, panel(-0.119, 0.119, 0.038, 0.086, 0.007), 0.004, 0.0026, 0.0012, SOOT);
-  for (const [i, u] of [-0.06, 0.03, 0.075].entries()) {
-    const v = 0.074 - i * 0.013;
-    flat(pen, { hex: 0x030303, kind: K.trim }, on, -0.0006, panel(-0.099, 0.099, v - 0.0016, v + 0.0016, 0.0015, { n: 2 }));
-    pebble(pen, SOOT, on, panel(u - 0.0085, u + 0.0085, v - 0.0046, v + 0.0046, 0.0022, { n: 2 }), [[0.001, -0.001], [0, 0.0065], ...edge(0.002, 0.0125, 2)]);
-    flat(pen, MILK, on, 0.0127, rect(u - 0.0006, u + 0.0006, v - 0.0028, v + 0.0028));
-  }
-  bezel(pen, SOOT, on, panel(-0.093, 0.093, -0.025, 0.029, 0.005), 0.003, 0.003, 0.0006, { ...GLOSSY, hex: 0x0b0c0d });
-  for (const s of [-1, 1]) { knob(s * 0.076, 0.002, 0.0115, 0.0165); turned(pen, STEEL, on(s * 0.076, 0.002, 0.0164), on.out, [[0, 0.0062], [0.0006, 0.006], [0.0007, 0]], 14, 0); }
-  flat(pen, DISPLAY, on, 0.0006, panel(-0.05, 0.05, 0.008, 0.0205, 0.0025, { n: 2 }));
-  pebble(pen, { hex: 0x050505, kind: K.dark }, on, panel(-0.05, 0.05, -0.0115, -0.002, 0.0015, { n: 2 }), [[0, 0], [0.0006, 0.0014]]);
-  for (let i = 0; i < 5; i++) pebble(pen, STEEL, on, panel(-0.05 + i * 0.0205, -0.0325 + i * 0.0205, -0.0215, -0.015, 0.0014, { n: 2 }), [[0, 0], [0, 0.0032], [0.0012, 0.0044]]);
-  pebble(pen, SOOT, on, panel(-0.067, 0.067, -0.077, -0.0415, 0.006, { n: 4 }), [[0, 0], [0, 0.003], ...edge(0.0025, 0.0062, 2)]);
-  bar(pen, STEEL, [on(-0.028, -0.0475, 0.0072), on(0.028, -0.0475, 0.0072)], 0.0026, { n: 7, ends: true });
-
-  // The lid of the glove box: a thin gap all around, and its lock
-  const box = plane([0.6295, 0.606, (-z - 0.14) / 2], RIGHT, [-0.045, 0.122, 0]), half = (z - 0.14) / 2 - 0.028;
-  flat(pen, { hex: 0x050505, kind: K.trim }, box, 0.0008, panel(-half - 0.0035, half + 0.0035, -0.0485, 0.05, 0.012, { across: 6 }));
-  pebble(pen, COCOA, box, panel(-half, half, -0.045, 0.0465, 0.01, { across: 8 }), [[0, 0], [0, 0.0014], [0.0012, 0.0032], [0.0038, 0.0042], [0.0085, 0.0046]]);
-  pebble(pen, SOOT, box, panel(-0.031, 0.031, 0.0225, 0.0395, 0.006), [[0, 0.003], [0, 0.008], ...edge(0.003, 0.0115, 2)]);
-  turned(pen, STEEL, box(0.018, 0.031, 0.0113), box.out, [[0, 0.0052], [0.0009, 0.0048], [0.001, 0]], 14, 0);
-
-  // Left of the steering column a round switch and a row of buttons
-  const low = plane([0.6455, 0.6565, 0], RIGHT, [-0.041, 0.163, 0]);
-  turned(pen, SOOT, low(0.185, 0.045), low.out, [[0, 0.0215], [0.003, 0.021], [0.0045, 0.0185], [0.005, 0.0155], [0.016, 0.0138], [0.0182, 0.0118], [0.0186, 0]], 20, 0);
-  pebble(pen, MILK, low, panel(0.1842, 0.1858, 0.0485, 0.057, 0.0006, { n: 1 }), [[0, 0.0182], [0, 0.0189]]);
-  for (let i = 0; i < 3; i++) {
-    pebble(pen, SOOT, low, panel(0.1655, 0.2045, 0.0045 - i * 0.021, 0.0215 - i * 0.021, 0.003, { n: 3 }), [[0, 0], [0, 0.004], ...edge(0.002, 0.0072, 2)]);
-    flat(pen, [AMBER, MILK, GREEN][i], low, 0.0074, rect(0.17, 0.176, 0.011 - i * 0.021, 0.015 - i * 0.021));
-  }
-}
-const AMBER = hardOf(0xb8691c), GREEN = hardOf(0x3d7a3c), BLUE = hardOf(0x27477d), MARKS = { hex: 0xe8ecdf, kind: K.lit }, DISPLAY = { hex: 0xa9c070, kind: K.lit }; // the last two shine at night while the lamps are on
-
-// The instruments: two round ones with marks and a needle, small lamps between them
-function dials(pen) {
-  const on = plane([dialAt(0.845), 0.845, SEAT.z], RIGHT, [-0.012, 0.11, 0]), line = (mat, far, u, t, list) => { const c = Math.cos(t), k = Math.sin(t); flat(pen, mat, on, far, list.map(([a, b]) => [u + c * a - k * b, k * a + c * b])); };
-  for (const s of [-1, 1]) {
-    const u = s * 0.079;
-    bezel(pen, SOOT, on, dots(u, 0, 0.0515, 32), 0.0035, 0.003, 0.0004, SOOT);
-    hoop(pen, MARKS, on, 0.0008, u, 0, 0.0462, 0.0453, 32);
-    for (let i = 0; i <= 16; i++) { const long = i % 4 ? (i % 2 ? 0.0415 : 0.0385) : 0.0355, w = i % 2 ? 0.0004 : 0.0008; line(MARKS, 0.0008, u, (225 - i * 16.875) * (Math.PI / 180), [[long, -w], [0.0445, -w], [0.0445, w], [long, w]]); }
-    line(AMBER, 0.0026, u, (s < 0 ? 215 : 150) * (Math.PI / 180), [[-0.009, -0.0014], [0.036, -0.0005], [0.036, 0.0005], [-0.009, 0.0014]]);
-    turned(pen, SOOT, on(u, 0, 0.0014), on.out, [[0, 0.0068], [0.0022, 0.0064], [0.003, 0.0045], [0.0031, 0]], 16, 0);
-  }
-  for (const [i, mat] of [RED, AMBER, GREEN, BLUE].entries()) flat(pen, mat, on, 0.0015, panel(-0.0065, 0.0065, 0.022 - i * 0.016, 0.03 - i * 0.016, 0.0015, { n: 2 }));
-}
-
-// The steering wheel: a thin rim, a padded middle and two broad spokes, at about eight and four o'clock. Places on it: to the right, up, and towards the driver.
-function wheel(pen, c) {
-  const tilt = 0.42, r = 0.183, on = (u, v, w = 0) => [c[0] + Math.sin(tilt) * v - Math.cos(tilt) * w, c[1] + Math.cos(tilt) * v + Math.sin(tilt) * w, c[2] + u];
-  pen.part(PART.steering, ...c);
-  bar(pen, SOOT, Array.from({ length: 52 }, (_, i) => (i / 52) * TURN).map((t) => on(Math.cos(t) * r, Math.sin(t) * r)), 0.0118, { closed: true, n: 10, up: [-Math.cos(tilt), Math.sin(tilt), 0] });
-  const form = arcs([[-0.095, -0.062, 0.024], [0.095, -0.062, 0.024], [0.079, 0.043, 0.024], [-0.079, 0.043, 0.024]], 5, [5, 2, 4, 2]), ring = (k, d, w) => shrink(form, d).map(([u, v]) => on(u * k, -0.009 + (v + 0.009) * k, w));
-  loft(pen, COCOA, [ring(0, 0, -0.016), ring(0.7, 0, -0.0155), ring(0.92, 0, -0.012), ring(1, 0, -0.004), ring(1, 0, 0.009), ring(1, 0.002, 0.0165), ring(1, 0.007, 0.0225), ring(1, 0.015, 0.0262), ring(0.55, 0.012, 0.0285), ring(0, 0, 0.029)]);
-  for (const s of [-1, 1]) {
-    const rows = spline([[0.05, -0.022, 0.034, 0.0062, 0.0095], [0.085, -0.043, 0.0315, 0.007, 0.0088], [0.12, -0.0655, 0.0235, 0.0045, 0.0078], [0.15, -0.0855, 0.0195, 0.0012, 0.0072], [0.176, -0.101, 0.0225, 0, 0.0078]], 2);
-    loft(pen, COCOA, rows.map(([u, v, wide, w, thick]) => Array.from({ length: 14 }, (_, i) => { const t = (i / 14) * TURN, p = Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** 0.6 * wide, q = Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** 0.8 * thick; return on(s * (u + p * 0.5), v + p * 0.87, w + q); })));
-  }
-  pen.part(PART.body);
-  bar(pen, SOOT, spline([on(0, 0, -0.012), add(c, [0.06, -0.03, 0]), add(c, [0.13, -0.063, 0]), add(c, [0.21, -0.1, 0])], 2), (i) => 0.034 + i * 0.0022, { n: 18, up: RIGHT });
-  for (const s of [-1, 1]) bar(pen, SOOT, spline([[0.06, -0.012, s * 0.03], [0.047, 0.002, s * 0.085], [0.038, 0.012, s * 0.128], [0.032, 0.018, s * 0.162]].map((d) => add(c, d)), 2), (i) => [0.0042, 0.0042, 0.0045, 0.005, 0.0068, 0.0078, 0.0072][i], { n: 9, ends: true, flat: 0.7, up: [0.6, 0.8, 0] });
-}
-
-// ---------- floor, gear lever, pedals ----------
 
 function floor(pen, { wall, belt, sill }) {
   // Carpet over the hump of the tunnel, up the slope where the feet stand, and on to the wall behind the dashboard
@@ -340,18 +160,6 @@ function floor(pen, { wall, belt, sill }) {
   // The shelf behind the seats, from their back to the rear window
   const wide = wall(-1.2) + 0.04, end = lineOf(sill), high = belt(-1.375) - 0.004, rows = [[-0.865, 0.905], [-0.868, 0.925], [-0.882, 0.934], [-0.95, 0.936], [-1.08, 0.938], [-1.23, 0.94], [-1.34, high - 0.002]];
   loft(pen, COCOA, [...rows.map(([x, y]) => across(-wide, wide, 0.11).map((z) => [x, y, z])), ...[0.3, 0.65, 1].map((s) => across(-wide, wide, 0.11).map((z) => { const [x, y] = end(z); return [mix(-1.34, x, s), mix(high - 0.002, y, s), z * mix(1, Math.min(1, end.half / wide), s)]; }))], { closed: false, out: UP });
-}
-// The box over the tunnel, the gear lever in its bellows
-function lever(pen) {
-  pebble(pen, COCOA, plane([0.475, 0.3, 0], RIGHT, AHEAD), panel(-0.094, 0.094, -0.236, 0.245, 0.034, { n: 5, up: 5 }), [[-0.004, 0], [0, 0.05], [0, 0.088], ...edge(0.016, 0.108, 4), [0.026, 0.1082]]);
-  turned(pen, SOOT, [0.37, 0.407, 0], [-0.12, 1, 0], [[0, 0.063], [0.004, 0.0625], [0.007, 0.0585], [0.0085, 0.052], [0.014, 0.05], [0.018, 0.046], [0.02, 0.0405], [0.0255, 0.0405], [0.031, 0.037], [0.0335, 0.0315], [0.039, 0.0315], [0.0445, 0.028], [0.047, 0.0235], [0.0525, 0.0235], [0.058, 0.02], [0.0605, 0.0155], [0.068, 0.013], [0.075, 0.0075]], 20, 0);
-  bar(pen, STEEL, [[0.3625, 0.47, 0], [0.3425, 0.615, 0]], 0.0056, { n: 10 });
-  turned(pen, SOOT, [0.3435, 0.607, 0], [-0.14, 1, 0], [[0, 0.0095], [0.004, 0.0115], [0.012, 0.017], [0.022, 0.0215], [0.032, 0.0232], [0.041, 0.0218], [0.0475, 0.0172], [0.051, 0.0095], [0.052, 0]], 20, 0);
-  // The hand brake in its cover
-  pebble(pen, COCOA, plane([-0.015, 0.335, 0], RIGHT, AHEAD), panel(-0.046, 0.046, -0.185, 0.185, 0.03, { n: 5, up: 4 }), [[-0.003, 0], [0, 0.014], ...edge(0.012, 0.031, 3)]);
-  bar(pen, STEEL, spline([[-0.13, 0.36, 0], [-0.06, 0.39, 0], [0.03, 0.4275, 0]], 2), 0.0085, { n: 10 });
-  bar(pen, SOOT, spline([[0.014, 0.4215, 0], [0.05, 0.436, 0], [0.095, 0.452, 0], [0.138, 0.4665, 0]], 3), (i) => [0.0108, 0.0128, 0.0142, 0.015, 0.0148, 0.014, 0.0148, 0.0152, 0.0146, 0.0132][i], { n: 12, ends: true });
-  turned(pen, STEEL, [0.15, 0.4705, 0], [0.945, 0.326, 0], [[0, 0.0055], [0.008, 0.0055], [0.0095, 0.0045], [0.01, 0]], 12, 0);
 }
 function pedals(pen) {
   for (const [w, wide, y] of [[-0.12, 0.028, 0.43], [0, 0.034, 0.43], [0.115, 0.021, 0.402]]) {
@@ -394,63 +202,10 @@ function roof(pen) {
   for (const s of [-1, 1]) grip(-0.5, s);
 }
 
-// ---------- the linings of the doors ----------
+// ---------- around the windows ----------
 
-const CARDS = [
-  { cloth: [-0.115, 0.735, 0.585, 0.795], rest: [0.0, 0.42, 0.65], handle: 0.6, crank: [0.55, 0.655], low: [-0.115, 0.76, 0.355, 0.5], voice: [0.665, 0.45], lock: -0.08 },
-  { cloth: [-0.985, -0.235, 0.7, 0.815], rest: [-0.8, -0.42, 0.695], handle: -0.33, crank: [-0.33, 0.655], low: [-0.655, -0.225, 0.36, 0.5], voice: null, lock: -0.93 },
-];
-// What lies around the windows on the inside. m: the middle of a piece of it. In front of the window of a front door it is black, as the cover behind the mirror and the rubber beside it.
-const border = (m, bone, BONE) => (bone >= BONE.door && bone < BONE.door + 2 && m[0] > 0.1 && (m[0] > 0.76 || m[1] > 0.862) ? SOOT : LINING);
-// The rubber on the inner side of a door, around its window. It closes the gap to the pillars and the roof, so that nobody sees paint in there from the seats.
-const RUBBED = [[0.0012, 0.0072], [0.0012, 0.017], [0.004, 0.0245], [0.0095, 0.0275], [0.015, 0.025], [0.0185, 0.0175], [0.019, 0.0072]]; // so far in from the edge, so deep behind the paint
-function rubber(twin, ring, belt) {
-  const n = ring.length, high = (p) => p[1] > belt(p[0]) + 0.002, first = ring.findIndex((p, k) => high(p) && !high(ring.at(k - 1))), run = [first - 1];
-  while (high(ring[(run.at(-1) + 1) % n])) run.push(run.at(-1) + 1);
-  run.push(run.at(-1) + 1);
-  const sheets = RUBBED.map(([far]) => shrink(ring, far));
-  loft(twin, SEAL, run.map((k) => (k + n) % n).map((k) => RUBBED.map(([, deep], q) => { const [x, y] = sheets[q][k]; return [x, y, ring[k][2] + 0.54 * (ring[k][1] - y) - deep]; })), { closed: false, out: LEFT });
-}
-// The rubber on the edge of the body, around both doors: a soft tube on which they press. inner: the inner edge of the frame. lower: which of its places lie below the windows, there the lining of the door lies over the tube.
-const TUBE = [[-0.001, 0.0035], [0.004, 0.0058], [0.0105, 0.004], [0.0145, -0.001], [0.0145, -0.007], [0.0115, -0.0115], [0.0055, -0.0135], [0.0018, -0.0165], [0.0014, -0.0235], [-0.001, -0.024]]; // so far towards the door, so much nearer to the middle of the car. Its foot runs on along the frame, or one would see paint in the gap from the seat of the driver
-function seal({ out, inner, lower, BONE }) {
-  const sheets = TUBE.map(([far]) => shrink(inner, far)), was = out.dim;
-  out.dim = (p, way) => (way[2] * p[2] > 0 ? 0.96 : light(p, way)); // its back is in the gap behind the door: no sky is mirrored there
-  loft(new Twin(out, BONE.body), SEAL, [...inner.keys(), 0].map((k) => TUBE.map(([, deep], q) => { const [x, y] = sheets[q][k]; return [x, y, inner[k][2] - deep + (lower[k] ? 0.005 : 0.54 * (inner[k][1] - y))]; })), { closed: false });
-  out.dim = was;
-}
-function card({ out, bone, i, ring, belt, wall, x0, tip }) {
-  out.dim = light;
-  const twin = new Twin(out, bone, bone + 1), { cloth, rest: [r0, r1, ry], handle, crank, low, voice, lock } = CARDS[i], on = Object.assign((x, y, w = 0) => [x, y, wall(x) - w], { out: LEFT });
-  rubber(twin, ring, belt);
-  // Its padded upper edge, where an elbow rests
-  const roll = [[-0.03, 0.0025], [-0.012, 0.0045], [0.0005, 0.004], [0.008, -0.0005], [0.0118, -0.0085], [0.0122, -0.019], [0.0095, -0.031], [0.0045, -0.0405], [0.0005, -0.045]], tips = [x0 + 0.004, x0 + 0.007, x0 + 0.016], all = [...tips, ...across(x0 + 0.05, tip - 0.05, 0.13), tip - 0.012, tip - 0.003, tip];
-  loft(twin, FAWN, all.map((x, k) => { const far = Math.min(k, all.length - 1 - k), thick = [0.12, 0.6, 1][Math.min(2, far)]; return roll.map(([w, h]) => on(x, belt(x) + 0.0005 + (h - 0.0025) * (h > 0 ? thick : mix(0.8, 1, thick)), w > 0 ? w * thick : w)); }), { closed: false, out: [0, 0.6, -1] });
-  // Padded panels: cloth above, carpet below
-  const padded = (mat, [a, b, y0, y1], high, r) => pebble(twin, mat, on, panel(a, b, y0, y1, r, { across: 7, up: 2 }), [[-0.001, 0], [0, high * 0.42], [high * 0.3, high * 0.82], [high * 1, high], [r * 0.95, high * 1.06]], { cloth: mat === TWEED });
-  padded(TWEED, cloth, 0.0115, 0.026);
-  padded(CARPET, low, 0.006, 0.02);
-  // The arm rest: it swells out from the panel, and has a hollow for the hand that pulls the door shut
-  const half = spline([[0, 0.036], [0.42, 0.0365], [0.74, 0.0325], [0.93, 0.019], [1, 0], [0.95, -0.017], [0.76, -0.031], [0.42, -0.04], [0, -0.045]], 2), ends = [[0, 0.02], [0.008, 0.3], [0.024, 0.62], [0.055, 0.88], [0.1, 1]];
-  const rows = [...ends.map(([d, k]) => [r0 + d, k]), [(r0 + r1) / 2, 1], ...ends.map(([d, k]) => [r1 - d, k]).reverse()];
-  loft(twin, COCOA, rows.map(([x, k]) => half.map(([w, y]) => on(x, ry + y * (0.35 + 0.65 * k), 0.004 + w * 0.057 * k))), { closed: false, out: LEFT });
-  const top = (r0 + r1) / 2 + 0.07, cup = plane([top, ry + 0.0367, wall(top) - 0.0275], [-1, 0, 0], [0, 0, -1]);
-  bezel(twin, SOOT, cup, panel(-0.052, 0.052, -0.0135, 0.0135, 0.01, { n: 3 }), 0.003, 0.002, 0.014, SOOT, { foot: -0.003 });
-  // The handle in its hollow
-  const y = belt(handle) - 0.083;
-  bezel(twin, SOOT, on, panel(handle - 0.056, handle + 0.052, y - 0.023, y + 0.023, 0.011), 0.007, 0.0062, 0.0005, SOOT);
-  pebble(twin, STEEL, (u, v, c) => on(u, v, 0.004 + c + 0.006 * soft(handle - 0.036, handle + 0.02, u)), panel(handle - 0.038, handle + 0.034, y - 0.0082, y + 0.0082, 0.0068, { n: 4, across: 4 }), [[0.0012, -0.002], [0, 0.0012], ...edge(0.0035, 0.0068, 2)]);
-  // The crank: a round foot, a bent arm and a knob that turns
-  const foot = on(...crank, 0.004), way = (a, b, c) => add(foot, [a, b, -c]);
-  turned(twin, SOOT, foot, LEFT, [[0, 0.0305], [0.003, 0.03], [0.0052, 0.027], [0.0068, 0.0215], [0.013, 0.0165], [0.0195, 0.0145], [0.0225, 0.0115], [0.0232, 0]], 18, 0);
-  bar(twin, STEEL, spline([way(0.004, 0.001, 0.0195), way(-0.028, -0.01, 0.0265), way(-0.06, -0.0215, 0.0285), way(-0.094, -0.0285, 0.0285)], 3), (k) => 0.0082 - k * 0.0002, { n: 9, ends: true, flat: 0.55, up: LEFT });
-  turned(twin, SOOT, way(-0.0885, -0.0275, 0.031), LEFT, [[0, 0.0078], [0.003, 0.0095], [0.012, 0.0112], [0.0215, 0.0118], [0.0265, 0.0104], [0.0292, 0.0065], [0.0296, 0]], 16, 0);
-  // The button of the lock on the upper edge
-  bar(twin, SOOT, [0.004, 0.012, 0.024, 0.031].map((h) => [lock, belt(lock) + h, wall(lock) + 0.012]), (k) => [0.0042, 0.0043, 0.0056, 0.0058][k], { n: 10, ends: true });
-  // The cover behind the mirror
-  if (!i) pebble(twin, SOOT, plane([0.69, 0.94, 0.678], [-1, 0, 0], [0, 1, -0.583]), arcs([[0.036, -0.0405], [0.036, 0.0365, 0.009], [-0.068, -0.0405, 0.006]], 4), [[0, -0.002], [0, 0.0026], ...edge(0.0038, 0.0072, 3)]);
-  if (voice) turned(twin, SOOT, on(...voice, 0.001), LEFT, [[0, 0.0675], [0.0045, 0.067], [0.0078, 0.0635], [0.0072, 0.0595], [0.004, 0.0565], ...Array.from({ length: 4 }, (_, k) => [[0.0064, 0.0515 - k * 0.0118], [0.0042, 0.0455 - k * 0.0118]]).flat(), [0.0062, 0.0048], [0.0064, 0]], 24, 0);
-}
+// What lies between the windows on the inside. m: the middle of a piece of it. Only the roof has its light lining; the pillars and the frames of the doors are dark.
+const border = (m, bone, BONE) => (bone >= BONE.door && bone < BONE.door + 2 && m[0] > 0.1 && (m[0] > 0.76 || m[1] > 0.862) ? SOOT : bone >= BONE.door && bone < BONE.door + 4 ? DARK : m[1] < 1.285 ? DARK : LINING);
 
 // ---------- the wipers ----------
 
@@ -472,12 +227,12 @@ function wipers({ out, joints: { wipers: list, screen: [sx, sy] }, BONE }) {
 
 // What belongs to the wheel and to the driver, see movingShape(): the rest is drawn by cabin(), right where it stands.
 function inside(pen, { spec }) {
-  const { seat: sx, seatZ: sz, cabin: { wheel: hubY, hips, head } } = spec, hub = [sx + 0.42, hubY, sz];
+  const { seat: sx, seatZ: sz, cabin: { hips, head } } = spec;
   pen.name('inside');
   pen.dim = light;
-  wheel(pen, hub);
+  wheel(pen);
   pen.dim = null;
-  driver(pen, sx + 0.02, hips, head, sz, hub);
+  driver(pen, sx + 0.02, hips, head, sz, HUB);
   pen.name();
 }
 
@@ -485,12 +240,11 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   const pen = out.part(BONE.body), { belt, wall } = ways, { rows, foot, low, body } = parts, sill = (row) => rows[row].map((p) => add(p, body.way(p), -0.008));
   out.dim = light;
   floor(pen, { belt, wall, sill: sill(low) });
-  lever(out.part(LOOSE.console));
+  middle(out.part(LOOSE.console));
   for (const s of [-1, 1]) seat(out.part(s > 0 ? LOOSE.seatRight : LOOSE.seatLeft), s);
   bench(out.part(LOOSE.bench));
   belts(out, BONE);
-  dash(out.part(LOOSE.dash), { wall, sill: sill(foot) });
-  dials(pen);
+  dash(out.part(LOOSE.dash), wall(0.6) - 0.0015, lineOf(sill(foot)));
   out.part(BONE.body);
   roof(pen);
   mirror(pen, [eye.x, eye.y, eye.z]);
@@ -500,5 +254,4 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   out.dim = light;
 }
 
-export const SAGA_CABIN = { inside, cabin, post, card, seal, anew, border, lining: FAWN, roof: CREAM };
-export { light };
+export const SAGA_CABIN = { inside, cabin, tilt: TILT, post, card, seal, anew, border, lining: VINYL, roof: LINING };

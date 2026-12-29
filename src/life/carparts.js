@@ -295,7 +295,7 @@ export function movingShape({ id }) {
       put({ ...f, pts }, BONE.wheel + (kind === PART.rear ? 2 : 0) + side);
       continue;
     }
-    if (kind === PART.steering) { joints.wheel ??= f.now.slice(0, 3); put(f, BONE.steering); continue; }
+    if (kind === PART.steering) { joints.wheel ??= [...f.now.slice(0, 3), own?.tilt ?? 0.42]; put(f, BONE.steering); continue; }
     if (kind === PART.driver) { put(f, BONE.driver); continue; }
     if (f.what === 'wall' || (f.what === 'back' && joints.hatch) || (!f.what && own?.anew(f))) continue; // made anew below
     if (f.what === 'mirror') { if (!own) put(f, BONE.mirror + left); joints.mirror = f.more; continue; }
@@ -421,7 +421,7 @@ function doorsOf({ spec, ways, both, block, joints, on, skin, own, out }) {
       both(bone, PAINT, pts, way, 1, lined(pts));
     });
     const panel = lower(ring), lining = own?.lining ?? INSIDE;
-    inside(bone, 1, panel);
+    if (!own) inside(bone, 1, panel);
     const xs = panel.map((p) => p[0]), x0 = Math.min(...xs.filter((_, k) => height(panel[k]) > -0.02)), x1 = Math.max(...xs), y = belt((x0 + x1) / 2), n = 4;
     // The upper edge, with a slit for the window. It is no longer than the door is up there: below that many reach further forward.
     const tip = Math.max(...xs.filter((_, k) => height(panel[k]) > -0.02)) - 0.01;

@@ -107,8 +107,8 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     } else if (k == ${C.hide}) {
       base *= 1.0 + 0.16 * a * fine + 0.07 * b;
       bump = vec3(b, a, c) * 0.13 * fine;
-      sheen = 0.75;
-      dull = 0.34;
+      sheen = 0.9;
+      dull = 0.32;
     } else if (k == ${C.cloth}) {
       base *= weave(vCloth, max(fwidth(vCloth.x), fwidth(vCloth.y))) * (1.0 + 0.16 * b);
       bump = vec3(a, b, c) * 0.2 * fine;
@@ -211,7 +211,8 @@ if (cabin) {
   } else if (sheen > 0.0) {
     float brush = 1.0 - clamp(-dot(dir, wn), 0.0, 1.0);
     vec4 seen = cabinSeen(${skin}, vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y), dull);
-    glow += mix(seen.rgb * inner, ${sky}, seen.a) * sheen * sqrt(room) * (0.035 + (0.5 - dull * 0.7) * brush * brush * brush * brush);
+    vec3 air = ${sky};
+    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), 0.55), seen.a) * sheen * sqrt(room) * (0.04 + (0.75 - dull * 0.9) * brush * brush * brush * brush);
   }
   skyLeft *= room;
 }

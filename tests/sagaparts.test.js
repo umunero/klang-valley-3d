@@ -1,5 +1,5 @@
-// What one only sees on the first Proton Saga with a door, the bonnet or the boot open: src/life/sagaparts.js, sagacabin.js and sagaengine.js. Nobody measured the real ones, so this cannot say whether it looks like them.
-// It says that everything looks outwards, that nothing sticks through the bonnet, and that what one looks for is there.
+// What one only sees on the first Proton Saga with a door, the bonnet or the boot open: src/life/sagaparts.js, sagaengine.js, sagacabin.js and what that loads. Whether it looks like the real one, only a photo beside it can tell.
+// This says that everything looks outwards, that nothing sticks through the bonnet, and that what one looks for is there.
 // Run: node --test tests/sagaparts.test.js
 
 import assert from 'node:assert/strict';
@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { BONE, BONES, LOOSE, movingShape } from '../src/life/carparts.js';
 import { MODELS } from '../src/life/carshapes.js';
+import { DIALS, dialAt } from '../src/life/sagadash.js';
 import { close, dot, first, parts } from './carlook.js';
 
 const { triangles } = parts(movingShape({ id: 'saga' })), of = (wanted) => ({ triangles: triangles.filter(wanted) }), body = of((t) => t.part === BONE.body || t.part >= BONES), NAMES = Object.fromEntries(Object.entries(LOOSE).map(([name, part]) => [part, name])); // body: with all that can be taken out of it
@@ -19,7 +20,7 @@ test('every piece looks where its corners say', () => {
 
 test('the light linings end hidden behind the paint and the seals of the doors', () => {
   // With an open door one looks at these rims. A lining that ends on the same line, or comes through, is a row of light dots there.
-  const LIGHT = [0xa79f8e, 0xb9b1a0, 0x74665a], SEAL = 0x101113, PAINT = 20, wrong = new Map();
+  const LIGHT = [0xa79f8e, 0xb9b1a0], SEAL = 0x101113, PAINT = 20, wrong = new Map();
   const look = (what, list, from, way) => {
     const hits = [];
     let gone = 0;
@@ -79,11 +80,11 @@ test('with the bonnet and the boot open one finds everything at its place', () =
   }
 });
 
-test('the driver sees both dials through the steering wheel', () => {
+test('the driver sees all four dials through the steering wheel', () => {
   const { x, y, z } = MODELS.saga.eye, others = of((t) => t.part !== BONE.driver), wrong = [];
-  for (const side of [-1, 1]) for (const [u, v] of [[0, 0.03], [0.03, 0.01], [-0.03, 0.01], [0, -0.02]]) {
-    const at = [0.6175 - v * 0.11, 0.845 + v, z + side * 0.079 + u], hit = first(others, [x, y, z], [at[0] - x, at[1] - y, at[2] - z]);
-    if (Math.abs(hit.away - 1) > 0.02) wrong.push(`${side < 0 ? 'left' : 'right'} ${u} ${v}: ${hit.what} after ${hit.away.toFixed(2)} of the way`);
+  for (const [what, [w, h]] of Object.entries(DIALS)) for (const [u, v] of what === 'fuel' || what === 'heat' ? [[0, 0]] : [[0, 0.03], [0.03, 0.01], [-0.03, 0.01], [0, -0.02]]) {
+    const at = dialAt(w + u, h + v), hit = first(others, [x, y, z], [at[0] - x, at[1] - y, at[2] - z]);
+    if (!hit || Math.abs(hit.away - 1) > 0.02) wrong.push(`${what} ${u} ${v}: ${hit?.what} after ${hit?.away.toFixed(2)} of the way`);
   }
   assert.deepEqual(wrong, []);
 });
@@ -94,10 +95,13 @@ test('the city does not load it: only the form whose parts move does', () => {
   assert.deepEqual(loads('/sagaparts.js'), ['life/carparts.js']);
   assert.deepEqual(loads('/sagacabin.js'), ['life/sagaparts.js']);
   assert.deepEqual(loads('/sagaengine.js'), ['life/sagaparts.js']);
-  assert.deepEqual(loads('/sagaseats.js'), ['life/sagacabin.js']);
+  for (const name of ['/sagadash.js', '/sagaconsole.js', '/sagadoors.js']) assert.deepEqual(loads(name), ['life/sagacabin.js']);
+  assert.deepEqual(loads('/sagaseats.js'), ['life/sagacabin.js', 'life/sagalight.js']);
   for (const name of ['/saga-seat.js', '/saga-bench.js']) assert.deepEqual(loads(name), ['life/sagaseats.js']);
-  assert.deepEqual(loads('/shaping.js'), ['life/sagacabin.js', 'life/sagaengine.js', 'life/sagaparts.js', 'life/sagaseats.js']);
-  assert.deepEqual(loads('/cabinpaint.js'), ['life/movingcar.js', 'life/sagacabin.js', 'life/sagaengine.js', 'life/sagaparts.js', 'life/sagaseats.js']);
+  // Their tools, their light and their paint
+  const own = ['cabin', 'console', 'dash', 'doors', 'engine', 'parts', 'seats'].map((what) => `life/saga${what}.js`), others = (name) => loads(name).filter((f) => !own.includes(f));
+  assert.deepEqual(['/shaping.js', '/sagalight.js'].flatMap(others), []);
+  assert.deepEqual(others('/cabinpaint.js'), ['life/movingcar.js']);
   assert.deepEqual(loads('/carparts.js'), ['life/apart.js', 'life/carmoves.js', 'life/movingcar.js']);
   assert.deepEqual(['/movingcar.js', '/carmotion.js', '/apart.js'].flatMap(loads), [], 'a Saga whose parts move has fifteen times the triangles of the one in the jams: think of weak devices first');
 });
