@@ -35,7 +35,7 @@ since 28 December 2026, 15:12 ([108](https://github.com/umunero/klang-valley-3d/
 joined one. [handover/heights.md](handover/heights.md)
 
 **New: roads without grass in them** (28 December 2026, "Fix the roads"). At nearly half of all places where one piece of a road goes on as the next one the ground showed between them, and in the middle of the city it looked through 5 of 100 m² of
-road. Both are gone, and with them pavements that lay across side roads. In [pull request 121](https://github.com/umunero/klang-valley-3d/pull/121), it waits for the owner's yes. What was wrong, how it is made now, and what it costs:
+road. Both are gone, and with them pavements that lay across side roads. In `main` and online since 29 December 2026, 08:32 ([121](https://github.com/umunero/klang-valley-3d/pull/121)). What was wrong, how it is made now, and what it costs:
 [job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). Nobody has measured on a real device how smooth it is.
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
