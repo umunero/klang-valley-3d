@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)) and the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) are mended and in `main`; raised ways that end in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142)) wait for the owner |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)) and the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) are mended and in `main`; raised ways that end in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142)) are mended and wait for the owner; open: corners of footbridges |
 
 ## Who does what
 
@@ -898,6 +898,21 @@ been left out of the tests. It is mended, with two new tests, in `main` and onli
 
 **The foot of many ramps and footbridges hung in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. Now the sides and the rails begin on the ground,
 in the whole city: [handover/ramps.md](handover/ramps.md). In `main` and online since 29 December 2026, 20:51 ([137](https://github.com/umunero/klang-valley-3d/pull/137) with [143](https://github.com/umunero/klang-valley-3d/pull/143)). What is left stands [there](handover/ramps.md#what-is-left).
+
+### Ends in the open: mended
+
+**Some raised roads and footbridges ended in the open.** The traveller walked off them, and from the side one saw a road that stops in the air. Now a rail stands there, or the way comes down to the ground, or it goes on to the
+wall of the house in front of it, in the whole city: [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142), [handover/ends.md](handover/ends.md).
+
+### Corners of footbridges: open
+
+- **The outside of the corner at the top of raised stairs is open** at 487 places of the whole map, and at 125 of them one falls more than 3 m, for example at 591, -292 and -1016, 181. The way to mend it is known.
+- **Beside four doors of stations** there is a slit of 30 cm at the end of the footbridge: Abdullah Hukum, Hang Tuah, and two at the KL Monorail station Bukit Bintang. The owner has approved these stations, so look at pictures before and after.
+- **The footbridge to the Blue Mosque in Shah Alam** ends at a rail now. How one gets in there is not known: ask the owner for a photo.
+
+All three with their places: [handover/ends.md](handover/ends.md#what-is-left).
+
+**Done when** nobody falls at the corners and beside the doors, and `npm run check:stations` shows nothing new.
 
 ## 17. Faults in and before the tunnels
 

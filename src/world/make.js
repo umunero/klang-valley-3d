@@ -21,10 +21,10 @@ import { findWay } from './ways.js';
 const KEEP = 24, rims = new Map();
 const HEADROOM = 2.3; // metres above the ground: what of the map is lower is cut away over stairs
 
-const read = async ({ packed, tx, tz }) => pave(decode(await unpack(packed), tx, tz));
+const read = async ({ packed, tx, tz }, terrain) => pave(decode(await unpack(packed), tx, tz, terrain));
 
-async function rim(pack) {
-  const key = `${pack.tx}_${pack.tz}`, known = rims.get(key) ?? rimOf(await read(pack));
+async function rim(pack, terrain) {
+  const key = `${pack.tx}_${pack.tz}`, known = rims.get(key) ?? rimOf(await read(pack, terrain));
   rims.delete(key);
   rims.set(key, known);
   if (rims.size > KEEP) rims.delete(rims.keys().next().value);
@@ -32,19 +32,19 @@ async function rim(pack) {
 }
 
 // pause: something to wait for after each tile, so that the page can go on in between.
-export async function readTile(job, pause) {
+export async function readTile(job, terrain, pause) {
   if (job.way) { // all tiles around the way
     const tiles = [];
     for (const pack of job.packs) {
-      tiles.push(await read(pack));
+      tiles.push(await read(pack, terrain));
       await pause?.();
     }
     return tiles;
   }
-  const tile = await read(job), around = [];
+  const tile = await read(job, terrain), around = [];
   for (const pack of job.around ?? []) {
     await pause?.();
-    around.push(await rim(pack));
+    around.push(await rim(pack, terrain));
   }
   tile.beyond = beyond(around, tile);
   return tile;

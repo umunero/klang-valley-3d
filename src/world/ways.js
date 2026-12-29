@@ -347,7 +347,8 @@ export function* findWay(tiles, want, terrain) {
       if (touches(ax, az, bx, bz)) list.add(ax, az, bx, bz);
     }
   };
-  // The solid part of a raised road: rails on both sides and a wall at the high end.
+  // The solid part of a raised road: rails on both sides and a wall at the high end. The same where it stops in the air, see ends.js: a bit further out, or the
+  // point of the net at that end would lie on the line.
   const outline = (tile, e) => {
     const top = SOLID[e.cls > ROAD.service ? 1 : 0], w = e.width / 2 + 0.3;
     for (let i = 1; i < e.n; i++) {
@@ -359,6 +360,9 @@ export function* findWay(tiles, want, terrain) {
       for (const side of [-1, 1]) line(ramps, tile, [...p(t0, side), ...p(t1, side)], false);
       if (h0 > top) line(ramps, tile, [...p(t0, -1), ...p(t0, 1)], false);
       if (h1 > top) line(ramps, tile, [...p(t1, -1), ...p(t1, 1)], false);
+      const shut = (t, out) => line(ramps, tile, [...p(t, -1), ...p(t + out / l, -1), ...p(t + out / l, 1), ...p(t, 1)], false);
+      if (i === 1 && e.shut & 1 && h0 < top) shut(0, -0.1);
+      if (i === e.n - 1 && e.shut & 2 && h1 < top) shut(1, 0.1);
     }
   };
   for (const tile of tiles) {
