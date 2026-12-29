@@ -39,10 +39,13 @@ road. Both are gone, and with them pavements that lay across side roads. In `mai
 [job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). **Junctions** had notches of grass, too, and raised ones had gaps in their rails. That is mended, too, in `main` and online since 29 December 2026, 09:47
 ([122](https://github.com/umunero/klang-valley-3d/pull/122)): [handover/junctions.md](handover/junctions.md). Nobody has measured on a real device how smooth it is.
 
-**New: his shoes stand on the ground** (29 December 2026, "Fix the feet", [132](https://github.com/umunero/klang-valley-3d/pull/132)). Before stations, malls and landmarks the traveller stood in the paving, at Stadium Negara up to 32 cm deep, and on every stair his shoes
+**New: his shoes stand on the ground** (29 December 2026, "Fix the feet"; in `main` and online since 12:44, [132](https://github.com/umunero/klang-valley-3d/pull/132)). Before stations, malls and landmarks the traveller stood in the paving, at Stadium Negara up to 32 cm deep, and on every stair his shoes
 went through the steps. Now he stands on what one sees: paving, kerb stones, and each foot on its own step. Also mended: the courtyard of the temple at Pasar Seni, which did not follow the land, the floor of raised roads where they leave the land, and the stairs of the bridges to Lot 10 and Sungei Wang.
 Around 190 stations and landmarks the shoes were in the ground on 32,135 m², now on 135 m². His shoes still glide a little when he walks: that is the walk itself, a job for the new avatar.
 What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended).
+
+**New: pavements that reach the other road** (29 December 2026). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
+whole city. [Pull request 133](https://github.com/umunero/klang-valley-3d/pull/133), which has all of [129](https://github.com/umunero/klang-valley-3d/pull/129) in it; it comes into `main` when the owner says so. [handover/pavements.md](handover/pavements.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See

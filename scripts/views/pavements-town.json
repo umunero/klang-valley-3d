@@ -1,0 +1,23 @@
+{
+  "views": [
+    ["0, -171, from above", -15, -171, -1, -171, 0, 20],
+    ["KLCC, exit B, in the street", 50, -129, 30, -133, 0.3, 1.6],
+    ["Hang Tuah, exit B, from above", -551, 1862, -564, 1862, 0, 20],
+    ["Hang Tuah, -546, 1828, from above", -529, 1827.8, -544, 1827.8, 0, 22],
+    ["Hang Tuah, -546, 1828, in the street", -536, 1819, -548, 1830, 0.3, 1.6],
+    ["Merdeka, exit D, from above", -1011, 1759, -1024, 1759, 0, 20],
+    ["Merdeka, exit D, in the street", -1012, 1766.5, -1030, 1757, 0.3, 1.6],
+    ["Raja Uda, exit D, from above", 133, -1097, 120, -1097, 0, 20],
+    ["Conlay, exit A, from above", 804, 683, 791, 683, 0, 20],
+    ["Ampang Park, exit B, from above", 785, -241, 772, -241, 0, 20],
+    ["766, 209, from above", 783, 209, 768, 209, 0, 22],
+    ["766, 209, in the street", 781, 209.5, 764, 209, 0.3, 1.6],
+    ["1483, -256, from above", 1500, -256, 1485, -256, 0, 22],
+    ["793, 2490, kerbs, from above", 810, 2490.5, 795, 2490.5, 0, 22],
+    ["1005, -2166, border of two tiles", 1019.6, -2165.5, 1006.6, -2165.5, 0, 20],
+    ["993, 2037, border of two tiles", 1007.8, 2036.5, 994.8, 2036.5, 0, 20],
+    ["266, -1038, from above", 283.4, -1037.6, 268.4, -1037.6, 0, 22],
+    ["Bukit Bintang, exit C, over a parking lane with a roof", -106, 1300, -126, 1317, 0.5, 1.6],
+    ["Bukit Bintang, the crossing, from above", -52, 1258, -55, 1255, 0, 26]
+  ]
+}

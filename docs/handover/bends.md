@@ -20,7 +20,8 @@ base, and what it did not have yet was added. This note is about these additions
 
 - `left` and `right` of a line are longer than 1 in a bend. `put()` shortens them for the light: the mesh cannot store more than 1.
 - Where a road gets narrow its edge is `half + extra(line, i, k)` metres from the middle, not `half`.
-- Where two pieces meet, each one is in the way of the kerb of the other. `goesOn()` tells `blocked()` which road is no obstacle there, only within 8 m of that end (`NEXT`).
+- Where two pieces meet, each one is in the way of the rail of the other. `goesOn()` tells `blocked()` which road is no obstacle there, only within 8 m of that end (`NEXT`). Pavements and kerbs do not ask it:
+  they are cut at the asphalt that is drawn, see [pavements.md](pavements.md).
 - `lay()` may add corners of its own to the mesh. So the corner before the last one is not always the number before it.
 - A road shorter than 35 cm (`SHORT`) is not drawn, and its neighbours meet instead. The points of the map lie 10 cm apart, and no two of them exactly 35 cm: so two tiles always agree on it.
 
@@ -29,7 +30,7 @@ base, and what it did not have yet was added. This note is about these additions
 - **25 of 97,200 places still count as open** in the whole map (32 with pull request 121 alone). Seven of them were drawn, among them the largest: one sees no hole there, at most a notch of some
   centimetres at the edge.
 - **Where a piece is too short to get narrow** the step of the map stays in the kerb. There is no gap in the road.
-- **At 122 places a kerb still stands in the road** (145 before): there two streets lie too close to each other on the map.
+- Where two streets lie too close to each other on the map a kerb stood in the road, at 122 places. **That is mended**, see [pavements.md](pavements.md).
 - 7 of 40,520 trees within 3 km still stand in a road (15 before), for example at -951.8, -1816.
 
 ## Checked
