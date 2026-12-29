@@ -78,7 +78,8 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
   switch for notifications. "Back to the 3D city", the cross or Escape lead on from the same spot, also in a train and on a led trip. It is `comeBack()` in `src/ui/start.js`. Tried on imitated phones,
   on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone, the swipe from the edge and the arrow of a browser take one step back, too: they close what is
   open (a list, the map, the lesson and so on), from the city they lead to the guide, and only from the guide they leave the site. It is `src/ui/back.js`. Tried with the real command "back" of a
-  hidden Chrome with 390 × 844 and 320 × 568: walking, led, in a train, forward, loaded anew, after a lost graphics chip. **Not tried on a real phone, nor with Safari on an iPhone.**
+  hidden Chrome with 390 × 844 and 320 × 568: walking, led, in a train, forward, loaded anew, after a lost graphics chip. **It works on a real iPhone and a real Android phone, too** (the owner, on the
+  site, 29 December 2026). Not tried with Firefox.
 - **Saved trips and the switch for notifications stay** (29 December 2026): a real phone said "Notifications are on", but the server did not know it any more. Most likely a tab that was still open
   had written back its old copy of all settings. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
   [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, not yet on a real Android phone.
