@@ -1,7 +1,7 @@
 # Tunnels: apart from each other, with a wall round every mouth (29 December 2026)
 
 From the front window of a train the floor of another tunnel hung in the air ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64)). [Pull request 82](https://github.com/umunero/klang-valley-3d/pull/82) laid
-the tracks apart. When it was joined with the newest `main` ("Join 82"), the ends of the tunnels were looked at as well: there one saw the sky through the ground.
+the tracks apart. When it was joined with the newest `main` ("Join 82", [pull request 138](https://github.com/umunero/klang-valley-3d/pull/138)), the ends of the tunnels were looked at as well: there one saw the sky through the ground.
 
 ## What it brought
 
