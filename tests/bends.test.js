@@ -113,6 +113,34 @@ test('nobody falls through the bend of a bridge', (t) => {
   assert.deepEqual(open.map((j) => `${j.x.toFixed(1)}, ${j.z.toFixed(1)}`), []);
 });
 
+test('who walks on a raised road stands on what is drawn there, also where it leaves the land', (t) => {
+  const solids = new Solids({ terrain, underground: false, near: [], tiles: new Map(made.map(({ tile: { ox, oz }, lifts }, i) => [i, { ox, oz, lifts }])) });
+  const way = (kind, raised) => raised && kind !== SURFACE.concrete && kind !== SURFACE.rail, sunk = [], over = [];
+  let spots = 0, low = 0;
+  for (const { tile: { ox, oz, roads } } of made) {
+    for (const e of roads) {
+      if (!e.lift) continue;
+      for (let i = 2; i < e.n * 2; i += 2) {
+        const ax = ox + e.pts[i - 2], az = oz + e.pts[i - 1], dx = ox + e.pts[i] - ax, dz = oz + e.pts[i + 1] - az, l = Math.hypot(dx, dz);
+        for (let d = 0.5; d < l; d += 1.5) for (const f of [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9]) {
+          const o = (e.width / 2) * f, x = ax + (dx * d - dz * o) / l, z = az + (dz * d + dx * o) / l;
+          if (!shows(x, z, way)) continue;
+          const y = top(x, z, way), floor = solids.floor(x, z, y, 0.6), land = terrain.at(x, z), place = `${x.toFixed(1)}, ${z.toFixed(1)}`;
+          if (y < land + 0.03) continue; // the land is over it
+          spots++;
+          if (y < land + 1) low++;
+          if (floor < y - 0.07) sunk.push(place);
+          if (floor > y + 0.07) over.push(place);
+        }
+      }
+    }
+  }
+  t.diagnostic(`${spots} spots on raised roads, ${low} of them less than a metre high: the shoes in the road at ${sunk.length}, over it at ${over.length}`);
+  assert.ok(spots > 100000 && low > 5000);
+  assert.ok(sunk.length < spots * 0.004, sunk.slice(0, 40).join('; '));
+  assert.ok(over.length < spots * 0.02, over.slice(0, 40).join('; '));
+});
+
 test('neither the ground nor a footpath comes through a road', (t) => {
   const gaps = [], grass = [], paths = [], path = (kind, raised) => !raised && (kind === SURFACE.path || kind === SURFACE.plaza || kind === SURFACE.dirt);
   let spots = 0, below = 0;

@@ -26,7 +26,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const { ox, oz } = tile;
   const ground = (x, z) => terrain.at(ox + x, oz + z);
   const lamps = [];
-  const lifts = [];
+  const lifts = []; // floors to walk on, nine numbers each: x, z and height of both ends of its middle line, half the width, and how much higher than the middle the left edge is at both ends
   const pavements = []; // the tops of those one can walk on, and of the kerb stones where there is none, four corners each
   const near = detail === 2;
 
@@ -253,14 +253,19 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
 
     if (e.lift) {
       raise(e, line, half, drive, meet);
-      if (near) for (let i = 1; i < n; i++) if (h[i] > 0.05 || h[i - 1] > 0.05) lifts.push(ox + x[i - 1], oz + z[i - 1], ground(x[i - 1], z[i - 1]) + h[i - 1], ox + x[i], oz + z[i], ground(x[i], z[i]) + h[i], half);
+      // Where it leaves the land its edges lie on the land, and there it leans like a hillside.
+      const edge = (i, dir) => height(i, x[i] + dir[i * 2] * half, z[i] + dir[i * 2 + 1] * half);
+      if (near) for (let i = 1; i < n; i++) if (h[i] > 0.05 || h[i - 1] > 0.05) {
+        const [l0, r0, l1, r1] = [edge(i - 1, left), edge(i - 1, right), edge(i, left), edge(i, right)];
+        lifts.push(ox + x[i - 1], oz + z[i - 1], (l0 + r0) / 2, ox + x[i], oz + z[i], (l1 + r1) / 2, half, (l0 - r0) / 2, (l1 - r1) / 2);
+      }
       // Where a bridge that is not steep turns, the two straight floors leave a hole at the outside of the bend. A short piece closes it.
       const steep = (i) => i > 0 && i < n && Math.abs(h[i] - h[i - 1]) > (s[i] - s[i - 1]) * 0.2;
       if (near) for (let i = 0; i < n; i++) {
         const nx = left[i * 2], nz = left[i * 2 + 1], k = Math.hypot(nx, nz); // so many times further from the middle the edge is in the bend
         if (k < 1.0003 || h[i] < 2 || steep(i) || steep(i + 1)) continue;
         const q = (half * Math.sqrt(1 - 1 / (k * k)) + 0.1) / k, y = ground(x[i], z[i]) + h[i];
-        lifts.push(ox + x[i] + nz * q, oz + z[i] - nx * q, y, ox + x[i] - nz * q, oz + z[i] + nx * q, y, half * k);
+        lifts.push(ox + x[i] + nz * q, oz + z[i] - nx * q, y, ox + x[i] - nz * q, oz + z[i] + nx * q, y, half * k, 0, 0);
       }
     }
     if (!near || !drive || e.flags & (COVERED | AISLE)) continue;
@@ -532,7 +537,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
     if (!near || h[i] < 0.05) return;
     const bx = ux + way[0], bz = uz + way[1], b = half / (Math.hypot(bx, bz) || 1), y = height(i, x[i], z[i]);
-    lifts.push(ox + x[i], oz + z[i], y, ox + x[i] + bx * b, oz + z[i] + bz * b, y, half * 0.9);
+    lifts.push(ox + x[i], oz + z[i], y, ox + x[i] + bx * b, oz + z[i] + bz * b, y, half * 0.9, 0, 0);
   }
 
   // What carries a raised junction: rails between its roads, the underside and a floor to stand on.
@@ -542,7 +547,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     arms.forEach((p, i) => {
       const q = arms[(i + 1) % arms.length], [ax, az] = p.b, [bx, bz] = q.a;
       const ay = p.y ?? yAt(ax, az), by = q.y ?? yAt(bx, bz), mx = (ax + bx) / 2, mz = (az + bz) / 2, l = Math.hypot(bx - ax, bz - az);
-      const floor = (x, z, h, half) => near && lifts.push(ox + x, oz + z, h, ox + jx, oz + jz, y, half);
+      const floor = (x, z, h, half) => near && lifts.push(ox + x, oz + z, h, ox + jx, oz + jz, y, half, 0, 0);
       floor(p.x, p.z, p.y ?? yAt(p.x, p.z), Math.hypot(ax - p.a[0], az - p.a[1]) / 2);
       floor(mx, mz, (ay + by) / 2, l / 2);
       if (high) for (const [x, z, h] of [[...p.a, p.y ?? yAt(...p.a)], [ax, az, ay]]) under.push(put(x, h - thick, z, 0, -1, 0, x - jx, z - jz, 5, concrete));

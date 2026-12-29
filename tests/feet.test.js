@@ -108,6 +108,17 @@ test('on all kinds of stairs a foot finds the steps that are drawn', (t) => {
   }
 });
 
+test('where the lowest steps of a stair lie under the land, the shoes stand on the land', () => {
+  const b = new Build(), floors = [[0, -3, -1, 10, -3, 5, 10, 3, 5], [0, -3, -1, 10, 3, 5, 0, 3, -1]].flat(), level = { at: () => 0 };
+  b.steps(0, 10, -1, 5, -3, 3, 0.2);
+  const mine = new Solids({ terrain: level, tiles: new Map(), near: [] });
+  mine.add(5, 0, 20, [], floors, [], [], [], [], whole(underfoot(b, 0, 0, 0, { floors })).steps);
+  for (let x = 0.05; x < 9.9; x += 0.1371) {
+    const y = mine.floor(x, 0, 99, 0), shoe = y + mine.tread(x, 0, y), step = -1 + (Math.floor((x / 10) * 30) + 1) * 0.2;
+    assert.ok(Math.abs(shoe - Math.max(0, step)) < 1e-6, `${x.toFixed(2)}: ${shoe.toFixed(2)}, the step is at ${step.toFixed(2)}`);
+  }
+});
+
 // A stair of 14 m and somebody who walks on it. slope: of the floor, high: of a step.
 const LONG = 14, FROM = 6;
 function stair(slope, high) {

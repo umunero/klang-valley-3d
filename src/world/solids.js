@@ -548,7 +548,10 @@ export class Solids {
   tread(x, z, y) {
     let top = -Infinity;
     for (const e of this.extras) if (e.steps && e.on && Math.abs(e.x - x) <= e.r && Math.abs(e.z - z) <= e.r) top = Math.max(top, highest(e, 'steps', x, z, y + 0.45));
-    return top > y - 0.2 ? top - y : this.kerb(x, z, y);
+    const laid = this.kerb(x, z, y), land = this.world.terrain.at(x, z);
+    if (!(top > y - 0.2)) return laid;
+    // The lowest steps of a stair can lie under the land, or under what is laid on it.
+    return Math.max(top - y, laid || (land <= y && !this.open(x, z) ? land - y : top - y));
   }
 
   // What has laid ground within r metres of a place, in the list out: for who asks for many places there, see grass() in greenery.js.
@@ -567,7 +570,7 @@ export class Solids {
       const lx = x - t.ox, lz = z - t.oz;
       if (lx < -40 || lz < -40 || lx > TILE + 40 || lz > TILE + 40) continue;
       const f = t.lifts;
-      for (let i = 0; i < f.length; i += 7) {
+      for (let i = 0; i < f.length; i += 9) {
         const ax = f[i], az = f[i + 1], w = f[i + 6];
         if (Math.abs(ax - x) > 120 || Math.abs(az - z) > 120) continue;
         const dx = f[i + 3] - ax, dz = f[i + 4] - az;
@@ -576,7 +579,9 @@ export class Solids {
         if (s < -0.02 || s > 1.02) continue;
         const ex = x - ax - dx * s, ez = z - az - dz * s;
         if (ex * ex + ez * ez > w * w) continue;
-        const h = f[i + 2] + (f[i + 5] - f[i + 2]) * s;
+        // Its four corners are drawn as two triangles, with the fold from the left one at the beginning to the right one at the end. across: 0 at the left edge, 1 at the right.
+        const l0 = f[i + 2] + f[i + 7], r1 = f[i + 5] - f[i + 8], across = l2 ? 0.5 - (dz * ex - dx * ez) / (2 * w * Math.sqrt(l2)) : 0.5;
+        const h = across > s ? l0 - 2 * f[i + 7] * (across - s) + (r1 - l0) * s : l0 + (f[i + 5] + f[i + 8] - l0) * (s - across) + (r1 - l0) * across;
         // Over stairs that lead down, the low pieces of raised ways are cut away, see cut.js.
         if (h < ground + 2.3 && this.open(x, z, true)) continue;
         // The low part of a ramp is solid: who is in it, because it was not loaded yet, gets on top.

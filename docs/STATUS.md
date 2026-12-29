@@ -38,6 +38,11 @@ joined one. [handover/heights.md](handover/heights.md)
 road. Both are gone, and with them pavements that lay across side roads. In `main` and online since 29 December 2026, 08:32 ([121](https://github.com/umunero/klang-valley-3d/pull/121)). What was wrong, how it is made now, and what it costs:
 [job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). Nobody has measured on a real device how smooth it is.
 
+**New: his shoes stand on the ground** (29 December 2026, "Fix the feet"; on the branch `main-q0kjph`, not in `main` yet). Before stations, malls and landmarks the traveller stood in the paving, at Stadium Negara up to 32 cm deep, and on every stair his shoes
+went through the steps. Now he stands on what one sees: paving, kerb stones, and each foot on its own step. Also mended: the courtyard of the temple at Pasar Seni, which did not follow the land, and the floor of raised roads where they leave the land.
+Around 190 stations and landmarks the shoes were in the ground on 31,972 m², now on 346 m². His shoes still glide a little when he walks: that is the walk itself, a job for the new avatar.
+What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended-not-in-main-yet).
+
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
 [places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
