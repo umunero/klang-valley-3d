@@ -2,7 +2,7 @@
 
 Written on 28 December 2026, because the owner wants to stop here. Branch `claude/confident-albattani-4kriop`,
 [pull request 117](https://github.com/umunero/klang-valley-3d/pull/117). The session that built it is archived: whoever goes on starts from this page.
-**On 29 December 2026 it was joined with the newest `main` ("Join 117") on the branch `main-q0kjph`.** It is not online yet: the owner decides.
+**On 29 December 2026 it was joined with the newest `main` ("Join 117") on the branch `main-q0kjph`: [pull request 135](https://github.com/umunero/klang-valley-3d/pull/135).** It is not online yet: the owner decides.
 The other parts of this page, about the picture quality and about the walkway at Pasar Seni, are from other sessions.
 
 ## Done on this branch
@@ -55,7 +55,7 @@ Nothing.
 
 ## Next step
 
-It is joined with `main` on the branch `main-q0kjph`, and the owner decides whether it goes online. On a computer with a graphics chip: `npm run check:devices` before and after.
+It is joined with `main` in [pull request 135](https://github.com/umunero/klang-valley-3d/pull/135), and the owner decides whether it goes online. On a computer with a graphics chip: `npm run check:devices` before and after.
 
 ---
 

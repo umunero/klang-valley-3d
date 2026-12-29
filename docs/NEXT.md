@@ -95,8 +95,8 @@ the picture quality by how it really ran (115), a way back from the 3D city to t
 and the switch for notifications that stay (126), small faults of the notifications repaired (131), [shoes that stand on the ground and on the steps](#the-feet-mended) (132),
 and [pavements that end where the other road begins](handover/pavements.md) (129, with 133).
 
-**Finished, and waiting for the owner:** [the insides of all trains](handover/trains.md#the-inside-28-december-2026) and [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) ([pull request 117](https://github.com/umunero/klang-valley-3d/pull/117)), joined with
-the newest `main` on the branch `main-q0kjph`; the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Finished, and waiting for the owner:** [the insides of all trains](handover/trains.md#the-inside-28-december-2026) and [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) ([pull request 135](https://github.com/umunero/klang-valley-3d/pull/135), with all of [117](https://github.com/umunero/klang-valley-3d/pull/117) in it);
+the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
 **Open pull request of another session:** [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
