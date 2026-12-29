@@ -74,7 +74,7 @@ test('the pavements reach the kerb, and trees and hedge stand beside the road', 
 });
 
 test('where one piece of the road goes on as the next, no gap opens between them', () => {
-  // Each piece is cut off square at its end. Two of them that meet at an angle leave a wedge at the outside of the bend, and one sees the ground through it.
+  // The pieces of this street lie in one line, so its kerbs are straight. A wedge that opens at an angle is closed everywhere since 28 December 2026, see joints() in src/world/roads.js.
   const ends = [];
   for (const e of tile.roads) {
     if (e.cls > ROAD.service || e.lift) continue;

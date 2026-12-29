@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads are mended and in `main` ([121](https://github.com/umunero/klang-valley-3d/pull/121)), the feet are mended on the branch `main-q0kjph`, open: a yes of the owner for `main` |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads are mended and in `main` ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet are mended on the branch `main-q0kjph`, open: a yes of the owner for `main`, and the foot of ramps and footbridges |
 
 ## Who does what
 
@@ -91,11 +91,13 @@ on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map
 both versions of [the heights](#the-new-heights-28-december-2026) joined to one, with the goal for the looks (108), a shorter start, a lighter street before Lot 10 and Exit A of Jalan Meru open again (109), doors from the footbridges into the ticket halls (111),
 the guide takes these doors where that is shorter (112), two more cars, a Rusa and an Arena, switched off like the others (110), the cursor that stays in its field (113), the walkway across the river at Pasar Seni (114),
 the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), cars in the jams of 22 roads (119), and the first street that looks real, [Jalan Panggong](places/jalanpanggong.md) (120). Since 29 December
-[roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121).
+[roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121), also at [junctions](handover/junctions.md) (122), the back button of the phone from the 3D city to the guide (125), and saved trips
+and the switch for notifications that stay (126).
 
 **Finished, and waiting for the owner:** [the feet that stood in the ground](#the-feet-mended-not-in-main-yet), on the branch `main-q0kjph`; the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
 **Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. Before it can come into `main`, two lines have to be joined: `KIND` in `src/world/build.js`
 (keep both: 18 to 25 are for the trains, 100 to 105 for the surfaces of Jalan Panggong), and `this.far` in `src/life/fleet.js` (changed by the cars in the jam, 119).
+Also open: [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars, and [129](https://github.com/umunero/klang-valley-3d/pull/129), pavements and kerbs that end at the other road.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -639,7 +641,8 @@ Open:
 
 - **A look at it on a real phone.**
 - **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026) and switched on: the server runs since 28 December 2026,
-  see [notifications.md](notifications.md). Open: try them on a real Android phone and on an iPhone.
+  see [notifications.md](notifications.md). A real iPhone got the first test notice that evening. Open: a real Android phone. The server had lost it before the notice came; that is repaired since
+  29 December 2026, but not tried there again.
 
 ## 12. Play without internet
 
@@ -779,7 +782,7 @@ Seen on 28 December 2026 while Jalan Panggong was built. Both were old, and both
 ### The roads: mended
 
 "Fix the roads", the owner said on 28 December 2026. It was one fault that had been seen, grass in the road at bends. Looking at the streets from above showed more of the same kind, so all of them are mended together.
-It is all in `src/world/roads.js`, the map files stay as they are.
+It is all in `src/world/roads.js`, the map files stay as they are. In `main` since 29 December 2026 ([pull request 121](https://github.com/umunero/klang-valley-3d/pull/121)).
 
 | What one saw | Why | What the code does now |
 | --- | --- | --- |
@@ -791,7 +794,7 @@ It is all in `src/world/roads.js`, the map files stay as they are.
 | Light brown junctions, and a step in them where one of the roads climbs | dust in their colour, and one height for all of the junction | asphalt like the roads, and every road arrives at its own height |
 | A pavement right across a side road, or a whole piece of it missing | other roads were only looked for at the points of a road | they are looked for every 4 m, and then exactly, `parts()` |
 | A thin line of grass between two roads side by side | no room for a kerb there, so nothing was drawn | asphalt closes the gap, as wide as it is, `fill()` |
-| No pavement at the corners of many junctions | a piece there could only be seen from below | `corner()` turns it round, and goes on straight where no road leaves |
+| No pavement at the corners of many junctions | a piece there could only be seen from below | `turning()` turns it round, and goes on straight where no road leaves |
 | A hole in the floor at the bend of a bridge | both floors ended square, too | a short piece of floor closes it |
 
 | Measured from above | Online before | Now |
@@ -810,6 +813,10 @@ What stays, and is small: where a road begins to climb on a hillside the ground 
 covered lane in front of a mall; a white line can stop where two roads run into each other.
 
 `tests/bends.test.js` looks at nine tiles from above. The version that was online before fails all of its seven tests.
+
+**[Pull request 122](https://github.com/umunero/klang-valley-3d/pull/122) goes on from there.** At 9,326 junctions of the whole map the ground still showed in the road, now at 61. Raised junctions have a floor without holes, and rails around them at nearly all
+places. Where a wide road meets a narrow one there is no step in the kerb and no gap in the rail. It costs 1 of 100 more triangles and about 9 ms more for each tile. How it works, what is left and how it was checked:
+[handover/junctions.md](handover/junctions.md) and [handover/bends.md](handover/bends.md). `tests/junctions.test.js` and `tests/turns.test.js` guard it.
 
 ### The feet: mended, not in `main` yet
 
@@ -845,3 +852,10 @@ What stays:
 - **When he walks, his shoes glide a little, also on level ground.** That is the walk itself, see [what is known of the avatar](handover/avatar.md). It belongs to job 15.
 - Where two raised roads or two stairs of a footbridge meet, a shoe can still be some centimetres in the floor or over it.
 - At the top of some escalators the ceiling of the floor below reaches over the last steps. One sees it only from below.
+
+### The foot of ramps and footbridges: open
+
+**The foot of many ramps and footbridges hangs in the air** like a sheet of paper, without sides and without a rail, for example at 2735, -130 and -1943, 1925. More in
+[handover/junctions.md](handover/junctions.md#what-is-left).
+
+**Done when** pictures of these places show the ramps on the ground.

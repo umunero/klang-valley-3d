@@ -36,7 +36,8 @@ joined one. [handover/heights.md](handover/heights.md)
 
 **New: roads without grass in them** (28 December 2026, "Fix the roads"). At nearly half of all places where one piece of a road goes on as the next one the ground showed between them, and in the middle of the city it looked through 5 of 100 m² of
 road. Both are gone, and with them pavements that lay across side roads. In `main` and online since 29 December 2026, 08:32 ([121](https://github.com/umunero/klang-valley-3d/pull/121)). What was wrong, how it is made now, and what it costs:
-[job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). Nobody has measured on a real device how smooth it is.
+[job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). **Junctions** had notches of grass, too, and raised ones had gaps in their rails. That is mended, too, in `main` and online since 29 December 2026, 09:47
+([122](https://github.com/umunero/klang-valley-3d/pull/122)): [handover/junctions.md](handover/junctions.md). Nobody has measured on a real device how smooth it is.
 
 **New: his shoes stand on the ground** (29 December 2026, "Fix the feet"; on the branch `main-q0kjph`, not in `main` yet). Before stations, malls and landmarks the traveller stood in the paving, at Stadium Negara up to 32 cm deep, and on every stair his shoes
 went through the steps. Now he stands on what one sees: paving, kerb stones, and each foot on its own step. Also mended: the courtyard of the temple at Pasar Seni, which did not follow the land, and the floor of raised roads where they leave the land.
@@ -80,7 +81,13 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
   all in "Calm" at the end of `src/ui/ui.css`. Whole trips were played in a hidden Chrome with 390 × 780, 320 × 568 and 740 × 360, not on a real phone.
 - **Back to the guide** (28 December 2026, the owner: "i cannot go back to the guide"): the button "Guide", or the key G, leads from the 3D city to the first page with the lesson, the saved trips and the
   switch for notifications. "Back to the 3D city", the cross or Escape lead on from the same spot, also in a train and on a led trip. It is `comeBack()` in `src/ui/start.js`. Tried on imitated phones,
-  on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone itself still leaves the site.
+  on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone, the swipe from the edge and the arrow of a browser take one step back, too: they close what is
+  open (a list, the map, the lesson and so on), from the city they lead to the guide, and only from the guide they leave the site. It is `src/ui/back.js`. Tried with the real command "back" of a
+  hidden Chrome with 390 × 844 and 320 × 568: walking, led, in a train, forward, loaded anew, after a lost graphics chip. **It works on a real iPhone and a real Android phone, too** (the owner, on the
+  site, 29 December 2026). Not tried with Firefox.
+- **Saved trips and the switch for notifications stay** (29 December 2026): a real phone said "Notifications are on", but the server did not know it any more. Most likely a tab that was still open
+  had written back its old copy of all settings. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
+  [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, not yet on a real Android phone.
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).

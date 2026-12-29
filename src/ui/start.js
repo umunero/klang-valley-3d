@@ -184,6 +184,7 @@ export class Start {
     this.timer = setInterval(() => this.creep(), 120);
     this.paint();
     Promise.resolve(ready).then(() => this.loaded(), (err) => this.failed(err));
+    this.ui.back.changed(); // a page that was loaded anew begins where it was left
     return new Promise((done) => (this.done = done));
   }
 
@@ -257,6 +258,7 @@ export class Start {
     const { ui, game: { input } } = this;
     if (this.open || !this.walked || ui.current || ui.chooser) return;
     this.open = true;
+    ui.back.changed();
     this.at = null; // they can be anywhere by now, so every place in the list leads somewhere
     this.choose(null);
     input.free = false;
@@ -288,6 +290,7 @@ export class Start {
   leave() {
     if (!this.open) return;
     this.open = false;
+    this.ui.back.changed();
     if (!this.walked) this.enter();
     const { game } = this;
     game.sound?.unlock?.();
