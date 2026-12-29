@@ -1228,8 +1228,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const { open, mine, lids } = way.at(-1);
         way.push(Object.assign(q, { open: open % 3 ? 4 : open, mine, lids: [lids?.[1], lids?.[1]] }));
       };
-      // Across an end from the middle to this side, where only a part of the breadth goes on: see `part` in ends.js, or the next footpath is narrower
-      const partly = (i) => near && !drive && h[i] > UP && !slices.some((slice) => slice.i === i) && (e.part & (i ? 2 : 1) || (i ? meet.after : meet.before)?.width < e.width - 0.2);
+      // Across an end from the middle to this side, where only a part of the breadth goes on: see `part` in ends.js, or the next footpath is narrower. Not at a bridge that the
+      // file of a station draws: it draws a rail there, too, along the edge of the floor
+      const partly = (i) => near && !drive && !own && h[i] > UP && !slices.some((slice) => slice.i === i) && (e.part & (i ? 2 : 1) || (i ? meet.after : meet.before)?.width < e.width - 0.2);
       if (partly(0)) arm(0, [x[0], z[0]], [spots[0].ix, spots[0].iz]);
       for (const [i, q] of spots.entries()) {
         const p = spots[i - 1], post = near && !drive && line.posts[i - shift];

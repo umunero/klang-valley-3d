@@ -439,8 +439,9 @@ export function shopSign(t, name, [, x, z, turn, y, w, h], back) {
 
 // look: dark (frames), panel (the KIND of the wall), ceiling ([colour, look of b.use]), silver (the roof), brace (the colour of the cross
 // bracing under the floor, or none), chain (the lines are one bridge: it opens only at its first and closes only at its last),
-// board (the board at the end of line n, or none), half (so far the glass stands from the middle).
-export function* coveredLinks(t, lines, { dark, panel = KIND.panel, ceiling, silver = 0xc6ccd0, glass = GLASS, lamp = LAMP, brace = null, chain = false, board = () => null, half = 1.75 }) {
+// board (the board at the end of line n, or none), half (so far the glass stands from the middle), begin (where the bridge begins, in metres along its first piece, at a
+// place so far from its middle: a bridge that comes to its door at a slant begins at the wall of the hall all the same).
+export function* coveredLinks(t, lines, { dark, panel = KIND.panel, ceiling, silver = 0xc6ccd0, glass = GLASS, lamp = LAMP, brace = null, chain = false, board = () => null, half = 1.75, begin = () => 0.3 }) {
   const { b, g, plain } = t;
   for (const [n, line] of lines.entries()) {
     yield;
@@ -449,15 +450,15 @@ export function* coveredLinks(t, lines, { dark, panel = KIND.panel, ceiling, sil
       const y0 = t.ground(from[0], from[1]) + from[2], y1 = t.ground(to[0], to[1]) + to[2];
       const first = i === 1, last = i === line.length - 1;
       const p = (s, o, h) => { const q = w.at(s, 0, o); return [q[0], mix(y0, y1, s / w.long) + h, q[2]]; };
-      const a = first && (!chain || n === 0) ? 0.3 : -0.25, e = last && (!chain || n === lines.length - 1) ? w.long : w.long + 0.25;
+      const a = first && (!chain || n === 0) ? begin : () => -0.25, e = last && (!chain || n === lines.length - 1) ? w.long : w.long + 0.25;
       // The wall below the glass, and glass above, on both sides.
       for (const k of [-1, 1]) {
         b.use(dark, panel, { night: 0.35 });
-        const low = [p(a, k * half, -0.45), p(e, k * half, -0.45), p(e, k * half, 0.95), p(a, k * half, 0.95)];
+        const c = a(k * half), low = [p(c, k * half, -0.45), p(e, k * half, -0.45), p(e, k * half, 0.95), p(c, k * half, 0.95)];
         flat(b, low, [w.out[0] * k, 0, w.out[2] * k]);
         flat(b, low, [-w.out[0] * k, 0, -w.out[2] * k]);
         g.use(glass, KIND.glass, { glow: 0.03 });
-        g.face(k > 0 ? [p(a, k * half, 0.95), p(e, k * half, 0.95), p(e, k * half, 2.75), p(a, k * half, 2.75)] : [p(e, k * half, 0.95), p(a, k * half, 0.95), p(a, k * half, 2.75), p(e, k * half, 2.75)]);
+        g.face(k > 0 ? [p(c, k * half, 0.95), p(e, k * half, 0.95), p(e, k * half, 2.75), p(c, k * half, 2.75)] : [p(e, k * half, 0.95), p(c, k * half, 0.95), p(c, k * half, 2.75), p(e, k * half, 2.75)]);
       }
       // Posts of dark steel every 2.6 m (5.2 m on weak devices), with a rail on top of the wall.
       b.use(dark, KIND.steel, { night: 0.3 });
@@ -479,15 +480,16 @@ export function* coveredLinks(t, lines, { dark, panel = KIND.panel, ceiling, sil
       }
       // The floor frame below, the ceiling and the roof.
       b.use(dark, KIND.paint, { night: 0.2 });
-      flat(b, [p(a, -half - 0.12, -0.5), p(e, -half - 0.12, -0.5), p(e, half + 0.12, -0.5), p(a, half + 0.12, -0.5)], [0, -1, 0]);
+      const start = (o, h) => p(a(o), o, h);
+      flat(b, [start(-half - 0.12, -0.5), p(e, -half - 0.12, -0.5), p(e, half + 0.12, -0.5), start(half + 0.12, -0.5)], [0, -1, 0]);
       b.use(ceiling[0], KIND.paint, ceiling[1]);
-      flat(b, [p(a, -half, 2.8), p(e, -half, 2.8), p(e, half, 2.8), p(a, half, 2.8)], [0, -1, 0]);
+      flat(b, [start(-half, 2.8), p(e, -half, 2.8), p(e, half, 2.8), start(half, 2.8)], [0, -1, 0]);
       b.use(silver, KIND.ribs, { night: 0.08 });
-      const ridge = [p(a, -half - 0.2, 2.92), p(e, -half - 0.2, 2.92), p(e, 0, 3.25), p(a, 0, 3.25)], ridge2 = [p(a, 0, 3.25), p(e, 0, 3.25), p(e, half + 0.2, 2.92), p(a, half + 0.2, 2.92)];
+      const ridge = [start(-half - 0.2, 2.92), p(e, -half - 0.2, 2.92), p(e, 0, 3.25), start(0, 3.25)], ridge2 = [start(0, 3.25), p(e, 0, 3.25), p(e, half + 0.2, 2.92), start(half + 0.2, 2.92)];
       flat(b, ridge, UP);
       flat(b, ridge2, UP);
       b.use(dark, KIND.paint, { night: 0.2 });
-      for (const k of [-1, 1]) flat(b, [p(a, k * (half + 0.2), 2.8), p(e, k * (half + 0.2), 2.8), p(e, k * (half + 0.2), 2.92), p(a, k * (half + 0.2), 2.92)], [w.out[0] * k, 0, w.out[2] * k]);
+      for (const k of [-1, 1]) flat(b, [start(k * (half + 0.2), 2.8), p(e, k * (half + 0.2), 2.8), p(e, k * (half + 0.2), 2.92), start(k * (half + 0.2), 2.92)], [w.out[0] * k, 0, w.out[2] * k]);
       b.use(lamp, 0, { glow: 0.9 });
       for (let s = 1.2; s < w.long - 1.6; s += plain ? 8 : 4) flat(b, [p(s, -0.12, 2.78), p(s + 1.4, -0.12, 2.78), p(s + 1.4, 0.12, 2.78), p(s, 0.12, 2.78)], [0, -1, 0]);
       const name = last && board(n);
