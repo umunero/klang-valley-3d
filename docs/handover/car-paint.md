@@ -34,6 +34,7 @@ It is for all vehicles, also the old ones, the bus and the motorbikes. One sees 
 - **A new car needs its bowls too:** `bowls` in its table, one line for each lamp: `[x, y, z, half width, half height, how far the cover reaches as a share of that (1.1 if left out), clear cover or not]`.
   A `HEAD` or `CLEAR` face takes the first bowl within whose reach it lies, without one it gets small cushions.
   `CLEAR` is the cover of a lamp that is never lit, such as the reversing lamp. The middle of the bowl travels in `aMore` and its size in `uv`, so whoever changes those faces must keep both.
+  A round cover with places of its own (`uv`) always belongs to its bowl as a whole, however small the reach is. So it may be cut at the folds of the body.
 - `fleet.js` adds 2 to the red of a metallic colour, so that no more numbers per car are needed.
 
 ## Not known

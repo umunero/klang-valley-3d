@@ -26,7 +26,7 @@ await test.look({ from: [-4.7, 1.7, 3.3], to: [-0.1, 0.9, 0], hours: 11, fov: 38
   - `small` in `opens`: only a small lid in front, which opens so far. No engine is drawn below it, only two bottles, because the engine of the Rusa is under the seats.
 - `tests/rusa.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps. `tests/movingcar.test.js` checks that the doors come out first, slide back at one height and do not
   touch the rear wheels.
-- Triangles: about 6,260 near, 756 in the middle, 140 far away, and about 8,350 with everything that moves.
+- Triangles: about 6,260 near, 756 in the middle, 140 far away, and about 8,180 with everything that moves.
 
 ## Sizes
 
@@ -53,7 +53,7 @@ drawing is not in this repository. The credit stands in [NOTICE.md](../../NOTICE
 - **Simpler:** the two fine lines in the lower part of the doors are left out, and the lamps have straight edges. The lower corners of the tailgate are not round.
 - **Handles:** that of the sliding door stands upright in the drawing. Here it lies like the others.
 - **Seats:** two rows, as in the EX with five seats. The GX has three.
-- **Number plate:** ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 
 ## Where it was looked at
 

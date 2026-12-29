@@ -8,7 +8,7 @@ picture of others is in it.
 up to 100, and what comes after the 100 is never taken: give it a share of another car. Tried with eight shares from 7 to 40: the test "traffic, city centre" passes with seven of
 them. With 30 one car in ten minutes appears in view. That is the traffic, not the Kancil: more hatchbacks or vans can do the same.
 
-Every Kancil carries the number plate of the very first one, `1st Kancil`: see [number plates with a story](wira.md#number-plates-with-a-story).
+Its number plates are blank, like [all of them](wira.md#number-plates) since 29 December 2026.
 
 ## Look at it
 
@@ -82,8 +82,8 @@ y 0.566, the tail lamps reach around the corner to z 0.677, and the rear plate i
 
 ## Repaired for all cars on the way
 
-The number plates looked like noise, and front and rear did not match. Shirts of drivers had speckles. The number of a car gets tiny errors on its way through the graphics
-chip, so every dot chose another letter or another shirt. `carPaint()` rounds it now. No test can see this: look at a plate and a driver close by after a change there.
+Shirts of drivers had speckles, and so had the numbers that stood on the plates then. The number of a car gets tiny errors on its way through the graphics
+chip, so every dot chose another shirt or another letter. `carPaint()` rounds it now. No test can see this: look at a driver and at the route of a bus close by after a change there.
 
 The dark lines around the doors were half as wide on 4 m of them, most of all above the sill. Repaired on 28 December 2026, see the note of the [Wira](wira.md#repaired-on-the-way).
 

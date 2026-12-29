@@ -54,7 +54,7 @@ like dents above the rear wheels. It takes no more triangles.
 ## Not like the real one
 
 - **Left out on purpose:** the logos. The badges are plain ovals of chrome.
-- **Number plate:** the other old cars carry the plate of their very first car. For the Bezza it was not found, so it gets ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **Simpler:** the fog lamps shine together with the head lamps. Weak devices draw the car from far away like the saloon, as they do with all real cars.
 
 ## Where it was looked at

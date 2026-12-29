@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   DISTANCES, asBig, close, dot, evenLines, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
-  noGaps, noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  noGaps, noHeavierThanOthers, plainOnWeakDevices, platesFree, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 const SIZE = { length: 3.72, width: 1.665, height: 1.55 };
@@ -114,7 +114,7 @@ test('a groove runs along both doors, near their lower edge: first the paint loo
 
 test('each indicator is on its own side', () => indicatorsOnTheirSide('myvi', 1.4));
 
-test('one can read the number plates from outside', () => platesReadable('myvi', [0.502, 0.829]));
+test('both number plates are there, and nothing lies over them', () => platesFree('myvi', [0.502, 0.829]));
 
 test('the front plate reaches down to the opening below it: no thin strip of paint is left, of which one would only see single dots', () => {
   for (const lod of [0, 1]) {

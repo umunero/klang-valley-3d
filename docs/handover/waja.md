@@ -24,7 +24,7 @@ await test.look({ from: [-4.7, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The head stands at 1.16 m (`head`). A little higher, and the test from the seat of the driver finds paint in the corner of the windscreen.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/waja.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,300 near, 752 in the middle, 144 far away.
+- Triangles: about 6,340 near, 756 in the middle, 144 far away.
 
 ## Sizes
 
@@ -50,7 +50,7 @@ Length and axles were the ruler. The outlines of the model were laid over the dr
 ## Not like the real one
 
 - **Left out on purpose:** the logos. The badge in the V is a plain oval of chrome.
-- **Number plate:** the plate of the very first Waja was not found, so it gets ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **Simpler:** the V ends at the edge of the bonnet. In the drawing its two folds run on up the bonnet. The frame around the rear number plate is left out. Weak devices draw the car from
   far away like the saloon, as they do with all real cars.
 - **Not built:** the first form of 2000.

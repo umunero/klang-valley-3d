@@ -6,7 +6,7 @@ in it.
 **On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Saga is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
-Every Saga carries the number plate of the very first one, `PROTON 1`: see [number plates with a story](wira.md#number-plates-with-a-story).
+Its number plates are blank, like [all of them](wira.md#number-plates) since 29 December 2026.
 
 ## Look at it
 

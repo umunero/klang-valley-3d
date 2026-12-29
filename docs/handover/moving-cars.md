@@ -18,8 +18,9 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
   `checks`: one document for each car with `verdict`, `parts`, `note`, `seen` (from where the owner looked) and `at`. Opened as a file or from the server, the marks stay in the browser, and "Copy my list" takes them along.
 - **To bring a new version there:** `npm run build:garage`, then publish `check-results/garage.html` over the same artifact. The marks stay.
 - **Compared with photos so far:** only the Kancil, the Saga, the Wira and the Myvi. The other eleven come from drawings, the Inspira from one picture.
-- **Seen while building the page, not repaired:** the Arena has a step in the edge of the bonnet above the lamp, a ragged end of the grille and small dark cracks under the bumper. The Inspira has a small grey piece between
-  the lamp and the grille, and a crack beside the fog lamp. The Savvy has a hard edge in the shine of the front bumper.
+- **Repaired on 29 December 2026**, a wish of the owner: on the Arena the step in the edge of the bonnet above the lamp, the ragged end of the grille, the dark cracks under the bumper and an
+  edge in the shine of the bumper; on the Inspira the grey piece between lamp and grille and the crack beside the fog lamp; on the Savvy the hard edge in the shine of the front bumper. The same kinds of small faults were
+  on other cars, too, and are gone there. What keeps it so stands [below](#clean-edges).
 - The ten generic vehicles of the traffic (saloon, bus, lorry …) copy no real one, so they are not on the page.
 
 | File | What |
@@ -55,7 +56,20 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
 | `src/life/carmoves.js` | where the parts are in a pose. No three.js, no new lists |
 | `src/life/carmotion.js` | how they get there: doors, springs, driving |
 | `src/life/movingcar.js` | draws it |
-| `tests/movingcar.test.js` | checks every car that has `opens` |
+| `tests/movingcar.test.js` | checks every car that has `opens`, also that nothing from inside is seen while all is shut |
+| `tests/carskin.test.js` | checks that lamps and plates are seen whole, near and far, and that the shine of a front bumper has no upright edge |
+
+## Clean edges
+
+The body of a car is made of flat pieces that meet at folds. Most small faults come from there.
+
+- **What lies on the body and goes over a fold has to be cut at the fold.** Else the body comes through it, as flecks in a lamp or a badge, or hides it. `bent()` in `drawing()` cuts: a fold is a place across the car (`z`) or
+  a slanted line, `[[z, y], [z, y]]`. Far away a lamp has only two triangles: the line between them should lie on the fold, see the comment at `lay`.
+- **What is inside stays behind the skin.** `skinOf()` in `carparts.js` says how far out the body is at a place. The frames of the doors, the roof lining and the walls of the engine bay ask it.
+- **The edges of doors and lids** begin in the dark line of the gap (`lined()` and `EDGE`), and where one looks along them they are dark altogether. Else they shine through the gap as light dots, at least where the processor draws, as in the cloud.
+- **The two points on a round corner** lie at one and two thirds of its way. `shares` in the table of a car moves them in one row, as on the [Arena](arena.md).
+- **The light at a corner** comes from all pieces around it that look nearly the same way. Along a fold in a bumper that is sharp only in one part, every corner decides once for the pieces on both sides (`turns` in
+  `bumpersOf()`, only in the near shape). Else one sees an upright line in the shine. `crease` in the table of a bumper keeps the edge of a step sharp all the way, as on the [Savvy](savvy.md).
 
 ## A new car
 

@@ -6,15 +6,16 @@ lamps and alloy wheels. It is made in code. No model and no picture of others is
 **On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Myvi is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
-## Number plate with a story
+## Number plate
 
-Every car of a model carries the plate of its very first car, a wish of the owner. For the Myvi it is **`Myvi`**: at its launch on the evening of 25 May 2005, in a hotel in Kuala Lumpur with
+Blank since 29 December 2026, like [all number plates](wira.md#number-plates). The name on the tailgate is no plate: it stays.
+
+Before that every Myvi carried **`Myvi`**, the plate of the very first one: at its launch on the evening of 25 May 2005, in a hotel in Kuala Lumpur with
 the Deputy Prime Minister of that time, Najib Razak, and the president of Daihatsu, the red car on the picture wears a black plate with this word in white.
 
 - **It is a plate for a show, not a number for the road.** Which number the first Myvi got was not found. A red press car of June 2005 had `PERODUA 1451`.
 - Sources: [Daihatsu about the launch](https://www.daihatsu.com/news/2005/05052601.html), [a picture of the launch](https://carro.co/my/blog/perodua-brief-history),
   [the press car](https://www.motaauto.com/the-perodua-myvi-is-20-years-old/), [the numbers with PERODUA](https://www.platehaus.my/special-series/PERODUA).
-- A little different in the game: on the real plate the word has the slanted letters of the name on the tailgate.
 
 ## Look at it
 
@@ -94,7 +95,7 @@ For everybody who cannot open them. All of this is built:
 ## Not like the real one
 
 - **Left out on purpose:** the logos. The badges in front and at the back are plain ovals of chrome.
-- **The plate:** the letters are upright and made of dots. On the real one they are slanted.
+- **Number plate:** blank, see above.
 - **Guessed:** the inside, by eye. Also the numbers of the colours and how common each one is. Five of the [seven colours of 2005](https://paultan.org/2005/05/19/perodua-myvi-colours-the-myvi-rainbow-p/)
   are there: red, silver, black, orange and gold.
 - **Simpler than the real one:** the fog lamps shine together with the head lamps. Weak devices draw the car from far away like the saloon, as they do with all old cars.

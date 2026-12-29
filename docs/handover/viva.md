@@ -24,7 +24,7 @@ await test.look({ from: [-4.2, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The bumper joins the wing at the front with a slanting line. At the back it has a straight upper edge, so `joints` is empty there.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/viva.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,400 near, 762 in the middle, 144 far away.
+- Triangles: about 6,400 near, 758 in the middle, 144 far away.
 
 ## Sizes
 
@@ -54,7 +54,7 @@ over it from the side, the front and the back, and lie on it within about 1 to 2
 ## Not like the real one
 
 - **Left out on purpose:** the logos. The badges are plain ovals of chrome.
-- **Number plate:** the plate of the very first Viva was not found, so it gets ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **Simpler:** two fine lines run along the doors below the windows, and a third one lower down. In the model the doors are only folded there a little. Weak devices draw the car from far away
   like the saloon, as they do with all real cars.
 - **Not built:** the Viva Elite and the later front.

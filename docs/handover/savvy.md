@@ -20,7 +20,8 @@ await test.look({ from: [-4.2, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 
 - `src/life/carshapes.js`, from "Proton Savvy" on. `SAVVY` is the table with all places, `savvyOutside` puts on what lies on the body, `savvySmall` what one only sees near by. `SAVVY_COLORS`
   are the colours.
-- New for every car that needs it: `step` (the lower edge of the front window is not straight), `spokes` (simple alloy wheels, the Viva has them, too), and a rear door may be without `bar`.
+- New for every car that needs it: `step` (the lower edge of the front window is not straight), `spokes` (simple alloy wheels, the Viva has them, too), a rear door may be without `bar`, and `crease` in
+  the table of a bumper: the level where a step ends that runs along the whole bumper. Its edge stays sharp all the way.
 - The body is wider around the wheels. A few points in `pinch` do that, without the lines that the flares of the [Myvi](myvi.md) need.
 - The tail lamps reach far in, so the tailgate gets narrower there. The rows of the ribbon follow that.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
@@ -54,7 +55,7 @@ over it from the side, the front and the back, and lie on it within about 1 to 2
 ## Not like the real one
 
 - **Left out on purpose:** the logos. The badges are plain ovals of chrome.
-- **Number plate:** the plate of the very first Savvy was not found, so it gets ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **Simpler:** the drawing has one line between the windows of the two doors, the model a slim pillar in the colour of the car. A second line around the wheel arches is left out. Weak devices
   draw the car from far away like the saloon, as they do with all real cars.
 - **Not built:** the front of 2007, the Zerokit and the Lite.
