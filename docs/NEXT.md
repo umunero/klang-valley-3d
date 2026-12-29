@@ -94,7 +94,7 @@ the picture quality by how it really ran (115), a way back from the 3D city to t
 [roads without grass in them](#16-faults-in-the-streets-of-the-whole-city) (121), also at [junctions](handover/junctions.md) (122), the back button of the phone from the 3D city to the guide (125), and saved trips
 and the switch for notifications that stay (126), small faults of the notifications repaired (131), and [shoes that stand on the ground and on the steps](#the-feet-mended) (132).
 
-**Finished, and waiting for the owner:** pavements and kerbs that end where the other road begins ([pull request 129](https://github.com/umunero/klang-valley-3d/pull/129)), joined with the feet (132) on the branch `main-q0kjph`; the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Finished, and waiting for the owner:** pavements and kerbs that end where the other road begins, [pull request 133](https://github.com/umunero/klang-valley-3d/pull/133), which has all of [129](https://github.com/umunero/klang-valley-3d/pull/129) in it; the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
 **Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. Before it can come into `main`, two lines have to be joined: `KIND` in `src/world/build.js`
 (keep both: 18 to 25 are for the trains, 100 to 105 for the surfaces of Jalan Panggong), and `this.far` in `src/life/fleet.js` (changed by the cars in the jam, 119).
 Also open: [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars.
@@ -824,7 +824,7 @@ a parking lane with a roof, because that is in a house; a white line can stop wh
 places. Where a wide road meets a narrow one there is no step in the kerb and no gap in the rail. It costs 1 of 100 more triangles and about 9 ms more for each tile. How it works, what is left and how it was checked:
 [handover/junctions.md](handover/junctions.md) and [handover/bends.md](handover/bends.md). `tests/junctions.test.js` and `tests/turns.test.js` guard it.
 
-**Pavements and kerbs end exactly where the other road begins** (asked for on 28 December 2026, built on 29 December: [pull request 129](https://github.com/umunero/klang-valley-3d/pull/129), joined with the feet on the branch `main-q0kjph`). Within 3 km of the centre 324 of 6,665 pavements still began
+**Pavements and kerbs end exactly where the other road begins** (asked for on 28 December 2026, built on 29 December: [129](https://github.com/umunero/klang-valley-3d/pull/129), joined with the feet in [pull request 133](https://github.com/umunero/klang-valley-3d/pull/133)). Within 3 km of the centre 324 of 6,665 pavements still began
 too late at a junction, now 1 (in the whole map 5,496 of 153,113, now 6); 1,051 m lay on another road, now 5 m; 6 km lay on each other, now 1 m. Where a pavement ends one sees its side, no longer the hole below it. A tile takes no longer than before, with 12 of 100 more
 triangles for its streets. How it works, what is left and how it was checked: [handover/pavements.md](handover/pavements.md). `tests/pavements.test.js` guards it.
 

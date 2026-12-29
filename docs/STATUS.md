@@ -45,7 +45,7 @@ Around 190 stations and landmarks the shoes were in the ground on 32,135 m², no
 What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended).
 
 **New: pavements that reach the other road** (29 December 2026). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
-whole city. [Pull request 129](https://github.com/umunero/klang-valley-3d/pull/129), joined with his shoes on the branch `main-q0kjph`; it comes into `main` when the owner says so. [handover/pavements.md](handover/pavements.md)
+whole city. [Pull request 133](https://github.com/umunero/klang-valley-3d/pull/133), which has all of [129](https://github.com/umunero/klang-valley-3d/pull/129) in it; it comes into `main` when the owner says so. [handover/pavements.md](handover/pavements.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
