@@ -602,7 +602,7 @@ others what the satellites measured. 268,677 of 798,473 buildings have another h
 ### Wrong shops, 29 December 2026
 
 "Fix the wrong shops", the owner said. 3,940 hospitals, schools, places of worship and other public buildings looked like rows of shops with made-up signs. Now they do not:
-[handover/wrong-shops.md](handover/wrong-shops.md). Open:
+[handover/wrong-shops.md](handover/wrong-shops.md). Not in `main` yet, see [146](https://github.com/umunero/klang-valley-3d/pull/146). Open:
 
 - **23 places still look like shops, and nobody here knows if that is right,** such as the Malaysian Institute of Art at Dang Wangi and ITTAR at Taman Jaya. A photo of the owner would tell.
 - **Houses and flats on the ground of schools and hospitals** are often guesses, too, 3,300 of them.
