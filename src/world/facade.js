@@ -598,7 +598,7 @@ vec3 facade(inout vec3 glow, inout float shine) {
             mull = 0.0;
           }
           colF = mix(before, mix(pane, frame, mull), win);
-          sunF = mix(sun, gap > 0.5 ? 0.6 : 0.4, win);
+          sunF = mix(sunF, gap > 0.5 ? 0.6 : 0.4, win); // as it was before the near look: else the shadow of an air-con unit stays when the unit fades
           shineF = gap > 0.5 ? 0.0 : win * 0.62;
           float cosy = 0.45 + 0.5 * r;
           glowF = win * on * lamp * uNight * (gap > 1.5 ? 0.12 : 0.30) * cosy;
