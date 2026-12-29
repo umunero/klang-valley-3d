@@ -4,6 +4,7 @@
 import '@fontsource-variable/signika/index.css';
 import './ui.css';
 import { save, settings } from '../core/settings.js';
+import { Back } from './back.js';
 import { CameraScreen } from './camera.js';
 import { Coach } from './coach.js';
 import { el, key, setClass, tap } from './dom.js';
@@ -34,6 +35,7 @@ export class UI {
     this.notices = new Notices(this);
     this.trips = new Trips(this);
     this.push = new Push(this);
+    this.back = new Back(this);
     this.intro = new Start(this);
     this.build();
     this.register('map', new MapScreen(this));
@@ -196,6 +198,7 @@ export class UI {
       const done = (i) => {
         if (this.chooser?.done !== done) return;
         this.chooser = null;
+        this.back.changed();
         node.remove();
         this.root.classList.remove('kv--choosing');
         if (!this.current && !this.intro.open) {
@@ -213,6 +216,7 @@ export class UI {
           el('div.kv-choices', ...rows),
           must ? null : el('div.kv-sheet-foot', cancel)));
       this.chooser = { done, rows, node };
+      this.back.changed();
       this.root.append(node);
       this.root.classList.add('kv--choosing');
       input.free = false;
@@ -273,6 +277,7 @@ export class UI {
     // Focus goes back where it was when the last screen closes.
     else this.before = document.activeElement === document.body ? null : document.activeElement;
     this.current = name;
+    this.back.changed();
     const { input } = this.game;
     input.free = false;
     input.unlock?.();
@@ -306,6 +311,7 @@ export class UI {
     if (!this.current) return undefined;
     this.screens.get(this.current).close?.();
     this.current = null;
+    this.back.changed();
     this.screenLayer.replaceChildren();
     this.root.classList.remove('kv--screen');
     if (!this.intro.open) {
