@@ -26,7 +26,8 @@ await test.look({ from: [-4.7, 2.4, 3.4], to: [-0.4, 0.7, 0], hours: 11, fov: 38
 - `tests/arena.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps, and that the bed is open and deep. `tests/movingcar.test.js` checks that the tailgate lies flat when
   it is open and does not touch the bumper.
 - The edge of the bonnet runs down beside the head lamp in a slanted line, see `opens`. For that `shares` moves the two points on the round corner in one row of the ribbon: the gap has to go through them.
-- Triangles: about 6,020 near, 776 in the middle, 144 far away, and about 7,970 with everything that moves.
+- Triangles: 6,418 near, 776 in the middle, 144 far away, and 8,366 with everything that moves.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille in three parts with two bright bars and the badge in the middle, an opening in the bumper with two bars and the radiator behind them, and fog lamps with a reflector in black rings. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also the two bars in the bumper.
 
 ## Sizes
 

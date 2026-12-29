@@ -22,9 +22,10 @@ await test.look({ from: [-4.2, 1.6, 2.6], to: [-0.1, 0.8, 0], hours: 11, fov: 38
   `KENARI_COLORS` are the colours.
 - **The tailgate opens to the side.** It turns around its right edge and swings out behind the car. That is new: `side: true` in the line `opens` of the table, `joints.lid` in
   `src/life/carparts.js`, and `bonesOf()` in `src/life/carmoves.js`. `tests/movingcar.test.js` checks that it swings out and does not go up. The spoiler stays on the roof.
-- The black bands of the bumpers are a `hole` without `deep`: it only paints the band.
+- The black bands of the bumpers are a `hole` without `deep`: it only paints the band. In front, near by, it stands out by 1 cm (`kenariFront`).
 - `tests/kenari.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,300 near, 772 in the middle, 138 far away, and about 9,230 with everything that moves.
+- Triangles: 6,702 near, 772 in the middle, 138 far away, and 9,634 with everything that moves.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille with two bright bars and the badge on them, below the black band an opening with two bars and the radiator behind them, and at each side a hollow with the indicator. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also the two bars in the bumper, and how far the band stands out.
 
 ## Sizes
 

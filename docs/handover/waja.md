@@ -24,7 +24,8 @@ await test.look({ from: [-4.7, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 - The head stands at 1.16 m (`head`). A little higher, and the test from the seat of the driver finds paint in the corner of the windscreen.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/waja.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,330 near, 756 in the middle, 144 far away.
+- Triangles: 6,854 near, 756 in the middle, 144 far away. With everything that moves 9,824, the limit is 10,000.
+- **The front goes in** since 29 December 2026, near by and in the form with moving parts, see [Openings in a front](moving-cars.md#openings-in-a-front): a grille with six bright bars and the V with the badge before them, an opening in the bumper with two bars and the radiator behind them, and at each side a hollow with the indicator and the fog lamp. **Guessed:** how deep all this is, and what one sees in it. The drawing has only lines. Also the two bars in the bumper, and that indicator and fog lamp share a hollow.
 
 ## Sizes
 

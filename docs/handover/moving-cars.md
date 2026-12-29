@@ -76,12 +76,23 @@ The body of a car is made of flat pieces that meet at folds. Most small faults c
 
 ## Openings in a front
 
-Since 29 December 2026 an opening in a bumper can go in, instead of being a black patch on the paint. The [Myvi](myvi.md#the-front-that-is-not-flat) is the sample, the other 14 still have patches. Only the near shape and the one with
-moving parts have it. All in `src/life/carshapes.js`:
+Since 29 December 2026 what is open in a front goes in, instead of being a black patch on the paint: grilles, openings in the bumpers, hollows for fog lamps and indicators. The [Myvi](myvi.md#the-front-that-is-not-flat) came first, then the
+other 14 real cars. Only the near shape and the one with moving parts have it. All in `src/life/carshapes.js`, each front in a function of its own, from `kancilFront` to `arenaFront`:
+
+| Name | What it does |
+|---|---|
+| `mouth(pen, panels, skin, ring, …)` | an opening: the paint turns into it all around, black walls go back, bars lie in it, and at its end stands the radiator |
+| `nook(pen, panels, skin, ring, …)` | a hollow with a black floor. `fogLamp` and `pane` draw what lies in it |
+| `socket(pen, panels, mat, ring, …)` | a lamp that lies a little back in the paint, in a black frame |
+| `emblem(…)`, `strip(…)` | a raised badge, and a raised strip such as a frame of chrome |
+| `gape`, `edgesOf`, `along`, `under` | outlines that follow the lines of the body, and the slope below the edge of the bonnet |
+
+They are made of these simpler ones:
 
 | Name | What it does |
 |---|---|
 | `Panels.open(end, ring, made, parts)` | cuts a hole with any outline into the paint and gives its edges to `made`. `parts` says how to cut the outline into pieces without inner corners |
+| `sewn(piece, places)` | where an outline ends in the middle of an edge of the paint, the piece on the other side gets a corner there too. Else single dots of that edge stay open |
 | `rim(pen, edges, steps)` | strips along these edges: first the paint that turns inwards, then the wall |
 | `slat(pen, mat, line, form)` | a bar along a line, with a cross section of its own |
 | `between(pen, mat, a, b, out, shade)` | what lies between two lines |
@@ -89,10 +100,25 @@ moving parts have it. All in `src/life/carshapes.js`:
 
 - **What lies in an opening brings its own shade** (`DEEP`, `BAR`, `SHADED`, `FINS`), see [car-paint.md](car-paint.md#openings). Only strong devices draw a soft shade in corners.
 - **The outline of an opening and what fills it share the same points.** Else one sees past the edge, from above first of all.
+- **An outline follows a line of the body exactly, or stays clearly beside it**, more than 1 mm. Between a fold and an outline that nearly lies on it a splinter of paint is left, and its light is wrong.
 - **A narrow strip of paint that looks down** below a sharp edge is a row of light dots from some metres away. Make it black, like the lower side of the lip of the Myvi (`lip` in `bumpersOf()`).
-- **Under the bonnet** all pieces stay below the edge of the bumper, which slopes down behind the gap. Look at it with the bonnet open.
-- `tests/myvi.test.js` checks all this for the Myvi. A second car should take these tests over, not copy them: put them into `tests/carlook.js` then.
-- **Room:** the Myvi needed 524 triangles. Free up to the limit of 10,000 are 376 on the Inspira, 462 on the Bezza, 496 on the Saga, 530 on the Gen-2 and 666 to 2,028 on the others.
+- **No strip of paint of a few millimetres** beside or below a number plate or between two openings: from a few metres away it is a row of light dots. The edge there is `dark`.
+- **Paint that turns inwards is `SHADED`, not `PAINT`**: it has the metal of the paint around it, but no clear coat. In the coat of so small a round edge the sun is a row of white dots.
+- **A slat in a hollow bends where the floor of the hollow does** (`folds`): give its line a corner there, or the floor comes through it.
+- **Where an opening gets narrow at its outer end**, the radiator is cut aslant, or its corner stands in the paint. `mouth` does that itself.
+- **One looks into some grilles from above, over the bonnet.** Bars there are closed behind (`CLOSED`), and a badge in front of an opening has a back (`free` in `emblem`).
+- **Under the bonnet** all pieces stay below the edge of the bumper, which slopes down behind the gap. An opening right below that edge needs a `high` made with `under`, so that its upper wall slopes too, or the wall lies as a black wedge on the
+  painted edge when the bonnet is open. The felt below the bonnet keeps away from its free edge. The walls of the engine room right behind a radiator that one sees are black, and what
+  is painted there keeps 1 cm away from what one sees of it (`src/life/carparts.js`). Look at it with the bonnet open.
+- **Both sides of a piece are drawn.** One that is wound the wrong way looks right in a picture: only the tests see it.
+- `tests/carfronts.test.js` checks all 15 fronts. A new car needs a line in its table `FRONTS`.
+- **Room:** the fronts took 222 to 522 triangles each near by. With everything that moves the Myvi has 9,992 now, the Gen-2 and the Inspira 9,956, and 10,000 is the limit. The Arena has most room: 1,634.
+
+## The upper edge of a bumper
+
+A bumper with `joined` ends at the lowest line of the body, whose corners lie elsewhere than those of the line below it. Joined by their numbers, the pieces between both run aslant on some cars, and the light on them is creased. With `zip: true` in
+its table each corner meets the nearest one on the other line instead: the shortest way along the whole edge on which no piece turns over. Ten bumpers have it: the rear ones of the Savvy and the Inspira, both of the Waja, the Satria Neo, the
+Rusa and the Arena. On the Myvi, the Bezza, the Axia and the Viva it was worse than before, so they do not. Compare both in a picture, near by and from the side, before you choose.
 
 ## A new car
 
