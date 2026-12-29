@@ -30,6 +30,7 @@ import { Tracks, trackSurfaces } from './transit/track.js';
 import { Trains, trainShapes, trainSurfaces } from './transit/trains.js';
 import { Travel } from './transit/travel.js';
 import { Workshop } from './workshop/index.js';
+import { Ahead } from './world/ahead.js';
 import { CityLight } from './world/citylight.js';
 import { buildingMaterial } from './world/facade.js';
 import { Fountains } from './world/fountains.js';
@@ -100,6 +101,7 @@ const CITY = {
     await rest();
     this.world = new World(scene, quality, renderer, { buildings: buildingMaterial(), roads: roadMaterial(), pieces });
     this.world.light = this.light;
+    this.ahead = new Ahead(renderer, this.world.group);
     programs.more();
     await rest();
     const { tracks, stations, trains } = (this.surfaces = { tracks: trackSurfaces(), stations: stationSurfaces(), trains: trainSurfaces(), landmarks: landmarkTools() });
@@ -183,6 +185,9 @@ const CITY = {
     const from = performance.now(), { chores } = this.world;
     // While the graphics chip catches up in the dark, nothing new is built that can wait.
     if (!this.catching || chores.urgent) chores.run(this.busy && chores.urgent ? 12 : this.spare);
+    // Where one walks from the street into a station and nothing goes dark, the graphics chip gets what one sees there before.
+    if (this.mode || !this.stations?.nearStairs) this.ahead.clear();
+    else if (!this.catching) this.ahead.next();
     this.chored = performance.now() - from;
   },
 

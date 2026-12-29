@@ -1,4 +1,4 @@
-# What is done and what is not (28 December 2026)
+# What is done and what is not (29 December 2026)
 
 ## Summary
 
@@ -6,9 +6,14 @@ On 25 December 2026 several sessions on three devices built this version at the 
 
 **New: the MRT station Bukit Bintang, inside.** The owner knows the station and found that the old one was "all wrong". It was built anew after a film, a cross-section of the engineers
 and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
-above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. The owner
+above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms, since 29 December 2026 without a dark moment on the way (see below). The owner
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
 ("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
+
+**New: at Bukit Bintang one walks straight from the street into the MRT station** (29 December 2026, "can the 3d map enter station don't loading, i mean straight connect together, don't split"). At all
+five Pintu the stairs and escalators go on in one piece from the glass house in the street down to the hall, and back up. Nothing goes dark, and from the stairs one sees both. Three glass houses moved by 0.4 to
+1.9 m for that. The other stations below the ground still have the dark moment at their stairs. How it works, and what is a guess:
+[places/bukitbintang-mrt.md](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall).
 
 **New: roads with jams and accidents on the map** (28 December 2026, "show roads in-game", "then simulate on the map for the traffic jam"). The map has a fourth tab, "Traffic". **Jams** lets a
 working day pass on 22 roads, simulated and marked as such: free in the night, redder and slower in the morning and in the evening. **Accidents** shows 38 roads and places that lists of the police and

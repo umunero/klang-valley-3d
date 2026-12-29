@@ -345,7 +345,7 @@ export class Guide {
     if (this.planner.network.stations[spot.station].kind !== 'under') return this.ground(e.sx, e.sz);
     // Stairs going down are open at one end only: walk to that end first, then in.
     const mouth = this.ground(e.sx, e.sz);
-    const stairs = { x: e.x, z: e.z, y: e.y };
+    const stairs = e.stairs ?? { x: e.x, z: e.z, y: e.y };
     if (e.mouth) return this.sideways(e, mouth, stairs);
     return this.away(mouth) < 3 || this.away(stairs) < 4 ? stairs : mouth;
   }
@@ -677,6 +677,8 @@ export class Guide {
     }
     // To a line that no way on foot leads to yet: to the place where one can change to it.
     if (leg.kind === 'change' && passage.plan.goals.others) return 'others';
+    // In the glass house of an entrance, or on the escalator up to it: out by its door. Back down and through the gates to another one it is never shorter.
+    if (part.top !== undefined && (part.runs === 1 || part.id === 'house')) return `o${part.exit}`;
     const { player } = this.game, path = this.path?.rooms === passage ? this.path : null; // not one of another place
     if (path && !part.deep && part.platform === undefined && part.side === undefined) return path.goal;
     // Once they are on the way to an exit of this station, it stays that one. Else it is the planned one, if there is no much shorter way

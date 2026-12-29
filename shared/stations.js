@@ -56,8 +56,10 @@ export const SITES = [
     // Entrances as in OpenStreetMap (24 December 2026), with the stairs at the open end as in Street View. Entrance B of the MRT is not open.
     exits: {
       KG18A: [
-        { name: 'A', x: -177.86, z: 1299.66, a: 0.925 }, { name: 'C', x: -104.47, z: 1304.63, a: 2.49 }, { name: 'D', x: 3.57, z: 1219.42, a: 2.49, mouth: { up: 0.6, foot: [-10.08, -3.05], front: [-5.7, -3.05], inside: [-5.7, -0.6], w: 2.28 } },
-        { name: 'E', x: 4.36, z: 1196.54, a: 2.454 }, { name: 'F', x: -59.45, z: 1218.18, a: 1.237 },
+        // Right over the ways up from the hall (EXITS in src/stations/bukitbintang/plan.js, a test compares them): one walks straight through from the street to the hall.
+        // For that A, C and F stand 0.4, 1 and 1.9 m beside where the map has them.
+        { name: 'A', x: -178.21, z: 1299.88, a: 0.9075 }, { name: 'C', x: -103.86, z: 1305.43, a: 2.4783 }, { name: 'D', x: 3.57, z: 1219.42, a: 2.49, mouth: { foot: [-10.08, -3.05], front: [-5.7, -3.05], inside: [-5.7, -0.6], w: 2.28 } },
+        { name: 'E', x: 4.38, z: 1196.54, a: 2.4783 }, { name: 'F', x: -57.68, z: 1217.53, a: 1.2369 },
       ],
       MR6: [{ name: 'C', u: 15.4, side: 1, out: 4.6, dir: 1 }, { name: 'A', u: 16, side: -1, out: 11.5, dir: 1 }],
     },
@@ -100,8 +102,9 @@ export const SITES = [
     // The footbridges in this circle are made of steel, in src/stations/bukitbintang/bridges.js: [x, z, radius].
     steel: [-2, 1335, 45],
     move: [
-      [[-58, 1221.1], [-63.4, 1219.6]], [[-63.2, 1203.7], [-63.6, 1206]], [[-60.1, 1202.7], [-61.7, 1207.3]], [[-60, 1202.5], [-61.5, 1207.6]], [[-56.9, 1215.1], [-60, 1210.6]], [[-55.4, 1216.7], [-61.6, 1212]],
+      [[-58, 1221.1], [-63.4, 1219.6]], [[-63.2, 1203.7], [-63.6, 1206]], [[-60.1, 1202.7], [-61.7, 1207.3]], [[-60, 1202.5], [-61.5, 1207.6]], [[-56.9, 1215.1], [-60, 1210.3]], [[-55.4, 1216.7], [-60.35, 1210.7]],
       [[-172.7, 1306.4], [-181.8, 1294.5]], [[1, 1200.5], [9.4, 1192.4]], [[4.4, 1221.6], [8.2, 1219.7]], [[3.1, 1222.5], [9.7, 1216]],
+      [[-99.7, 1302.6], [-96.3, 1299.8]], [[-91.4, 1300], [-90.75, 1300.8]], [[-130.2, 1330.8], [-129.7, 1331.5]], // the last two: the footpath along the long glass house of Pintu C
     ],
     // The road under the monorail, chapter 7.5 of docs/handover/bukitbintang.md: two one-way roads with a planted strip between them. The one on the Lot 10 side
     // runs south and lies about 6 m too far west in the map, right under the track; the one on the Sungei Wang side runs north already. Taken from

@@ -61,6 +61,7 @@ export class World {
     this.holes = new Map(); // openings in the ground for stairs from the street, by tile
     this.cuts = new Map(); // the same for ways on foot and stairs inside a house
     this.bare = new Map(); // openings only in the streets
+    this.under = new Map(); // ways close below the ground, which stays whole over them
     this.underground = false; // the player is below the ground
     this.showDeep = false; // tunnels are visible
     this.group = resting(new THREE.Group());
@@ -240,7 +241,7 @@ export class World {
       this.partial.delete(job.key);
       this.send(w, {
         tx: job.tx, tz: job.tz, detail: job.detail, key: job.key,
-        paint: this.quality.paint[job.detail], trees: this.quality.trees, plain: this.quality.plain, avoid: this.avoid.has(job.key) ? Float32Array.from(this.avoid.get(job.key)) : null, holes: this.holes.get(job.key), cuts: this.cuts.get(job.key), bare: this.bare.get(job.key),
+        paint: this.quality.paint[job.detail], trees: this.quality.trees, plain: this.quality.plain, avoid: this.avoid.has(job.key) ? Float32Array.from(this.avoid.get(job.key)) : null, holes: this.holes.get(job.key), cuts: this.cuts.get(job.key), bare: this.bare.get(job.key), under: this.under.get(job.key),
       }).then((out) => {
         const over = () => this.pending.get(job.key) === job.detail && this.pending.delete(job.key);
         if (out.error) {

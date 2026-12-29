@@ -44,8 +44,9 @@ export function flicker(list, { same = false } = {}) {
   });
   for (const cell of cells.values()) for (let g = 0; g < cell.length; g++) for (let h = g + 1; h < cell.length; h++) {
     const [i, k] = [cell[g], cell[h]], a = planes[i], c = planes[k];
-    if (same && (a.s !== c.s || a.what === c.what)) continue;
-    if (Math.abs(a.m[0] * c.m[0] + a.m[1] * c.m[1] + a.m[2] * c.m[2]) < 0.9995) continue;
+    if (same && a.what === c.what) continue;
+    const alike = a.m[0] * c.m[0] + a.m[1] * c.m[1] + a.m[2] * c.m[2];
+    if (Math.abs(alike) < 0.9995 || (same && alike * a.s * c.s < 0)) continue;
     if (a.lo[0] > c.hi[0] || a.hi[0] < c.lo[0] || a.lo[1] > c.hi[1] || a.hi[1] < c.lo[1]) continue;
     const room = a.what === 'picture' || c.what === 'picture' ? 0.0075 : 0.003, off = between(a, c);
     if (off >= room || apart(a.flat, c.flat) || done.has(i * list.length + k)) continue;

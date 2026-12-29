@@ -1,10 +1,10 @@
-// The way on foot through the MRT station Bukit Bintang (KG18A): from every Pintu through the gates down to both platforms, back up, and
-// from one platform to the other, all without a dark moment. The other files here lead from one station to another, this one stays in one.
-// Nothing is drawn from it: the files of the station in src/stations/bukitbintang build its rooms. It says in which of them somebody is, how
+// The way on foot through the MRT station Bukit Bintang (KG18A): from the street through the glass house of every Pintu down to the hall, through the gates to
+// both platforms, back up, and from one platform to the other, all without a dark moment. The other files here lead from one station to another, this one
+// stays in one. Nothing is drawn from it: the files of the station in src/stations/bukitbintang build its rooms. It says in which of them somebody is, how
 // high the ceiling is there, where to go and what to do. All sizes and coordinates come from plan.js there.
 
 import { GATE, gateRow } from '../../../shared/station.js';
-import { BEHIND, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, MACHINES, OPENINGS, OVER, PLATFORM, RED, ROPES, SHAFT, SHOPS, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
+import { BEHIND, BOX, CEILINGS, CLIMBS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL, HALL_WALL, MACHINES, OPENINGS, OVER, PLATFORM, RED, ROPES, SHAFT, SHOPS, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
 import { floorOf } from '../rooms.js';
 import { BODY, views } from '../turns.js';
 
@@ -13,7 +13,11 @@ const PAST = (EDGE + COLUMNS.v - COLUMNS.wide / 2) / 2; // the middle of the way
 const BEYOND = (COLUMNS.v + COLUMNS.wide / 2 + HALL_WALL) / 2; // and of the other half of the hall, behind the columns
 const BACK = Math.min(...BEHIND.lower.map(([, v]) => v)); // the platforms reach back into the niche of the lift
 const SLOPE = Math.sqrt(3); // metres forward for every metre up
-const FOOT = ESCALATOR.rail; // from the mouth of a way to the street to its first step
+const FOOT = ESCALATOR.rail; // from the mouth of a way to the street to its first step. With less than that escalators stand out into the hall
+const HOUSE = 3; // so high the camera may go in the glass houses at the street, before it is in their roof
+const STREET = 0.3; // so far below the level floor in a house the rooms below ground begin
+const SEEN = 7; // metres from the mouth of a way in the hall: from there on the camera can see the daylight at its other end
+const NEAR = 12; // metres from the door of a house at the street: from there on the camera can see down into the hall
 const FAR = 45; // metres: points in the hall that are further apart are not linked, there are others in between
 
 // Where people turn in the hall, besides the points at the escalators, the gates and the ways to the street: inside the gates past the
@@ -143,24 +147,61 @@ function build([st]) {
     });
   });
 
-  // The ways to the street, each in a frame of its own: from its mouth in the wall of the hall up. People go up on the escalator where there
-  // is one, and come in on the stairs or on the one that runs down. Pintu C has stairs of their own besides: nobody is led there from the hall,
-  // but who is on them goes on up.
-  const names = st.exits.map((e) => e.name);
-  for (const { name, dir: [a, c], up, down, stairs, foot = FOOT, landing: [rise, rest] = [4, 0] } of EXITS) {
-    const i = names.indexOf(name), more = goals[`o${i}`], o = `o${i}${more ? 's' : ''}`, runs = [up, down, stairs].filter(Boolean), [u, v] = [0, 1].map((k) => runs.reduce((sum, p) => sum + p[k] / runs.length, 0));
-    const across = (p) => (p[1] - v) * a - (p[0] - u) * c, go = across(up ?? stairs), come = across(down ?? stairs), wide = Math.max(...runs.map((p) => Math.abs(across(p)))) + (runs.length > 1 ? 0.95 : 1.4), end = foot + rise * SLOPE, f = 1 + frames.length, from = up ? foot - FOOT - 1.4 : -1.4; // some escalators stand out into the hall
+  // The ways to the street, each in a frame of its own: from its mouth in the wall of the hall up. People go up on the escalator where there is one, and come in
+  // on the stairs or on the one that runs down. At the top they turn on the level floor in the glass house, and the way ends in the street right before its door.
+  // Pintu C has stairs of their own besides: nobody is led there, but who is on them goes on up or down.
+  const names = st.exits.map((e) => e.name), base = st.ys[0], houses = [], mouths = [], climbs = names.map(() => []), peeks = [];
+  for (const way of CLIMBS) {
+    const { name, at: [u, v], dir: [a, c], half: wide, foot, flights, landing, street } = way, i = names.indexOf(name), main = way.door !== undefined, o = `o${i}${main ? '' : 's'}`, f = 1 + frames.length;
+    const lead = (kind) => flights.find((q) => q.kind === kind) ?? flights.find((q) => q.kind === 'stairs'), up = lead('up'), come = lead('down'), top = base + street, turn = Math.max(...way.top.map((q) => q.ends[1])) + 0.9;
+    const out = foot < FOOT && flights.some((q) => q.kind !== 'stairs'), from = out ? foot - FOOT - 1.4 : -1.4; // some escalators stand out into the hall
+    const point = (id, s, q, y) => { points[o + id] = [f, s, q, base + y]; return o + id; };
     frames.push({ x: st.x + st.tx * u - st.tz * v, z: st.z + st.tz * u + st.tx * v, tx: st.tx * a - st.tz * c, tz: st.tz * a + st.tx * c });
-    points[`${o}0`] = [f, from, go, mid];
-    points[`${o}1`] = [f, foot + 2.2 * SLOPE, go, mid + 2.2]; // a little behind the place where the city goes on
-    points[`${o}2`] = [f, from - (go === come ? 0.6 : 0), come, mid];
-    if (up && foot < FOOT) boxes.push([...order(u, u - a * (FOOT - foot)), ...order(v - wide, v + wide)]); // they lead along the hall
-    links.push([`${o}0`, `${o}1`]);
-    hall.push(`${o}2`);
-    parts.push({ id: 'out', exit: i, f, home: 0, u0: 0, u1: end + rest, v0: -wide, v1: wide, along: 'u', foot, head: end, y: mid, y2: mid + rise, high: OVER, deep: true, unpaid: true, at: [`${o}0`, `${o}1`, `${o}2`] });
-    if (more) { more.push(`${o}1`); oneWay.push([`${o}0`, `${o}2`]); } else { goals[o] = [`${o}1`]; hall.push(`${o}0`); }
-    starts[`o${i}`] ??= `${o}2`;
+    mouths.push([u, v, SEEN]);
+    climbs[i].push(way);
+    // 0: before the first step of the way up, h: on the level floor at its head, k: at the head of the way down, 2: where one comes in, 1: out in the street
+    const low = point(0, from, up.q, way.floor), inn = point(2, from - (up === come ? 0.6 : 0), come.q, way.floor), last = way.top[0].q, high = point('h', turn, main ? up.q : last, street), down = up === come ? high : point('k', turn, come.q, street);
+    if (out) boxes.push([...order(u, u - a * (FOOT - foot)), ...order(v - wide, v + wide)]); // they lead along the hall
+    hall.push(inn);
+    const room = (q, more) => ({ id: 'out', said: `out${i}`, exit: i, f, home: 0, v0: q.q - q.wide / 2, v1: q.q + q.wide / 2, deep: true, unpaid: true, top: top - STREET, ...more });
+    // How high it is over the steps: up to the ceiling, and where that ends to the roof of the house
+    const lane = (q, at) => {
+      const stairs = q.kind === 'stairs', part = room(q, { u0: q.from === foot ? 0 : q.from, u1: q.y1 === street ? q.head : q.to, along: 'u', foot: q.from, head: q.to, y: base + q.y0, y2: base + q.y1, at });
+      if (stairs) part.line = q.f.ramps.flatMap((r) => [[q.from + r.a, base + r.y0], [q.from + r.b, base + r.y1]]);
+      else part.runs = q.kind === 'up' ? 1 : -1;
+      part.high = (s) => (s < way.tail ? base + way.ceiling(s) : top + HOUSE) - floorOf(part, s, 0);
+      parts.push(part);
+    };
+    if (main) {
+      const { porch } = way, end = point(1, ...way.from(...way.goal), street - (porch?.up ?? 0)), door = porch ? point('f', ...way.from(...porch.front), street) : end, [far] = way.from(way.door, 0), [, mid] = way.from(0, 0);
+      const house = { id: 'house', said: `house${i}`, exit: i, f, home: 0, y: top, high: HOUSE, deep: true, unpaid: true };
+      peeks.push([0, ...way.spot(...points[door].slice(1, 3)), top, NEAR]);
+      goals[o] = [end];
+      starts.both ??= inn;
+      hall.push(low);
+      links.push([door, high], ...(down === high ? [[low, high, inn]] : [[door, down], [high, down]]));
+      if (down !== high) oneWay.push([low, high], [down, inn]);
+      for (const q of flights) lane(q, [...new Set([...(q === up ? [low, high] : []), ...(q === come ? [down, inn] : [])])]);
+      houses.push({ ...house, u0: Math.min(...way.top.map((q) => q.head)), u1: far, v0: mid - way.w, v1: mid + way.w, top: top - STREET, at: [...new Set([door, high, down])] });
+      // An opening in its long side has a floor before it, and steps at both ends of that. They are out in the street already, but people there still go on where they lead.
+      if (porch) {
+        const { floor: [x0, x1], z: [z0, z1], steps, up: high } = porch, s = (x) => way.from(x, 0)[0], q = (z) => way.from(0, z)[1];
+        const part = (a, c, more) => houses.push({ ...house, u0: s(Math.max(a, c)), u1: s(Math.min(a, c)), v0: q(z1), v1: q(z0), top: top - 1, at: [end, door], ...more });
+        links.push([end, door]);
+        part(x0, x1);
+        for (const [a, c] of [[x0 - steps, x0], [x1 + steps, x1]]) part(a, c, { along: 'u', foot: s(a), head: s(c), y: top - high, y2: top });
+      }
+    } else {
+      // Their landing lies between two flights, the upper one beside the lower one.
+      const { s0, s1, q0, q1, y } = landing, turning = point('l', (s0 + s1) / 2, (q1 + last) / 2 - 0.35, y), [lower, upper] = flights;
+      links.push([turning, high]);
+      oneWay.push([low, turning, inn], [high, `o${i}1`]);
+      lane(lower, [low, turning, inn]);
+      lane(upper, [turning, high]);
+      parts.push(room({ q: (q0 + q1) / 2, wide: q1 - q0 }, { u0: s0, u1: s1, y: base + y, high: (s) => way.ceiling(s) - y, at: [turning] }));
+    }
   }
+  parts.push(...houses);
 
   // Which of the points in the hall see each other, past the openings, the gates, the columns and the walls
   const place = (id) => {
@@ -186,25 +227,24 @@ function build([st]) {
   const pieces = [...slant('hall', east.fences[1], 4), ['lowyat', corner, west.u, v0h, fence], ['hall', east.u, west.u, v0h, rail], ['hall', east.u, single.u, rail, v1h], ['lot10', u0h, east.u, v0h, v1h], ['lowyat', single.u, u1h, v0h, v1h]];
   const sorted = { hall: [], lot10: [], lowyat: [] };
   free.forEach((id, i) => sorted[pieces.find(([, p0, p1, q0, q1]) => spots[i][0] >= p0 && spots[i][0] <= p1 && spots[i][1] >= q0 && spots[i][1] <= q1)[0]].push(id));
-  for (const [id, p0, p1, q0, q1] of pieces) parts.push({ id, f: 0, u0: p0, u1: p1, v0: q0, v1: q1, y: mid, high: CEILINGS.hall, max: 4.2, deep: true, unpaid: id !== 'hall', at: sorted[id] });
+  for (const [id, p0, p1, q0, q1] of pieces) parts.push({ id, f: 0, u0: p0, u1: p1, v0: q0, v1: q1, y: mid, high: CEILINGS.hall, max: 4.2, deep: true, unpaid: id !== 'hall', sees: mouths.filter(([u, v, r]) => u > p0 - r && u < p1 + r && v > q0 - r && v < q1 + r), at: sorted[id] });
   goals.both = ESCALATORS.flatMap((e, i) => (e.runs === 'down' ? [`e${i}d`] : [])); // where the way to a platform begins
-  starts.both = starts.o0;
 
   // ---------- what the guide says ----------
 
   const number = (i) => 2 - i;
   for (const i of [0, 1]) {
-    const to = `to platform ${number(i)}: {train}`, down = `Go down the escalator ${to}`, stairs = `Take the stairs ${i ? 'up' : 'down'} ${to}`, turn = `Go up to the hall, then down to platform ${number(i)}`, enter = `Go in through the gates, then down to platform ${number(i)}`;
+    const to = `to platform ${number(i)}: {train}`, down = `Go down the escalator ${to}`, stairs = `Take the stairs ${i ? 'up' : 'down'} ${to}`, turn = `Go up to the hall, then down to platform ${number(i)}`, enter = `Go in through the gates, then down to platform ${number(i)}`, below = `Go down to the hall, in through the gates, then down to platform ${number(i)}`;
     // Down to platform 1 lead an escalator and a stair, whichever is nearer.
-    words[`low${i}`] = { hall: i ? `Go down ${to}` : down, [`down${i}`]: down, steps: i ? `Go down the stairs ${to}` : `Go on ${to}`, stairs, [`down${1 - i}`]: stairs, [`platform${1 - i}`]: stairs, up0: turn, up1: turn, out: enter, lot10: enter, lowyat: enter };
+    words[`low${i}`] = { hall: i ? `Go down ${to}` : down, [`down${i}`]: down, steps: i ? `Go down the stairs ${to}` : `Go on ${to}`, stairs, [`down${1 - i}`]: stairs, [`platform${1 - i}`]: stairs, up0: turn, up1: turn, out: below, house: below, lot10: enter, lowyat: enter };
   }
   names.forEach((name, i) => {
     const [up, by, steps] = ['to the hall', 'the escalator', 'the stairs'].map((how) => `Go up ${how}, then out by exit ${name}`);
-    words[`o${i}`] = { platform0: up, platform1: up, up0: by, up1: by, down0: up, down1: up, stairs: up, steps, hall: `Go out through the gates to exit ${name}` };
+    words[`o${i}`] = { platform0: up, platform1: up, up0: by, up1: by, down0: up, down1: up, stairs: up, steps, hall: `Go out through the gates to exit ${name}`, [`out${i}`]: `Go up to the street by exit ${name}`, [`house${i}`]: `Go out to the street by exit ${name}` };
   });
 
   const lesson = { y: FLOORS.hall, gates: GATES, shops: SHOPS.map((spot) => ({ at: spot })) }; // see Hall.told()
-  return { parts, points, links: known, oneWay, frames, goals, starts, words, lesson, signs: [], boards: {}, doors: [], ends: [], platforms: [['low0', 'low1']] };
+  return { parts, points, links: known, oneWay, frames, goals, starts, words, lesson, climbs, peeks, signs: [], boards: {}, doors: [], ends: [], platforms: [['low0', 'low1']] };
 }
 
 export const BUKIT_BINTANG = {

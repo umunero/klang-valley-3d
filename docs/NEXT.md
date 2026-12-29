@@ -50,6 +50,9 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >   between the end of Lot 10 and Fahrenheit 88 there is only bare ground and grass.
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
 > - **Third answer, the same day: "mrt station is good".** So the station is right, inside too. Build nothing new there without a word of the owner.
+> - **29 December 2026: "can the 3d map enter station don't loading, i mean straight connect together, don't split".** Built: at all five Pintu one walks from the street down into the hall and back without
+>   a dark moment, [how it works](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall). Open: a look of the owner. The other stations below the ground still have that moment, see
+>   [7b](#7b-one-station-after-the-other).
 > - **On 27 December 2026 the owner asked for the pull request** that brings it into `main`, and merged it at 15:03: 69.
 > - With it came a question: "but the size, is the avatar very tall?" He is 1.69 m now, not 1.77 m. Then the owner said: **"no i think the ratio on the station should be bigger than a human"**.
 >   So everything is 1.2 times as big beside the avatar now, in the whole game. The metres of the station stay, he and the camera behind him are smaller:
@@ -451,6 +454,10 @@ script made up; the real ones go into `shared/stations.js`.
 2. **Write one plan** with all sizes and places in one file, before anybody builds: see `plan.js` and `docs/places/bukitbintang-mrt.md` on the branch `bukitbintang-mrt`. What is not sure is marked as not sure.
 3. **Then build**, several sessions at the same time, each its own part. All take their numbers from the plan, so the parts fit.
 4. **Compare** with the film again, from the same places.
+
+**From the street straight into the hall:** at Bukit Bintang nothing goes dark on the stairs since 29 December 2026. At the other stations below the ground it still does. What it takes at each of them: the ways up
+in its plan, like `EXITS` in [bukitbintang/plan.js](../src/stations/bukitbintang/plan.js), glass houses that stand right over them, and a walk like
+[bukitbintang.js](../src/transit/walks/bukitbintang.js). The steps, the openings in the ground and what is drawn come from the [blocks for halls](../src/stations/hall/README.md#from-the-hall-up-to-the-street).
 
 Films that were found already: Bukit Bintang, MRT [1](https://www.youtube.com/watch?v=uB41XuiGTuo), [2](https://www.youtube.com/watch?v=SmSBLLaBLz0), [3](https://www.youtube.com/watch?v=xOrrJWXHXt0); from the monorail there to Pavilion [film](https://www.youtube.com/watch?v=SQXtCCmAwBY); to Sungei Wang [film](https://www.youtube.com/watch?v=FqX0vpBOwGg);
 to Mega Star Arena [film](https://www.youtube.com/watch?v=CWDzLVdmsEM); Imbi to Low Yat [film](https://www.youtube.com/watch?v=-qDWRxqcyLU); Titiwangsa [1](https://www.youtube.com/watch?v=IX4QN--wttk), [2](https://www.youtube.com/watch?v=__bU0PU6pUA);

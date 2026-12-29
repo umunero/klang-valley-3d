@@ -66,6 +66,7 @@ const street = (e, d) => { const p = { x: e.sx + Math.cos(e.out) * d, z: e.sz + 
 
 test('every place in the station is reached from every other', () => {
   const { goals } = passage.plan;
+  for (const part of passage.parts) assert.ok(part.points.length && part.points.every(Boolean), `nowhere to go from ${part.said ?? part.id}, ${part.runs ? 'an escalator' : 'no escalator'}`);
   for (const goal of Object.keys(goals)) {
     const { seconds } = passage.to(goal), lost = passage.points.filter((p) => seconds[p.i] === Infinity).map((p) => p.id);
     // No way leads past a ticket machine to somewhere else. Whoever stands there is led on by the other points of the hall.
@@ -93,9 +94,9 @@ test('the rooms it knows have their floors where people stand', () => {
     const f = passage.frames[part.f], bad = [];
     for (let i = 0.5; i < 12; i++) for (let k = 1; k < 6; k++) {
       const u = part.u0 + ((part.u1 - part.u0) * i) / 12, v = part.v0 + ((part.v1 - part.v0) * k) / 6, [x, z] = toWorld(f, u, v), y = passage.floor(part, x, z), stand = solids.floor(x, z, y + 0.9, 0);
-      if (passage.part(x, y + 0.1, z) !== part || stand < y - 1.5 || (part.id === 'out' && y > part.y + 2.9)) continue; // of another room, or beside its walls, or almost in the street
+      if (passage.part(x, y + 0.1, z) !== part || stand < y - 1.5) continue; // of another room, or beside its walls
       n++;
-      if (Math.abs(stand - y) > 0.5) bad.push(`${u.toFixed(1)}, ${v.toFixed(1)}: ${(stand - y).toFixed(2)}`);
+      if (Math.abs(stand - y) > (part.top ? 0.15 : 0.5)) bad.push(`${u.toFixed(1)}, ${v.toFixed(1)}: ${(stand - y).toFixed(2)}`);
     }
     assert.deepEqual(bad, [], part.id);
   }
@@ -112,10 +113,12 @@ for (const platform of [0, 1]) {
       const how = `Pintu ${e.name}, platform ${2 - platform}`;
       try {
         const inn = await led(legsOf(s, exit, platform, false), street(e, 4), ({ travel }) => travel.at?.on && travel.at.platform === platform);
-        assert.deepEqual([inn.dark, inn.asked], [1, []], 'it is dark only between the street and the hall, and nobody is asked');
+        assert.deepEqual([inn.dark, inn.asked], [0, []], 'it is never dark, and nobody is asked');
+        assert.deepEqual(inn.rooms.slice(0, 3), ['street', 'house', 'out'], 'through the glass house and down the stairs');
         assert.ok(one(inn.rooms, down), inn.rooms.join(' '));
-        const out = await led(legsOf(s, exit, platform, true), beside(platform, exit * 3 + 1), ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3);
-        assert.deepEqual([out.dark, out.asked], [1, []], 'the same on the way out');
+        const out = await led(legsOf(s, exit, platform, true), beside(platform, exit * 3 + 1), ({ player, travel }) => !travel.foot.part && Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3);
+        assert.deepEqual([out.dark, out.asked], [0, []], 'the same on the way out');
+        assert.deepEqual(out.rooms.slice(-2), ['out', 'house'], 'up the stairs and through the glass house');
         assert.ok(one(out.rooms, up), out.rooms.join(' '));
         for (const { slow, said } of [inn, out]) {
           assert.ok(slow < 1.5, `they stand still for ${slow.toFixed(1)} s`);
@@ -223,24 +226,54 @@ test('to the monorail the guide goes out by an exit that the signs of the hall n
   }
 });
 
-test('whoever comes out into the street sees it from above at once, not from below the ground', () => {
+// Somebody walks from point to point with the real camera behind them. see(camera, where it was, part of the way, words for that place, how loud the street is) at every picture.
+function filmed(path, below, see) {
+  const [from, to] = path, game = play(from, [], city), { player, travel } = game, { camera } = (game.follow = new Follow(new THREE.PerspectiveCamera(60, 16 / 9, 0.12, 100))), { follow } = game, was = new THREE.Vector3();
+  s.world.underground = below;
+  travel.room = below ? s : null;
+  follow.yaw = Math.atan2(from.x - to.x, from.z - to.z);
+  let next = 1;
+  for (let n = 0; next < path.length; n++) {
+    const { x, z } = path[next], d = Math.hypot(x - player.x, z - player.z), here = `${where(player)}, in ${travel.foot.part?.id ?? 'the street'}`;
+    assert.ok(n < 1800, `stuck at ${here}`);
+    travel.update(1 / 30);
+    follow.update(1 / 30, player.x, player.y, player.z, { solids, ...game.view });
+    assert.equal(game.dark, 0, `the picture goes dark at ${here}`);
+    if (n > 10) see(camera.position, was, travel.foot.part, here, travel.under ? 0 : 1 - travel.inside);
+    was.copy(camera.position);
+    if (d < 0.6) { next++; continue; }
+    // They look where they walk, and turn round slowly.
+    const turn = Math.atan2(player.x - x, player.z - z) - follow.yaw, short = Math.atan2(Math.sin(turn), Math.cos(turn));
+    follow.yaw += Math.max(-0.09, Math.min(0.09, short));
+    player.walk(1 / 30, { x: 0, y: Math.abs(short) > 1 ? 0.05 : 0.55 }, follow.yaw, { solids, limit: game.limit });
+    travel.after();
+  }
+}
+
+// Until 29 December 2026 the picture went dark there, and somebody stood in the other place. The owner: "straight connect together, don't split".
+test('from the street into the hall and back one walks without a dark moment, sees and hears both, and the camera comes along', () => {
+  const { plan, at } = passage, { world } = s;
   s.exits.forEach((e, i) => {
-    const game = play(beside(1, 7), [], city), { player, travel } = game, { x, y, z } = passage.at.get(passage.plan.starts[`o${i}`]);
-    const { camera } = (game.follow = new Follow(new THREE.PerspectiveCamera(60, 16 / 9, 0.12, 100)));
-    const high = () => {
-      travel.update(1 / 30);
-      game.follow.update(1 / 30, player.x, player.y, player.z, { solids, ...game.view });
-      return camera.position.y - terrain.at(camera.position.x, camera.position.z);
-    };
-    s.world.underground = true;
-    travel.room = s;
-    player.place(x, y, z);
-    for (let n = 0; n < 30; n++) assert.ok(high() < -4, `Pintu ${e.name}: not in the hall`);
-    game.busy = true; // the screen is dark, on a slow device for a second and more
-    travel.goUp(s, i);
-    for (let n = 0; n < 45; n++) {
-      const now = high();
-      assert.ok(now > 1, `Pintu ${e.name}: the camera is ${now.toFixed(1)} m over the street after ${(n / 30).toFixed(1)} s`);
+    const o = `o${i}`, points = (...ids) => ids.map((id) => at.get(id)).filter(Boolean), outside = { x: e.sx + Math.cos(e.out) * 6, z: e.sz + Math.sin(e.out) * 6 }, [door] = plan.goals[o];
+    outside.y = terrain.at(outside.x, outside.z);
+    const next = plan.links.filter((row) => row.includes(`${o}2`)).flat().find((id) => !id.startsWith(o)), down = [outside, ...points(door, `${o}f`, at.has(`${o}k`) ? `${o}k` : `${o}h`, `${o}2`, next)], up = [...points(next, at.has(`${o}0`) ? `${o}0` : `${o}2`, `${o}h`, `${o}f`, door), outside];
+    for (const [how, path] of [['down', down], ['up', up]]) {
+      let joined = 0, high = -Infinity, low = Infinity, loud = how === 'up' ? 0 : 1;
+      filmed(path, how === 'up', (camera, was, part, here, street) => {
+        // One hears the street less and less on the way down, and more and more on the way up. At half as loud it is gone, softly, or comes.
+        assert.ok(Math.abs(street - loud) < 0.1 || Math.min(street, loud) === 0 && Math.max(street, loud) < 0.55, `Pintu ${e.name} ${how}: the street is ${street.toFixed(2)} as loud after ${loud.toFixed(2)} at ${here}`);
+        loud = street;
+        if (part?.top === undefined) return;
+        joined++;
+        [high, low] = [Math.max(high, camera.y), Math.min(low, camera.y)];
+        assert.ok(world.showDeep && world.surface.visible, `Pintu ${e.name} ${how}: the ${world.showDeep ? 'street' : 'hall'} is not drawn at ${here}`);
+        // It never stands in the ground: over the street, in the opening, or in one of the rooms below.
+        const { x, y, z } = camera, room = [0.3, 1.1, 1.9].some((h) => passage.part(x, y - h, z));
+        assert.ok(room || solids.open(x, z) || y > terrain.at(x, z) + 0.2, `Pintu ${e.name} ${how}: the camera is ${(terrain.at(x, z) - y).toFixed(1)} m in the ground at ${here}`);
+        // Up and down softly. Closer it comes at once, where somebody turns round a corner.
+        assert.ok(Math.abs(y - was.y) < 0.25 && camera.distanceTo(was) < 1.5, `Pintu ${e.name} ${how}: the camera jumps ${camera.distanceTo(was).toFixed(2)} m, ${(y - was.y).toFixed(2)} m of it up, at ${here}`);
+      });
+      assert.ok(joined > 100 && high - low > 7, `Pintu ${e.name} ${how}: ${joined} pictures on the way, the camera from ${low.toFixed(1)} to ${high.toFixed(1)} m`);
     }
   });
 });
@@ -251,7 +284,7 @@ test('from anywhere in the station one gets to both platforms and to every Pintu
   s.world.underground = true;
   const open = spread(s, [0, 0], hall); // not behind the desks, nor in the shop
   for (const part of passage.parts) {
-    if (part.id === 'out') continue;
+    if (part.id === 'out') continue; // on stairs the straight way down is all there is
     const f = passage.frames[part.f];
     for (let i = 0, tries = 0; i < 5 && tries < 60; tries++) {
       const u = part.u0 + (part.u1 - part.u0) * random(), v = part.v0 + 0.5 + (part.v1 - part.v0 - 1) * random(), [x, z] = toWorld(f, u, v), want = passage.floor(part, x, z);
@@ -264,12 +297,12 @@ test('from anywhere in the station one gets to both platforms and to every Pintu
       // Inside a column nothing is near, but nobody gets there.
       if (part.platform !== undefined && COLUMNS.platform.some((c) => Math.abs(u - c) < COLUMNS.long / 2 + 0.4) && v > COLUMNS.v - COLUMNS.wide / 2 - 0.4) continue;
       i++;
-      const exit = i % s.exits.length, e = s.exits[exit];
-      for (const [how, route, done] of [['platform 2', onto(0), there(0)], ['platform 1', onto(1), there(1)], [`Pintu ${e.name}`, legsOf(s, exit, 0, true), ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && player.y > terrain.at(player.x, player.z) - 0.3]]) {
+      const exit = part.exit ?? i % s.exits.length, e = s.exits[exit]; // from a glass house out by its own door
+      for (const [how, route, done] of [['platform 2', onto(0), there(0)], ['platform 1', onto(1), there(1)], [`Pintu ${e.name}`, legsOf(s, exit, 0, true), ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && player.y > terrain.at(player.x, player.z) - 0.3 && player.ground]]) {
         n++;
         try {
           const { slow, dark } = await led(route, { x, y, z }, done);
-          assert.ok(slow < 1.5 && dark === (how[1] === 'i' ? 1 : 0), `${slow.toFixed(1)} s still, ${dark} times dark`);
+          assert.ok(slow < 1.5 && dark === 0, `${slow.toFixed(1)} s still, ${dark} times dark`);
         } catch (error) {
           lost.push(`${part.id} ${u.toFixed(1)}, ${v.toFixed(1)} to ${how}: ${error.message}`);
         }
@@ -281,16 +314,17 @@ test('from anywhere in the station one gets to both platforms and to every Pintu
 });
 
 test('whoever runs and jumps on the escalators and stairs lands on them', () => {
-  // Up to the street the game goes on there from the first metres on.
-  assert.deepEqual(jumps(passage, 1 / 30, city).filter((text) => !text.startsWith('out up')), []);
+  assert.deepEqual(jumps(passage, 1 / 30, city), []);
 });
 
 test('one hears the nearest escalator, and none far away', () => {
   const at = (u, v, level) => { const [x, z] = toWorld(st, u, v); return passage.rolling(x, st.y + FLOORS[level] + 1, z); };
+  // Those to the street are at the ends of the hall.
+  for (const [u, v] of [[-111, -13], [28, -14], [68.4, 11]]) assert.ok(at(u, v, 'hall').away < 3, `the way up at ${u}`);
   for (const [u, level] of [[-20, 'lower'], [20, 'lower'], [-21, 'upper'], [22, 'upper'], [-17, 'hall'], [18, 'hall']]) {
     const { x, z, away } = at(u, -4, level), [px, pz] = own({ x, z });
     assert.ok(away < 7.5 && Math.abs(px - u) < 8 && pz < EDGE, `${away.toFixed(1)} m from ${u} on the level ${level}`);
   }
-  assert.ok(at(-110, 0, 'hall').away > 60);
+  assert.ok(at(-90, 0, 'hall').away > 19);
   assert.equal(at(0, 0, 'hall'), passage.heard, 'nothing new is made for it');
 });

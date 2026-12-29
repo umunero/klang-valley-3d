@@ -44,8 +44,12 @@ Every room and every piece of the way is a part. `guide.where()` says in which o
 | --- | --- | --- |
 | `unpaid`, `row` | outside the ticket gates; on a piece with gates, how many metres along they stand. `outside()` finds it out: all that one cannot reach from the platform without passing a row of gates. The raised hall has no such mark: its gates stand close behind the doors, wherever these are | `Passage.gates()` says behind, before or far from the gates. Where there is no mark, `OnFoot.gates` keeps the side somebody comes from. The lesson picks its step from that, the sentences say "Go in through the gates" |
 | `top`, `hole`, `sees` | stairs that come up out of the ground; a piece from where one looks down them; places near their ends. `openings()` finds them | `Passage.look()`: which of the two worlds is drawn, below or above the ground, or both |
+| `line` | stairs with landings: how high they are wherever their slope changes | `floorOf()` in `rooms.js` |
 | `home` | the station a part belongs to | the board with the trains, the exits |
 | `own` | a piece of the way that is a room of its station: with the one named in `begins` the raised station begins, at KL Sentral the main hall | "You have arrived", the time and metres left, the step "Change" |
+
+At Bukit Bintang the stairs to the street have a `top` too, since 29 December 2026. So nobody is moved from the hall into the street there: one just walks on
+([how](../places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall)). `peeks` in the plan of such a way are the doors in the street from where one sees down into the rooms below.
 
 Masjid Jamek has no marks for gates: all of it is behind them. At all other raised stations `guide.where()` says it from the platform somebody was on
 last (`travel.from`).

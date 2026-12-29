@@ -197,7 +197,7 @@ then the rest. Close by that is good to 0.2 m, far away to half a metre. Where s
 **Seen in the films, not built like that yet:** the gates at the Low Yat end have six lanes in the same length, ours have four. Their places stand in `plan.js`, and the guide, the tests and
 the street above read them too.
 
-**Simplified:** the lanes between the gates are wider than in real life (0.87 m instead of about 0.6), so there are fewer of them. The ways up are one straight flight, in real life some of them turn. Of the lifts to the street one sees only the doors. The glass against smoke hangs at three places only. There
+**Simplified:** the lanes between the gates are wider than in real life (0.87 m instead of about 0.6), so there are fewer of them. The ways up lead straight to the street, in real life some of them turn. Of the lifts to the street one sees only the doors. The glass against smoke hangs at three places only. There
 are no moving pictures on the screens. The adverts and the shops are our own.
 
 **Strong devices** mirror the hall in its floor, its white walls and its columns ([hallmirror.js](../../src/stations/bukitbintang/hallmirror.js)). In the film the black stone is matt: a white wall hardly
@@ -217,12 +217,41 @@ numbers here are from the Surface (built-in graphics, Windows, "medium", 1366 ×
 - A loop whose length is a uniform is made quicker (4 seconds less for the lights of the shops), but costs 1.5 to 2 ms more in every picture: so no.
 - If a graphics chip refuses one of the programs, that part keeps the usual surface. Before, it was black.
 
-**In the game:** 2 m over the hall the picture goes dark for a moment and the street begins. What is above that is only there to be looked at.
+From the hall one walks on up into the street and back, see [the next chapter](#from-the-street-straight-into-the-hall).
 
 `tests/concourse.test.js` rides on every escalator, walks to every Pintu through the gates and tries to get past them, checks all arrows, the strips in the floor and the names of the boards.
 It looks at every sign from close by, whether something hides it, and at all faces of the hall, whether two of them lie in one plane and would flicker. Each single thing has its test in
 `tests/fittings.test.js`, escalators and stairs in `tests/flights.test.js`.
 `tests/hallmirror.test.js` looks that nobody sees a mirroring surface from behind and that weak devices do not get it.
+
+## From the street straight into the hall
+
+The owner on 29 December 2026: "can the 3d map enter station don't loading, i mean straight connect together, don't split". Until then the picture went dark for a moment on the
+stairs, and somebody stood in the other place. Now every way up is there in one piece, from the hall to the floor of its glass house. From the stairs one sees the street above and the
+hall below at the same time. The monorail station next door never had such a moment: it stands over the street.
+
+| Pintu | Side by side, for who goes up | From the hall up to the street | Flights of the stairs | Where the glass house stands now |
+| --- | --- | --- | --- | --- |
+| A | an escalator up, stairs | 12.35 m | 15, 15, 15, 15 and 14 steps | 0.4 m further, 5.3 m wide |
+| C | an escalator down, one up | 9.97 m | | 1 m further, 6.2 m wide |
+| C, its stairs | on their own, into the same house | 9.97 m | 13 and 16 steps, a landing, then 16 and 15 beside them | |
+| D | stairs, an escalator up | 8.96 m, to the high floor of the house | four times 13 steps | where it was. From outside nothing changed |
+| E | stairs | 8.56 m | 13, 13, 13 and 12 steps | where it was |
+| F | stairs, an escalator up | 9.73 m | four times 14 steps | 1.9 m further |
+
+- **What is real, what is a guess:** which of them have escalators is [M] and [P], how high the hall lies [H]. The heights of the street are those of the map in the 3D city. How many steps a flight has, how
+  deep they are and how long the landings, are guesses [E], but for the lower half of the stairs of Pintu C. No flight has more than 16 steps.
+- **Three glass houses moved a little** ([shared/stations.js](../../shared/stations.js)), so that they stand right over the ways that come up from the hall. Their openings are now as wide as the ways. Two footpaths of
+  the map were moved aside for that, at Pintu F and along the long house of Pintu C, and at Pintu E a railing at the kerb is gone.
+- **One place says where everything is:** `EXITS` in [plan.js](../../src/stations/bukitbintang/plan.js), made into steps by [climb.js](../../src/stations/hall/climb.js). The opening in the ground, the walk, the
+  tunnel, the floor of the glass house and the tests all read it. So whoever changes a number there changes all of them.
+- **The two worlds are both drawn** from 7 m before a mouth in the hall up to the glass house, and in the street a few metres before a door. The street gets quieter on the way down, not silent all at once,
+  and the cars in the jam stay as long as one sees them.
+- **The file of this place is loaded when somebody comes near.** Until it is there a slab of stone closes the stairs, or people would fall in. Usually that is over long before somebody is there.
+- **At all other stations below the ground** the picture still goes dark for a moment at the stairs to the street.
+
+`tests/hall-ways.test.js` goes over every step of these ways, `tests/bukitbintang-walk.test.js` walks down and up at each Pintu with the real camera: never dark, both worlds there, no jump.
+`tests/open-over-stairs.test.js` and `tests/openings.test.js` look that nothing of the map hangs into them or lies on the floor of the glass houses.
 
 ## The tracks
 
@@ -236,7 +265,7 @@ and behind them is 3.2 %. The lower track towards Tun Razak Exchange lies lower 
 [src/transit/walks/bukitbintang.js](../../src/transit/walks/bukitbintang.js) is one way on foot through all rooms, made from `plan.js`. It knows
 which room somebody is in, how high the camera may go there, and leads from every Pintu through the gates to the nearest escalator or stair and back.
 To Pintu C it leads up on the escalators, under the sign, though the stairs beside them are nearer to the gates. Who is on those already is led on up there.
-Only between the hall and the street the picture goes dark for a moment.
+Nowhere on the way from the street to a train the picture goes dark.
 
 `tests/bukitbintang-walk.test.js` walks all of it: every Pintu to both platforms and out again, from platform to platform, and from 5 places in every
 room to everywhere. It walks through the rooms as they are really built. From the foot of a Pintu the guide counts

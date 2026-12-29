@@ -19,6 +19,7 @@ export class Travel {
     this.foot = new OnFoot(game); // on the way to another station behind the same gates, where that is built
     this.at = null; // where in a station the player is
     this.inside = 0; // 1 is deep below the ground
+    this.under = false; // here one hears the rooms below the street, not that itself
     this.room = null; // underground station the player is in
     this.from = null; // station of the platform they were on last, or behind whose gates they were put, as long as they are not back in the street
     this.joined = new Map(); // station -> the other ones behind the same gates or close by, see changes()
@@ -167,7 +168,7 @@ export class Travel {
       if (s.kind !== 'under' || s.away > 0) continue;
       for (let i = 0; i < s.exits.length; i++) {
         const e = s.exits[i];
-        if (player.y >= e.y - 1.7) continue;
+        if (e.stairs || player.y >= e.y - 1.7) continue; // stairs: one walks on down them, see OnFoot
         const dx = player.x - e.x, dz = player.z - e.z;
         if (dx * dx + dz * dz < 25) return this.goDown(s, i);
       }
@@ -177,10 +178,7 @@ export class Travel {
   async goDown(s, exit) {
     const { game } = this;
     let level = 0;
-    // Where the way from every exit is built, one walks on from the foot of these stairs to either platform. There and in a hall the pictures
-    // come up where the machines and the gates stand, see Hall.pass().
-    const foot = s.passage?.plan.starts[`o${exit}`];
-    if (foot) return game.fade(() => this.enterHall(s, foot), s.name);
+    // In a hall the pictures come up where the machines and the gates stand, see Hall.pass().
     if (this.hall.of(s)) return this.hall.enter(s, exit);
     game.busy = true;
     await game.gates?.('in');
@@ -208,14 +206,14 @@ export class Travel {
     }));
   }
 
-  // From the street into the hall above the platform, where the ways to all platforms begin. from: the point there, if it is not the usual one.
-  enterHall(s, from) {
+  // From the street into the hall above the platform, where the ways to all platforms begin.
+  enterHall(s) {
     const { stations, world } = this.game;
     for (const { id } of s.passage.stations) stations.need(stations.list[id]);
     world.underground = true;
     this.room = s;
     this.inside = 1;
-    this.foot.put(s.passage, 'both', from);
+    this.foot.put(s.passage, 'both');
   }
 
   placeBelow(s, level = 0, k = 1) {
@@ -387,8 +385,9 @@ export class Travel {
     const { game } = this;
     const { world, sky } = game;
     let want = this.room ? 1 : 0, deep = !!this.room, open = !this.room;
-    const { ride, foot: { look } } = this;
+    const { ride, foot: { look, peek } } = this;
     if (look) ({ dark: want, deep, open } = look);
+    else if (peek) deep = true;
     if (ride?.now.line) {
       const path = ride.line.paths[ride.now.d];
       const s = ride.now.s + (ride.car - (ride.line.cars - 1) / 2) * ride.line.carLen + ride.x;
@@ -404,6 +403,8 @@ export class Travel {
     }
     this.inside = Math.abs(this.inside - want) < 0.002 ? want : ease(this.inside, want, 4, dt);
     sky.inside = this.inside;
+    // On stairs that lead straight up to the street one hears that less and less on the way down, not all at once nothing.
+    this.under = this.inside > 0.5 || (!!this.room && !look?.open);
     world.showDeep = deep;
     world.surface.visible = open;
     sky.dome.visible = open;
