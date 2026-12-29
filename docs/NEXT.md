@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)) and the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) are mended and in `main`; raised ways that end in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142)) are mended and wait for the owner; open: corners of footbridges |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)) and the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) are mended and in `main`; raised ways that end in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142) with [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended and wait for the owner; open: corners of footbridges |
 
 ## Who does what
 
@@ -100,8 +100,8 @@ and the switch for notifications that stay (126), small faults of the notificati
 ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144), and
 [hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146).
 
-**Finished, and waiting for the owner:** [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open. The leader has joined it with the newest `main` on the
-branch `main-q0kjph` ("Join 142", 29 December 2026) and tested it there: [what was looked at](handover/ends.md#checked).
+**Finished, and waiting for the owner:** [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open. The leader has joined it with the newest `main` and
+tested it ("Join 142", 29 December 2026): [147](https://github.com/umunero/klang-valley-3d/pull/147) contains it, [what was looked at](handover/ends.md#checked).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -902,7 +902,7 @@ in the whole city: [handover/ramps.md](handover/ramps.md). In `main` and online 
 ### Ends in the open: mended
 
 **Some raised roads and footbridges ended in the open.** The traveller walked off them, and from the side one saw a road that stops in the air. Now a rail stands there, or the way comes down to the ground, or it goes on to the
-wall of the house in front of it, in the whole city: [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142), [handover/ends.md](handover/ends.md).
+wall of the house in front of it, in the whole city: [handover/ends.md](handover/ends.md). Not in `main` yet: [142](https://github.com/umunero/klang-valley-3d/pull/142) with [147](https://github.com/umunero/klang-valley-3d/pull/147).
 
 ### Corners of footbridges: open
 

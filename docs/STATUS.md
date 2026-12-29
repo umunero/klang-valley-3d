@@ -55,7 +55,7 @@ At first he sank as if he squatted before the first step down a stair, and at th
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
 
-**Finished, not in `main` yet: no raised road and no footbridge ends in the open** (29 December 2026; [142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` on the branch `main-q0kjph`, "Join 142"). Some of them stop above the ground on the map, and the traveller
+**Finished, not in `main` yet: no raised road and no footbridge ends in the open** (29 December 2026; [142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground on the map, and the traveller
 walked off them. Now a rail stands across, or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. [handover/ends.md](handover/ends.md)
 
 **New: every train has its own inside** (28 December 2026; "i saw the interior had issue"; in `main` and online since 29 December, 15:03, [117](https://github.com/umunero/klang-valley-3d/pull/117) with [135](https://github.com/umunero/klang-valley-3d/pull/135)). One could look through the trains at every way into the next car and beside the benches, poles stood in each other or ended in the air, and he walked
