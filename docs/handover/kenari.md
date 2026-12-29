@@ -24,7 +24,7 @@ await test.look({ from: [-4.2, 1.6, 2.6], to: [-0.1, 0.8, 0], hours: 11, fov: 38
   `src/life/carparts.js`, and `bonesOf()` in `src/life/carmoves.js`. `tests/movingcar.test.js` checks that it swings out and does not go up. The spoiler stays on the roof.
 - The black bands of the bumpers are a `hole` without `deep`: it only paints the band.
 - `tests/kenari.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,320 near, 772 in the middle, 134 far away, and about 9,640 with everything that moves.
+- Triangles: about 6,300 near, 772 in the middle, 138 far away, and about 9,230 with everything that moves.
 
 ## Sizes
 
@@ -55,7 +55,7 @@ edge.
 
 - **Left out on purpose:** the logos and the names. The badge is a plain oval of chrome.
 - **Simpler:** each head lamp is one piece with four corners, in the drawing its edge follows the two round lamps. The small window behind the rear door is dark, one does not look through it.
-- **Number plate:** ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **Not built:** the first form from 2000 to 2003 with other lamps.
 
 ## Where it was looked at

@@ -214,7 +214,7 @@ export class Fleet {
   //   brake   0 to 1          signal -1 left, 0 off, 1 right
   //   lights  0 to 1          driver false for an empty vehicle (parked)
   //   bank    lean of the body (of the whole motorbike), positive to the right
-  //   dip     nose down       plate  any whole number: which number plate it has
+  //   dip     nose down       plate  any whole number, its own one: the shirt of the driver and the route of a bus hang on it. The plates are blank
   add(model, x, y, z, turn, slope = 0, o = NONE) {
     const m = this.index[model];
     if (m === undefined || this.n >= this.max) return false;

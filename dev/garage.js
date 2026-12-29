@@ -1,257 +1,309 @@
-// The garage: one real car on a yard, and a button for everything that moves. Drag to look around, wheel or two fingers to come closer,
-// arrow keys or W A S D to drive. In the console: garage.
+// The garage: a page to look over the real cars, one after the other, and to say which are right. The 3D part is in yard.js, what the page tells about
+// each car in carfacts.js, and what somebody says about them is kept by carmarks.js. In the console: garage.
+//
+//   #saga or ?car=saga   starts with this car
+//   ?still               stops the clock and shows nothing but the car, for tests and films: garage.step(seconds) and garage.draw() move it by hand
 
-import * as THREE from 'three';
-import { LEVELS } from '../src/core/settings.js';
-import { CarMotion } from '../src/life/carmotion.js';
-import { canMove, movingShape } from '../src/life/carparts.js';
-import { MODELS, MODEL_IDS } from '../src/life/carshapes.js';
-import { MovingCar } from '../src/life/movingcar.js';
-import { CityLight } from '../src/world/citylight.js';
-import { Picture } from '../src/world/picture.js';
-import { shared, tune, useNoise } from '../src/world/shade.js';
-import { makeShopArt } from '../src/world/shopart.js';
-import { Sky } from '../src/world/sky.js';
-import { noise } from '../src/world/spots.js';
+import { movingShape } from '../src/life/carparts.js';
+import { MODELS } from '../src/life/carshapes.js';
+import { el } from '../src/ui/dom.js';
+import { icon } from '../src/ui/icons.js';
+import { ALWAYS, CARS, MADE, allPhotos, drawingLink, photoLink, sizeOf } from './carfacts.js';
+import { asText, openMarks } from './carmarks.js';
+import Maker from './garageworker.js?worker&inline';
+import { openYard } from './yard.js';
 
-const quality = LEVELS.medium, holder = document.querySelector('#view'), desk = document.querySelector('#desk');
-const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-holder.append(renderer.domElement);
-renderer.shadowMap.enabled = true;
-const picture = new Picture(renderer, quality), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.05, 70000);
-useNoise(noise());
-makeShopArt();
-const sky = new Sky(scene, renderer, quality);
-sky.view = quality.view;
-const light = new CityLight(renderer, scene, { shadows: false }), open = new THREE.DataTexture(Uint8Array.of(255, 20, 0, 255), 1, 1);
-open.needsUpdate = true;
-shared.uOpen.value = open;
-shared.uReach.value = quality.reach;
+const IDS = Object.keys(CARS), PARTS = ['Front', 'Back', 'Side', 'Roof', 'Lamps', 'Wheels', 'Grille', 'Colour', 'Size', 'Inside', 'Something is missing'];
+const VIEWS = [['Corner', 'corner'], ['Front', 'front'], ['Side', 'side'], ['Back', 'back'], ['Top', 'top'], ['Inside', 'inside']];
+const SIDES = ['Front right', 'Front left', 'Rear right', 'Rear left'];
+const $ = (id) => document.getElementById(id), full = (id) => `${CARS[id].maker} ${CARS[id].name}`;
+const button = (inner, press, props) => el('button', { type: 'button', onclick: press, ...props }, ...[inner].flat());
+const link = (spec, text, href) => el(spec, { href, target: '_blank', rel: 'noopener' }, text);
+const asked = new URLSearchParams(location.search), still = asked.has('still');
 
-// A yard of concrete with joints every 5 m, and a painted bay
-const land = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), tune(new THREE.MeshLambertMaterial(), 'garage-yard', {
-  vertexTop: 'varying vec2 vP;', vertex: 'vP = position.xz;', top: 'varying vec2 vP;',
-  color: `vec2 w = fwidth(vP);
-    float joint = max(band(vP.x / 5.0 + 0.5, -0.003, 0.003, w.x / 5.0), band(vP.y / 5.0 + 0.5, -0.003, 0.003, w.y / 5.0));
-    float bay = max(once(abs(vP.y), 1.5, 1.6, w.y) * step(abs(vP.x), 2.8), once(vP.x, -2.8, -2.7, w.x) * step(abs(vP.y), 1.6));
-    vec3 stone = vec3(0.27, 0.262, 0.245) * (0.72 + 0.4 * texture2D(uNoise, vP * 0.21).r + 0.2 * texture2D(uNoise, vP * 0.031).b);
-    diffuseColor.rgb = mix(stone * (1.0 - joint * 0.5), vec3(0.6), bay * 0.8);`,
+let now = null, yard = null, marks = null;
+
+// ---------- the shapes ----------
+
+// They are made in the background. Where a browser does not allow that, the page makes them itself.
+const shapes = {}, waiting = new Map();
+let maker = null;
+const byHand = (id, done) => setTimeout(() => done(movingShape({ id })), 30); // first the page may show that it works
+try {
+  maker = new Maker();
+  maker.onmessage = ({ data: { id, made } }) => { waiting.get(id)?.(made); waiting.delete(id); };
+  maker.onerror = (e) => {
+    console.warn('garage: no helper in the background', e.message ?? '');
+    maker = null;
+    for (const [id, done] of waiting) byHand(id, done);
+    waiting.clear();
+  };
+} catch { maker = null; }
+const shapeOf = (id) => (shapes[id] ??= new Promise((done) => {
+  if (!maker) return byHand(id, done);
+  waiting.set(id, done);
+  maker.postMessage({ id, kind: 'moving', about: { id } });
 }));
-land.receiveShadow = true;
-scene.add(land);
 
-const NAMES = { kancil: 'Kancil', saga: 'Saga', wira: 'Wira', myvi: 'Myvi', bezza: 'Bezza', axia: 'Axia', viva: 'Viva', savvy: 'Savvy', gen2: 'Gen-2', waja: 'Waja', inspira: 'Inspira', kenari: 'Kenari', neo: 'Satria Neo', rusa: 'Rusa', arena: 'Arena' }, IDS = MODEL_IDS.filter(canMove).reverse();
-const shapes = {}, keys = new Set();
-let car, motion, hours = 15, tour = null, round = null, buttons = [];
-const eye = { turn: 0.75, up: 0.26, far: 6.6, aim: 0.7, along: 0, inside: false }; // along: how far in front of the middle of the car one looks
+// ---------- one car ----------
 
-function take(id) {
-  const color = car?.model.id === id ? car.hex : MODELS[id].colors[id === 'saga' ? 1 : id === 'wira' ? 2 : id === 'kancil' ? 2 : 0][0];
-  car?.dispose();
-  motion = new CarMotion(id);
-  car = new MovingCar(scene, (shapes[id] ??= movingShape({ id })), { color, shadows: true });
-  car.hex = color;
-  tour = round = null;
-  build();
+// Buttons that stay down: on() says whether.
+let pressed = [];
+const keepDown = (b, on) => { pressed.push([b, on]); return b; };
+function showPressed() {
+  for (const [b, on] of pressed) {
+    const down = !!on();
+    if (b.down !== down) { b.down = down; b.setAttribute('aria-pressed', String(down)); }
+  }
 }
-const paint = (hex) => { car.color(hex); car.hex = hex; };
+// Somebody looks somewhere: the hint how to turn the car has done its work.
+let spot = null; // the line of "Look here first" that was tapped last
+function look(place, line = null) {
+  spot = line;
+  yard.look(place);
+  $('hint').hidden = true;
+}
 
-// ---------- buttons ----------
+const nextOf = (id) => { for (let i = 1; i < IDS.length; i++) { const other = IDS[(IDS.indexOf(id) + i) % IDS.length]; if (!marks.get(other)) return other; } return null; };
+
+async function take(id) {
+  if (!CARS[id]) return;
+  saveNote();
+  now = id;
+  try { history.replaceState(null, '', `#${id}`); } catch { /* a frame may not allow it */ }
+  showFacts();
+  showMarks();
+  const chip = $(`car-${id}`), strip = $('cars');
+  strip.scrollLeft = chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2;
+  if (!yard) return;
+  $('wait').textContent = `Building the ${CARS[id].name}`;
+  $('wait').hidden = false;
+  const shape = await shapeOf(id);
+  if (now !== id) return; // another one was chosen meanwhile
+  yard.put(id, shape, MODELS[id].colors[CARS[id].first][0]);
+  $('wait').hidden = true;
+  showParts(shape);
+  showPressed();
+  if (!still) shapeOf(nextOf(id) ?? id); // then the next one is there at once
+}
+
+const mm = (v) => `${Math.round(v * 1000).toLocaleString('en')} mm`;
+function showFacts() {
+  const c = CARS[now], m = MODELS[now], [how, ...numbers] = c.made;
+  pressed = pressed.filter(([b]) => $('views').contains(b));
+  spot = null;
+  const line = ([text, place]) => {
+    if (!yard) return el('li', text);
+    const b = button([el('span', text), icon('view', 20)], () => look(place, b));
+    return el('li', keepDown(b, () => spot === b && yard.name === place));
+  };
+  const rows = [['Length', m.length], ['Width', m.width], ['Height', m.height], ['Between the axles', m.wheelbase]];
+  const list = (links) => links.flatMap(([text, url], i) => [i ? ', ' : '', link('a', text, url)]);
+  $('facts').replaceChildren(
+    el('section.name', el('h2', full(now)), el('p', c.kind)),
+    el('section', { id: 'why', hidden: true }),
+    el('section', el('h3', 'Compare with the real car'),
+      el('div.row', ...c.photos.map(([text, file]) => link('a.link', text, photoLink(file))), link('a.link', 'More photos', allPhotos(c))),
+      el('p.soft', 'The photos open on Wikimedia Commons, in a new tab.')),
+    el('section', el('h3', 'Look here first'), el('p.soft', MADE[how] + (yard ? ' Tap a line to see the place.' : '')), el('ul.spots', ...[...c.guess, ...ALWAYS.guess.filter(([, , not]) => not !== now)].map(line))),
+    el('section', el('h3', 'Not a mistake'), el('ul.points', ...[...ALWAYS.meant, ...c.meant].map((text) => el('li', text)))),
+    el('section', el('h3', 'Size'),
+      el('table', el('thead', el('tr', el('th', { scope: 'col' }, 'Without mirrors'), el('th', { scope: 'col' }, 'Model'), el('th', { scope: 'col' }, 'Real car'))),
+        el('tbody', ...rows.map(([text, v], i) => el('tr', el('th', { scope: 'row' }, text), el('td', { id: `size-${i}` }, mm(v)), el('td', mm(c.size[i])))))),
+      el('p.soft', `Tyres: ${c.tyres}.`)),
+    el('div', { id: 'parts' }),
+    el('section', el('h3', 'Where it comes from'),
+      el('p.soft', 'Sizes: ', ...list(c.from), '.'),
+      numbers.length ? el('p.soft', 'Shape: measured on ', ...list(numbers.map((n) => [`Getoutlines ${n}`, drawingLink(n)])), ', licence ', link('a', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), '.') : el('p.soft', 'Shape: measured on photos on Wikimedia Commons.'),
+      el('p.soft', 'The model is made in code for Klang Valley 3D. Drawn with three.js, MIT licence. Font: Signika, SIL Open Font License 1.1.')),
+  );
+  $('facts').scrollTop = 0;
+}
+
+// The real size of the model, its colours, and a button for everything that moves. All that needs the finished shape.
+function showParts(shape) {
+  sizeOf(shape).forEach((v, i) => { $(`size-${i}`).textContent = mm(v); });
+  const { motion, car } = yard, { joints } = car, { colors } = car.model, w = motion.want, s = motion.state, names = CARS[now].colors;
+  const sides = SIDES.slice(0, joints.doors.length * 2), panes = SIDES.slice(0, joints.glass.length * 2); // a car with three doors has none at the back
+  const flag = (text, on, set) => keepDown(button(text, () => set(!on())), on);
+  const flip = (text, o, k) => flag(text, () => o[k] > 0.5, (on) => { o[k] = on ? 1 : 0; });
+  const all = (text, list, n) => flag(text, () => { for (let i = 0; i < n; i++) if (list[i] < 0.5) return false; return true; }, (on) => list.fill(on ? 1 : 0, 0, n));
+  const name = el('p.soft', names[colors.findIndex(([hex]) => hex === car.hex)]);
+  const paint = ([hex], i) => {
+    const b = button('', () => { yard.paint(hex); name.textContent = names[i]; }, { className: 'paint', title: names[i], style: `background: #${hex.toString(16).padStart(6, '0')}` });
+    b.setAttribute('aria-label', names[i]);
+    return keepDown(b, () => car.hex === hex);
+  };
+  $('parts').replaceChildren(
+    el('section', el('h3', 'Colours'), el('div.row', ...colors.map(paint)), name),
+    el('section', el('h3', 'Open and move'), el('div.row', flag('Show everything', () => yard.touring, yard.tour), flag('Drive a round', () => yard.driving && !yard.touring, yard.round), flag('Night', () => yard.dark, yard.night)),
+    el('div.row', all('Doors', w.doors, sides.length), all('Windows', w.windows, panes.length), flip(joints.small ? 'Front lid' : 'Bonnet', w, 'bonnet'), flip(joints.hatch || joints.bed ? 'Tailgate' : 'Boot', w, 'lid'), flip('Petrol flap', w, 'flap'), flip('Fold mirrors', w, 'mirrors')),
+    el('div.row', flip('Lamps', s, 'lights'), flag('Wipers', () => motion.wiping, (on) => { motion.wiping = on; }), flag('Left indicator', () => motion.signal === -1, (on) => { motion.signal = on ? -1 : 0; }), flag('Right indicator', () => motion.signal === 1, (on) => { motion.signal = on ? 1 : 0; }), flip('Driver', motion.pose, 'driver')),
+    el('details', el('summary', 'Doors and windows one by one'), el('div.row', ...sides.map((side, i) => flip(`${side} door`, w.doors, i)), ...panes.map((side, i) => flip(`${side} window`, w.windows, i)))),
+    el('p.soft.keyboard', 'Keys: W A S D drive the car. After a click on it, the arrow keys turn it.')),
+  );
+}
+
+// ---------- right or wrong ----------
+
+const drafts = {}; // what was written about a car that is not called wrong at the moment
+let noteTimer = 0, noting = null; // noting: the car whose note can be written now
+
+function seenFrom() {
+  if (!yard?.car) return '';
+  const { turn, up, inside } = yard.eye, angle = (v) => Math.round((v * 180) / Math.PI);
+  return `${inside ? 'inside' : yard.name || 'by hand'}, turned ${((angle(turn) % 360) + 360) % 360}°, from above ${angle(up)}°`;
+}
+function say(verdict) {
+  saveNote();
+  const had = marks.get(now), again = had?.verdict === verdict; // a second tap takes it back
+  if (had?.verdict === 'wrong') drafts[now] = had;
+  marks.set(now, again ? null : verdict === 'wrong' ? { verdict, parts: drafts[now]?.parts ?? [], note: drafts[now]?.note ?? '', seen: seenFrom() } : { verdict });
+  if (!again && verdict === 'wrong') $('facts').scrollTop = $('why').offsetTop - 12;
+}
+// Written a moment after the last letter, and before anything else happens to this car.
+function saveNote() {
+  clearTimeout(noteTimer);
+  noteTimer = 0;
+  const had = noting && marks.get(noting);
+  if (had?.verdict === 'wrong' && $('note').value !== had.note) marks.set(noting, { ...had, note: $('note').value, seen: seenFrom() });
+}
+function choosePart(part) {
+  saveNote();
+  const had = marks.get(now), parts = had.parts.includes(part) ? had.parts.filter((p) => p !== part) : [...had.parts, part];
+  marks.set(now, { ...had, parts, seen: seenFrom() });
+}
+
+const STATE = {
+  here: 'Kept only in this browser.', waiting: 'Connecting.', saving: 'Saving.', saved: 'Saved. Claude can read it.',
+  failed: 'Not saved online yet. It is safe in this browser.',
+};
+const stateOf = () => [STATE[marks.state], ...(marks.state === 'failed' ? [' ', button('Try again', () => marks.again())] : [])];
+const signOf = (mark, size) => { const svg = icon(mark.verdict === 'right' ? 'check' : 'close', size); if (mark.verdict === 'wrong') svg.classList.add('no'); return svg; };
+
+function showMarks() {
+  if (!marks || !now) return;
+  const mine = marks.get(now), done = IDS.filter((id) => marks.get(id)).length, wrong = mine?.verdict === 'wrong', to = nextOf(now);
+  $('count').textContent = done ? `${done} of ${IDS.length} checked` : 'See the list';
+  for (const id of IDS) {
+    const chip = $(`car-${id}`), mark = marks.get(id), verdict = mark?.verdict ?? '';
+    if (chip.verdict !== verdict) {
+      chip.verdict = verdict;
+      chip.replaceChildren(CARS[id].name, ...(mark ? [signOf(mark, 18)] : []));
+      chip.setAttribute('aria-label', full(id) + (mark ? `, ${verdict}` : ''));
+    }
+    chip.setAttribute('aria-pressed', String(id === now));
+  }
+  showNote(wrong ? mine : null);
+  $('right').setAttribute('aria-pressed', String(mine?.verdict === 'right'));
+  $('wrong').setAttribute('aria-pressed', String(wrong));
+  $('next').disabled = !to && !mine;
+  $('next').classList.toggle('go', !!mine); // loud only when this car is done
+  $('next').replaceChildren(to ? (mine ? CARS[to].name : 'Skip') : 'See my list', ...(to ? [icon('next', 18)] : []));
+  $('next').setAttribute('aria-label', to ? `${mine ? 'Next car' : 'Skip to the next car'}: ${full(to)}` : 'See my list');
+  $('state').hidden = !(marks.state === 'failed' || (marks.state === 'here' && done));
+  $('state').replaceChildren(...stateOf());
+  if ($('list').open) showList();
+}
+// Only a car that is wrong has a note. A field in which somebody writes is left alone.
+function showNote(mark) {
+  const box = $('why');
+  box.hidden = !mark;
+  if (!mark) { noting = null; box.replaceChildren(); return; }
+  if (noting !== now) {
+    noting = now;
+    box.replaceChildren(el('h3', 'What is wrong?'), el('div.row', ...PARTS.map((part) => button(part, () => choosePart(part)))),
+      el('label', { htmlFor: 'note' }, 'Your note'),
+      el('textarea', { id: 'note', maxLength: 4000, placeholder: 'For example: the tail lamps are too small', oninput: () => { clearTimeout(noteTimer); noteTimer = setTimeout(saveNote, 700); }, onblur: saveNote }),
+      el('p.soft', { id: 'note-state' }));
+    $('note').value = mark.note;
+  } else if (document.activeElement !== $('note') && !noteTimer && $('note').value !== mark.note) $('note').value = mark.note;
+  for (const b of box.querySelectorAll('.row button')) b.setAttribute('aria-pressed', String(mark.parts.includes(b.textContent)));
+  $('note-state').replaceChildren(...stateOf());
+}
+
+// ---------- the list ----------
+
+function showList() {
+  const done = IDS.filter((id) => marks.get(id)).length, { state } = marks;
+  $('list-title').textContent = done ? `${done} of ${IDS.length} checked` : 'All cars';
+  $('list-what').replaceChildren(...(!done ? ['Look at a car, then tap Right or Wrong.']
+    : state === 'here' ? ['Your marks are only in this browser. Copy the list and paste it into the chat.']
+      : state === 'failed' ? stateOf()
+        : done < IDS.length ? ['Your marks are saved. You can go on later, also on another device.']
+          : ['All cars are checked. Write “done” in the chat, then Claude reads this list.']));
+  $('list-cars').replaceChildren(...IDS.map((id) => {
+    const mark = marks.get(id), text = mark ? [mark.verdict === 'right' ? 'Right' : 'Wrong', mark.parts.join(', '), mark.note].filter(Boolean).join('. ') : 'Not checked';
+    return el('li', button([mark ? signOf(mark, 20) : el('span'), el('span', full(id), el('small', text))], () => { $('list').close(); take(id); }));
+  }));
+  $('copy').hidden = !done;
+}
+function openList() {
+  saveNote();
+  $('copied').replaceChildren();
+  showList();
+  $('list').showModal();
+}
+async function copy() {
+  const text = asText(IDS.map((id) => [id, full(id)]), marks.get);
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copied').replaceChildren('Copied.');
+  } catch {
+    // The page may not reach the clipboard: then the text can be marked and copied by hand
+    const field = el('textarea', { readOnly: true, value: text });
+    field.setAttribute('aria-label', 'My list');
+    $('copied').replaceChildren('Mark this text and copy it:', field);
+    field.focus();
+    field.select();
+  }
+}
+
+// ---------- the start ----------
 
 function build() {
-  desk.textContent = '';
-  buttons = [];
-  const group = (name, ...list) => {
-    const set = document.createElement('fieldset'), title = document.createElement('legend');
-    title.textContent = name;
-    set.append(title);
-    for (const [label, press, on, more] of list) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.addEventListener('click', () => { press(); mark(); });
-      if (more?.hex !== undefined) {
-        b.className = 'paint';
-        b.style.background = `#${more.hex.toString(16).padStart(6, '0')}`;
-        b.setAttribute('aria-label', label);
-      } else b.textContent = label;
-      if (more?.id) b.id = more.id;
-      if (on) buttons.push([b, on]);
-      set.append(b);
-    }
-    desk.append(set);
+  for (const maker of ['Proton', 'Perodua']) $('cars').append(el('span', maker), ...IDS.filter((id) => CARS[id].maker === maker).map((id) => button(CARS[id].name, () => take(id), { id: `car-${id}` })));
+  $('views').append(...VIEWS.map(([text, place]) => keepDown(button(text, () => look(place)), () => yard.name === place)));
+  $('bar').append(
+    el('div.keys', button([icon('check', 20), 'Right'], () => say('right'), { id: 'right' }), button([icon('close', 20), 'Wrong'], () => say('wrong'), { id: 'wrong' }),
+      button('Skip', () => { const to = nextOf(now); if (to) take(to); else openList(); }, { id: 'next' })),
+    el('p.soft', { id: 'state', hidden: true }));
+  $('list').append(
+    el('header', el('h2', { id: 'list-title' }), button([icon('close', 22)], () => $('list').close(), { id: 'shut' })),
+    el('ul', { id: 'list-cars' }),
+    el('footer', el('p', { id: 'list-what' }), button('Copy my list', copy, { id: 'copy' }), el('p.soft', { id: 'copied', role: 'status' })));
+  $('shut').setAttribute('aria-label', 'Close');
+  $('count').addEventListener('click', openList);
+  $('list').addEventListener('click', (e) => { if (e.target === $('list')) $('list').close(); }); // beside it
+}
+
+function start(before) {
+  // A browser may refuse to keep anything. And on claude.ai a new version of the page starts it anew: snapshot() carries over what was there.
+  let latest = before?.kept ?? null;
+  const shelf = {
+    getItem(k) { try { return localStorage.getItem(k) ?? latest; } catch { return latest; } },
+    setItem(k, v) { latest = v; try { localStorage.setItem(k, v); } catch { /* then until the page is closed */ } },
   };
-  const w = motion.want, flip = (o, k) => [() => { tour = null; o[k] = o[k] > 0.5 ? 0 : 1; }, () => o[k] > 0.5], all = (list) => [() => { tour = null; list.fill(list.every((v) => v > 0.5) ? 0 : 1); }, () => list.every((v) => v > 0.5)];
-  const look = (name, set) => [name, () => Object.assign(eye, { inside: false, aim: 0.7, along: 0 }, set)];
-  group('Car', ...IDS.map((id) => [NAMES[id] ?? id, () => take(id), () => car.model.id === id]));
-  group('Colour', ...car.model.colors.map(([hex], i) => [`Colour ${i + 1}`, () => paint(hex), () => car.hex === hex, { hex }]));
-  group('Show', ['Show everything', () => { tour = tour ? null : show(); }, () => !!tour, { id: 'tour' }], ['Drive a round', () => { tour = null; round = round ? null : circuit(); }, () => !!round]);
-  const sides = ['Front right', 'Front left', 'Rear right', 'Rear left'].slice(0, car.joints.doors.length * 2); // a car with three doors has none at the back
-  group('Doors', ['All doors', ...all(w.doors)], ...sides.map((name, i) => [name, ...flip(w.doors, i)]));
-  group('Windows', ['All windows', ...all(w.windows)], ...sides.slice(0, car.joints.glass.length * 2).map((name, i) => [name, ...flip(w.windows, i)]));
-  group('Open', ['Bonnet', ...flip(w, 'bonnet')], [car.joints.hatch || car.joints.bed ? 'Tailgate' : 'Boot', ...flip(w, 'lid')], ['Petrol flap', ...flip(w, 'flap')], ['Fold mirrors', ...flip(w, 'mirrors')]);
-  const s = motion.state;
-  group('Lamps and wipers', ['Wipers', () => { motion.wiping = !motion.wiping; }, () => motion.wiping], ['Lamps', () => { s.lights = s.lights ? 0 : 1; }, () => !!s.lights], ['Left', () => { motion.signal = motion.signal === -1 ? 0 : -1; }, () => motion.signal === -1], ['Right', () => { motion.signal = motion.signal === 1 ? 0 : 1; }, () => motion.signal === 1],
-    ['Driver', () => { motion.pose.driver = motion.pose.driver ? 0 : 1; }, () => !!motion.pose.driver], ['Night', () => { hours = hours === 15 ? 21 : 15; }, () => hours === 21]);
-  group('Look', look('Front', { turn: 0.6, up: 0.2, far: 6.4 }), look('Side', { turn: Math.PI / 2, up: 0.12, far: 7 }), look('Back', { turn: 2.6, up: 0.2, far: 6.4 }), look('Engine', { turn: 0.45, up: 0.62, far: 3.4, aim: 0.75, along: 0.9 }), look('Boot', { turn: Math.PI - 0.25, up: 0.42, far: 3.8, aim: 0.85, along: -0.9 }), ['Driver’s seat', () => { eye.inside = !eye.inside; eye.turn = 0; eye.up = 0.08; }, () => eye.inside]);
-  mark();
-}
-const mark = () => { for (const [b, on] of buttons) if (b.getAttribute('aria-pressed') !== String(on())) b.setAttribute('aria-pressed', String(on())); };
-
-// ---------- the tour and the round ----------
-
-// Everything once, one after the other: [seconds from the start, what happens].
-function show() {
-  const w = motion.want;
-  motion.ready();
-  w.windows.fill(0);
-  eye.inside = false;
-  const list = [
-    [0.4, () => { w.doors[0] = 1; }], [1.0, () => { w.doors[2] = 1; }], [1.6, () => { w.doors[1] = 1; }], [2.2, () => { w.doors[3] = 1; }],
-    [4.2, () => w.windows.fill(1)], [7.4, () => w.windows.fill(0)], [10.2, () => { w.doors[2] = w.doors[3] = 0; }], [10.7, () => { w.doors[0] = w.doors[1] = 0; }],
-    [12.2, () => { w.bonnet = 1; }], [16.4, () => { w.bonnet = 0; }], [18.2, () => { w.lid = 1; }], [21.8, () => { w.lid = 0; }], [23.4, () => { w.flap = w.mirrors = 1; }], [25.4, () => { w.flap = w.mirrors = 0; }],
-    [27, () => { motion.wiping = true; motion.state.lights = 1; }], [29.6, () => { motion.wiping = false; }], [30.4, () => { round = circuit(); }],
-  ];
-  const views = [[0, 0.95, 0.24, 6.6, 0.7], [6, 1.5, 0.2, 6, 0.75], [11.4, 0.45, 0.4, 5, 0.8], [13.5, 0.4, 0.6, 3.5, 0.75, 0.9], [17, 0.6, 0.35, 5.4, 0.8], [18.4, 2.8, 0.4, 4, 0.85, -0.8], [22.5, 2.6 * Math.sign(car.joints.flap?.side ?? 1), 0.25, 5.4, 0.8], [26, 0.45, 0.22, 5, 0.9], [30, 0.8, 0.3, 9, 0.6]];
-  return { t: 0, next: 0, list, views };
-}
-function guide(dt) {
-  tour.t += dt;
-  while (tour.next < tour.list.length && tour.list[tour.next][0] <= tour.t) tour.list[tour.next++][1]();
-  const { views } = tour, i = views.findLastIndex((v) => v[0] <= tour.t), k = 1 - Math.exp(-dt * 1.6);
-  for (const [n, name] of ['turn', 'up', 'far', 'aim', 'along'].entries()) eye[name] += ((views[i][n + 1] ?? 0) - eye[name]) * k;
-  if (tour.next === tour.list.length && !round) tour = null;
-}
-
-// A round over the yard, back to the painted bay: straight on, a circle to the right, and a stop. First everything is shut.
-const circuit = () => ({ stage: 0, from: 0 });
-function drive() {
-  const m = motion;
-  if (round.stage === 0) {
-    if (!m.ready()) return;
-    m.pose.driver = 1;
-    round = { stage: 1, x: m.x, z: m.z, turn: m.turn };
+  build();
+  marks = openMarks({ ids: IDS, shelf, changed: showMarks });
+  window.claude?.hot?.snapshot?.(() => { saveNote(); return { car: now, kept: latest }; });
+  try {
+    yard = openYard($('view'), { still, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, each: showPressed });
+    $('view').addEventListener('pointerdown', () => { $('hint').hidden = true; });
+    $('hint').hidden = false;
+  } catch (err) {
+    console.warn('garage: no 3D', err);
+    $('wait').textContent = 'This browser cannot show the car in 3D. Please try another browser or device.';
+    $('views').hidden = true;
   }
-  // The way: 14 m ahead, half a circle of 7 m, 28 m back, another half circle, and 14 m to where it began.
-  const R = 7, L = 14, c = Math.cos(round.turn), s = Math.sin(round.turn), dx = m.x - round.x, dz = m.z - round.z, a = dx * c + dz * s, b = dz * c - dx * s, head = m.turn - round.turn;
-  const legs = [[a > L, 0, 0], [a < L && b > R, 1, 0], [a < -L, Math.PI, 2 * R], [a > -L && b < R, 1, 0], [a > -0.75, Math.PI * 2, 0]], [done, to, line] = legs[round.stage - 1];
-  if (round.stage % 2 === 0) m.steer = Math.atan(m.base / R) / 0.58 * (1 + (m.speed / 8) ** 2) * 1.04;
-  else { const off = (round.stage === 3 ? -(b - line) : b - line); m.steer = Math.max(-1, Math.min(1, ((to - head) - Math.atan(off * 0.35)) * 2.2)); }
-  const bend = round.stage % 2 === 0, near = round.stage === 5 ? Math.max(0, -0.35 - a) : 99, top = Math.min(bend ? 5.6 : 9, Math.sqrt(near * 2 * 2.6), round.stage === 1 && a > 6 ? 6 : 99, round.stage === 3 && a < -6 ? 6 : 99);
-  m.gas = m.speed < top - 0.3 ? 1 : 0;
-  m.brake = m.speed > top + 0.2 ? Math.min(0.75, (m.speed - top) * 0.6) : 0;
-  if (done) round.stage++;
-  if (round.stage > 5 || (round.stage === 5 && near < 0.02)) {
-    m.gas = m.steer = 0;
-    m.brake = 1;
-    if (m.speed < 0.01) { m.brake = 0; m.turn = round.turn; round = null; }
-    else round.stage = 5;
-  }
+  if (still) document.body.classList.add('bare');
+  const named = () => location.hash.slice(1);
+  addEventListener('hashchange', () => { if (named() !== now) take(named()); });
+  addEventListener('pagehide', saveNote);
+  document.addEventListener('visibilitychange', saveNote);
+  const shown = take([named(), asked.get('car'), before?.car].find((id) => CARS[id]) ?? nextOf(IDS.at(-1)) ?? IDS[0]);
+  window.garage = Object.create(yard, Object.getOwnPropertyDescriptors({ take, say, look, marks, get now() { return now; } }));
+  shown.then(() => { window.ready = true; });
 }
-
-function hands() {
-  const on = (...names) => names.some((k) => keys.has(k)), go = on('arrowup', 'w'), back = on('arrowdown', 's'), left = on('arrowleft', 'a'), right = on('arrowright', 'd');
-  motion.steer = right - left;
-  motion.gas = 0;
-  motion.brake = on(' ') ? 1 : 0;
-  if ((go || back) && motion.ready()) motion.gas = go - back;
-}
-
-// ---------- looking ----------
-
-function place() {
-  const { x, z, turn, pose } = motion, w = holder.clientWidth, h = holder.clientHeight;
-  car.group.position.set(x, 0, z);
-  car.group.rotation.y = -turn;
-  const c = Math.cos(turn), s = Math.sin(turn);
-  if (eye.inside) {
-    const e = car.model.eye, a = turn - eye.turn;
-    camera.position.set(x + e.x * c - e.z * s, e.y + pose.lift, z + e.x * s + e.z * c);
-    camera.fov = 62;
-    camera.lookAt(camera.position.x + Math.cos(a) * Math.cos(eye.up), camera.position.y - Math.sin(eye.up), camera.position.z + Math.sin(a) * Math.cos(eye.up));
-  } else {
-    const px = x + c * eye.along, pz = z + s * eye.along, a = turn + eye.turn, far = eye.far * Math.max(1, 1.25 / Math.max(0.3, w / h)), flat = Math.cos(eye.up) * far;
-    camera.fov = 38;
-    camera.position.set(px + Math.cos(a) * flat, Math.max(0.15, eye.aim + Math.sin(eye.up) * far), pz + Math.sin(a) * flat);
-    camera.lookAt(px, eye.aim, pz);
-  }
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  camera.updateMatrixWorld(true);
-}
-
-let wide = 0, high = 0, shownHours = -1;
-function draw() {
-  const w = holder.clientWidth, h = holder.clientHeight;
-  if (w !== wide || h !== high) {
-    [wide, high] = [w, h];
-    renderer.setSize(w, h);
-    picture.resize(w, h);
-  }
-  place();
-  if (hours !== shownHours) sky.set(shownHours = hours);
-  shared.uEye.value.set(motion.x, 0, motion.z);
-  shared.uTime.value = motion.time;
-  // At the wheel the driver would sit in front of the eye.
-  const driver = motion.pose.driver;
-  if (eye.inside) motion.pose.driver = 0;
-  car.show(motion.pose, motion.state);
-  motion.pose.driver = driver;
-  light.stale = true;
-  light.age = 9;
-  light.update(motion.x, 0, motion.z, sky.dir, 1);
-  sky.follow(motion.x, 0, motion.z);
-  picture.draw(scene, camera);
-}
-function step(dt) {
-  if (tour) guide(dt);
-  if (round) drive(); else if (!tour || keys.size) hands();
-  motion.engine = !!round || Math.abs(motion.speed) > 0.05;
-  motion.update(dt);
-  sky.clouds.update(dt, 40, -0.02);
-}
-
-const fingers = new Map();
-holder.addEventListener('pointerdown', (e) => { holder.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); });
-holder.addEventListener('pointermove', (e) => {
-  const was = fingers.get(e.pointerId);
-  if (!was) return;
-  const gap = () => { const [p, q] = [...fingers.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); }, before = fingers.size > 1 ? gap() : 0;
-  fingers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (fingers.size > 1) { closer(before / Math.max(1, gap())); return; }
-  if (tour && !round) tour = null;
-  eye.turn += (e.clientX - was[0]) * 0.006;
-  eye.up = Math.max(eye.inside ? -0.6 : -0.05, Math.min(1.45, eye.up + (e.clientY - was[1]) * 0.005));
-});
-for (const name of ['pointerup', 'pointercancel']) holder.addEventListener(name, (e) => fingers.delete(e.pointerId));
-const closer = (k) => { eye.far = Math.max(2, Math.min(30, eye.far * k)); };
-holder.addEventListener('wheel', (e) => { e.preventDefault(); closer(Math.exp(e.deltaY * 0.001)); }, { passive: false });
-const DRIVING = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'];
-addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase();
-  if (e.target instanceof HTMLButtonElement && k === ' ') return;
-  if (![...DRIVING, ' '].includes(k)) return;
-  e.preventDefault();
-  if (DRIVING.includes(k)) tour = round = null;
-  keys.add(k);
-});
-addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-addEventListener('blur', () => keys.clear());
-
-take(new URLSearchParams(location.search).get('car') in NAMES ? new URLSearchParams(location.search).get('car') : 'kancil');
-document.querySelector('#wait').remove();
-let last = 0, still = new URLSearchParams(location.search).has('still');
-if (still) document.body.classList.add('bare');
-function frame(now) {
-  if (!still) {
-    step(Math.min(0.1, (now - last) / 1000));
-    draw();
-    mark();
-  }
-  last = now;
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-// For tests and films: ?still stops the clock, step() and draw() move it by hand
-window.garage = { eye, take, paint, step, draw, get motion() { return motion; }, get car() { return car; }, get busy() { return !!(tour || round); }, tour: () => { tour = show(); }, round: () => { round = circuit(); }, night: (on) => { hours = on ? 21 : 15; } };
-window.ready = true;
+const { hot } = window.claude ?? {};
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

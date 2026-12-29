@@ -6,15 +6,16 @@ lamps and alloy wheels. It is made in code. No model and no picture of others is
 **On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Myvi is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
-## Number plate with a story
+## Number plate
 
-Every car of a model carries the plate of its very first car, a wish of the owner. For the Myvi it is **`Myvi`**: at its launch on the evening of 25 May 2005, in a hotel in Kuala Lumpur with
+Blank since 29 December 2026, like [all number plates](wira.md#number-plates). The name on the tailgate is no plate: it stays.
+
+Before that every Myvi carried **`Myvi`**, the plate of the very first one: at its launch on the evening of 25 May 2005, in a hotel in Kuala Lumpur with
 the Deputy Prime Minister of that time, Najib Razak, and the president of Daihatsu, the red car on the picture wears a black plate with this word in white.
 
 - **It is a plate for a show, not a number for the road.** Which number the first Myvi got was not found. A red press car of June 2005 had `PERODUA 1451`.
 - Sources: [Daihatsu about the launch](https://www.daihatsu.com/news/2005/05052601.html), [a picture of the launch](https://carro.co/my/blog/perodua-brief-history),
   [the press car](https://www.motaauto.com/the-perodua-myvi-is-20-years-old/), [the numbers with PERODUA](https://www.platehaus.my/special-series/PERODUA).
-- A little different in the game: on the real plate the word has the slanted letters of the name on the tailgate.
 
 ## Look at it
 
@@ -41,9 +42,9 @@ await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fo
   side that is very round. In `Panels.add` the last thing may be a word: then the light runs on only between pieces with the same word.
 - The middle shape is touchy: the points of `waist` and the angles in `simple` decide how the sides are cut into triangles. The numbers in the table were chosen so that each of them may
   change by 1 cm (the angles by 3 degrees) and the side stays smooth.
-- Triangles: 6,306 near, 778 in the middle, 144 far away. Near by a car may have up to 10,000 since 28 December 2026 (`MOST_NEAR` in `tests/carlook.js`), if weak devices can still run it. Further
-  away no car may have more than the heaviest of the others: 778 and 144, so none are left there.
-- It took 7.6 kB (compressed). Only somebody who sees cars loads that, see `src/workshop/cars.js`.
+- Triangles: 6,830 near, 778 in the middle, 144 far away. Near by a car may have up to 10,000 since 28 December 2026 (`MOST_NEAR` in `tests/carlook.js`), if weak devices can still run it. Further
+  away no car may have more than the heaviest of the others: 778 and 144, so none are left there. With [moving parts](moving-cars.md) it has 9,994 of 10,000: whoever adds something has to take something away.
+- It took 7.6 kB (compressed), and the front of 29 December 4 kB more. Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/myvi.test.js` checks size, wheels, lamps, the dark lines, what one sees at 81 places, the light on the sides, and that they have no dents. The checks that all old cars have to
   pass are in `tests/carlook.js`, those for all vehicles in `tests/vehicles.test.js`, those for the plates in `tests/carplates.test.js`.
 
@@ -91,11 +92,26 @@ For everybody who cannot open them. All of this is built:
 - **Spoiler:** it carries the roof on to a thin edge. Below it is dark, and its ends come down to the upper corners of the window. In front of it a short aerial, leaning back by 45 degrees.
 - **Rims:** the openings are narrow inside, about 40 degrees wide outside, with a bright bevel along one edge.
 
+## The front that is not flat
+
+A wish of the owner, 29 December 2026: "i look at the front part still feeling like plastic". The Myvi is the sample. The owner looks at it on the [page to check the cars](moving-cars.md#the-page-to-check-the-cars). Only if it is right,
+the other 14 real cars get the same.
+
+- **The slim grille** goes in by 3 to 6 cm. Its light bar is half round and bends back into the edge at both ends.
+- **The wide opening** in the bumper is 5 to 10 cm deep: two thick bars 1 to 2 cm behind the paint, further back the radiator with its tubes and fins. The graphics chip draws the fins, they need no triangles.
+- **The paint turns inwards** around both openings, in a round edge of 3 to 4 mm. A thin sheet with a hole looked like plastic, too.
+- **The fog lamps** lie 1.5 cm deep in black frames, with a post between lamp and opening.
+- **A lip** along the lower edge of the bumper stands out by about 1 cm. **The badge** is a raised round ring on a chrome wing with a ridge.
+- It is only in the near shape and in the one with moving parts: `myviGrille` and `myviOpening` in `carshapes.js`. The two simpler shapes did not change. How it is made: [Openings in a front](moving-cars.md#openings-in-a-front).
+- **524 triangles more** near by. In the jam at Ampang Park a weak device draws no near car at all, a strong one about 30.
+- **Guessed:** how deep all this is, how thick the bars are and how far the lip stands out. Photos of the front could not be opened that day. **No mesh** behind the bars: a shop sells a honeycomb mesh for exactly this
+  car as an extra, so the original most likely had none. No folds in the bumper besides the lip: none are known.
+
 ## Not like the real one
 
-- **Left out on purpose:** the logos. The badges in front and at the back are plain ovals of chrome.
-- **The plate:** the letters are upright and made of dots. On the real one they are slanted.
-- **Guessed:** the inside, by eye. Also the numbers of the colours and how common each one is. Five of the [seven colours of 2005](https://paultan.org/2005/05/19/perodua-myvi-colours-the-myvi-rainbow-p/)
+- **Left out on purpose:** the logos. The badge in front is a plain ring, the one at the back a plain oval of chrome.
+- **Number plate:** blank, see above.
+- **Guessed:** the depth of the front, see above, and the inside, by eye. Also the numbers of the colours and how common each one is. Five of the [seven colours of 2005](https://paultan.org/2005/05/19/perodua-myvi-colours-the-myvi-rainbow-p/)
   are there: red, silver, black, orange and gold.
 - **Simpler than the real one:** the fog lamps shine together with the head lamps. Weak devices draw the car from far away like the saloon, as they do with all old cars.
 - **Not built:** the other versions of the Myvi, also those without spoiler, fog lamps and alloy wheels.
@@ -120,3 +136,6 @@ For everybody who cannot open them. All of this is built:
 On 27 December 2026 in a hidden Chrome without a graphics chip: by day and by night with lamps, brakes and indicators, in all three distances and all five colours, next to the Kancil, the Saga
 and the Wira, in Jalan Galian beside Maluri station by day and by night, and on both weak levels. All tests and `npm run build` pass. How smooth the game is with many of these cars was not
 measured: that needs a real graphics chip.
+
+The new front on 29 December 2026 in the same way: near by from all sides, in five colours, with the bonnet open and shut, with and without the soft shade in corners, by day and by night, and in the jam at Ampang Park on
+`high`, `medium` and `low`. Not on a real phone, and not beside a photo.

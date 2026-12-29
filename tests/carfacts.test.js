@@ -1,0 +1,95 @@
+// What the garage tells about the real cars, and from where it shows them, see dev/carfacts.js and dev/places.js. Run: node --test tests/carfacts.test.js
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ALWAYS, CARS, MADE, allPhotos, photoLink, sizeOf } from '../dev/carfacts.js';
+import { OPENS, PLACES, TILT, fit, outline, outside } from '../dev/places.js';
+import { canMove, movingShape } from '../src/life/carparts.js';
+import { MODELS, MODEL_IDS } from '../src/life/carshapes.js';
+
+const ids = Object.keys(CARS), shapes = new Map(ids.map((id) => [id, movingShape({ id })]));
+
+test('the page has every real car, and nothing else', () => assert.deepEqual([...ids].sort(), MODEL_IDS.filter(canMove).sort()));
+
+test('each car is as big as the real one, within 3 cm', () => {
+  for (const id of ids) {
+    const built = sizeOf(shapes.get(id));
+    CARS[id].size.forEach((real, i) => assert.ok(Math.abs(built[i] - real) < 0.03, `${id}, ${['length', 'width', 'height', 'axles'][i]}: ${built[i].toFixed(3)} and ${real}`));
+  }
+});
+
+test('every colour has a name, and the first one is there', () => {
+  for (const id of ids) {
+    const { colors, first } = CARS[id];
+    assert.equal(colors.length, MODELS[id].colors.length, id);
+    assert.equal(new Set(colors).size, colors.length, id);
+    assert.ok(colors[first], id);
+  }
+});
+
+test('every line leads to a place that this car has', () => {
+  for (const id of ids) {
+    const { guess, meant, kind, made, photos } = CARS[id], { joints } = shapes.get(id);
+    assert.ok(guess.length && meant.length && kind && MADE[made[0]] && photos.length, id);
+    for (const [text, place] of [...guess, ...ALWAYS.guess.filter(([, , not]) => not !== id)]) {
+      assert.ok(text && !/[.]$/.test(text), `${id}: ${text}`);
+      const at = PLACES[place]?.(MODELS[id], joints);
+      assert.ok(at && [at.turn, at.up, ...(at.at ?? [])].every(Number.isFinite), `${id}: ${place}`);
+      if (at.at) assert.equal(at.at.length, 3, `${id}: ${place}`);
+    }
+  }
+  for (const [, , not] of ALWAYS.guess) if (not) assert.ok(CARS[not], not);
+});
+
+test('the links are links', () => {
+  for (const id of ids) for (const url of [...CARS[id].photos.map(([, file]) => photoLink(file)), allPhotos(CARS[id]), ...CARS[id].from.map(([, to]) => to)]) {
+    assert.ok(/^https?:\/\/[^ ]+$/.test(url) && new URL(url), `${id}: ${url}`);
+  }
+  for (const id of ids) for (const [, file] of CARS[id].photos) assert.match(file, /\.jpe?g$/i, id);
+});
+
+// How much of the picture the points fill, 1: up to its edge.
+function filled(points, eye, wide, high) {
+  const c = Math.cos(eye.turn), s = Math.sin(eye.turn), cu = Math.cos(eye.up), su = Math.sin(eye.up);
+  const at = [eye.along + c * cu * eye.far, eye.aim + su * eye.far, eye.out + s * cu * eye.far];
+  let most = 0;
+  for (let i = 0; i < points.length; i += 3) {
+    const [x, y, z] = [points[i] - at[0], points[i + 1] - at[1], points[i + 2] - at[2]], deep = -(x * c * cu + y * su + z * s * cu);
+    assert.ok(deep > 0, 'a point behind the eye');
+    most = Math.max(most, Math.abs(x * s - z * c) / deep / wide, Math.abs(y * cu - (x * c + z * s) * su) / deep / high);
+  }
+  return most;
+}
+const tall = Math.tan((19 * Math.PI) / 180);
+
+test('the whole car is in the picture from every side, and fills it', () => {
+  for (const id of ids) {
+    const shape = shapes.get(id), edge = outline(shape), points = outline(shape, null, 1500); // so many directions find every point that sticks out
+    for (const ratio of [0.8, 1.2, 2.2]) for (const up of [TILT[0], 0.05, 0.2, 0.45, 0.8, 1.2, TILT[1]]) for (let turn = 0; turn < 6.3; turn += 0.2) {
+      const much = filled(points, fit([edge, null], tall * ratio, tall, { turn, up }), tall * ratio, tall);
+      assert.ok(much < 1 && much > 0.92, `${id}, turned ${turn.toFixed(1)}, up ${up}, ${ratio}: ${much.toFixed(3)}`);
+    }
+  }
+});
+
+test('open doors and lids stay in the picture too', () => {
+  for (const id of ids) {
+    const shape = shapes.get(id), shut = outline(shape), open = Object.keys(OPENS).map((part) => outline(shape, part));
+    assert.ok(open.every((o) => o.length >= 12 && o.every(Number.isFinite)), id);
+    const across = (list) => { let most = 0; for (let i = 2; i < list.length; i += 3) most = Math.max(most, Math.abs(list[i])); return most; };
+    assert.ok(across(open[0]) > across(shut) + (id === 'rusa' ? 0.2 : 0.3), `${id}: doors reach ${across(open[0]).toFixed(2)} m`);
+    const eye = { turn: 0.62, up: 0.2 };
+    fit([shut, ...open], tall * 1.2, tall, eye);
+    for (const list of [shut, ...open]) assert.ok(filled(list, eye, tall * 1.2, tall) < 0.94, id);
+  }
+});
+
+test('the eye never gets into the car', () => {
+  for (const id of ids) {
+    const m = MODELS[id];
+    for (let turn = 0; turn < 6.3; turn += 0.45) for (const up of [TILT[0], 0, 0.3, TILT[1]]) for (const [along, aim, out] of [[0, 0.7, 0], [m.length / 2, 0.4, m.width / 2], [-m.length / 2, m.height, -m.width / 2]]) {
+      const far = outside(m, { turn, up, along, aim, out }, 0.29), x = along + Math.cos(turn) * Math.cos(up) * far, y = aim + Math.sin(up) * far, z = out + Math.sin(turn) * Math.cos(up) * far;
+      assert.ok(Math.abs(x) > m.length / 2 + 0.28 || Math.abs(z) > m.width / 2 + 0.28 || y > m.height + 0.28, `${id} ${turn} ${up}`);
+    }
+  }
+});

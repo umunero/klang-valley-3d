@@ -34,7 +34,18 @@ It is for all vehicles, also the old ones, the bus and the motorbikes. One sees 
 - **A new car needs its bowls too:** `bowls` in its table, one line for each lamp: `[x, y, z, half width, half height, how far the cover reaches as a share of that (1.1 if left out), clear cover or not]`.
   A `HEAD` or `CLEAR` face takes the first bowl within whose reach it lies, without one it gets small cushions.
   `CLEAR` is the cover of a lamp that is never lit, such as the reversing lamp. The middle of the bowl travels in `aMore` and its size in `uv`, so whoever changes those faces must keep both.
+  A round cover with places of its own (`uv`) always belongs to its bowl as a whole, however small the reach is. So it may be cut at the folds of the body.
 - `fleet.js` adds 2 to the red of a metallic colour, so that no more numbers per car are needed.
+
+## Openings
+
+New on 29 December 2026 for the front of the [Myvi](myvi.md#the-front-that-is-not-flat), see [how they are made](moving-cars.md#openings-in-a-front):
+
+- **`K.deep`:** black plastic in an opening, or paint there (`tint: 1`), without the shine of the paint. The first number of `uv` says how deep in the shade a corner lies, from 0 to 1. The soft shade in corners is only drawn on the
+  level `high`, and not while the pictures are slow. Without a shade of its own an opening looked like a grey strip on all other devices. So look at a new one with and without `corners`.
+- **`K.fins`:** a radiator, worked out for each dot: a flat tube every 9 mm and fine fins between them. The numbers of `uv` are metres, across and up. With 9 as the first number there are only tubes, for a narrow gap.
+- **Paint that turns into an opening** looks away by 53 degrees at its inner edge (`look: [0, 0.57]` in `rim`). At 67 degrees it mirrors the bright sky for somebody who looks from low down, as a row of white dots. At 39 degrees the light line on the edge is lost.
+- **Number plates** of all vehicles have a little gloss now (`coat = 0.4`): a blank plate without it looked like a hole.
 
 ## Not known
 

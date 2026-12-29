@@ -20,11 +20,12 @@ await test.look({ from: [-4.7, 1.5, 2.6], to: [-0.1, 0.7, 0], hours: 11, fov: 38
 
 - `src/life/carshapes.js`, from "Proton Inspira" on. `INSPIRA` is the table with all places, `inspiraOutside` puts on what lies on the body, `inspiraSmall` what one only sees near by.
   `INSPIRA_COLORS` are the colours.
+- The head lamps go over folds of the nose, so they are cut there, see [clean edges](moving-cars.md#clean-edges).
 - The tail lamps go on over the boot lid. The clear lamp there is a plain bright round piece: a reflector under glass (`bowls`) cannot move with the lid.
 - The pillar between the doors is black: two thin strips on the doors, beside the gap.
 - In the middle distance the light on the sides follows the table of the body, see `calm` and the note of the [Axia](axia.md).
 - `tests/inspira.test.js` checks size, wheels, lamps, dark lines, the light on the sides, dents and gaps.
-- Triangles: about 6,550 near, 768 in the middle, 144 far away. With everything that moves it is just below the limit of 10,000.
+- Triangles: about 6,550 near, 768 in the middle, 144 far away. With everything that moves it has about 9,620, the limit is 10,000.
 - Far away the wheels of all cars are drawn 4 % bigger. The test for that allowed 12 mm; for wheels as big as these it now allows 4 %.
 
 ## Sizes
@@ -53,7 +54,7 @@ within about 2 cm. From behind, the roof and the sides are up to about 3 cm wide
 ## Not like the real one
 
 - **Left out on purpose:** the logos, the name on the boot lid and the numbers of the engine. The badges are plain ovals of chrome.
-- **Number plate:** the plate of the very first Inspira was not found, so it gets ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **Simpler:** the folds of the front bumper beside the number plate, the broad flares around the wheels, the skirts below the doors, and the slats in the lower openings are left out. The indicator on
   the front wing is amber instead of clear. There is no aerial. Weak devices draw the car from far away like the saloon, as they do with all real cars.
 - **Not built:** the form with the big wing on the boot.

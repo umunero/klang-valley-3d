@@ -4,9 +4,10 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BONE, movingShape } from '../src/life/carparts.js';
 import {
-  DISTANCES, asBig, close, dot, evenLines, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
-  noGaps, noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  DISTANCES, NOTHING, asBig, close, dot, evenLines, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
+  noGaps, noHeavierThanOthers, photo, plainOnWeakDevices, platesFree, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 const SIZE = { length: 3.72, width: 1.665, height: 1.55 };
@@ -114,7 +115,7 @@ test('a groove runs along both doors, near their lower edge: first the paint loo
 
 test('each indicator is on its own side', () => indicatorsOnTheirSide('myvi', 1.4));
 
-test('one can read the number plates from outside', () => platesReadable('myvi', [0.502, 0.829]));
+test('both number plates are there, and nothing lies over them', () => platesFree('myvi', [0.502, 0.829]));
 
 test('the front plate reaches down to the opening below it: no thin strip of paint is left, of which one would only see single dots', () => {
   for (const lod of [0, 1]) {
@@ -143,12 +144,89 @@ test('the round things in the lamps are round', () => {
 
 test('two dark bars lie in the wide opening of the front bumper', () => {
   const wrong = [], from = (z, y) => first(look('myvi', 0), [6, y, z], [-1, 0, 0]);
-  for (const z of [-0.47, -0.42, -0.2, 0.05, 0.3, 0.46]) for (const y of [0.358, 0.398]) {
+  for (const z of [-0.46, -0.42, -0.2, 0.05, 0.3, 0.46]) for (const y of [0.358, 0.398]) {
     // In front of the back of the opening, and behind the paint above it
     const bar = from(z, y), [behind, paint] = [Math.min(from(z, y - 0.015).away, from(z, y + 0.015).away), from(z, 0.455).away].map((v) => (v - bar.away) * 1000);
     if (!(bar.what === 'black' && behind > 20 && paint < -5)) wrong.push(`${z} ${y}: ${bar.what}, ${behind.toFixed(0)} mm in front of the back, ${paint.toFixed(0)} mm in front of the paint`);
   }
   assert.deepEqual(wrong, []);
+});
+
+// Near by what used to be flat in front goes in or stands out, see myviGrille() and myviOpening(). x: how far ahead the first piece lies, in metres.
+const ahead = (z, y) => { const hit = first(look('myvi', 0), [6, y, z], [-1, 0, 0]); return { ...hit, x: 6 - hit.away, up: hit.piece.n[1] / Math.hypot(...hit.piece.n) }; };
+
+test('the openings in front go in, and the paint turns into them', () => {
+  const wrong = [];
+  // A place in the opening, one on the paint beside it, and how many millimetres lie between them at least
+  for (const [what, z, y, beside, least] of [['the slot', 0.2, 0.64, 0.612, 40], ['the slot', 0.3, 0.655, 0.62, 30], ['above the bars', 0.3, 0.42, 0.46, 60], ['below the bars', 0.2, 0.34, 0.31, 60], ['the fog lamp', 0.52, 0.38, 0.445, 10]]) {
+    const deep = (ahead(z, beside).x - ahead(z, y).x) * 1000;
+    if (ahead(z, beside).what !== 'body' || deep < least) wrong.push(`${what}: ${deep.toFixed(0)} mm behind the paint`);
+  }
+  // Below an opening the edge of the paint is round and looks up, or it would be a sheet of paper
+  for (const [z, edge] of [[0.2, 0.6221], [0.29, 0.6303], [0.1, 0.3278], [0.4, 0.3278], [0.56, 0.3107]]) {
+    const [round, flat] = [edge + 0.0015, edge - 0.012].map((y) => ahead(z, y));
+    if (round.what !== 'body' || flat.what !== 'body' || round.up < flat.up + 0.3) wrong.push(`the edge at ${z} ${edge}: ${round.what} ${round.up.toFixed(2)}, below it ${flat.what} ${flat.up.toFixed(2)}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('between the bars and the fog lamp there is only black plastic', () => {
+  for (const s of [-1, 1]) for (const y of [0.336, 0.36, 0.4, 0.43]) for (let z = 0.4; z < 0.52; z += 0.001) assert.ok(['black', 'head lamp'].includes(ahead(s * z, y).what), `${ahead(s * z, y).what} at ${(s * z).toFixed(3)} ${y}`);
+});
+
+test('a lip runs along the lower edge of the front bumper', () => {
+  for (const z of [0, 0.2, 0.4, 0.55]) {
+    // How far it stands out: the paint 4 mm below and above a place, where the difference is largest
+    const step = Math.max(...Array.from({ length: 60 }, (_, i) => 0.235 + i * 0.001).map((y) => ahead(z, y - 0.004).x - ahead(z, y + 0.004).x)) * 1000;
+    assert.ok(step > 5 && step < 20, `at ${z}: ${step.toFixed(1)} mm`);
+  }
+});
+
+test('the badge is a round ring of chrome that stands out', () => {
+  const wing = ahead(0.045, 0.7485).x;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, [ring, inner] = [0.86, 0.7].map((r) => ahead(0.031 * r * Math.cos(a), 0.7458 + 0.0153 * r * Math.sin(a)));
+    assert.deepEqual([ring.what, inner.what], ['metal', 'metal'], `at ${(a * 180) / Math.PI} degrees`);
+    if (Math.abs(Math.cos(a)) > 0.8) assert.ok(ring.x - wing > 0.003 && ring.x - inner.x > 0.0015, `${((ring.x - wing) * 1000).toFixed(1)} mm before the wing, ${((ring.x - inner.x) * 1000).toFixed(1)} mm before its middle`);
+  }
+});
+
+// Where two pieces do not meet, one looks past an edge into the car or through it. Seen from in front, from the sides, from above and from below. Four times as big, so a dot of the photo is 1.25 mm wide.
+test('in the openings in front one sees their back, and never past an edge', () => {
+  const near = look('myvi', 0), simple = look('myvi', 1), IN_OPENINGS = ['black', 'head lamp', 'metal'], wrong = [];
+  const large = ({ triangles }) => ({ idx: Uint32Array.from({ length: triangles.length * 3 }, (_, i) => i), pos: Float32Array.from(triangles.flatMap(({ corners }) => corners.flatMap(({ at }) => Array.from(at, (v, k) => (v - [1.78, 0.5, 0.3][k]) * 4)))) });
+  const [own, other] = [near, simple].map(large), ofFront = simple.triangles.map(({ what, corners }) => IN_OPENINGS.includes(what) && corners.every(({ at }) => at[0] > 1.62 && at[1] > 0.3 && at[1] < 0.72));
+  let looked = 0;
+  for (const turn of [-50, -20, 0, 20, 50]) for (const up of [-10, 10, 30, 55]) {
+    const [a, b] = [own, other].map((shape) => photo(shape, () => true, (turn * Math.PI) / 180, (up * Math.PI) / 180));
+    let dots = 0;
+    b.who.forEach((t, i) => { if (t >= 0 && ofFront[t / 3]) { looked++; if (b.near[i] - a.near[i] > 0.3 * 4) dots++; } });
+    if (dots) wrong.push(`from ${turn} and ${up} degrees: ${dots} dots`);
+  }
+  assert.ok(looked > 200000, `${looked} dots`);
+  assert.deepEqual(wrong, []);
+});
+
+// Only strong devices draw a soft shade in corners. On all others an opening would look like a grey strip, so its pieces are painted darker the deeper they lie.
+test('the deeper a piece lies in an opening, the darker it is', () => {
+  const DEEP = 39, wrong = [], shades = [];
+  for (const { corners } of look('myvi', 0).triangles.filter((t) => t.corners[0].kind === DEEP)) {
+    const [low, , high] = [...corners].sort((a, b) => a.at[0] - b.at[0]), place = Array.from(low.at, (v) => v.toFixed(3)).join(' ');
+    shades.push(...corners.map(({ uv }) => uv[0]));
+    if (high.at[0] - low.at[0] > 0.005 && low.uv[0] < high.uv[0] - 0.01) wrong.push(`${place}: lighter than what lies ${((high.at[0] - low.at[0]) * 1000).toFixed(0)} mm before it`);
+    if (low.at[0] < 1.75 && low.at[1] < 0.5 && Math.abs(low.at[2]) < 0.46 && low.uv[0] < 0.85) wrong.push(`${place}: only ${low.uv[0].toFixed(2)}`);
+  }
+  assert.ok(Math.min(...shades) >= 0 && Math.max(...shades) <= 1 && shades.length > 500, `${shades.length} corners from ${Math.min(...shades)} to ${Math.max(...shades)}`);
+  assert.deepEqual(wrong, []);
+});
+
+test('with the bonnet open the painted edge below it is free: the slot stays under it', () => {
+  const { solid: { pos, idx, info, uv, more } } = movingShape({ id: 'myvi' }), large = { idx, pos: pos.map((v, i) => (v - [1.76, 0.69, 0][i % 3]) * 4) }, of = (i, kinds) => more[i * 4 + 3] === BONE.body && kinds.includes(info[i * 4]);
+  const [slot, edge] = [(i) => of(i, [38, 39]), (i) => of(i, [20]) && uv[i * 2] <= -19.9].map((wanted) => photo(large, wanted, 0, Math.PI / 2).near); // from above. Paint with such a number is the edge along a gap
+  let looked = 0, on = 0;
+  edge.forEach((y, i) => { if (y !== NOTHING) { looked++; if (slot[i] > y + 0.0002 * 4) on++; } });
+  assert.ok(looked > 10000, `${looked} dots`);
+  assert.equal(on, 0, `${on} dots of the slot lie on the edge`);
 });
 
 test('the strokes of the letter M meet in its name', () => {

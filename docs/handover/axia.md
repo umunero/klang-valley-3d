@@ -60,7 +60,7 @@ like dents above the rear wheels. It takes no more triangles.
 ## Not like the real one
 
 - **Left out on purpose:** the logos. The badges are plain ovals of chrome. The lock on the tailgate is left out, too.
-- **Number plate:** the plate of the very first Axia was not found, so it gets ordinary numbers.
+- **Number plate:** blank, like [all of them](wira.md#number-plates).
 - **The hollow for the rear plate** is only drawn with a dark line. The bumper is smooth there.
 - **Simpler:** the grille has two bars, the real one more and thinner ones. Weak devices draw the car from far away like the saloon, as they do with all real cars.
 - **Not built:** the versions with spoiler and fog lamps (SE and Advance).
