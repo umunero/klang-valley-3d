@@ -100,7 +100,8 @@ and the switch for notifications that stay (126), small faults of the notificati
 ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), and [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144).
 
 **Finished, and waiting for the owner:** [142](https://github.com/umunero/klang-valley-3d/pull/142) of another session, raised roads and footbridges that no longer end in the open.
-The leader has only read what it says, and not tried it yet. It clashes with `main` in two places of this file, nowhere else.
+It clashes with `main` in two places of this file, nowhere else. And [146](https://github.com/umunero/klang-valley-3d/pull/146) of another session, hospitals, schools and places of worship that are no rows of shops any more. It joins by itself.
+The leader has only read what both say, and not tried them yet.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
