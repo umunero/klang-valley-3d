@@ -1,14 +1,19 @@
 // Growing lists of numbers for building geometry quickly.
 
+// How long a way is. Math.hypot takes many times as long
+export const hypot = (x, z) => Math.sqrt(x * x + z * z);
+
 export class Grow {
   constructor(Type, size = 4096) {
     this.a = new Type(size);
     this.n = 0;
+    this.size = size; // how many fit in. This is asked for every number, and with lists of many kinds `a.length` is slow
   }
 
   room(k) {
-    if (this.n + k <= this.a.length) return;
-    const next = new this.a.constructor(Math.max(this.a.length * 2, this.n + k));
+    if (this.n + k <= this.size) return;
+    this.size = Math.max(this.size * 2, this.n + k);
+    const next = new this.a.constructor(this.size);
     next.set(this.a);
     this.a = next;
   }
@@ -67,6 +72,12 @@ export class MeshData {
   quad(i, j, k, l) {
     this.tri(i, j, k);
     this.tri(i, k, l);
+  }
+
+  // Empties the lists for the next mesh. They keep their room: to make new ones and to let them grow takes a millisecond or two.
+  clear() {
+    for (const list of [this.pos, this.dir, this.a, this.b, this.idx]) if (list) list.n = 0;
+    this.count = 0;
   }
 
   done() {

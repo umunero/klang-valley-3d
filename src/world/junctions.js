@@ -3,6 +3,8 @@
 // around the ends, a road that leaves at a narrow angle, or one that begins too close to the middle, would cut a notch into the road beside it,
 // and the grass would show there.
 
+import { hypot } from './mesh.js';
+
 export const LEAST = 0.6; // metres: so much of a road is drawn at least, however far it stays back
 const SHARP = 1.5; // the tangent of half the angle, about 113°, from which on a corner would stick out like the tip of an arrow
 const ON = 1.2; // radians, about 69°: two roads that turn by less than this are one way through the junction, which goes on without a notch
@@ -15,7 +17,7 @@ const dot = (v, w) => v[0] * w[0] + v[1] * w[1];
 // How long a road is, and how far it stays back at its start and at its end. At least LEAST metres of it are left.
 export function lengths({ pts, n, ta, tb }) {
   let total = 0;
-  for (let i = 1; i < n; i++) total += Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
+  for (let i = 1; i < n; i++) total += hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
   const k = ta + tb > 0 && ta + tb > total - LEAST ? Math.max(0, total - LEAST) / (ta + tb) : 1;
   return { total, ta: ta * k, tb: tb * k };
 }
@@ -30,7 +32,7 @@ export function armOf(e, end, loose = false) {
   const mx = e.pts[at(0)], mz = e.pts[at(0) + 1];
   let x = mx, z = mz, out = null, way = null, far = 5;
   for (let i = 1, run = 0; i < e.n; i++) {
-    const dx = e.pts[at(i)] - x, dz = e.pts[at(i) + 1] - z, l = Math.hypot(dx, dz);
+    const dx = e.pts[at(i)] - x, dz = e.pts[at(i) + 1] - z, l = hypot(dx, dz);
     if (l < 0.02) continue;
     out = [dx / l, dz / l];
     const to = (d) => [x + out[0] * (d - run), z + out[1] * (d - run)];
@@ -69,7 +71,7 @@ export function surfaceOf(x, z, arms) {
     for (let i = 1; i < line.length; i++) {
       const p = line[i - 1], q = line[i];
       for (let t = has(p, q) ? 1 : 0.1; t < 1; t += 0.2) {
-        const dx = p[0] + (q[0] - p[0]) * t - x, dz = p[1] + (q[1] - p[1]) * t - z, k = Math.max(0, 1 - SLACK / (Math.hypot(dx, dz) || 1));
+        const dx = p[0] + (q[0] - p[0]) * t - x, dz = p[1] + (q[1] - p[1]) * t - z, k = Math.max(0, 1 - SLACK / (hypot(dx, dz) || 1));
         if (covered(x + dx * k, z + dz * k)) continue;
         add(p, q, null, between);
         break;
@@ -112,14 +114,14 @@ export function surfaceOf(x, z, arms) {
 // Does a place lie in one of the roads, from the middle of the junction on, or less than `pad` metres beside it?
 export function onArm(x, z, arm, px, pz, pad = 0) {
   const dx = px - arm.x, dz = pz - arm.z, along = dx * arm.out[0] + dz * arm.out[1];
-  return along > -Math.hypot(arm.x - x, arm.z - z) && along < arm.far && Math.abs(dx * arm.out[1] - dz * arm.out[0]) < arm.half + pad;
+  return along > -hypot(arm.x - x, arm.z - z) && along < arm.far && Math.abs(dx * arm.out[1] - dz * arm.out[0]) < arm.half + pad;
 }
 
 // How many metres a place lies inside the outer edge of one of these triangles. Below 0: it lies outside.
 export function depth(x, z, { p, q }, px, pz) {
   const ax = p[0] - x, az = p[1] - z, bx = q[0] - x, bz = q[1] - z, dx = px - x, dz = pz - z;
   if (ax * dz - az * dx < -0.01 || dx * bz - dz * bx < -0.01) return -1;
-  return ((bx - ax) * (dz - az) - (bz - az) * (dx - ax)) / Math.hypot(bx - ax, bz - az);
+  return ((bx - ax) * (dz - az) - (bz - az) * (dx - ax)) / hypot(bx - ax, bz - az);
 }
 
 // Where one of these triangles lies higher than the one that goes on beside it, because two raised roads end at the same corner, but not at the same
@@ -145,7 +147,7 @@ export function stepsOf(x, z, edges, y, ground) {
 // covers, as { edge, from, to, out, start, stop }. from, to: both as shares of the way from p to q. out: the direction [x, z] square to the edge,
 // away from the junction. start, stop: the way out at both of its ends, for each metre of width: there it fits what goes on, a road or another rim.
 export function rimsOf(x, z, arms, edges) {
-  const long = ({ p, q }) => Math.hypot(q[0] - p[0], q[1] - p[1]), list = [...edges].sort((e, f) => long(f) - long(e)), rims = [];
+  const long = ({ p, q }) => hypot(q[0] - p[0], q[1] - p[1]), list = [...edges].sort((e, f) => long(f) - long(e)), rims = [];
   list.forEach((edge, n) => {
     if (edge.arm) return;
     const { p, q, between } = edge, ax = p[0] - x, az = p[1] - z, bx = q[0] - x, bz = q[1] - z, short = SHORT / long(edge);
@@ -188,7 +190,7 @@ export function rimsOf(x, z, arms, edges) {
     const k = other ? 1 + dot(out, other.out) : 0;
     return k > 0.4 ? [(out[0] + other.out[0]) / k, (out[1] + other.out[1]) / k] : out;
   };
-  const same = (c, d) => Math.hypot(c[0] - d[0], c[1] - d[1]) < 0.05;
+  const same = (c, d) => hypot(c[0] - d[0], c[1] - d[1]) < 0.05;
   return rims.map((rim) => {
     const { edge: { p, q, between: [m, n] }, from, to, out, start, stop } = rim, way = [-out[1], out[0]]; // from p to q
     return {
