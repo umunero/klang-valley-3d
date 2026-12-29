@@ -114,7 +114,7 @@ should stay under about 6,800 triangles, because doors, engine and boot add up t
 
 ## Joined with the newest `main`
 
-29 December 2026, "Join 124", on the branch `main-q0kjph`. In between the insides of the trains, the buses at Pasar Seni and the pavements had come into `main`.
+29 December 2026, "Join 124", on the branch `main-q0kjph`, pull request [136](https://github.com/umunero/klang-valley-3d/pull/136). In between the insides of the trains, the buses at Pasar Seni and the pavements had come into `main`.
 
 - **Blank plates also for the 20 buses, vans and taxis** that came with 117: the wish holds for every vehicle.
 - **Two rows of light dots on the new front of the Myvi are gone:** along the lower edge of the lip, and where the paint turns into the openings. Now the first is black and the second has no shine, see
