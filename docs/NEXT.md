@@ -76,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 16:51.
+Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 16:52.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -97,8 +97,9 @@ and the switch for notifications that stay (126), small faults of the notificati
 [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136), and
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138).
 
-**Finished, and waiting for the owner:** ramps, footbridges and stairs with sides from the ground on ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), another session). Not looked at by the leader yet.
-**Open pull requests of other sessions:** [137](https://github.com/umunero/klang-valley-3d/pull/137).
+**Finished, and waiting for the owner:** ramps, footbridges and stairs with sides from the ground on ([pull request 137](https://github.com/umunero/klang-valley-3d/pull/137)), and the front of Lot 10 with its bay and the door of the mall ([pull request 139](https://github.com/umunero/klang-valley-3d/pull/139)). Both come from
+other sessions, and the leader has not looked at them yet.
+**Open pull requests of other sessions:** [137](https://github.com/umunero/klang-valley-3d/pull/137) and [139](https://github.com/umunero/klang-valley-3d/pull/139).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
