@@ -15,7 +15,6 @@ export const SURFACE = { road: 0, junction: 1, pavement: 2, path: 3, steps: 4, c
 // because nobody could walk there. The first number is for roads for cars, the second for footpaths.
 const THICK = [1.1, 0.45], RAIL = [0.85, 1.05];
 export const SOLID = THICK.map((thick) => thick + 2);
-const SPOT = ['h', 's', 'mx', 'mz', 'nx', 'nz', 'ix', 'iz', 'ex', 'ez', 'y', 'ox1', 'oz1', 'up', 'down']; // what is known about a place at the edge of a raised road, see raise()
 const LOW = [0, 0.02, -0.03]; // metres: so high above the floor its edge is in an opening of the rail, see gate(): a threshold, or below the other road
 const UP = 0.5, DOWN = 1.2; // metres: from a raised footpath one gets on to a floor that is so much higher (a step, see solids.js), and on to stairs that are already so much lower at its edge
 const TALL = 1.8; // metres: who walks below something that is so much higher does not touch it
@@ -1233,13 +1232,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         if (last) spots.push(...more);
         else shift = spots.unshift(...more.reverse()) - n;
       }
-      // The same on the way from one point to the next, and where the height is h there
-      const mix = (p, q, t) => {
-        const m = {};
-        for (const key of SPOT) m[key] = p[key] + (q[key] - p[key]) * t;
-        return m;
-      };
-      const between = (p, q, h) => mix(p, q, (h - p.h) / (q.h - p.h));
+      const between = (p, q, h) => mix(p, q, (h - p.h) / (q.h - p.h)); // the same on the way from one point to the next, where the height is h
       const way = []; // the edge with its rail, from place to place. open: how it is on the way to there, see gate() and arm(), mine and lids: see lead()
       // Goes on from p to q. mine: the flights of this way whose floor does not count there, from which number to which. ask(): how open is the edge at a place? even: it is the
       // same all the way. lids: so high above both ends is another floor, where the rail ends just below that
@@ -1312,7 +1305,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         walls.push(a.ix, a.iz, b.ix, b.iz, Math.min(a.down, b.down), Math.max(a.y + a.up, b.y + b.up));
       };
       const same = (p, q) => p.ix === q.ix && p.iz === q.iz && p.ex === q.ex && p.ez === q.ez;
-      const ends = [null, null]; // the first and the last place where one sees the edge, see seam()
+      const ends = [null, null]; // the first and the last place where one sees the edge: the place, how high it was there, how far down it went, was it a rail? See seam()
+      const seen = ([p, top, down, rail]) => ({ ...p, top, down, rail });
       let last = -1, prev = null, was = 0, hump = false;
       for (let i = 0; i < way.length; i++) {
         const p = way[i];
@@ -1330,13 +1324,15 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
           for (const here of !open && prev.h < full !== p.h < full ? [between(prev, p, full), p] : [p]) {
             const v = edge(here, open, p.lids?.[1]);
             if (!same(prev, here)) {
-              const top = prev.y + prev.up, rail = open % 3 === 0;
-              if (before && deep && !own && Math.abs(before.top - top) > 0.005) {
-                const [dx, dz] = here.mx === prev.mx && here.mz === prev.mz ? [here.ix - prev.ix, here.iz - prev.iz] : [here.mx - prev.mx, here.mz - prev.mz];
-                seam({ ...before, dx, dz }, { ...prev, top, rail, dx: -dx, dz: -dz });
+              if (deep && !own) {
+                const top = prev.y + prev.up, rail = open % 3 === 0;
+                if (before && Math.abs(before[1] - top) > 0.005) {
+                  const [dx, dz] = here.mx === prev.mx && here.mz === prev.mz ? [here.ix - prev.ix, here.iz - prev.iz] : [here.mx - prev.mx, here.mz - prev.mz];
+                  seam({ ...seen(before), dx, dz }, { ...prev, top, rail, dx: -dx, dz: -dz });
+                }
+                ends[0] ??= [prev, top, prev.down, rail];
+                ends[1] = before = [here, here.y + here.up, here.down, rail];
               }
-              ends[0] ??= { ...prev, top, rail };
-              ends[1] = before = { ...here, top: here.y + here.up, rail };
               for (const q of own || open > 3 ? [] : faces) { // 4 and 5: nothing at all, see arm()
                 if (k) mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
                 else mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
@@ -1354,7 +1350,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       // The same where another footpath goes on that is about as wide: who of the two comes second closes both. Without it the rail goes on to the height at the very end of the way
       if (near && deep && !drive && !own) for (const last of [0, 1]) {
         const end = way.at(-last), other = way.at(last - 1), i = last ? n - 1 : 0, j = last ? i - 1 : 1, next = last ? meet.after : meet.before, dx = x[i] - x[j], dz = z[i] - z[j];
-        const p = ends[last] ?? (next && { ...other, top: other.y + other.up, rail: way.at(last ? 1 : -1).open % 3 === 0 }); // or is it so short that all of it lies at the inside of a corner?
+        const p = ends[last] ? seen(ends[last]) : next && { ...other, top: other.y + other.up, rail: way.at(last ? 1 : -1).open % 3 === 0 }; // or is it so short that all of it lies at the inside of a corner?
         if (!p || !same(p, end) || !Number.isFinite(p.top)) continue;
         const down = Math.min(p.down, end.down); // where stairs go up at one place, at the inside of a corner, one sees the way below them from its end up
         const mine = { ...p, down, dx, dz, next, alone: { ...p, top: next ? end.y + end.up : down, dx: -dx, dz: -dz } }, list = seams.get(next) ?? [], at = list.findIndex((q) => q.next === e && Math.hypot(q.ix - p.ix, q.iz - p.iz) < 0.3);
@@ -1422,7 +1418,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     function held(p, q) {
       const steps = Math.ceil(Math.hypot(q.ix - p.ix, q.iz - p.iz) / 0.2);
       for (let k = 0; k < steps; k++) {
-        const [a, m, b] = [k, k + 0.5, k + 1].map((k) => Object.fromEntries(['ix', 'iz', 'nx', 'nz', 'ox1', 'oz1', 'y'].map((key) => [key, p[key] + ((q[key] - p[key]) * k) / steps])));
+        const [a, m, b] = [k, k + 0.5, k + 1].map((k) => mix(p, q, k / steps));
         const low = q.open === 5 ? beneath(m.ix, m.iz, m.y) : 0, up = q.open === 5 ? null : lidAt(m, q.mine);
         if (low < 0 && low > -Infinity) walls.push(a.ix, a.iz, b.ix, b.iz, m.y + low + TALL, m.y + Math.max(wall, low + TALL + 0.1));
         else if (up !== null && up < RAIL[1] + HUMP) walls.push(a.ix, a.iz, b.ix, b.iz, p.down ? Math.min(p.down, q.down) : m.y - thick, m.y + Math.min(up + 0.04, RAIL[1]));
@@ -1979,6 +1975,15 @@ function flightAt({ pts, n }, to) {
   let i = 1;
   for (let s = 0; i < n - 1; i++) if ((s += Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1])) > to) break;
   return i;
+}
+
+// What is known about a place at the edge of a raised road, see raise(), so far on the way from p to q: t from 0 to 1.
+function mix(p, q, t) {
+  const at = (a, b) => a + (b - a) * t;
+  return {
+    h: at(p.h, q.h), s: at(p.s, q.s), mx: at(p.mx, q.mx), mz: at(p.mz, q.mz), nx: at(p.nx, q.nx), nz: at(p.nz, q.nz), ix: at(p.ix, q.ix), iz: at(p.iz, q.iz), ex: at(p.ex, q.ex), ez: at(p.ez, q.ez),
+    y: at(p.y, q.y), ox1: at(p.ox1, q.ox1), oz1: at(p.oz1, q.oz1), up: at(p.up, q.up), down: at(p.down, q.down),
+  };
 }
 
 // Goes along a line from one place to another and asks at every step what is there. Gives the parts where it is the same, as [up to where, what].
