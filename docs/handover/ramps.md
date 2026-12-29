@@ -43,7 +43,7 @@ Nearly all of it is in `src/world/roads.js`.
   - `shared()`: two or more raised footpaths come down to the same foot. With rails from the ground on, each would close the way on to the others.
   - `HUMP`: a footpath that is down again without being higher than 55 cm has sides, but no rail. Without that rule a rail stood in front of door C of Masjid Jamek.
 - **Where a rail ends at an opening** its end is closed now, also at the rim of a raised junction: `stump()`. Before, one looked into it.
-- **Close to a sharp corner** a footpath is cut from the inside of the corner through its middle: `corners()`. Elsewhere it is cut square, and close to the inside of a sharp corner the edge would run back a bit, so
+- **Close to a sharp corner** a footpath is cut from the inside of the corner through its middle: `cutCorners()`. Elsewhere it is cut square, and close to the inside of a sharp corner the edge would run back a bit, so
   steps, side and rail stuck out over the steps before or behind it. That touches about 600 of the 6,700 raised footpaths of the whole map. At the end of a way, and on the outside where it has an
   opening, the cut stays square.
 - **Stairs that turn** rise evenly round the corner, like real ones: `wind()`. One edge is much steeper there than the other. Drawn from two triangles, such a piece had a fold in its middle, up to 60 cm deep. It is

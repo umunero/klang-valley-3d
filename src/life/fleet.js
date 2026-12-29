@@ -64,13 +64,24 @@ const PAINTED = `vWay = vec2(cos(aAt.w), sin(aAt.w));
   ${PLACE}`;
 const NORMAL = 'objectNormal = carPose(objectNormal, 0.0);';
 
+// Glass stands in the list twice: the first time only the panes that look away from the viewer are drawn, the second time those that look at them.
+// Else the windscreen can lie as a dark patch over the rear window through which one sees it.
+function twice({ pos, dir, paint, info, uv, more, idx }) {
+  const n = pos.length / 3, two = (list) => { const out = new list.constructor(list.length * 2); out.set(list); out.set(list, list.length); return out; };
+  const out = { pos: two(pos), dir: two(dir), paint: two(paint), info: two(info), uv: two(uv), more: more && two(more), idx: two(idx) };
+  for (let i = 0; i < n; i++) { out.info[i * 4 + 1] = 0; out.info[(n + i) * 4 + 1] = 255; }
+  for (let i = idx.length; i < out.idx.length; i++) out.idx[i] += n;
+  return out;
+}
+
 export const PANE = 'vec4(0.012, 0.022, 0.02, 0.45)'; // the glass of the cars: tinted a little
 
 // The place on the car and whether its paint is metallic, the direction of the car, and the reflector behind the cover of a lamp.
 const MORE = 'varying vec4 vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;';
 
 // plain: for weak devices, see plainLight(). There is one material for all solid parts and one for all glass, so no car costs a change of material.
-function materials(plain) {
+// tint: the glass of all cars, or undefined where every vehicle has its own.
+function materials(plain, tint) {
   const solid = richMaterial('fleet', {
     vertexTop: `${TOP}${MORE}`,
     vertex: PAINTED,
@@ -79,7 +90,10 @@ function materials(plain) {
     color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'),
     light: plain ? plainLight('vSkin.xyz', 'vBowl') : carLight('vSkin.xyz', 'vWay', 'vBowl'),
   });
-  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });
+  const glass = glassMaterial('fleet', { // the first line: see twice()
+    vertexTop: TOP, vertex: PLACE, normal: NORMAL, first: 'if (gl_FrontFacing == (vInfo.y < 0.5)) discard;\n',
+    ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint,
+  });
   const shadow = tune(new THREE.MeshDepthMaterial(), 'fleet-shadow', { vertexTop: TOP, vertex: PLACE });
   return { solid, glass, shadow };
 }
@@ -138,28 +152,33 @@ export class Fleet {
   // parent: what the meshes are added to. shapes: see carShapes(). max: most vehicles per frame.
   // quality.inside: metres up to which cars have an inside and windows to look through.
   // quality.shape: metres up to which they have their exact shape, further away they are very plain.
-  constructor(parent, quality, shapes, max = 200) {
+  // models: which vehicles there are, others than those of the streets: see src/transit/road/index.js.
+  constructor(parent, quality, shapes, max = 200, models = MODELS) {
     this.max = max;
     this.quality = quality;
     this.seen = new Seen();
     this.n = 0;
     this.group = new THREE.Group();
     parent.add(this.group);
-    this.materials = materials(quality.plain);
+    this.materials = materials(quality.plain, models === MODELS ? PANE : undefined);
     this.queue = new Float64Array(max * QUEUE);
-    this.index = Object.fromEntries(MODEL_IDS.map((id, i) => [id, i]));
-    this.models = MODEL_IDS.map((id) => MODELS[id]);
+    const ids = Object.keys(models);
+    this.index = Object.fromEntries(ids.map((id, i) => [id, i]));
+    this.models = ids.map((id) => models[id]);
     // One set of meshes per model and distance.
     this.sets = shapes.map((shape, i) => this.make(shape, i % 3, quality.shadows));
-    this.far = MODEL_IDS.map((id) => Fleet.looks(id, quality.plain) * 3 + 2); // what a model looks like from far away
+    this.far = ids.map((id) => Fleet.looks(id, quality.plain, ids) * 3 + 2); // what a model looks like from far away
     this.beams = beams(max);
     this.group.add(this.beams.mesh);
     // What the last show() drew.
     this.stats = { near: 0, mid: 0, far: 0, triangles: 0 };
   }
 
-  // The number of the model that this one looks like from far away.
-  static looks = (id, plain) => MODEL_IDS.indexOf((plain && ALIKE[id]) || id);
+  // The number of the model that this one looks like from far away. ids: all models there are.
+  static looks(id, plain, ids = MODEL_IDS) {
+    const like = plain ? ids.indexOf(ALIKE[id]) : -1;
+    return like < 0 ? ids.indexOf(id) : like;
+  }
 
   make(shape, lod, shadows) {
     const data = new THREE.InstancedInterleavedBuffer(new Float32Array(shape.solid ? this.max * STRIDE : 0), STRIDE);
@@ -167,7 +186,7 @@ export class Fleet {
     const set = { data, count: 0, meshes: [], triangles: 0 };
     for (const key of ['solid', 'glass']) {
       if (!shape[key]) continue;
-      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(shape[key]);
+      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(key === 'glass' ? twice(shape[key]) : shape[key]);
       g.index = index;
       for (const a in attributes) g.setAttribute(a, attributes[a]);
       ['aAt', 'aPose', 'aState', 'aTint'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(data, 4, i * 4)));
@@ -180,7 +199,7 @@ export class Fleet {
         mesh.receiveShadow = lod === 0;
         mesh.customDepthMaterial = this.materials.shadow;
       }
-      set.triangles += g.index.count / 3;
+      set.triangles += shape[key].idx.length / 3; // glass counts once
       this.group.add(mesh);
       set.meshes.push(mesh);
     }

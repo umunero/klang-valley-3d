@@ -1,0 +1,12 @@
+{
+  "views": [
+    ["Platforms B and C from above", -1799, 1742, -1800, 1704, 0, 15],
+    ["Platform B: 751 and 750", -1799.5, 1719, -1806, 1697, 1.6],
+    ["Platform C: 640 and 650", -1801, 1690, -1793, 1712, 1.6],
+    ["Platforms D and E from above", -1790, 1812, -1808, 1786, 0, 14],
+    ["Platform D: 780 and 772", -1800, 1803, -1810, 1785, 1.6],
+    ["Platform E: 600", -1812, 1842, -1802, 1826, 1.6],
+    ["Along the kerb of platform B", -1809.6, 1713, -1808.4, 1694, 0],
+    ["Along the kerb of platform C", -1789.4, 1733, -1790.8, 1714, 0]
+  ]
+}

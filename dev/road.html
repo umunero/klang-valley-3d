@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- The buses, vans and taxis of public transport, to turn with a finger, the mouse or the arrow keys. Not part of the finished site.
+     `npm run dev`, then /dev/road.html. `npm run build:showroom` makes a page of its own: the owner looks at it on the phone. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Klang Valley road vehicles</title>
+    <meta name="claude:search" content="Turn 3D models of the buses, vans and taxis of public transport in the Klang Valley with a finger, by day and by night, from outside and inside. One vehicle at a time, or all of them in a depot. A model viewer, a showroom for vehicles." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #10151c; overscroll-behavior: none; }
+      #view { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+      #view:active { cursor: grabbing; }
+      canvas { display: block; }
+      .kv { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+      .about { align-self: flex-start; max-width: min(420px, calc(100vw - 24px)); margin: var(--top) var(--lft) 0; padding: 10px 14px 12px; }
+      .about h1 { font-size: 22px; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+      .about p { margin-top: 5px; font-size: 15px; }
+      .about p + p { color: var(--dim); }
+      .foot { display: grid; gap: 8px; padding-bottom: var(--bottom); }
+      .tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--lft); }
+      .tools .kv-btn { min-height: 44px; padding: 4px 14px; background: var(--bg); }
+      .tools .kv-btn[aria-pressed='true'] { background: var(--text); color: var(--ink); }
+      .strip { display: flex; gap: 8px; margin: 0; padding: 2px var(--lft); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 12px; pointer-events: auto; scrollbar-width: none; }
+      .strip::-webkit-scrollbar { display: none; }
+      .strip button { flex: none; min-height: 48px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); font-size: 16px; font-weight: 600; cursor: pointer; scroll-snap-align: start; }
+      .strip button:hover { background: var(--hover); }
+      .strip button[aria-pressed='true'] { background: var(--go); border-color: var(--go); color: var(--ink); }
+      @media (min-width: 900px) { .strip { flex-wrap: wrap; overflow: visible; } .about h1 { font-size: 28px; } }
+      @media (max-height: 420px) { .foot { grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr); } .about p + p { display: none; } }
+    </style>
+  </head>
+  <body>
+    <div id="view" tabindex="0" role="img" aria-label="The vehicle in 3D. Drag to turn it."></div>
+    <div class="kv">
+      <section class="kv-panel about" aria-live="polite">
+        <h1>One moment</h1>
+        <p>The first vehicle is being made.</p>
+        <p></p>
+      </section>
+      <div class="foot">
+        <div class="tools">
+          <button class="kv-btn" id="night" aria-pressed="false">Night</button>
+          <button class="kv-btn" id="lamps" aria-pressed="false">Lamps</button>
+          <button class="kv-btn" id="inside" aria-pressed="false">Inside</button>
+          <button class="kv-btn" id="all" aria-pressed="false">All</button>
+        </div>
+        <div class="strip" role="group" aria-label="Vehicles"></div>
+      </div>
+    </div>
+    <script type="module" src="./road.js"></script>
+  </body>
+</html>

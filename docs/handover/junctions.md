@@ -40,11 +40,11 @@ instead of 24, in the background.
 - **Where two raised roads part at different heights** a small wall of concrete stands between them. Without it one looks through under the higher one.
 - **Raised junctions** now have a surface from far away too. Before, there was a hole of up to 20 × 20 m, and a flyover looked broken in two. The surface climbs and falls with the roads:
   each end has its own height. The floor for walking is made of strips. Where the heights differ, they get narrow towards the middle.
-- **Pavements and rails of a junction** (`turning()`, `around()` and `bear()` in `src/world/roads.js`) follow the new edge. Each side decides for itself: more than 6 cm above the ground there is a rail,
-  on the ground a pavement. Before, one road that climbs gave the whole junction rails.
+- **Pavements and rails of a junction** (`corners()` and `bear()` in `src/world/roads.js`) follow the new edge. Each side decides for itself: more than 6 cm above the ground there is a rail,
+  on the ground a pavement. Before, one road that climbs gave the whole junction rails. How the pavements are cut at the roads: [pavements.md](pavements.md).
 - **Rails of raised roads and junctions** end just where another road lies in their way, and go on where it ends (`split()`, `gate()` and `runs()`). In the way is a road that is at most a
   step lower (`STEP`, 40 cm) and not higher than the rail. Before, a rail stood across the other road, or it rose slowly from the floor over up to 60 m, and one could fall down there.
-- **Behind the middle of a junction** a road is in nobody's way: `blocked()` knows which ones end in one. Before, the pavement between two junctions close together stopped.
+- **Behind the middle of a junction** a road is in nobody's way: `blocked()` knows which ones end in one. Before, the rail between two junctions close together stopped.
 - **`src/world/plants.js`**: no tree and no grass around the middle of a junction, as far as half the width of its roads.
 
 ## When you change something
@@ -68,7 +68,7 @@ instead of 24, in the background.
 - **Raised roads that lie too close above each other on the map**, about 60 within 6 km: there a rail or the side of the higher one stands in the lower one.
 - **37 raised junctions keep a step of over 25 cm** within 6 km, for example at 3662, 2454 and 3217, -3500: there the map gives their roads different heights.
 - **Side streets without a pavement** have a kink of 10 to 30 cm in the edge at some junctions, for example at 4377, -2263 and -3430, -3067.
-- **Pavements and kerbs that lie on a road:** beside 152 roads within 3 km, for 314 m in all, for example at -83, 1047. Some footpaths of the map lie on a junction, too.
+- **Some footpaths of the map** lie on a junction. Pavements and kerbs no longer lie on a road, see [pavements.md](pavements.md).
 - **The foot of many ramps and footbridges hung in the air like a sheet of paper**, without sides and without a rail. Since 29 December 2026 they have both: [ramps.md](ramps.md).
 
 ## Checked

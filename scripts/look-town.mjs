@@ -40,6 +40,10 @@ async function take({ view: [name, x, z, tx, tz, th = 6, eye = 1.6] }) {
     }
     await new Promise((r) => setTimeout(r, 0));
   }
+  while (game.buses.missing(x, z)) { // a helper makes the buses at the platforms
+    game.buses.update(x, world.terrain.at(x, z), z);
+    await new Promise((r) => setTimeout(r, 20));
+  }
   while (world.light?.todo.length) world.light.look(world.light.todo.shift()); // else the places around are too dark on the first pictures
   player.place(x, world.terrain.at(x, z) + eye - 1.6, z, Math.atan2(tz - z, tx - x));
   for (let k = 0; k < 24; k++) {

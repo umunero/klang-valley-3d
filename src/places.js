@@ -78,9 +78,9 @@ export class Places {
     follow.pitch = place.pitch ?? (seen ? 0.08 : -0.08);
     follow.now = Math.min(follow.now, follow.far);
     await wait(game.quick ? 0 : 260);
-    // The light goes on when everything close by is built and drawn.
+    // The light goes on when everything close by is built and drawn, also the buses of a hub.
     const until = performance.now() + 3000;
-    while (world.chores.urgent && performance.now() < until) {
+    while ((world.chores.urgent || game.buses?.missing(x, z)) && performance.now() < until) {
       world.chores.run(8);
       await wait(8);
     }

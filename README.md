@@ -138,7 +138,8 @@ heights: [docs/handover/heights.md](docs/handover/heights.md).
 More to read: [how travelling works, with sources](docs/how-to-travel.md),
 [travel times compared with real ones](docs/travel-times.md),
 [how smooth it is on which device](docs/devices.md),
-[roads with jams and accidents](docs/roads.md).
+[roads with jams and accidents](docs/roads.md),
+[Google's 3D city as a reference](docs/google-3d.md).
 
 ## Licence
 
