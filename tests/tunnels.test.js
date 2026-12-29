@@ -17,7 +17,7 @@ const tracks = data.tracks.map((raw) => {
   const path = new Path(raw), nb = new Float32Array(raw.nb.length), deep = new Uint8Array(raw.nb.length);
   raw.nb.reduce((v, k, i) => ((nb[i] = (v + k) / 10), v + k), 0);
   for (const [a, b] of raw.deep) deep.fill(1, a, b + 1);
-  return { name: `${network.lines[raw.l].id} to ${network.lines[raw.l].ends[raw.d]}`, path, nb, deep: deep.map((v, i) => v && !inHall(path.x[i], path.y[i], path.z[i]) ? 1 : 0) };
+  return { name: `${network.lines[raw.l].id} to ${network.lines[raw.l].ends[raw.d]}`, line: network.lines[raw.l], path, nb, deep: deep.map((v, i) => v && !inHall(path.x[i], path.y[i], path.z[i]) ? 1 : 0) };
 });
 const grid = new Map(), CELL = 15, cell = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
 for (const t of tracks) {
@@ -101,4 +101,33 @@ test('the platforms lie where they were: a bend begins behind the end of a platf
 
 test('a bend whose points are not on the track is refused', () => {
   assert.throws(() => settle(structuredClone(data), [], [{ line: 'KG', d: 1, points: BENDS[0].points.map(([x, z, y]) => [x, z, y && y + 1]) }]), /do not follow/);
+});
+
+test('no train touches the wall between two tunnels, also not in a bend', () => {
+  const p0 = [0, 0, 0], p1 = [0, 0, 0], room = [];
+  for (const { name, line, path: P, nb, deep } of tracks) {
+    const half = line.carLen * 0.34; // a car rests on its wheels so far from its middle, see car in src/transit/trains.js
+    let least = Infinity, where = 0;
+    for (let s = line.carLen; s < P.length - line.carLen; s += 2) {
+      const k = P.index(s), side = Math.sign(nb[k]);
+      if (!deep[k] || !side || Math.abs(nb[k]) > 5.7) continue;
+      P.at(s + half, p1);
+      P.at(s - half, p0);
+      const l = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), c = (p1[0] - p0[0]) / l, q = (p1[2] - p0[2]) / l;
+      for (const u of [-0.5, -0.25, 0, 0.25, 0.5]) {
+        // a place on the side of the car that looks at the other tunnel, and how far to the right of the track it is
+        const x = (p0[0] + p1[0]) / 2 + c * u * line.carLen - (q * side * line.width) / 2, z = (p0[2] + p1[2]) / 2 + q * u * line.carLen + (c * side * line.width) / 2;
+        let near = Infinity, v = 0, wall = 0;
+        for (let i = Math.max(0, k - 2); i < Math.min(P.x.length - 1, k + 3); i++) {
+          const ex = P.x[i + 1] - P.x[i], ez = P.z[i + 1] - P.z[i], f = Math.max(0, Math.min(1, ((x - P.x[i]) * ex + (z - P.z[i]) * ez) / (ex * ex + ez * ez))), far = Math.hypot(P.x[i] + ex * f - x, P.z[i] + ez * f - z);
+          const [a, b] = [i, i + 1].map((m) => tubeWall(side > 0 ? 0 : Math.PI, nb[m])[0]);
+          if (far < near) [near, v, wall] = [far, ((z - P.z[i]) * ex - (x - P.x[i]) * ez) / Math.hypot(ex, ez), a + (b - a) * f];
+        }
+        if ((wall - v) * side < least) [least, where] = [(wall - v) * side, s];
+      }
+    }
+    if (least < Infinity) room.push({ name, least, where: Math.round(where) });
+  }
+  assert.ok(room.length > 6, `${room.length} tracks with a tunnel close beside them`);
+  assert.deepEqual(room.filter((r) => r.least < 0.05), []);
 });
