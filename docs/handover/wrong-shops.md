@@ -28,6 +28,9 @@ What stands in `SITES` of `shared/stations.js` still has the last word.
 
 618 of them stand within 600 m of a station. The work is done in the background and takes about 5 thousandths of a second for the fullest tiles (measured in the cloud), for most others next to nothing.
 
+**Also mended:** some 20 m away from a wall the air-con units fade out, but their shadows stayed ([facade.js](../../src/world/facade.js)). On shop houses a grey square hid that, on public buildings the shadow stood
+alone.
+
 ## What stays a shop on purpose
 
 - **A house in a row**, up to 360 square metres, that touches another one. Many clinics, prayer rooms and private schools really are in shop houses. OpenStreetMap calls 86 of the 90 that were left out for this
