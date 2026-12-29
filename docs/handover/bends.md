@@ -32,6 +32,9 @@ base, and what it did not have yet was added. This note is about these additions
 - **Where a piece is too short to get narrow** the step of the map stays in the kerb. There is no gap in the road.
 - Where two streets lie too close to each other on the map a kerb stood in the road, at 122 places. **That is mended**, see [pavements.md](pavements.md).
 - 7 of 40,520 trees within 3 km still stand in a road (15 before), for example at -951.8, -1816.
+- **One street lamp stands on a road**, at -11855.8, 5981.9. Found by a test, not looked at in a picture.
+- **The ground still lies up to 20 cm over a road** near -2438, -1174. In the nine tiles in the middle that a test looked at, it is more than 3 cm too high at 182 triangles of the streets. Perhaps it is
+  the known fault where a road begins to climb, see [job 16](../NEXT.md#16-faults-in-the-streets-of-the-whole-city). Measured on 29 December 2026 after pull request 139, not looked at in a picture.
 
 ## Checked
 
