@@ -45,7 +45,7 @@ Around 190 stations and landmarks the shoes were in the ground on 32,135 m², no
 
 **New: another walk for the avatar** (29 December 2026, "Fix the feet first"; in `main` and online since 20:51, [143](https://github.com/umunero/klang-valley-3d/pull/143)). The shoe that stood slid forward, about 45 cm with every step, and on stairs both shoes hovered over the steps for more than half of the time. Now a shoe that stands stays where it is until the body has gone over it,
 on level ground, at kerbs and on stairs. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
-**One fault of it is online:** before the first step down a stair he sinks as if he squatted, and at the ends of a stair the shoes slide a little. It is mended on the branch `main-q0kjph` and waits for the owner.
+**One fault of it is online:** before the first step down a stair he sinks as if he squatted, and at the ends of a stair the shoes slide a little. It is mended in [145](https://github.com/umunero/klang-valley-3d/pull/145), which waits for the owner.
 
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
