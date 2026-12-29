@@ -68,6 +68,8 @@ The price: 12 of 100 more triangles for the streets of a tile, most of them for 
 - **18 ends have no side** within 3 km, together 15 m: there two roads meet that lie a little beside each other.
 - **Beside a ramp** that is more than 1.6 m above the ground (`TOUCH`) a pavement goes on below it. Where the ramp gets lower it is cut. So it can end below the edge of the ramp, for example at -5629, 1055.
 - **Some footpaths of the map** lie on a junction.
+- **A pavement between two roads can lie across a zebra crossing,** like a traffic island: at 205 of the 1,461 crossings within 3 km, before it was 193. For example in front of Exit D of Merdeka, at -1022, 1760. Whether the real
+  islands have an opening there nobody has looked up.
 
 ## Checked
 
@@ -77,4 +79,7 @@ The price: 12 of 100 more triangles for the streets of a tile, most of them for 
 - The station Bukit Bintang (MRT) inside and two trains at a platform by day and by night: the same as before. A practice trip from Hang Tuah to Imbi works to the end. In front of Bukit Bintang a picture has 2 of 100 more
   triangles than before.
 - `npm run check:stations`: nothing new.
+- **Joined with the shoes that stand on the ground** (132, on 29 December 2026): around 191 stations and landmarks the shoes are more than 5 cm in a road or a pavement on 91 m², before it was 116 m². In five parts of the
+  city 39 of 348,000 tufts of grass and 38 of 27,000 trees stand on a pavement or a kerb, just as many as before. The streets are drawn exactly as on the branch of 129 (15 tiles, also as weak devices see them), and a tile takes as
+  long as before. A whole picture in front of Lot 10 has 2 of 100 more triangles on the level "medium" and 1 of 100 more on "lowest", with as many drawing calls (`node scripts/weigh.mjs medium lowest`).
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
