@@ -35,6 +35,13 @@ function atWall(ax, az, bx, bz, lo, hi) {
   if (hi >= BODY.y0 && lo <= BODY.y1) off(ax, az, bx, bz);
 }
 
+// Does the line cross this wall? Only one that begins below the knee, as a rail does: what only the head touches, such as the side of a low bridge above, holds nobody
+function athwart(ax, az, bx, bz, lo, hi) {
+  if (hi < BODY.y0 || lo > BODY.y0) return;
+  const px = ax - LINE.x, pz = az - LINE.z, ex = bx - ax, ez = bz - az, det = LINE.dx * ez - LINE.dz * ex, t = (px * ez - pz * ex) / det, s = (px * LINE.dz - pz * LINE.dx) / det;
+  if (t > 1e-6 && t <= 1 && s >= 0 && s <= 1) LINE.far = 0; // beside each other: det is 0, and no number is between 0 and 1
+}
+
 // The edge of the water stops only who comes from the land: who is in the water gets out.
 function atShore(e, i, ox, oz) {
   const ax = e[i] + ox, az = e[i + 1] + oz, bx = e[i + 2] + ox, bz = e[i + 3] + oz;
@@ -214,6 +221,11 @@ export class Solids {
     return f > this.world.terrain.at(x, z) + HIGH;
   }
 
+  // Is a floor above the ground, so that one could fall from it?
+  raised(x, z, f) {
+    return f > this.world.terrain.at(x, z) + LEG;
+  }
+
   // Can the water stop somebody here? Not in a station below the ground, and not on a high bridge or in the air above it. y0, y1: as
   // for push().
   afoot(x, z, y0, y1) {
@@ -288,7 +300,8 @@ export class Solids {
   }
 
   // Moves a round thing out of the walls, and back from the water. Returns the new place and whether something was hit.
-  // from: where it was before. Whatever pushes it, it does not get from there into the water.
+  // from: where it was before. Whatever pushes it, it does not get from there into the water, nor through a wall: where two are closer to each
+  // other than it is wide, each one pushes it through the other. There it stays where it was.
   // Walls go first: the water pushes only who touches none, a little less far than a wall would, and is never the last to push. So between
   // a house and the water nobody gets so close to the wall that they, or their next step, end up behind it.
   push(x, z, r, y0, y1, from = null) {
@@ -311,8 +324,19 @@ export class Solids {
       z += BODY.pz;
       hit = true;
     }
-    if (from && (x !== from.x || z !== from.z) && this.dry(from.x, from.z, x, z) < 1 && this.afoot(x, z, y0, y1)) return { x: from.x, z: from.z, hit: true };
+    if (from && (x !== from.x || z !== from.z) && ((hit && this.through(from.x, from.z, x, z)) || (this.dry(from.x, from.z, x, z) < 1 && this.afoot(x, z, y0, y1)))) return { x: from.x, z: from.z, hit: true };
     return { x, z, hit };
+  }
+
+  // Does the short way of the body from one place to another lead through a wall? After push(), which knows how tall it is
+  through(x0, z0, x1, z1) {
+    LINE.x = x0;
+    LINE.z = z0;
+    LINE.dx = x1 - x0;
+    LINE.dz = z1 - z0;
+    LINE.far = 1;
+    this.near((x0 + x1) / 2, (z0 + z1) / 2, Math.sqrt(LINE.dx * LINE.dx + LINE.dz * LINE.dz) / 2, athwart);
+    return !LINE.far;
   }
 
   // How far along a line you get before a wall is in the way, 0 to 1. tall: so many metres above the line have to be free, too.

@@ -558,10 +558,13 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const floor = (ax, az, ay, bx, bz, by, w, la = 0, lb = 0) => lifts.push(ox + ax, oz + az, ay, ox + bx, oz + bz, by, w, la, lb);
     // Where it leaves the land its edges lie on the land, and there it leans like a hillside.
     const edge = (i, dir) => (h[i] > 0.02 ? y(i) : ground(x[i] + dir[i * 2] * half, z[i] + dir[i * 2 + 1] * half));
+    // Where it turns only so little that it counts as straight, see turns(), it is a hair too short at the outside: so much longer it is there
+    const longer = (i) => { const k = left[i * 2] ** 2 + left[i * 2 + 1] ** 2 - 1; return k > 1e-7 && k < 0.0011 ? half * Math.sqrt(k) : 0; };
     for (let i = 1; i < n; i++) {
       if ((h[i] <= 0.05 && h[i - 1] <= 0.05) || turns(line, i)) continue;
-      const l0 = edge(i - 1, left), r0 = edge(i - 1, right), l1 = edge(i, left), r1 = edge(i, right);
-      floor(x[i - 1], z[i - 1], (l0 + r0) / 2, x[i], z[i], (l1 + r1) / 2, half, (l0 - r0) / 2, (l1 - r1) / 2);
+      const l0 = edge(i - 1, left), r0 = edge(i - 1, right), l1 = edge(i, left), r1 = edge(i, right), y0 = (l0 + r0) / 2, y1 = (l1 + r1) / 2;
+      const dx = x[i] - x[i - 1], dz = z[i] - z[i - 1], dy = y1 - y0, p = longer(i - 1) / (s[i] - s[i - 1]), q = longer(i) / (s[i] - s[i - 1]); // p and q: parts of its length
+      floor(x[i - 1] - dx * p, z[i - 1] - dz * p, y0 - dy * p, x[i] + dx * q, z[i] + dz * q, y1 + dy * q, half, (l0 - r0) / 2, (l1 - r1) / 2);
       if (more) for (const [k, dir] of [left, right].entries()) { // where it gets narrow: beside that, along the slanted edge
         const [a, b] = more[i * 2 + k] > more[i * 2 - 2 + k] ? [i, i - 1] : [i - 1, i], da = half + more[a * 2 + k], db = half + more[b * 2 + k];
         if (da - half < 0.05) continue;
