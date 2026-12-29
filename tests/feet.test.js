@@ -166,6 +166,22 @@ test('a footpath that is down again without being higher than a step has sides b
   }
 });
 
+// The map gives some stairs a hook in the last metre, as at -1371, -1545. A footpath leads over it there, so that the rail ends close to the corner.
+test('at the inside of a sharp corner no rail sticks out over the way, also where an opening is close to it', () => {
+  for (const turn of [35, 62, 90]) for (const side of [-1, 1]) for (const last of [0.9, 1.3, 1.6]) for (const back of [false, true]) {
+    const a = (turn * side * Math.PI) / 180, dx = Math.cos(a), dz = Math.sin(a), low = last * 0.65, half = 1.1;
+    const pts = [[-5, 0, low + 3.2], [0, 0, low], [dx * last, dz * last, 0]], line = back ? pts.toReversed() : pts, m = last * 0.6;
+    const stairs = piece(-1, -1, line.flatMap(([x, z]) => [x, z]), { cls: ROAD.steps, width: half * 2, lift: Float32Array.from(line, (p) => p[2]) });
+    const path = piece(-1, -1, [dx * m - dz * 9, dz * m + dx * 9, dx * m + dz * 9, dz * m - dx * 9], { cls: ROAD.path, width: 1.4 }), name = `turn of ${turn * side}, ${last} m from the foot${back ? ', from below' : ''}`;
+    const { walls, solids } = bodies([stairs, path]), { pos, a: kind } = buildRoads(tileOf([stairs, path]), flat, 2, null).mesh;
+    const over = (x, z) => (x > -4.9 && x < 0 ? half - Math.abs(z) : 0) || (x * dx + z * dz > 0 && x * dx + z * dz < last ? half - Math.abs(x * dz - z * dx) : 0); // metres from the edge of one of the two flights
+    for (let i = 0; i < pos.length / 3; i++) if ((kind[i * 4 + 3] & 0xffff) >> 8 === SURFACE.concrete) assert.ok(over(pos[i * 3], pos[i * 3 + 2]) < 0.02, `${name}: a rail ${over(pos[i * 3], pos[i * 3 + 2]).toFixed(2)} m over the way`);
+    for (let i = 0; i < walls.length; i += 6) for (const k of [0, 2]) assert.ok(over(walls[i + k], walls[i + k + 1]) < 0.02, `${name}: one bumps into it there`);
+    const down = walk(solids, flat, [[-4.5, 0], [0, 0], [dx * (last + 2), dz * (last + 2)]], low + 2.88);
+    assert.ok(Math.hypot(down.x - dx * (last + 2), down.z - dz * (last + 2)) < 0.05 && down.up < 0.05, `${name}: down only to ${down.x.toFixed(2)}, ${down.z.toFixed(2)}`);
+  }
+});
+
 test('beside a street of the same height a ramp has no rail, and one begins where it is a step higher', () => {
   const street = piece(0, 1, [-60, 0, 80, 0], { width: 9 }), ramp = piece(2, 3, [-10, 4, 70, 12], { width: 4.6, lift: Float32Array.of(0, 4) }), { walls } = bodies([street, ramp]);
   for (let i = 0; i < walls.length; i += 6) {

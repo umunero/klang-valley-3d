@@ -812,6 +812,18 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const nx = dir[i * 2], nz = dir[i * 2 + 1], reach = half + extra(line, i, k), ix = x[i] + nx * reach, iz = z[i] + nz * reach;
         return { h: h[i], s: s[i], mx: x[i], mz: z[i], nx, nz, ix, iz, y: height(i, ix, iz), ox1: ix + nx * 0.3, oz1: iz + nz * 0.3 };
       };
+      const spots = Array.from({ length: n }, (_, i) => place(i));
+      // A footpath is cut square between its corners. Behind the inside of a sharp one its edge runs back a bit, and a rail would stick out over the steps
+      // there: it stays at the corner until the edge has passed it.
+      const stay = (i, q) => {
+        const p = spots[i];
+        if (p.nx * p.nx + p.nz * p.nz > 1.001 || (q.ix - p.ix) * (q.mx - p.mx) + (q.iz - p.iz) * (q.mz - p.mz) >= 0) return; // a corner itself, or it does not run back
+        spots[i] = { ...p, nx: q.nx, nz: q.nz, ix: q.ix, iz: q.iz, y: height(i, q.ix, q.iz), ox1: q.ox1, oz1: q.oz1 };
+      };
+      if (near && !drive) {
+        for (let i = 1; i < n; i++) stay(i, spots[i - 1]);
+        for (let i = n - 2; i >= 0; i--) stay(i, spots[i + 1]);
+      }
       // The same on the way from one point to the next, where the height is h
       const between = (p, q, h) => {
         const t = (h - p.h) / (q.h - p.h), m = {};
@@ -832,13 +844,13 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       };
       // Nobody walks through a rail, but where it is still very low one steps over it.
       const stop = (p, q) => {
-        if (Math.max(p.h, q.h) <= OVER) return;
+        if (Math.max(p.h, q.h) <= OVER || (p.ix === q.ix && p.iz === q.iz)) return;
         const a = p.h < OVER ? between(p, q, OVER) : p, b = q.h < OVER ? between(p, q, OVER) : q;
         walls.push(a.ix, a.iz, b.ix, b.iz, Math.min(a.down, b.down), Math.max(a.y + a.up, b.y + b.up));
       };
       let last = -1, prev = null, was = 0, hump = false;
       for (let i = 0; i < n; i++) {
-        const p = place(i);
+        const p = spots[i];
         if (i && Math.max(h[i - 1], h[i]) > 0.02) {
           let open = 0;
           if (!drive && h[i - 1] <= 0.02) { // here it leaves the ground: how high does it get before it is down again?
