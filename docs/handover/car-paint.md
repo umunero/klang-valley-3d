@@ -49,6 +49,16 @@ New on 29 December 2026 for the fronts of the 15 real cars, see [how they are ma
   the car itself is in the way there. With 0.2 a silver car had a bright blue line around its openings, and a white one a white line.
 - **Number plates** of all vehicles have a little gloss now (`coat = 0.4`): a blank plate without it looked like a hole.
 
+## Metal, vinyl and cloth
+
+New on 29 December 2026 for the rims, the inside, the engine and the boot of the [Saga](saga.md#the-inside-the-engine-and-the-boot):
+
+- **`K.steel`:** the bright silver paint of a pressed steel wheel, between chrome and plain paint. It is darker in the deep ring, which it knows by the distance from the middle of the wheel: 0.46 to 0.62 of its radius.
+- **`K.cast`:** bare metal under the bonnet. A dark colour turns into black paint with a shine.
+- **`K.vinyl`:** dashboard, edges of seats, rubber, plastic, with a fine grain. **`K.weave`:** cloth and carpet, with dark lines that run along the car, one every 21 mm.
+- The last three carry their own shade like `K.deep`: the first number of `uv` says how little light gets there, from 0 to 1. Nobody has to write it for every piece: `dim` of a `Pen` is a function that tells it by the place and the direction, and
+  `Pen.shaded()` puts it in. An engine or a cabin without such a shade looked like toys in the sun.
+
 ## Not known
 
 - **Which real colours were metallic is a guess.** White, one red of the Kancil and the colours of taxis and lorries are plain, the rest is metallic. No list of the makers was found.

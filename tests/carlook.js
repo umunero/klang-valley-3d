@@ -8,7 +8,7 @@ import { Fleet, carShapes } from '../src/life/fleet.js';
 
 export const DISTANCES = ['near', 'middle', 'far'];
 // The surfaces by their numbers in carshapes.js. Paint counts as body only where it takes the colour of the car.
-const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal', 38: 'black', 39: 'black' }; // 37: a clear cover without a light, chrome is behind it. 38: a radiator, 39: plastic in the shade of an opening
+const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal', 38: 'black', 39: 'black', 40: 'metal', 41: 'metal', 42: 'inside', 43: 'inside' }; // 37: a clear cover without a light, chrome is behind it. 38: a radiator, 39: plastic in the shade of an opening
 const WINDOW = 0x222c34; // the dark colour of a window that one cannot look through
 export const BRAKE = 23, PLATE = 26; // lamps and plates by their numbers
 const LEFT = 24, RIGHT = 25;
@@ -39,7 +39,7 @@ export function parts(shape) {
     for (let i = 0; i < list.pos.length / 3; i++) {
       points.push({
         at: list.pos.slice(i * 3, i * 3 + 3), dir: list.dir.slice(i * 4, i * 4 + 3), uv: list.uv.slice(i * 2, i * 2 + 2),
-        what: surface(list, i), kind: list.info[i * 4], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
+        what: surface(list, i), kind: list.info[i * 4], hex: (list.paint[i * 4] << 16) | (list.paint[i * 4 + 1] << 8) | list.paint[i * 4 + 2], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
       });
     }
     for (let i = 0; i < list.idx.length; i += 3) {

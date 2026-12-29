@@ -58,6 +58,9 @@ their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody
 No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. All 15 have a front with real
 depth ("Build the other 14"; in `main` and online since 17:18, [140](https://github.com/umunero/klang-valley-3d/pull/140)). A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
 
+**Finished, not in `main` yet: the first Saga after the notes of the owner** (29 December 2026; "do the saga first"; pull request [144](https://github.com/umunero/klang-valley-3d/pull/144)): plates that are one straight sheet, an aerial that stands on the roof, rims like metal, a new inside, and an engine and a boot of its own.
+What is known and what is guessed: [handover/saga.md](handover/saga.md#the-inside-the-engine-and-the-boot)
+
 **New: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; in `main` and online since 16:48, [82](https://github.com/umunero/klang-valley-3d/pull/82) with [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
 the floor of another tunnel hung in the air, at 51 places. Now it does nowhere. And where a tunnel begins one saw the sky through the ground: now a wall with a round opening stands there, at all 26 mouths.
 [handover/tunnels.md](handover/tunnels.md)
@@ -190,7 +193,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,956 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,964 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
