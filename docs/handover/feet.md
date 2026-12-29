@@ -47,7 +47,8 @@ All of it is in `src/world/roads.js`.
 ## What is left
 
 - **Some feet cannot be reached**, because a house or another road of the map stands right in front of them. That was so before at 56 ramps and 38 footbridges or stairs of the whole map, of 13,165. Eight more could
-  only be reached through their open side: -7964, 8294; -5916, 4517; 5710, -5836; -7132, -9298; -1316, -1493 (spiral stairs); -33503, 15227; -6544, 5383; -90, 1611 (Imbi, other stairs are 40 m away).
+  only be reached through their open side: -7964, 8294; -5916, 4517; 5710, -5836; -7132, -9298; -1316, -1493 (spiral stairs); -33503, 15227; -6544, 5383; -90, 1611. Only
+  the last one is close to a station, 160 m from Imbi, and other stairs are 40 m away. All others are over 350 m from one.
 - **At Titiwangsa** a column of the station stands at the foot of the stairs at -1820, -1698. One still gets up beside it.
 - **At Putra Permai** the map lifts a covered path to 4 m, and it runs into the side of the station's own stairs at -5650, 19334. That is older. The stairs of the station are free.
 - **Where the solid part ends** a wall stands across below the way (`front()`). If a sharp corner of stairs is just there, it sticks out up to 30 cm beside the lower flight. That is older, too.
