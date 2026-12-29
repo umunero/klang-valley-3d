@@ -11,7 +11,7 @@ import { MEETS } from '../shared/links.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { buildBuildings, holdsBack, standOf } from '../src/world/buildings.js';
 import { closeEnds } from '../src/world/ends.js';
-import { SOLID, SURFACE, buildRoads } from '../src/world/roads.js';
+import { SHORT, SOLID, SURFACE, buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
 import { indexWalls } from '../src/world/walls.js';
@@ -27,7 +27,7 @@ function endOf({ pts, lift, n }, last) {
   const l = Math.hypot(x - pts[k * 2], z - pts[k * 2 + 1]) || 1;
   return { x, z, h: lift[i], dx: (x - pts[k * 2]) / l, dz: (z - pts[k * 2 + 1]) / l };
 }
-const bit = (last) => (last ? 2 : 1), shutAt = (e, last) => !!((e.shut ?? 0) & bit(last)), stopAt = (e, last) => !!((e.stop ?? 0) & bit(last));
+const bit = (last) => (last ? 2 : 1), shutAt = (e, last) => !!((e.shut ?? 0) & bit(last)), stopAt = (e, last) => !!((e.stop ?? 0) & bit(last)), partAt = (e, last) => !!((e.part ?? 0) & bit(last));
 
 // How far a place is from the middle of a way, and how high that is there
 function middle({ pts, lift, n }, x, z) {
@@ -38,6 +38,22 @@ function middle({ pts, lift, n }, x, z) {
   }
   return { far, high };
 }
+// Is a place on the floor of a way? Where two ways meet, or where there is floor so close in front of an end (metres) and so wide that somebody gets through, one gets on to
+// the other way. Not on to one that meets it further back: on to that one gets there, and a short piece behind it only touches it with its corner.
+const FRONT = 0.6, BODY = 0.6;
+const covers = ({ pts, lift, n, width }, x, z, high) => {
+  for (let i = 1; i < n; i++) {
+    const ax = pts[i * 2 - 2], az = pts[i * 2 - 1], dx = pts[i * 2] - ax, dz = pts[i * 2 + 1] - az, l = Math.hypot(dx, dz) || 1, along = ((x - ax) * dx + (z - az) * dz) / l, t = Math.max(0, Math.min(1, along / l));
+    if (along > -0.05 && along < l + 0.05 && Math.abs((x - ax) * dz - (z - az) * dx) / l < width / 2 && high(lift ? lift[i - 1] + (lift[i] - lift[i - 1]) * t : 0)) return true;
+  }
+  return false;
+};
+// Bits that are so short are not drawn, and lead nowhere, but at the border of a tile
+const unseen = ({ pts, n }) => {
+  let long = 0;
+  for (let i = 1; i < n; i++) long += Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
+  return long < SHORT && pts.every((v) => v > 0.1 && v < 999.9);
+};
 const within = (rings, x, z) => rings.reduce((odd, r) => {
   for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) odd = !odd;
   return odd;
@@ -59,14 +75,19 @@ let ways = 0;
 for (const r of REGIONS) for (let tx = r.tx0; tx <= r.tx1; tx++) for (let tz = r.tz0; tz <= r.tz1; tz++) {
   const tile = read(tx, tz);
   if (!tile) continue;
-  const { ox, oz, roads, buildings } = tile, raised = boxed(roads.filter((e) => e.lift), (e) => e.pts), flats = boxed(roads.filter((e) => !e.lift), (e) => e.pts);
+  const { ox, oz, roads, buildings } = tile, raised = boxed(roads.filter((e) => e.lift && !unseen(e)), (e) => e.pts), flats = boxed(roads.filter((e) => !e.lift), (e) => e.pts);
   let houses = null;
   ways += raised.length;
   for (const { it: e } of raised) for (const last of [false, true]) {
     const { x, z, h, dx, dz } = endOf(e, last), half = e.width / 2;
     if (h <= 0.3 || x < 0.1 || z < 0.1 || x > 999.9 || z > 999.9) continue;
     const near = close(h < 0.4 ? [...raised, ...flats] : raised, x, z, 12).filter((o) => o !== e).map((o) => ({ o, ...middle(o, x, z) }));
-    const other = near.some(({ o, far, high }) => far < o.width / 2 + 0.6 && Math.abs(high - h) < (high > 0.35 ? 0.55 : 0.35)); // one gets on to another way there
+    const level = (high) => Math.abs(high - h) < (high > 0.35 ? 0.55 : 0.35), touch = (o, p) => middle(o, p.x, p.z).far < 0.15, other = near.some(({ o, far, high }) => { // one gets on to another way there
+      if (far < 0.15 && level(high)) return true;
+      if (far > o.width / 2 + FRONT || touch(o, endOf(e, !last)) || [false, true].some((k) => o.lift && touch(e, endOf(o, k)))) return false;
+      for (let d = 0.1; d <= FRONT + 0.01; d += 0.1) for (let s = -half, wide = 0; s < half + 0.01; s += 0.1) if ((wide = covers(o, x + dx * d - dz * s, z + dz * d + dx * s, level) ? wide + 0.1 : 0) > BODY) return true;
+      return false;
+    });
     const slab = near.some(({ o, far, high }) => o.cls <= ROAD.service && far < o.width / 2 && high > h && (high < SOLID[0] || high - h < 0.65)); // it ends below the surface of a road, in its concrete
     const junction = (last ? e.tb : e.ta) > 0, shut = shutAt(e, last);
     // Over how much of its breadth is a house right behind it, as high as somebody on the way? Looked at every 10 cm of the walkway. held: does one bump into it?
@@ -79,23 +100,22 @@ for (const r of REGIONS) for (let tx = r.tx0; tx <= r.tx1; tx++) for (let tz = r
       held = stopAt(e, last) || across.every((s) => list.every((b) => !behind(b, s)) || list.some((b) => holdsBack(b) && behind(b, s)));
     }
     const station = !!(e.steel || e.made || (e.meets ?? 0) & bit(last)) || MEETS.some(([mx, mz]) => Math.hypot(ox + x - mx, oz + z - mz) < 0.2);
-    ends.push({ x: ox + x, z: oz + z, h, name: `${(ox + x).toFixed(1)}, ${(oz + z).toFixed(1)} (${h.toFixed(1)} m)`, cls: e.cls, shut, stop: stopAt(e, last), wall, held, other, slab, junction, station, ring: Math.hypot(e.pts[0] - e.pts.at(-2), e.pts[1] - e.pts.at(-1)) < 0.01 });
+    ends.push({ x: ox + x, z: oz + z, h, name: `${(ox + x).toFixed(1)}, ${(oz + z).toFixed(1)} (${h.toFixed(1)} m)`, cls: e.cls, shut, stop: stopAt(e, last), part: partAt(e, last), wall, held, other, slab, junction, station, ring: Math.hypot(e.pts[0] - e.pts.at(-2), e.pts[1] - e.pts.at(-1)) < 0.01 });
   }
 }
 
 test('no raised road and no footbridge of the whole map ends open in the air', () => {
   assert.ok(ways > 15000 && ends.length > 15000, `${ways} raised ways, ${ends.length} raised ends`);
-  assert.deepEqual(ends.filter((q) => !(q.shut || q.junction || q.other || q.slab || q.station || q.ring || q.wall > 0.85)).map((q) => q.name), []);
+  assert.deepEqual(ends.filter((q) => !(q.shut || q.junction || q.other || q.part || q.slab || q.station || q.ring || q.wall > 0.85)).map((q) => q.name), []); // part: another way lies beside it, see below
   assert.ok(ends.filter((q) => q.shut).length > 100, 'hardly one has a rail');
   assert.deepEqual(ends.filter((q) => !q.shut && !q.station && !q.held).map((q) => q.name), [], 'one walks through the wall of a house and falls');
 });
 
 test('no rail stands across a way that goes on', () => {
-  for (const q of ends.filter((v) => v.shut)) {
-    assert.ok(!q.junction && !q.station && !q.ring, `${q.name}: at a junction, or at what a station builds`);
-    assert.ok(!q.other, `${q.name}: another way goes on there`);
-    assert.ok(q.wall < 0.9, `${q.name}: it goes to a house`);
-  }
+  const shut = (what) => ends.filter((q) => q.shut && what(q)).map((q) => q.name);
+  assert.deepEqual(shut((q) => q.junction || q.station || q.ring), [], 'at a junction, or at what a station builds');
+  assert.deepEqual(shut((q) => q.other), [], 'another way goes on there');
+  assert.deepEqual(shut((q) => q.wall >= 0.9), [], 'it goes to a house');
 });
 
 // The ends that were counted on 29 December 2026 within 3 km of the centre, away from stations and houses, and what became of them

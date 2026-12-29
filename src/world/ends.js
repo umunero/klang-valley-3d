@@ -8,17 +8,19 @@
 //   - All others are shut: a rail stands across the end, see shut() in roads.js. `shut` of a way: 1 at its first point, 2 at its last one, 3 at both.
 // An end at the wall of a house stays as it is. If nobody bumps into what one sees there, because the house hangs over the ground or is a covered footbridge,
 // the end stops people without a rail: that is `stop`, with the same numbers. An end also stays as it is if it meets what the file of a station builds, see
-// MEETS and mendEnds() in shared/links.js.
+// MEETS and mendEnds() in shared/links.js. If another way does not meet it there but only lies beside it, one gets on to that over a part of the breadth: that is `part`,
+// again with these numbers, and roads.js draws a rail across the rest.
 // A tile knows only its own ways here. That is enough: ways are cut right at its border, and an end that lies there always goes on in the next tile.
 
 import { TILE } from '../../shared/geo.js';
 import { AREA, BRIDGE, ROAD, STYLE, ZEBRA } from '../../shared/kinds.js';
 import { MEETS } from '../../shared/links.js';
 import { holdsBack, standOf } from './buildings.js';
-import { OVER } from './roads.js';
+import { OVER, SHORT as UNSEEN } from './roads.js';
 
 const BESIDE = 0.6; // metres: a way goes on as another one if it ends on that, or no further than this beside it
 const SAME = 0.35, STEP = 0.55; // metres: and if that is no more than this higher or lower. The second one if both are above the ground: people get up a step like that
+const BEHIND = 0.7; // the cosine of 45 degrees: a way within this angle straight behind the end is the one that leads to it
 const LOW = 0.95; // metres: a low bridge is not higher. Those for people are 0.5 m high, those for cars 0.9 m
 // The steepest ways down, see also tests/ramps.test.js: a footpath, stairs instead of it, stairs of the map (where steeper ones begin in the middle of a
 // footbridge its rail does not open for them, see joined() in roads.js), a street, a motorway.
@@ -45,6 +47,13 @@ function around({ pts, n = pts.length / 2 }, x, z, room, fn) {
   }
   return false;
 }
+
+// Is it so short that it is not drawn? Then what lies at its two ends meets, see joints() in roads.js.
+const tiny = ({ pts, n }) => {
+  let long = 0;
+  for (let i = 1; i < n; i++) long += Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
+  return long < UNSEEN;
+};
 
 const heightAt = ({ lift }, i, t) => (lift ? lift[i - 1] + (lift[i] - lift[i - 1]) * t : 0);
 
@@ -138,7 +147,7 @@ function rise(points, slope) {
 export function closeEnds(tile, terrain = null) {
   const { ox, oz, roads, buildings } = tile, ends = [], boxed = (list) => list.map((e) => ({ e, box: boxOf(e.pts) }));
   const ground = terrain ? (x, z) => terrain.at(ox + x, oz + z) : () => 0;
-  let raised = null, flat = null, houses = null; // the ways in the air, those on the ground and the houses, each with its box, only made where they are needed
+  let raised = null, flat = null, houses = null, bits = null; // the ways in the air, those on the ground and the houses, each with its box, only made where they are needed. bits: the tiny ones, both ends
 
   // Is there water at a place, as the picture of the ground shows it? Later areas lie on top of earlier ones.
   const wet = (x, z) => {
@@ -181,14 +190,25 @@ export function closeEnds(tile, terrain = null) {
     if (h <= OVER || (last ? e.tb : e.ta) > 0 || outside(x) || outside(z) || (e.meets ?? 0) & (last ? 2 : 1)) return null;
     if (pts[0] === pts[n * 2 - 2] && pts[1] === pts[n * 2 - 1]) return null; // a ring
     if (MEETS.some(([mx, mz]) => Math.hypot(ox + x - mx, oz + z - mz) < 0.2)) return null;
-    raised ??= boxed(roads.filter((o) => o.lift));
-    for (const { e: o, box } of h < SAME ? [...raised, ...(flat ??= boxed(roads.filter((o) => !o.lift)))] : raised) {
-      const room = o.width / 2 + BESIDE;
-      if (o !== e && box(x, z, room) && around(o, x, z, room, (far, k, t) => { const high = heightAt(o, k, t); return Math.abs(high - h) < (high > SAME ? STEP : SAME); })) return null;
-    }
-
     const points = backFrom(e, last), before = points.find((p) => p.s > 0.3) ?? points[n - 1], l = Math.hypot(x - before.x, z - before.z) || 1;
     const dx = (x - before.x) / l, dz = (z - before.z) / l; // the way out
+    raised ??= boxed(roads.filter((o) => o.lift && !tiny(o)));
+    bits ??= roads.filter((o) => o.lift && tiny(o)).map(({ pts: p, n }) => [p[0], p[1], p[n * 2 - 2], p[n * 2 - 1]]);
+    if (bits.some(([ax, az, bx, bz]) => (outside(ax) || outside(az) ? Math.hypot(bx - x, bz - z) : outside(bx) || outside(bz) ? Math.hypot(ax - x, az - z) : 1) < 0.1)) return null; // the last bit up to the border
+    let on = false, part = true; // does another way go on there? And only beside it?
+    for (const { e: o, box } of h < SAME ? [...raised, ...(flat ??= boxed(roads.filter((o) => !o.lift)))] : raised) {
+      const room = o.width / 2 + BESIDE;
+      const goesOn = (far, k, t) => {
+        const high = heightAt(o, k, t), at = (v) => o.pts[k * 2 - 2 + v] + (o.pts[k * 2 + v] - o.pts[k * 2 - 2 + v]) * t, ending = (k === 1 && !t) || (k === o.n - 1 && t === 1);
+        if (Math.abs(high - h) >= (high > SAME ? STEP : SAME)) return false;
+        if ((at(0) - x) * dx + (at(1) - z) * dz < -Math.max(CLOSE, BEHIND * far) && (ending || far >= o.width / 2)) return false; // it only leads here: this is the end of a short piece behind it
+        if (far < CLOSE && o.cls > ROAD.service) part = false;
+        return true;
+      };
+      if (o !== e && box(x, z, room) && around(o, x, z, room, goesOn)) on = true;
+    }
+    if (on) return part ? { part } : null;
+
     houses ??= buildings.filter((b) => b.style !== STYLE.canopy || b.bridge).map((b) => ({ b, box: boxOf(b.rings[0]) }));
     // Those that have a wall at this height, or begin a step above it. On a hillside the roof of a house can lie below a way that is not as high above the ground
     // as the house.
@@ -219,18 +239,19 @@ export function closeEnds(tile, terrain = null) {
   };
 
   for (const e of roads) {
-    if (!e.lift || e.steel || e.made) continue; // drawn or made by hand for a station
+    if (!e.lift || e.steel || e.made || tiny(e)) continue; // drawn or made by hand for a station, or not drawn at all
     for (const last of [false, true]) {
       const what = look(e, last);
       if (what) ends.push({ e, last, what });
     }
   }
 
-  for (const { e, last, what: { down, stairs, on, cut, shut, stop } } of ends) {
+  for (const { e, last, what: { down, stairs, on, cut, shut, stop, part } } of ends) {
     const old = { pts: e.pts, lift: e.lift, n: e.n }, bit = last ? 2 : 1;
     let points = backFrom(e, last);
     if (shut) e.shut = (e.shut ?? 0) | bit;
     if (stop) e.stop = (e.stop ?? 0) | bit;
+    if (part) e.part = (e.part ?? 0) | bit;
     if (on) {
       const [end] = points, before = points.find((p) => p.s > 0.3) ?? points[points.length - 1], k = on / (Math.hypot(end.x - before.x, end.z - before.z) || 1);
       put(e, [{ x: end.x + (end.x - before.x) * k, z: end.z + (end.z - before.z) * k, h: end.h }, ...points], last);
@@ -241,7 +262,7 @@ export function closeEnds(tile, terrain = null) {
     rise(points, down);
     put(e, points, last);
     e.bare = (e.bare ?? 0) | bit;
-    if (stairs) Object.assign(e, { cls: ROAD.steps, slanted: true }); // it was a path: at its upper end it still turns like one, see joints() in roads.js
+    if (stairs) e.cls = ROAD.steps;
     lower(tile, old, e);
   }
   return tile;
