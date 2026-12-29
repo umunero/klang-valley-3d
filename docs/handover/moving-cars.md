@@ -112,6 +112,17 @@ should stay under about 6,800 triangles, because doors, engine and boot add up t
 - **How far things open:** doors 65 to 69 degrees, bonnet 50, tailgate 77, boot lid 72.
 - **Pulling away, braking and springs** are set by eye, not by the data of the makers.
 
+## Joined with the newest `main`
+
+29 December 2026, "Join 124", on the branch `main-q0kjph`. In between the insides of the trains, the buses at Pasar Seni and the pavements had come into `main`.
+
+- **Blank plates also for the 20 buses, vans and taxis** that came with 117: the wish holds for every vehicle.
+- **Two rows of light dots on the new front of the Myvi are gone:** along the lower edge of the lip, and where the paint turns into the openings. Now the first is black and the second has no shine, see
+  [Openings in a front](#openings-in-a-front) and [car-paint.md](car-paint.md#openings). The private page "Vehicle check" still shows them.
+- **Checked:** all 2,912 tests pass, `npm run build` and `npm run build:garage` work, `npm run check:stations` finds nothing new at 175 stations. All 15 cars from in front and behind, before and after. The jam at Ampang
+  Park by day and at night, and the buses at Pasar Seni. The page to check the cars with 1240 × 800 and 320 × 568 points. The street before Lot 10 is as heavy as before.
+- **Not checked:** a real phone, and a computer with a graphics chip.
+
 ## Not built
 
 Seats that move, a glove box, a spare wheel, sound for doors, and a way to get in and drive in the city.
