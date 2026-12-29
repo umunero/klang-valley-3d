@@ -2,8 +2,8 @@
 // there, it wakes the devices that asked for that line. It sends them no words: the device then fetches the news itself, see
 // src/offline/sw.js.
 //
-// What it knows of a device: the address at Google, Apple, Mozilla or Microsoft that wakes it, the lines, and the week it was last
-// seen. No name, no trip, no station.
+// What it knows of a device: the address at Google, Apple, Mozilla or Microsoft that wakes it, the lines, and when it was last seen.
+// No name, no trip, no station.
 
 import { current, timeText } from '../src/transit/notices.js';
 import { keyOf } from '../src/transit/saved.js';
@@ -12,6 +12,7 @@ const MINUTE = 60e3, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const AT_ONCE = 40; // devices in a minute: a free server may ask 50 addresses at a time
 const LATE = 3 * HOUR; // who could not be told until then is not told any more
 const TRIES = 5;
+const PASS = 12 * HOUR; // so long a pass is good, see pass()
 const FORGET = 2 * DAY; // a notice that is gone may come back from an older copy of the file: that is no news
 const UNSEEN = 365 * DAY; // a device that did not come back for so long is deleted
 const MOST = 50000; // devices
@@ -38,6 +39,7 @@ export class Post {
     run('CREATE TABLE IF NOT EXISTS keys (id INTEGER PRIMARY KEY, private TEXT, public TEXT)');
     run('CREATE TABLE IF NOT EXISTS devices (address TEXT PRIMARY KEY, lines TEXT, seen INTEGER, due INTEGER DEFAULT 0, tries INTEGER DEFAULT 0)');
     run('CREATE TABLE IF NOT EXISTS told (key TEXT PRIMARY KEY, notice TEXT, gone INTEGER DEFAULT 0)');
+    run('CREATE TABLE IF NOT EXISTS passes (origin TEXT PRIMARY KEY, pass TEXT, made INTEGER)');
   }
 
   async answer(request) {
@@ -64,7 +66,7 @@ export class Post {
     return row;
   }
 
-  // A device says which lines it wants to hear of. No lines: it is deleted.
+  // A device says which lines it wants to hear of. No lines: it is deleted. again: it was here before, so it should still be on the list.
   async write(request) {
     if (request.headers.get('Origin') !== new URL(this.site).origin) return [{ error: 'Only from Klang Valley 3D' }, 403];
     let wish;
@@ -74,13 +76,14 @@ export class Post {
     } catch {
       wish = null;
     }
-    const { address, lines } = wish ?? {};
+    const { address, lines, again } = wish ?? {};
     if (!goodAddress(address) || !Array.isArray(lines) || lines.length > 12 || !lines.every((l) => /^[A-Z]{2}$/.test(l))) return [{ error: 'Not understood' }, 400];
     if (!lines.length) {
       this.run('DELETE FROM devices WHERE address = ?', address);
       return [{ lines }];
     }
     const [known] = this.run('SELECT 1 FROM devices WHERE address = ?', address);
+    if (!known && again) return [{ lines, gone: true }]; // deleted in send(): this address wakes nobody, it needs another one
     if (!known && this.run('SELECT COUNT(*) AS n FROM devices')[0].n >= MOST) return [{ error: 'Full' }, 503];
     this.run('INSERT INTO devices (address, lines, seen) VALUES (?, ?, ?) ON CONFLICT (address) DO UPDATE SET lines = excluded.lines, seen = excluded.seen',
       address, ` ${[...new Set(lines)].sort().join(' ')} `, this.now());
@@ -141,9 +144,8 @@ export class Post {
     const rows = this.run('SELECT address, due FROM devices WHERE due > ? AND tries < ? ORDER BY tries, due LIMIT ?', this.now() - LATE, TRIES, AT_ONCE);
     if (!rows.length) return 0;
     const passes = new Map(), keys = await this.keys();
-    const sign = await crypto.subtle.importKey('jwk', JSON.parse(keys.private), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
     const pass = (origin) => {
-      if (!passes.has(origin)) passes.set(origin, this.pass(origin, sign));
+      if (!passes.has(origin)) passes.set(origin, this.pass(origin, keys.private));
       return passes.get(origin);
     };
     const done = await Promise.all(rows.map(async ({ address, due }) => {
@@ -157,11 +159,12 @@ export class Post {
           signal: AbortSignal.timeout(10000),
         });
         ({ status } = res);
-        await res.body?.cancel();
+        if (res.ok) await res.body?.cancel();
+        else console.warn('push', new URL(address).host, status, (await res.text()).slice(0, 200)); // why Google or Apple said no
       } catch (err) {
         console.warn('push', err.message);
       }
-      if (status === 404 || status === 410) this.run('DELETE FROM devices WHERE address = ?', address); // switched off there
+      if (status === 404 || status === 410) this.run('DELETE FROM devices WHERE address = ?', address); // no such device any more
       else if (status >= 200 && status < 300) {
         this.run('UPDATE devices SET due = 0, tries = 0 WHERE address = ? AND due = ?', address, due);
         return true;
@@ -171,9 +174,16 @@ export class Post {
     return done.filter(Boolean).length;
   }
 
-  // The signed paper for one of the servers that wake devices (RFC 8292).
-  async pass(origin, key) {
-    const words = `${text64({ typ: 'JWT', alg: 'ES256' })}.${text64({ aud: origin, exp: Math.floor(this.now() / 1000) + 12 * 3600, sub: this.site })}`;
-    return `${words}.${b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(words)))}`;
+  // The signed pass for one of the servers that wake devices (RFC 8292). It is kept, and used for half of the time that it is good: Apple wants no new one
+  // within an hour.
+  async pass(origin, own) {
+    const now = this.now(), [kept] = this.run('SELECT pass FROM passes WHERE origin = ? AND made > ?', origin, now - PASS / 2);
+    if (kept) return kept.pass;
+    const key = await crypto.subtle.importKey('jwk', JSON.parse(own), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const words = `${text64({ typ: 'JWT', alg: 'ES256' })}.${text64({ aud: origin, exp: Math.floor((now + PASS) / 1000), sub: this.site })}`;
+    const pass = `${words}.${b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(words)))}`;
+    this.run('DELETE FROM passes WHERE made < ?', now - PASS);
+    this.run('INSERT OR REPLACE INTO passes VALUES (?, ?, ?)', origin, pass, now);
+    return pass;
   }
 }

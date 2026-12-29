@@ -3,6 +3,7 @@
 
 import './map.css';
 import { doorName } from '../../shared/doors.js';
+import { bridgeName } from '../../shared/footways.js';
 import { LANDMARKS } from '../../shared/landmarks.js';
 import { canPoint } from './camera.js';
 import { badge, el, setText, show, tap } from './dom.js';
@@ -68,6 +69,7 @@ class TripCard {
 
   exit(spot) {
     if (spot.door !== undefined) return doorName(this.planner.doors[spot.station][spot.door]);
+    if (spot.bridge) return bridgeName(spot);
     const name = this.planner.network.stations[spot.station]?.exits?.[spot.exit ?? 0]?.name;
     return name ? `exit ${name}` : 'the exit';
   }
@@ -294,7 +296,7 @@ export class MapScreen {
 
   open(arg) {
     this.ui.notices.load();
-    this.playing = !!this.game.player && !this.ui.intro.open; // a player walks about in the city
+    this.playing = !!this.game.player && this.ui.intro.walked; // a player walks about in the city
     this.node.classList.toggle('kv-map--no-go', !this.playing || !this.game.go);
     this.layout();
     this.resized = () => this.layout();
@@ -391,6 +393,7 @@ export class MapScreen {
     // The zoom buttons at the right also need room.
     const tools = this.node.classList.contains('kv-map--low') ? 0 : 56;
     this.view.setInsets({ left: side, right: tools, bottom: this.sheet === 'full' && sheet ? Math.round(high * 0.55) : height });
+    this.traffic.layer.covered = sheet && this.sheet === 'full'; // then nobody sees its dots
   }
 
   sheetHeight(state = this.sheet) {
@@ -420,7 +423,10 @@ export class MapScreen {
     this.head.addEventListener('pointermove', (e) => {
       if (from?.id !== e.pointerId) return;
       from.last = e.clientY;
-      from.moved ||= Math.abs(from.y - e.clientY) > 6;
+      if (!from.moved && Math.abs(from.y - e.clientY) > 6) {
+        from.moved = true;
+        this.view.dirty ||= this.traffic.on; // what comes into sight now shows the roads as they are at this time of day, see tint()
+      }
       if (from.moved) this.node.style.setProperty('--sheet', `${reach(e.clientY)}px`);
     });
     const end = (e) => {
@@ -500,9 +506,15 @@ export class MapScreen {
     this.plan(move);
   }
 
+  // On into the city, also from a map that was opened on the first page.
+  leave() {
+    this.ui.close();
+    this.ui.intro.leave();
+  }
+
   goThere(place) {
     const { game } = this;
-    this.ui.close();
+    this.leave();
     Promise.resolve(game.go?.(place)).catch((e) => console.warn('go', e));
   }
 
@@ -681,7 +693,7 @@ export class MapScreen {
     if (!this.atStart()) {
       [route = card.route] = this.finder.plan({ kind: 'here' }, this.to, { max: 1 });
     }
-    this.ui.close();
+    this.leave();
     this.game.guide?.start(route);
   }
 

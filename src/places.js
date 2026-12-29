@@ -10,6 +10,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const PATIENCE = 14000; // milliseconds to wait for the streets of a new place
 const PLACE = 6000; // and this long for the files of the places there, see transit/late.js
 
+// Before the steps of a footbridge that leads into a station, see shared/footways.js. inward: they look up at it, else into the street.
+function footOf({ way }, inward) {
+  const [x, z] = way.at(-1), [bx, bz] = way.at(-2), l = Math.hypot(x - bx, z - bz), dx = (x - bx) / l, dz = (z - bz) / l;
+  return { x: x + dx * 1.5, z: z + dz * 1.5, turn: inward ? Math.atan2(-dz, -dx) : Math.atan2(dz, dx) };
+}
+
 export class Places {
   constructor(game) {
     this.game = game;
@@ -29,10 +35,12 @@ export class Places {
     const station = typeof id === 'string' ? list.find((s) => Object.values(s.st.codes).includes(id)) : list[id];
     game.busy = true;
     game.arrive();
+    const surfaces = game.programs.hurry(); // right after the start some may still be missing
     game.dark.textContent = place.name ?? station?.name ?? '';
     game.dark.classList.add('on');
     await wait(game.quick ? 0 : 420);
     if (mine !== this.count) return;
+    game.blind = true;
 
     // Out of whatever the player was in.
     game.mode?.leave?.();
@@ -40,8 +48,8 @@ export class Places {
     travel.room = travel.at = null;
     travel.inside = 0;
     world.underground = false;
-    const e = station?.exits[place.exit ?? 0];
-    let { x, z, turn } = e ? { x: e.sx, z: e.sz, turn: place.inward ? e.out + Math.PI : e.out } : place;
+    const e = station?.exits[place.exit ?? 0], bridge = station && !e ? game.stations.footway(station, place.exit) : null;
+    let { x, z, turn } = bridge ? footOf(bridge, place.inward) : e ? { x: e.sx, z: e.sz, turn: place.inward ? e.out + Math.PI : e.out } : place;
     const seen = !station && LANDMARKS.find((m) => m.stand && m.x === x && m.z === z);
     if (seen) {
       [x, z] = seen.stand;
@@ -70,15 +78,18 @@ export class Places {
     follow.pitch = place.pitch ?? (seen ? 0.08 : -0.08);
     follow.now = Math.min(follow.now, follow.far);
     await wait(game.quick ? 0 : 260);
-    // The light goes on when everything close by is built and drawn.
+    // The light goes on when everything close by is built and drawn, also the buses of a hub.
     const until = performance.now() + 3000;
-    while (world.chores.urgent && performance.now() < until) {
+    while ((world.chores.urgent || game.buses?.missing(x, z)) && performance.now() < until) {
       world.chores.run(8);
       await wait(8);
     }
+    await surfaces;
     await game.drawn();
     if (mine !== this.count) return;
+    game.blind = false;
     game.dark.classList.remove('on');
+    game.guide?.moved();
     game.busy = false;
   }
 

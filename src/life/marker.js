@@ -9,6 +9,9 @@ const STEPS = 18, GAP = 5; // small arrows on the ground, and the metres between
 const INSIDE = 1.7, SMALL = 0.62; // the same in a station: closer together and smaller
 const pos = new THREE.Vector3(), turn = new THREE.Quaternion(), lean = new THREE.Quaternion(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), across = new THREE.Vector3(0, 0, 1), put = new THREE.Matrix4();
 
+// How much higher than the land the pavement or the paving at a place is: arrow and ring lie over it.
+const paved = (guide, x, y, z) => guide.game.world?.solids?.kerb(x, z, y) ?? 0;
+
 function chevron() {
   const shape = new THREE.BufferGeometry();
   shape.setAttribute('position', new THREE.Float32BufferAttribute([0.42, 0, 0, -0.16, 0, -0.5, -0.42, 0, -0.5, 0.12, 0, 0, -0.42, 0, 0.5, -0.16, 0, 0.5], 3));
@@ -28,7 +31,8 @@ export class Marker {
     this.group = new THREE.Group();
     this.pin = new THREE.Group();
     this.rings = new THREE.Group();
-    for (const material of [make(true), make(false)]) {
+    const looks = [make(true), make(false)];
+    for (const material of looks) {
       this.pin.add(new THREE.Mesh(arrow, material), new THREE.Mesh(top, material));
       this.rings.add(new THREE.Mesh(ring, material));
     }
@@ -40,6 +44,8 @@ export class Marker {
     this.steps.frustumCulled = false;
     this.steps.renderOrder = 8;
     this.steps.visible = false;
+    this.steps.material.userData.many = true; // its program is another one, see programs.js
+    this.materials = [...looks, this.steps.material];
     scene.add(this.group, this.steps);
   }
 
@@ -57,7 +63,8 @@ export class Marker {
         const t = (a.left - s) / (a.left - b.left || 1);
         const lift = (p) => p.y - guide.ground(p.x, p.z).y;
         pos.set(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t);
-        pos.y = guide.ground(pos.x, pos.z).y + Math.max(0, lift(a) + (lift(b) - lift(a)) * t) + 0.24;
+        const { y } = guide.ground(pos.x, pos.z);
+        pos.y = y + Math.max(0, lift(a) + (lift(b) - lift(a)) * t) + Math.max(0.24, paved(guide, pos.x, y, pos.z) + 0.08);
         turn.setFromAxisAngle(up, -Math.atan2(b.z - a.z, b.x - a.x));
         // A wave runs along them, and the last ones get smaller.
         size.setScalar((1 + 0.22 * Math.sin(clock * 5 - n * 0.7)) * clamp((STEPS - n) / 5, 0.35, 1));
@@ -110,7 +117,7 @@ export class Marker {
     pin.rotation.y = clock * 1.1;
     const beat = (clock * 0.7) % 1;
     rings.scale.setScalar(0.75 + beat * 0.5);
-    rings.position.y = 0.06;
+    rings.position.y = 0.06 + paved(guide, at.x, at.y, at.z);
     rings.visible = d < 90;
   }
 }

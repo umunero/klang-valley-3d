@@ -3,6 +3,7 @@
 // their stop or off somewhere else it simply makes a new route from there.
 
 import { behind, doorName } from '../../shared/doors.js';
+import { bridgeName } from '../../shared/footways.js';
 import { FLOOR, LANE, toWorld, stationLayout } from '../../shared/station.js';
 import { clamp } from '../core/math.js';
 import { inside, systemOf } from './lesson.js';
@@ -86,7 +87,7 @@ export class Guide {
     if (stepping) return;
     if (at.car) this.drove = true;
     else if (!this.game.busy) {
-      // They may be anywhere after a drive, so start afresh from there.
+      // They may be anywhere after a drive or a jump, so start afresh from there.
       if (this.drove && !at.ride) this.again(at);
       this.drove = false;
       this.follow(at);
@@ -121,7 +122,9 @@ export class Guide {
     // exit: the one on whose bridge or stairs they stand, between the street and a hall above it. Whoever is led there stays on
     // them until they are out from between the walls, others come onto them with the first step.
     const { stations } = this.game, leg = this.route?.legs[this.index];
-    return { street: true, exit: stations?.descent?.(player.x, player.y, player.z, this.path ? 0.35 : -0.3, leg?.part === 'out' ? leg.to : leg?.from) };
+    const mine = leg?.part === 'out' ? leg.to : leg?.from, exit = stations?.descent?.(player.x, player.y, player.z, this.path ? 0.35 : -0.3, mine);
+    // The landing that a footbridge begins at belongs to the stairs, too: then they go on over the bridge.
+    return { street: true, exit: exit && mine?.bridge && mine.through === exit.name && mine.station === exit.station && this.onFootway(mine.station, mine.exit) >= 0 ? null : exit };
   }
 
   go(index) {
@@ -250,6 +253,12 @@ export class Guide {
     const { kind, part, station, from, to } = this.leg, goal = station ?? to?.station;
     if (part === 'out' || !at.passage) return false;
     return this.joined(at, goal) || (kind === 'wait' ? at.passage.joins(goal, goal) : kind === 'change' && at.passage.joins(from.station, goal));
+  }
+
+  // They were brought to another place at once, see places.js. watch() does not see that when another entrance is next from there.
+  moved() {
+    this.drove = true;
+    this.cool = 0;
   }
 
   // A new route when they walk further and further away from where they should go.
@@ -395,11 +404,12 @@ export class Guide {
   seek(goal, station, from = this.game.player, exit = null) {
     if (this.seeking || this.pause > 0) return;
     const { world } = this.game, { version } = world.solids;
-    const ways = station === undefined ? null : this.entrances(station), doors = ways ? ways.map((exit) => this.exit({ ...this.planner.exits[station][exit], station, exit })) : [goal];
+    const ways = station === undefined ? null : this.entrances(station), spots = ways?.map((exit) => this.planner.exits[station][exit]), doors = spots ? spots.map((e, i) => this.exit({ ...e, station, exit: ways[i] })) : [goal];
     const points = [{ x: from.x, z: from.z, y: from.y }];
     this.seeking = true;
     this.pause = 3;
-    world.findWay(from, doors).then((found) => {
+    // To the foot of a footbridge the way over it counts, too.
+    world.findWay(from, doors.map((d, i) => (spots?.[i].more ? { ...d, more: spots[i].more } : d))).then((found) => {
       this.seeking = false;
       // Their first way to this place: from now on its real length counts, not the straight line.
       if (!this.way) this.closest = Infinity;
@@ -446,7 +456,7 @@ export class Guide {
   enter(station, exit) {
     const { route } = this, k = route?.legs[this.index]?.part === 'out' ? this.index + 1 : this.index, leg = route?.legs[k];
     if (leg?.part !== 'street' || leg.to.station !== station || leg.to.exit === exit) return;
-    const { x, z } = this.planner.exits[station][exit], spot = { ...leg.to, x, z, exit };
+    const spot = { ...leg.to, bridge: undefined, ...this.planner.exitSpot(this.planner.network.stations[station], exit) };
     this.route = { ...route, legs: route.legs.map((g, i) => (i === k ? { ...g, to: spot } : i === k + 1 && g.part === 'in' ? { ...g, from: spot } : g)) };
   }
 
@@ -454,14 +464,21 @@ export class Guide {
   leave({ station, exit }) {
     const { leg, route: { legs }, planner, index } = this, next = legs[index + 1];
     if (leg.part !== 'out' || (leg.to.station === station && leg.to.exit === exit)) return;
-    const { exit: spot, leg: out } = planner.inOut(planner.network.stations[station], planner.exits[station][exit], 'out');
+    const { exit: spot, leg: out } = planner.inOut(planner.network.stations[station], null, 'out', planner.exitSpot(planner.network.stations[station], exit));
     this.route = planner.total(this.route, [...legs.slice(0, index), out, ...(next?.part === 'street' ? [planner.street(spot, next.to)] : [])]);
   }
 
   // The entrance to go back in from the street: the one the way leads to, or the closest.
   gate(station) {
-    const { way, planner } = this;
+    const { way, planner } = this, on = this.onFootway(station);
+    if (on >= 0) return on;
     return way?.station === station && way.exit !== undefined ? way.exit : planner.nearestExit(planner.network.stations[station], this.game.player).exit;
+  }
+
+  // The number of the exit of a station on whose footbridge they stand, or -1. only: this one or none. Without it only those high over the street.
+  onFootway(station, only) {
+    const { stations, player: { x, y, z } } = this.game, s = stations?.list[station];
+    return s?.st.footways?.length && stations.onFootway && (only !== undefined || !this.low()) ? stations.onFootway(s, x, y, z, only) : -1;
   }
 
   // Finds out where on the way they are. i: the point to walk to next, off: metres beside the way,
@@ -666,7 +683,9 @@ export class Guide {
     // out, and at the other station the best one for the place in the street.
     if (path?.exit?.station === at.station) return path.goal;
     const next = this.route.legs[this.index + 1], to = next?.part === 'street' && leg.to.station !== at.station ? next.to : leg.to;
-    return passage.exitFor(part, player.x, player.y, player.z, to);
+    // To a place beyond a footbridge: the foot of that.
+    const st = passage.home(part), best = to?.exit === undefined && to ? this.planner.nearestExit(st, to) : null;
+    return passage.exitFor(part, player.x, player.y, player.z, best?.bridge ? best : to);
   }
 
   // The next point on that way, or null on the platform it leads to. goal: 'shop' for a ticket machine first, see Hall.shop().
@@ -797,7 +816,7 @@ export class Guide {
     const { stations } = this.game;
     const s = stations?.list[station];
     if (!s || s.kind === 'under' || !stations.way || !s.exits.length) return null;
-    const i = Math.min(exit ?? 0, s.exits.length - 1), hall = !at.platform && at.u !== undefined;
+    const i = Math.min(exit ?? 0, s.exits.length + s.st.footways.length - 1), bridge = i >= s.exits.length, hall = !at.platform && at.u !== undefined;
     if (out) {
       const from = at.platform ? (at.level ?? 0) : (this.path?.level ?? 0);
       const point = this.lead(`out ${station} ${i} ${from}`, () => (hall ? stations.out(s, i, at) : stations.way(s, i, from, at.platform ? at : null).reverse()));
@@ -811,12 +830,12 @@ export class Guide {
     // In the hall they go on the way they came in, whichever door that was.
     const key = hall && path?.to === goal ? path.key : at.platform || hall ? `across ${goal}` : `in ${goal} ${i}`;
     // Beside the stairs from the street their top lies behind a wall: first around its end to their foot. Only from there up.
-    const low = at.street && !at.exit && !(path && !path.points[path.i].low && stations.descent(x, y, z, BEFORE));
+    const low = at.street && !at.exit && !(path && !path.points[path.i].low && (bridge ? stations.onFootway(s, x, y, z, i) >= 0 : stations.descent(x, y, z, BEFORE)));
     const point = this.lead(key, () => {
       const shop = hall && this.pays(station) ? stations.shop(s, at) : null;
       if (shop) return [...shop.points, ...stations.across(s, shop, to).slice(1)];
       if (at.platform || hall) return stations.across(s, at, to);
-      const way = this.pays(station) ? stations.wayIn(s, i, to) : stations.way(s, i, to), corner = low && this.corner(s.exits[i], player);
+      const way = this.pays(station) ? stations.wayIn(s, i, to) : stations.way(s, i, to), corner = low && !bridge && this.corner(s.exits[i], player);
       return corner ? [corner, ...way] : way;
     }, low);
     this.path.to = goal;
@@ -894,7 +913,7 @@ export class Guide {
       return this.through(at, at.station, exit, true) ?? this.entrance(at.station, leg.to);
     }
     if (leg.part === 'in') {
-      const door = at.street && this.low() ? this.exit(leg.from) : null;
+      const door = at.street && this.low() && !(leg.from.bridge && this.onFootway(leg.to.station, leg.from.exit) >= 0) ? this.exit(leg.from) : null;
       if (door && this.away(door) > 25) return this.along(door, leg.to.station); // they went off again
       const point = this.through(at, leg.to.station, leg.from.exit, false);
       return point ?? (at.street ? this.exit(leg.from) : this.platform(leg.to.station));
@@ -904,7 +923,7 @@ export class Guide {
       // Out in the street again: back in through the nearest entrance, and up to the platform of a raised station.
       if (at.street) {
         const exit = this.gate(station), door = this.exit({ ...this.planner.exits[station][exit], station, exit });
-        return (this.away(door) > 25 ? null : this.through(at, station, exit, false)) ?? this.along(door, station);
+        return (this.low() && this.away(door) > 25 ? null : this.through(at, station, exit, false)) ?? this.along(door, station);
       }
       const elsewhere = leg.kind === 'change' && at.station !== station && leg.from.station !== station;
       if (elsewhere) return this.toHall(at);
@@ -1007,6 +1026,7 @@ export class Guide {
 
   exitName(spot) {
     if (spot.door !== undefined) return doorName(this.doorOf(spot));
+    if (spot.bridge) return bridgeName(spot);
     const name = this.planner.network.stations[spot.station]?.exits?.[spot.exit ?? 0]?.name;
     return name ? `exit ${name}` : 'the exit';
   }

@@ -1,6 +1,6 @@
 // What the map has wrong, or lacks, around a station that has a file of its own in src/stations. See the README there.
 //
-// codes: the stations. exits: their real ways to the street, instead of those the data script made up: for stations
+// codes: the stations (none for a street, such as Jalan Panggong). exits: their real ways to the street, instead of those the data script made up: for stations
 // below ground x, z and the direction a in which the stairs lead down, for the others { u, side, out, dir } as in station.js.
 // hide: buildings and canopies of the map that the file builds itself, as circles [x, z, radius] around their corners' middle.
 // cut: steps of the map that are really below ground, or part of a station: gone when both ends lie in the circle.
@@ -11,10 +11,12 @@
 // oneway: roads for cars that are one-way in reality, each as [x, z, x, z]: its first two points the way the cars drive.
 // A road that the map has the other way round is turned round.
 // roads: puts a point of roads for cars somewhere else, for all roads there but flyovers: [x, z] becomes [x, z].
+// broad: how wide a road for cars really is, by its first two points: [x, z, x, z, metres]. The roads that meet it at its ends start farther out then.
 // columns: puts a column of a track, a flyover or a station somewhere else: [x, z] becomes [x, z]. Without a second place it is
 // gone. For those of a track a third number is the new legs, 0 for one column right below it, see feet() in src/world/roads.js.
-// In oneway, roads and columns a place is always where the map has it, not where one of these fields puts it.
+// In oneway, stripes, broad, roads and columns a place is always where the map has it, not where one of these fields puts it.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
+// stripes: a crossing whose stripes are only between the kerbs, by its first point: [x, z, metres without stripes at its beginning, and at its end].
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // halls: a raised station whose ticket hall is longer or shorter than the usual 42 m, by its code: [from, to] along the platforms, in metres
 // from the middle. The file of the station says what stands in it (`inside`), see src/stations/README.md.
@@ -37,6 +39,7 @@ import { betterExits } from './exits.js';
 import { toWorld } from './station.js';
 import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD, STYLE, ZEBRA } from './kinds.js';
+import { amid } from './links.js';
 import { through } from './through.js';
 
 const LIFTED = 64;
@@ -134,7 +137,8 @@ export const SITES = [
     town: [-30, 1270, 160],
     yellow: [-50, 1236, 60, 4.2],
     // Lot 10, WOLO and Yayasan Selangor, measured in Street View.
-    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 35.6], [30.3, 1371.1, 2, 5.2]],
+    // The last two: the block between Pintu C and the street, and the small one before its corner. The satellites saw 2 to 8 m there, no house of four floors.
+    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 35.6], [30.3, 1371.1, 2, 5.2], [-97.1, 1333.2, 2, 8.2], [-73.1, 1279.8, 2, 8.2]],
     // The passage between Pintu D and Lot 10, see src/stations/bukitbintang/passage.js. A test compares them.
     floors: [[[25.71, 1205.4], [30.21, 1211.3], [0.28, 1239.18], [-6.66, 1230.09]]],
     // Around the crossing and the entrances, where the map has only bare ground.
@@ -212,12 +216,25 @@ export const SITES = [
     // list had the doors of the LRT (C, D) as street exits of the MRT. The LRT: D to Jalan Tun Tan Cheng Lock and E to the walkway.
     exits: {
       KG16: [{ name: 'A', x: -1640.52, z: 1698.24, a: -3.02 }, { name: 'B', x: -1785.7, z: 1742.06, a: 4.69 }],
-      KJ14: [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1, board: 'exitD' }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1, board: 'exitE' }],
+      KJ14: [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1, board: 'exitD' }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1, board: 'exitE', open: [-0.6, 1.6] }],
     },
     // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
     // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
     // gates and the lamps of the green roof that the file builds, so it goes. The last two are Entrance C and the bridge over the
     // road to the LRT, as closed blocks: one walks through both, see src/transit/walks/pasarseni.js.
+    // The walkway from exit E goes over the river and on through this building (OpenStreetMap: footways, steps and stairs inside of it). What the inside
+    // looks like is not known: it is only cut open around these ways.
+    through: [
+      [-1918, 1720, -1923.2, 1720, 5.2, 46.3, 50.4], // where the two walkways from the east meet
+      [-1923, 1723.3, -1931, 1724.1, 1.6, 46.3, 50.4],
+      [-1930.8, 1724.1, -1934.5, 1724.5, 1.6, 44.5, 50.4], // steps down
+      [-1934.3, 1724.4, -1944.5, 1725.5, 1.6, 44.4, 48.5],
+      [-1944.3, 1725.5, -1949.2, 1726.1, 1.6, 42.6, 48.5], // and again
+      [-1948.4, 1716.5, -1947.4, 1727.6, 1.6, 42.4, 47], // out to the north
+      [-1947.6, 1725, -1945.1, 1756.4, 1.6, 42, 47], // to the south
+      [-1961.4, 1756.1, -1930.3, 1753.3, 1.6, 41.6, 46.6],
+      [-1959.9, 1755, -1958.5, 1771, 1.6, 0, 46.6], [-1945.3, 1754, -1944.1, 1770, 1.6, 0, 46.6], [-1932, 1752.6, -1930.7, 1769, 1.6, 0, 46.6], // three stairs to the street
+    ],
     hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3], [-1760, 1701.6, 3], [-1788.5, 1700, 3]],
   },
   {
@@ -404,10 +421,58 @@ export const SITES = [
     // Hang Tuah, the LRT: the Ampang and Sri Petaling lines in one station on the ground, with the white building of the link beside it.
     id: 'hangtuahlrt', codes: ['AG9', 'SP9'],
   },
+  {
+    // Jalan Panggong in front of Entrance A of Pasar Seni: the first street with real shapes (job 15 in docs/NEXT.md). See docs/places/jalanpanggong.md: everything here
+    // was measured in photos of 2017 to 2021. No station: `codes` is empty. The file builds the fronts and the roofs, the city keeps the bodies of the houses.
+    id: 'panggong', codes: [],
+    // The city gives a whole row one height. House 1 has four outlines, house 5 two, house 10 is
+    // the end of a row of seven: how high the five behind it are is not known, they keep theirs.
+    tall: [
+      [-1598, 1720, 2, 20.5], [-1591.9, 1720.5, 2, 20.5], [-1585.9, 1721, 2, 20.5], [-1576.8, 1721.7, 2, 20.5],
+      [-1585.9, 1751.2, 2, 24.4], [-1585.9, 1757.2, 2, 8.6], [-1585.8, 1763.2, 2, 22.3], [-1585.7, 1769.1, 2, 20.2], [-1585.7, 1775.1, 2, 20.2], [-1585.6, 1781, 2, 7.95],
+      [-1585.6, 1787, 2, 8.5], [-1585.5, 1792.9, 2, 8.4], [-1588, 1799.2, 2, 8.55],
+      [-1603.4, 1815.8, 2, 13.1], [-1596.8, 1816.5, 2, 13],
+    ],
+    // The bodies stand back behind the fronts of the file: 0.8 m at house 1 and 3.15 m on Jalan Sultan, where its upper floors hang over the walkway, 3.2 m at the
+    // houses 2 to 9 with their covered walkway, 2.3 m at house 10. The same numbers are in src/stations/panggong/plan.js, and a test compares them. House 9 is 0.5 m wider
+    // than on the map, so its side at the lane moves with its corner.
+    corners: [
+      [[-1599.8, 1704.9], [-1599.26, 1708.1]], [[-1602.2, 1734.7], [-1601.4, 1734.76]],
+      [[-1593.7, 1705.4], [-1593.96, 1708.54]], [[-1587.7, 1705.8], [-1587.95, 1708.94]], [[-1581.6, 1706.3], [-1581.85, 1709.44]], [[-1569.5, 1707.3], [-1569.75, 1710.44]],
+      [[-1602.8, 1746.6], [-1599.61, 1746.9]], [[-1603.2, 1752.6], [-1600.01, 1752.89]], [[-1603.5, 1758.6], [-1600.31, 1758.88]], [[-1603.9, 1764.6], [-1600.71, 1764.87]],
+      [[-1604.3, 1770.5], [-1601.11, 1770.77]], [[-1604.7, 1776.5], [-1601.51, 1776.76]], [[-1605.1, 1782.5], [-1601.91, 1782.75]], [[-1605.5, 1788.4], [-1602.31, 1788.65]],
+      [[-1605.9, 1794.4], [-1602.71, 1794.63]], [[-1606.1, 1800.1], [-1602.92, 1800.63]], [[-1598.3, 1800.5], [-1598.3, 1800.87]],
+      [[-1606.4, 1806.9], [-1604.1, 1806.97]], [[-1606.9, 1824], [-1604.6, 1824.07]],
+    ],
+    // The road. The map has it 6.4 m wide and too near to house 1. In the photos it is 9.4 m from kerb to kerb there and about 11 m, with a row of parking bays, before the
+    // houses 2 to 9. Its corners follow; how it goes on behind house 10 is not known.
+    broad: [[-1603.7, 1694.3, -1604.5, 1705.3, 9.4], [-1607.2, 1741.9, -1610.4, 1785.2, 11.2], [-1610.4, 1785.2, -1611.6, 1803.2, 11.2], [-1611.6, 1803.2, -1612.8, 1816.5, 9.6]],
+    roads: [
+      [[-1603.7, 1694.3], [-1611.1, 1693.4]], [[-1604.5, 1705.3], [-1611.3, 1705.3]], [[-1607.2, 1741.9], [-1610.8, 1741.9]], [[-1610.4, 1785.2], [-1612.64, 1785.2]], [[-1611.6, 1803.2], [-1613.4, 1803.2]],
+      [[-1612.8, 1816.5], [-1613.6, 1816.5]], [[-1613, 1819.6], [-1613.6, 1819.6]], [[-1613, 1822.1], [-1613.4, 1822.1]], [[-1609.8, 1741.5], [-1618.4, 1740.7]],
+    ],
+    // The footpaths on the west side make room for it: along the square, and south of the side road.
+    move: [
+      [[-1614.7, 1703.9], [-1617.2, 1703.6]], [[-1614.9, 1708.1], [-1618.4, 1708.1]], [[-1615.9, 1730.7], [-1618.7, 1730.7]], [[-1616.5, 1732.7], [-1618.9, 1732.7]], [[-1617.5, 1734.1], [-1619.4, 1734.1]],
+      [[-1609.8, 1741.5], [-1618.4, 1740.7]], [[-1614.3, 1784.6], [-1619.8, 1784.6]], [[-1619.1, 1826.9], [-1620.6, 1826.9]],
+    ],
+    town: [-1609, 1764, 75],
+    yellow: [-1608, 1705, 14, 3.2],
+    stripes: [[-1601, 1705.5, 5.7, 1.2]],
+    // The pavement before house 1, that before the row with its covered walkway, and that before house 10: the file lays them. They begin and end at the lanes. The
+    // small one is a rest of the footpath of the map, beside the kerb at the lane.
+    floors: [
+      [[-1599.7, 1705], [-1606.25, 1705], [-1605.75, 1741], [-1602.5, 1741]], [[-1602.7, 1745.2], [-1605, 1745.03], [-1607.36, 1801.08], [-1605.9, 1801.18]],
+      [[-1606.05, 1806], [-1608.36, 1805.87], [-1608.4, 1824.6], [-1606.7, 1824.6]], [[-1607.3, 1800], [-1607.64, 1800], [-1607.68, 1801.08], [-1607.3, 1801.08]],
+    ],
+  },
   // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.
   // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
   // exit A the street is higher, so it ends up as a big white slab at waist height.
   { id: 'klia-t1', mapOnly: true, codes: ['KT5'], hide: [[-846.1, 44560.8, 5]] },
+  // Jalan Meru (SA19): the bridge to exit A leads over a row of shophouses. The satellites of 2023 saw 16 m at this one, so the bridge ended in its wall and nobody
+  // could leave there (28 December 2026). How high it really is nobody has seen: it has the 8.2 m that it had before, like most of its row.
+  { id: 'jalanmeru', mapOnly: true, codes: ['SA19'], tall: [[-28883.8, 10919.1, 2, 8.2]] },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
@@ -427,7 +492,8 @@ export function hallOf(st) {
 
 // The columns below a station, as [along the platform, across it].
 export function columnsOf(st) {
-  const { columns } = siteOf(st) ?? {};
+  const { columns } = siteOf(st) ?? {}, middle = amid(st);
+  if (middle !== undefined && st.columns) return [...new Set(st.columns.map(([u]) => u))].map((u) => [u, middle]);
   if (!columns || !st.columns) return st.columns;
   return st.columns.flatMap(([u, v]) => {
     const [x, z] = toWorld(st, u, v), found = columns.find(([p]) => Math.hypot(x - p[0], z - p[1]) <= 0.12);
@@ -522,6 +588,22 @@ export function mend(tile, sites = SITES) {
           [e.a, e.b, e.ta, e.tb] = [e.b, e.a, e.tb, e.ta];
         }
         e.flags |= ONEWAY;
+      }
+    }
+    for (const [x, z, from, to] of site.stripes?.filter(near) ?? []) {
+      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && at(e.pts[0], e.pts[1], [x, z])) Object.assign(e, { ta: from, tb: to });
+    }
+    const wider = new Map();
+    for (const [x1, z1, x2, z2, width] of site.broad?.filter(near) ?? []) {
+      const road = tile.roads.find(({ cls, lift, pts }) => cls <= ROAD.service && !lift && at(pts[0], pts[1], [x1, z1]) && at(pts[2], pts[3], [x2, z2]));
+      if (road) wider.set(road, width);
+    }
+    for (const [road, width] of wider) {
+      road.width = width;
+      for (const e of tile.roads) {
+        if (wider.has(e) || e.a < 0) continue;
+        if (e.ta > 0 && (e.a === road.a || e.a === road.b)) e.ta = Math.max(e.ta, width / 2);
+        if (e.tb > 0 && (e.b === road.a || e.b === road.b)) e.tb = Math.max(e.tb, width / 2);
       }
     }
     const shifts = site.roads?.filter(([p]) => near(p)) ?? [];

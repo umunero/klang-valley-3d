@@ -13,6 +13,13 @@ export const rest = () => new Promise((done) => {
   port2.postMessage(0);
 });
 
+// Does all of such a job at once, where nobody waits for a picture, and gives what it returns.
+export function whole(gen) {
+  let at = gen.next();
+  while (!at.done) at = gen.next();
+  return at.value;
+}
+
 export class Chores {
   constructor(now = () => performance.now()) {
     this.now = now;

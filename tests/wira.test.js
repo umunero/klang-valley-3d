@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DISTANCES, asBig, close, dot, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
-  noGaps, noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  DISTANCES, asBig, close, dot, evenLines, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
+  noGaps, noHeavierThanOthers, plainOnWeakDevices, platesFree, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 const SIZE = { length: 4.36, width: 1.69, height: 1.385, strips: [0, 0, 0.0125] }; // the strips on the doors have the colour of the car
@@ -98,7 +98,7 @@ test('a panel with small holes beside the slots of the bumper', () => {
 
 test('each indicator is on its own side', () => indicatorsOnTheirSide('wira', 1.5));
 
-test('one can read the number plates from outside', () => platesReadable('wira', [0.405, 0.71]));
+test('both number plates are there, and nothing lies over them', () => platesFree('wira', [0.405, 0.71]));
 
 test('the plates are as wide as those of the first car', () => {
   for (const lod of [0, 1]) {
@@ -227,6 +227,8 @@ test('nothing of the inside sticks out of the car', () => insideStaysInside('wir
 test('the glass of every window touches its rubber all around', () => glassInItsRubber('wira'));
 
 test('the steering wheel stands free in front of the dashboard', () => steeringWheelFree('wira'));
+
+test('the dark lines are as wide on one side of a gap as on the other', () => evenLines('wira', 15));
 
 test('it takes no more triangles than the other cars', () => noHeavierThanOthers('wira'));
 

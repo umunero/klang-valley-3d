@@ -4,7 +4,7 @@
 import './check.css';
 import { goFlat } from '../core/device.js';
 import { describe, judge, seen, verdict } from '../core/evenness.js';
-import { brainSpeed, settings } from '../core/settings.js';
+import { brainSpeed, nextLevel, settings, testChip } from '../core/settings.js';
 import { misplaced } from '../core/settle.js';
 import { troubles } from '../core/troubles.js';
 import { el, setClass, setText, tap } from './dom.js';
@@ -22,6 +22,14 @@ const TOUR = PLACES.length * (WATCH + 4) * 1000; // ms for all of them
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const percent = (v) => `${Math.round(v * 100)} %`;
 const after = (ms) => `${(ms / 1000).toFixed(1)} s`;
+// The test of the graphics chip from the first visit once more, now that the chip is awake, and for longer. On an iPhone the first one was far off.
+const chipNow = () => {
+  try {
+    return testChip(300).toFixed(2);
+  } catch {
+    return '?';
+  }
+};
 const button = (spec, run, ...kids) => tap(el(spec, { type: 'button' }, ...kids), run);
 
 export class Check {
@@ -48,6 +56,7 @@ export class Check {
 
   stop(why = '') {
     this.stopped ??= why;
+    this.ui.back.changed();
   }
 
   async start() {
@@ -69,6 +78,7 @@ export class Check {
         ui.intro.leave();
         game.input.unlock?.();
         // Right after the start the last details are still made, and that disturbs the pictures.
+        game.programs.hurry();
         for (let i = 0; i < 160 && game.completeAt === 0 && this.stopped === null; i++) {
           this.until = performance.now() + TOUR;
           this.tell('the last details');
@@ -128,7 +138,7 @@ export class Check {
     if (place.walk) input.held.add('up');
     if (place.run) input.held.add('run');
     const gaps = [], from = performance.now();
-    let last = 0, shown = null;
+    let last = 0, shown = null, look = '';
     await new Promise((done) => {
       const ask = setInterval(() => {
         this.tell(place.name);
@@ -141,6 +151,7 @@ export class Check {
         last = now;
         if (t < 1200 + WATCH * 1000) return;
         shown = this.snap();
+        look = `, sharpness ${game.scale.toFixed(2)}${game.chip.ms === null ? '' : `, chip ${game.chip.ms.toFixed(1)} ms`}`;
         const lost = misplaced(game.scene);
         if (lost) troubles.push(`${place.name}: ${lost} things are drawn in the wrong place`);
         game.tally = null;
@@ -148,7 +159,7 @@ export class Check {
       };
     });
     game.tally = null;
-    return { name: place.name, shown, ...judge(gaps) };
+    return { name: place.name, shown, look, ...judge(gaps) };
   }
 
   // Into a monorail train that leaves Bukit Bintang.
@@ -230,17 +241,18 @@ export class Check {
     const { browser, system } = describe(nav.userAgent, nav.maxTouchPoints);
     // Newer browsers for Android tell the model only when they are asked.
     const more = await nav.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).catch(() => null);
-    const line = (p) => `${p.name}: ${Math.round(p.rate)} a second, ${percent(p.even)} even, longest wait ${Math.round(p.longest)} ms${p.shown ? `, picture ${p.shown.word} (${Math.round(p.shown.mean)}/${Math.round(p.shown.spread)}/${Math.round(p.shown.black * 100)})` : ''}`;
-    const now = new Date(), here = new Date(now - now.getTimezoneOffset() * 60000);
+    const line = (p) => `${p.name}: ${Math.round(p.rate)} a second, ${percent(p.even)} even, longest wait ${Math.round(p.longest)} ms${p.look ?? ''}${p.shown ? `, picture ${p.shown.word} (${Math.round(p.shown.mean)}/${Math.round(p.shown.spread)}/${Math.round(p.shown.black * 100)})` : ''}`;
+    const next = nextLevel(), now = new Date(), here = new Date(now - now.getTimezoneOffset() * 60000);
     return [
       `Klang Valley 3D, ${here.toISOString().slice(0, 16).replace('T', ' ')}`,
       `${all.text}: ${Math.round(all.rate)} pictures a second, ${percent(all.even)} even`,
       ...parts.map(line),
-      game.lite ? `Light version. ${this.ui.intro.reason ?? ''}` : `Level ${game.level}${game.like === game.level ? '' : ` (now like ${game.like})`}, sharpness ${game.scale?.toFixed(2)}, screen of ${(1000 / game.pace.period).toFixed(0)} Hz, ${game.pace.every === 1 ? 'a picture for every refresh' : `a picture for every ${game.pace.every} refreshes`}, ${game.pace.work} of 3 steps of less`,
+      game.lite ? `Light version. ${this.ui.intro.reason ?? ''}` : `Level ${game.level}${game.like === game.level ? '' : ` (now like ${game.like})`}, sharpness ${game.scale?.toFixed(2)}, screen of ${(1000 / game.pace.period).toFixed(0)} Hz${game.pace.period > 25 ? ' (does the device save power?)' : ''}, ${game.pace.every === 1 ? 'a picture for every refresh' : `a picture for every ${game.pace.every} refreshes`}, ${game.pace.work} of 3 steps of less${next === game.level ? '' : `, next visit: ${next}`}`,
       `Ready after ${after(this.ui.intro.readyAt ?? 0)}${game.completeAt === 0 ? ', details still missing' : game.completeAt ? `, all details after ${after(game.completeAt)}` : ''}`,
+      ...(game.steps ? [`Steps of the start: ${game.steps.map(([name, ms]) => `${name} ${after(ms)}`).join(', ')}`] : []),
       `${browser}, ${more?.model ? `${more.model}, ` : ''}${system}${more?.platformVersion ? ` (${more.platformVersion})` : ''}`,
       `Screen ${innerWidth} × ${innerHeight} at ${+devicePixelRatio.toFixed(2)}, ${nav.deviceMemory ? `${nav.deviceMemory} GB or more, ` : ''}${nav.hardwareConcurrency ?? '?'} cores`,
-      `Graphics ${found?.name ?? 'unknown'}, speed ${found?.chip ?? '?'}`,
+      `Graphics ${found?.name ?? 'unknown'}, speed ${found?.chip ?? '?'}${game.lite ? '' : `, now ${chipNow()}`}`,
       `Processor speed ${(await brainSpeed()).toFixed(2)}`,
       ...(game.spoilt?.length ? [`Left out, because this device draws it wrong: ${game.spoilt.join(', ')}`] : []),
       troubles.length ? `Errors:\n${troubles.join('\n')}` : 'No errors',

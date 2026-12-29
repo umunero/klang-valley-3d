@@ -187,7 +187,11 @@ export function galleriesOf(exits) {
 }
 
 // Did somebody who went from one place in the ticket hall to another one pass its gates?
-export function passedGates({ L, exits, galleries }, u0, v0, u1, v1) {
+export function passedGates({ L, exits, galleries, st }, u0, v0, u1, v1) {
+  for (const e of st?.doors ?? []) {
+    const line = (e.side > 0 ? L.v1 : L.v0) - e.side * GATES;
+    if (Math.abs(u1 - e.u) < 2.2 && (v0 - line) * (v1 - line) < 0) return true;
+  }
   for (const e of exits) {
     const line = (e.side > 0 ? L.v1 : L.v0) - e.side * GATES;
     if (!e.shape.gallery && Math.abs(u1 - e.u) < 2.2 && (v0 - line) * (v1 - line) < 0) return true;

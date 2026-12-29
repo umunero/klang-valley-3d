@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  BRAKE, DISTANCES, asBig, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents, noGaps,
-  noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  BRAKE, DISTANCES, asBig, evenLines, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents, noGaps,
+  noHeavierThanOthers, plainOnWeakDevices, platesFree, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 test('it is as long, wide and high as the real one', () => asBig('kancil', { length: 3.365, width: 1.405, height: 1.415 }));
@@ -56,7 +56,7 @@ test('a third brake lamp shines behind the rear window', () => {
   assert.ok(lamp.length > 0 && lamp.every(({ at }) => at[0] < -1.4 && at[1] > 0.88 && at[1] < 1 && Math.abs(at[2]) < 0.1), `${lamp.length} points`);
 });
 
-test('one can read the number plates from outside', () => platesReadable('kancil', [0.39, 0.39]));
+test('both number plates are there, and nothing lies over them', () => platesFree('kancil', [0.39, 0.39]));
 
 test('dark lines run around the doors, the bonnet and the tailgate', () => {
   const wrong = [], { on: line, crossed } = lines('kancil');
@@ -102,6 +102,8 @@ test('nothing of the inside sticks out of the car', () => insideStaysInside('kan
 test('the glass of every window touches its rubber all around', () => glassInItsRubber('kancil'));
 
 test('the steering wheel stands free in front of the dashboard', () => steeringWheelFree('kancil'));
+
+test('the dark lines are as wide on one side of a gap as on the other', () => evenLines('kancil', 15));
 
 test('it takes no more triangles than the other cars', () => noHeavierThanOthers('kancil'));
 

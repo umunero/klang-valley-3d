@@ -1,6 +1,7 @@
 // The person you control: walking, running, jumping, and the camera that follows.
 
 import { clamp, ease, turnTo } from '../core/math.js';
+import { STEEP } from '../world/solids.js';
 import { Avatar } from './avatar.js';
 import { LOOKS, RATIO, SIZE, TALL } from './avatar-dress.js';
 
@@ -30,6 +31,7 @@ export class Player {
     this.aloft = false; // on a high bridge, or in the air above it?
     this.held = false; // has the water below the bridge stopped the jump at its rail?
     this.up = 0; // how far a pavement lifts the feet above the floor below it
+    this.solids = null; // what they walk on just now, for their feet, see soles.js
     this.dt = undefined; // the step of the game at this picture, set by the game before it draws (without it the avatar takes the clock)
     // In a train: the nearest point of the rail above, seen from the body (x ahead, z to the right), the nearest strap and the nearest pole. The train code sets them.
     this.railX = this.railZ = this.strapX = this.strapY = this.strapZ = this.poleX = this.poleZ = undefined;
@@ -76,11 +78,16 @@ export class Player {
       // nor in the water below a bridge. And nobody flies over the edge of the water, as through a gap between two bridges
       if ((this.aloft || (!this.ground && solids.dry(this.x, this.z, at.x, at.z) < 1)) && solids.sinks(at.x, at.z, f)) continue;
       this.aloft = solids.aloft(at.x, at.z, f);
+      const { x, z } = this;
       this.x = at.x;
       this.z = at.z;
       if (this.ground) {
         if (f < this.y - 0.7) this.ground = this.held = false; // walked off an edge
-        else this.y = f;
+        else {
+          // Onto a floor or down from it softly, like up a kerb. A slope is no step.
+          if (Math.abs(f - this.y) > 0.03 + STEEP * Math.hypot(this.x - x, this.z - z)) this.up += this.y - f;
+          this.y = f;
+        }
       }
     }
     if (!this.ground) {
@@ -106,13 +113,15 @@ export class Player {
       this.y += this.up;
     }
 
-    this.gait(dt, (this.speed = Math.hypot(this.vx, this.vz)));
+    this.gait(dt, (this.speed = Math.hypot(this.vx, this.vz)), solids);
     this.air = ease(this.air, this.ground ? 0 : 1, 12, dt);
     this.sit = ease(this.sit, 0, 14, dt);
   }
 
-  // How the legs go at this speed. With shorter ones the steps are shorter, and there are more of them.
-  gait(dt, speed) {
+  // How the legs go at this speed. With shorter ones the steps are shorter, and there are more of them. solids: where each foot finds its own ground. The floor of a
+  // train is level, there it is null.
+  gait(dt, speed, solids = null) {
+    this.solids = solids;
     const v = speed / SIZE;
     this.stride = ease(this.stride, speed < 0.2 ? 0 : speed < 4.4 ? clamp(v / 2.4, 0.35, 1.25) : 2, 10, dt);
     this.step += dt * (speed < 0.2 ? 0 : 3.1 + v * 1.42);
@@ -120,6 +129,7 @@ export class Player {
 
   // Standing or sitting still somewhere, for example in a train.
   rest(dt, sit = 0) {
+    this.solids = null;
     this.stride = ease(this.stride, 0, 10, dt);
     this.air = this.high = 0;
     this.sit = ease(this.sit, sit, 9, dt);

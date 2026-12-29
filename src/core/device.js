@@ -54,11 +54,20 @@ function chipName() {
   }
 }
 
+// Loads the page anew, or with another address. From now on nobody may send the browser back in its history: Chrome would forget about the
+// loading (tried on 28 December 2026). See src/ui/back.js.
+export const leaving = { now: false };
+
+export function startAgain(address) {
+  leaving.now = true;
+  if (address) location.assign(address);
+  else location.reload();
+}
+
 // Starts the page again, this time with the city in any case.
 export function tryCity() {
   write('sessionStorage', WISH, true);
-  if (read('sessionStorage', WISH)) location.reload();
-  else location.assign('?3d');
+  startAgain(read('sessionStorage', WISH) ? '' : '?3d');
 }
 
 // Gives one of FLAT if this device should start without the city, otherwise null.
@@ -84,8 +93,7 @@ export async function whyFlat({ asked = false, force = false } = {}) {
 // the lesson and the map.
 export function goFlat() {
   save({ weak: true });
-  if (/[?&]3d\b/.test(location.search)) location.assign('?2d');
-  else location.reload();
+  startAgain(/[?&]3d\b/.test(location.search) ? '?2d' : '');
 }
 
 // Did the last visit end with a crash?
@@ -99,14 +107,15 @@ async function lastVisit() {
   if (Date.now() - note.at < 7 * 864e5) tooMuch(note.level);
 }
 
-// The city was too much at this level: use a lower one from now on. The second time this counts for good.
+// The city was too much at this level: use a lower one from now on. It gets another chance after some days, but only one: the second time this
+// counts for good.
 export function tooMuch(level) {
   const at = ORDER.indexOf(level), times = (settings.fell?.[level] ?? 0) + 1;
   const changes = { fell: { ...settings.fell, [level]: times } };
   if (at > 0) {
     const { found } = settings;
     changes.level = 'auto';
-    if (found) changes.found = { ...found, level: ORDER[Math.min(at - 1, Math.max(0, ORDER.indexOf(found.level)))], ...(times > 1 ? { most: ORDER[at - 1], since: undefined } : {}) };
+    if (found) changes.found = { ...found, level: ORDER[Math.min(at - 1, Math.max(0, ORDER.indexOf(found.level)))], most: ORDER[at - 1], since: times > 1 ? undefined : Date.now(), days: Math.max(9, found.days ?? 0) };
   }
   save(changes);
 }

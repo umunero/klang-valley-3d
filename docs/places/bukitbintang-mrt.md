@@ -4,7 +4,7 @@ Begun on 25 December 2026, after the owner said: "the mrt bukit bintang station 
 [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). The street above it and the monorail are in
 [bukitbintang.md](bukitbintang.md).
 
-**Where it stands, 27 December 2026.** The owner looked at it in the game and said: **"mrt station is good".** It comes into `main` with [pull request 69](https://github.com/umunero/klang-valley-3d/pull/69). One walks through all of it: both
+**Where it stands, 27 December 2026.** The owner looked at it in the game and said: **"mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)). One walks through all of it: both
 platforms, the open shaft, the red wall, the escalators and both stairs are built, the hall with its gates, desks, signs and ways up too. The lift has its doors on all three levels, but
 one cannot ride in it.
 
@@ -229,7 +229,7 @@ It looks at every sign from close by, whether something hides it, and at all fac
 The station was moved by itself, without writing the whole map anew: `npm run data:stations` reads
 [scripts/lib/settle.mjs](../../scripts/lib/settle.mjs) and changes only the tracks near the station and the station in
 `public/data/transit.bin`. `npm run data:build` does the same at its end. The tracks are level and straight along the platforms. The steepest place before
-and behind them is 3.2 %.
+and behind them is 3.2 %. The lower track towards Tun Razak Exchange lies lower since 27 December 2026, so that the two tunnels no longer run into each other, see [there](trx.md#the-tunnels-around-the-station).
 
 ## On foot through the station
 

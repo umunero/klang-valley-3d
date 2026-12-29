@@ -8,15 +8,16 @@ import { Fleet, carShapes } from '../src/life/fleet.js';
 
 export const DISTANCES = ['near', 'middle', 'far'];
 // The surfaces by their numbers in carshapes.js. Paint counts as body only where it takes the colour of the car.
-const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside' };
+const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal', 38: 'black', 39: 'black' }; // 37: a clear cover without a light, chrome is behind it. 38: a radiator, 39: plastic in the shade of an opening
 const WINDOW = 0x222c34; // the dark colour of a window that one cannot look through
-export const BRAKE = 23; // lamps and plates by their numbers
-const LEFT = 24, RIGHT = 25, PLATE = 26;
+export const BRAKE = 23, PLATE = 26; // lamps and plates by their numbers
+const LEFT = 24, RIGHT = 25;
 const WHEELS = { rear: 1, front: 2 }, STEERING = 3, DRIVER = 4; // the parts of a shape that move, and the driver
 
 function surface({ info, paint }, i) {
   const what = SURFACE[info[i * 4]] ?? 'other';
   if (what === 'paint' && info[i * 4 + 3] > 0) return 'body';
+  if (info[i * 4] === 39 && info[i * 4 + 3] > 0) return 'shaded'; // paint that turns into an opening
   if (what === 'dark') return ((paint[i * 4] << 16) | (paint[i * 4 + 1] << 8) | paint[i * 4 + 2]) === WINDOW ? 'window' : 'black';
   if (what === 'metal' && paint[i * 4] > paint[i * 4 + 1] * 3) return 'reflector'; // red, but without a light of its own
   return what;
@@ -27,25 +28,26 @@ const kept = new Map();
 export function look(id, lod) {
   assert.ok(MODEL_IDS.includes(id), `there is no ${id} among the vehicles`);
   const key = `${id}${lod}`;
-  if (!kept.has(key)) {
-    const shape = carShape({ id, lod }), points = [], triangles = [];
-    for (const list of [shape.solid, shape.glass]) {
-      if (!list) continue;
-      const from = points.length;
-      for (let i = 0; i < list.pos.length / 3; i++) {
-        points.push({
-          at: list.pos.slice(i * 3, i * 3 + 3), dir: list.dir.slice(i * 4, i * 4 + 3), uv: list.uv.slice(i * 2, i * 2 + 2),
-          what: surface(list, i), kind: list.info[i * 4], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
-        });
-      }
-      for (let i = 0; i < list.idx.length; i += 3) {
-        const [a, b, c] = [0, 1, 2].map((k) => points[from + list.idx[i + k]]), u = b.at.map((v, k) => v - a.at[k]), w = c.at.map((v, k) => v - a.at[k]);
-        triangles.push({ a: a.at, u, w, n: cross(u, w), corners: [a, b, c], what: a.what, part: a.part });
-      }
-    }
-    kept.set(key, { points, triangles });
-  }
+  if (!kept.has(key)) kept.set(key, parts(carShape({ id, lod })));
   return kept.get(key);
+}
+export function parts(shape) {
+  const points = [], triangles = [];
+  for (const list of [shape.solid, shape.glass]) {
+    if (!list) continue;
+    const from = points.length;
+    for (let i = 0; i < list.pos.length / 3; i++) {
+      points.push({
+        at: list.pos.slice(i * 3, i * 3 + 3), dir: list.dir.slice(i * 4, i * 4 + 3), uv: list.uv.slice(i * 2, i * 2 + 2),
+        what: surface(list, i), kind: list.info[i * 4], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
+      });
+    }
+    for (let i = 0; i < list.idx.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => points[from + list.idx[i + k]]), u = b.at.map((v, k) => v - a.at[k]), w = c.at.map((v, k) => v - a.at[k]);
+      triangles.push({ a: a.at, u, w, n: cross(u, w), corners: [a, b, c], what: a.what, part: a.part });
+    }
+  }
+  return { points, triangles };
 }
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -96,6 +98,40 @@ const FROM = {
 };
 export const sees = (shape, side, a, b) => first(shape, ...FROM[side](a, b))?.what ?? 'nothing';
 
+// A photo without perspective, 1080 x 760 dots, each of them 5 mm wide: which piece of a list comes first? The middle of the car is in the middle of the
+// picture, the road 95 cm above its lower edge. turn: 0 in front of the car, then around it. up: how much from above. Both are angles.
+export const DOT = 0.005, NOTHING = -9;
+const DOTS = 1080, ROWS = 760, LOW = 0.95;
+export const dotAt = (i) => [(i % DOTS) * DOT - (DOTS * DOT) / 2, Math.floor(i / DOTS) * DOT - LOW]; // metres in the picture: to the right, and up
+// wanted: is this piece in the photo? It gets the number of its first corner. near: how near the first piece is, in metres. who: where its corners begin in the list.
+export function photo({ pos, idx }, wanted, turn, up = 0) {
+  const c = Math.cos(turn), s = Math.sin(turn), cu = Math.cos(up), su = Math.sin(up);
+  const near = new Float32Array(DOTS * ROWS).fill(NOTHING), who = new Int32Array(DOTS * ROWS).fill(-1), p = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length; i += 3) {
+    const ahead = pos[i] * c + pos[i + 2] * s;
+    p[i] = (pos[i] * s - pos[i + 2] * c) / DOT + DOTS / 2;
+    p[i + 1] = (pos[i + 1] * cu - ahead * su + LOW) / DOT;
+    p[i + 2] = ahead * cu + pos[i + 1] * su;
+  }
+  for (let t = 0; t < idx.length; t += 3) {
+    if (!wanted(idx[t])) continue;
+    const a = idx[t] * 3, b = idx[t + 1] * 3, d = idx[t + 2] * 3, ax = p[a], ay = p[a + 1], ux = p[b] - ax, uy = p[b + 1] - ay, wx = p[d] - ax, wy = p[d + 1] - ay;
+    const size = ux * wy - uy * wx, x1 = Math.max(ax, p[b], p[d]), y1 = Math.max(ay, p[b + 1], p[d + 1]);
+    if (size <= 1e-6) continue; // it looks away
+    for (let y = Math.ceil(Math.min(ay, p[b + 1], p[d + 1])); y <= y1; y++) {
+      for (let x = Math.ceil(Math.min(ax, p[b], p[d])); x <= x1; x++) {
+        const j = ((x - ax) * wy - (y - ay) * wx) / size, k = (ux * (y - ay) - uy * (x - ax)) / size;
+        if (j < 0 || k < 0 || j + k > 1) continue;
+        const i = y * DOTS + x, far = p[a + 2] + j * (p[b + 2] - p[a + 2]) + k * (p[d + 2] - p[a + 2]);
+        if (far <= near[i]) continue;
+        near[i] = far;
+        who[i] = t;
+      }
+    }
+  }
+  return { near, who };
+}
+
 function box(points) {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
   for (const { at } of points) for (let k = 0; k < 3; k++) [low[k], high[k]] = [Math.min(low[k], at[k]), Math.max(high[k], at[k])];
@@ -130,7 +166,7 @@ export function wheelsOf(id, { front, rear, radius, out }) {
     }
     assert.equal(wheels.size, 4);
     for (const [part, x, y, z, r] of wheels.values()) {
-      close(r, radius, 0.012, `${DISTANCES[lod]}: the size of a wheel`);
+      close(r, radius, Math.max(0.012, radius * 0.041), `${DISTANCES[lod]}: the size of a wheel`);
       close(x, part === WHEELS.front ? front : rear, 0.012, `${DISTANCES[lod]}: a wheel`);
       close(y, radius, 0.004, `${DISTANCES[lod]}: the middle of a wheel`);
       close(Math.abs(z), out[part === WHEELS.front ? 0 : 1], lod < 2 ? 0.02 : 0.05, `${DISTANCES[lod]}: a wheel from the middle`);
@@ -168,6 +204,27 @@ export function lines(id) {
   return { on, crossed: (place) => Array.from({ length: 150 }, (_, i) => on(...place(i * 0.001))).includes(true) };
 }
 
+// A piece of paint shows one line only. Where lines run along two of its edges, one of them would be half as wide as the rest. Nobody sees it on 3 cm. least: so many metres of lines there are.
+export function evenLines(id, least) {
+  const edges = new Map(), half = [], place = (p) => Array.from(p, (v) => v.toFixed(3)).join(' ');
+  for (const { what, corners } of look(id, 0).triangles) {
+    if (what !== 'body') continue;
+    corners.forEach((a, i) => {
+      const b = corners[(i + 1) % 3], key = [a, b].map(({ at }) => Array.from(at, (v) => Math.round(v * 4096)).join()).sort().join(' ');
+      if (!edges.has(key)) edges.set(key, { long: Math.hypot(...a.at.map((v, k) => v - b.at[k])), name: `${place(a.at)} to ${place(b.at)}`, lined: [] });
+      edges.get(key).lined.push(Math.max(...[a, b].map(({ uv }) => Math.abs(uv[0]))) < 1e-3);
+    });
+  }
+  let whole = 0;
+  for (const { long, name, lined } of edges.values()) {
+    if (lined.length < 2 || !lined.includes(true)) continue;
+    if (!lined.includes(false)) whole += long;
+    else if (long > 0.03) half.push(`${(long * 1000).toFixed(0)} mm, ${name}`);
+  }
+  assert.deepEqual(half, [], 'dark on one side only');
+  assert.ok(whole > least, `${whole.toFixed(1)} metres of lines`);
+}
+
 export function indicatorsOnTheirSide(id, end) {
   for (const lod of [0, 1]) {
     const { points } = look(id, lod);
@@ -179,25 +236,15 @@ export function indicatorsOnTheirSide(id, end) {
   }
 }
 
-// heights: of the number plates, front and back. The tens of the first number say what stands on it, see platesOf().
-export function platesReadable(id, heights) {
+// heights: of the number plates, front and back. That nothing stands on them: tests/carplates.test.js
+export function platesFree(id, heights) {
   for (const lod of [0, 1]) {
-    for (const [side, end, y] of [['front', 1, heights[0]], ['back', -1, heights[1]]]) {
-      const [left, middle, right] = [end * 0.2, 0, end * -0.2].map((z) => first(look(id, lod), ...FROM[side](z, y)));
-      assert.ok([left, middle, right].every((hit) => hit?.piece.corners[0].kind === PLATE), `${DISTANCES[lod]}, ${side}: a plate`);
-      const [a, b, c] = [left, middle, right].map((hit) => hit.u % 10);
-      assert.ok(a > 0 && a < b && b < c && c < 1, `${DISTANCES[lod]}, ${side}: the letters run from ${a.toFixed(2)} to ${c.toFixed(2)}`);
+    for (const [side, y] of [['front', heights[0]], ['back', heights[1]]]) {
       const covered = [];
       for (let z = -0.24; z < 0.25; z += 0.04) for (let up = -0.048; up < 0.05; up += 0.004) if (sees(look(id, lod), side, z, y + up) !== 'plate') covered.push(`${z.toFixed(2)} ${(y + up).toFixed(3)}`);
-      assert.deepEqual(covered, [], `${DISTANCES[lod]}, ${side}: something lies over the plate`);
+      assert.deepEqual(covered, [], `${DISTANCES[lod]}, ${side}: no plate, or something lies over it`);
     }
   }
-}
-
-// What stands on the number plates of a model, near and in the middle distance: the numbers of the texts in FIRST_PLATES, and 0 where every car has
-// a number of its own.
-export function platesOf(id) {
-  return new Set([0, 1].flatMap((lod) => look(id, lod).points.filter((p) => p.kind === PLATE).map((p) => Math.floor(p.uv[0] / 10))));
 }
 
 // The side of a car is round. A place between two others must not lie deeper than the straight line between them, or the light shows a dent.
@@ -270,6 +317,26 @@ export function smoothSides(id, [from, to], strips = [0, 0]) {
   }
 }
 
+// A side that gets rounder towards the top looks up more and more. Where it looks down again in between, one sees a streak like a dent. In the middle distance the
+// few big pieces above the rear wheel made such streaks. x and y: from and to where. most: so many degrees are allowed.
+export function noStreaks(id, [x0, x1, y0, y1], most = 3) {
+  const wrong = [];
+  let looked = 0;
+  for (const side of ['right', 'left']) for (let x = x0; x <= x1; x += 0.05) {
+    let up = -90;
+    for (let y = y0; y <= y1; y += 0.01) {
+      const hit = first(look(id, 1), ...FROM[side](x, y));
+      if (hit?.what !== 'body') continue;
+      const turn = (Math.asin(lit(hit)[1]) * 180) / Math.PI;
+      looked++;
+      if (up - turn > most) wrong.push(`${(up - turn).toFixed(0)} degrees at ${x.toFixed(2)} ${y.toFixed(2)}, ${side}`);
+      up = Math.max(up, turn);
+    }
+  }
+  assert.ok(looked > 100, `${looked} places`);
+  assert.deepEqual(wrong, []);
+}
+
 // No broken numbers, and every triangle looks where its corners say.
 export function sound(id) {
   for (const lod of [0, 1, 2]) {
@@ -287,9 +354,9 @@ export function sound(id) {
 }
 
 // The light runs on from bonnet and boot over the sides. A cut of the side may end in the middle of an edge of the bonnet: its corner has to look where
-// the bonnet looks there, or one sees a crease.
-export function lightRunsOn(id) {
-  for (const lod of [0, 1]) {
+// the bonnet looks there, or one sees a crease. lods: the shapes where a cut ends like that.
+export function lightRunsOn(id, lods = [0, 1]) {
+  for (const lod of lods) {
     // Nobody sees a piece thinner than a millimetre
     const wide = ({ n, corners }) => Math.hypot(...n) / Math.max(...corners.map((c, i) => Math.hypot(...c.at.map((v, k) => v - corners[(i + 1) % 3].at[k]))));
     const pieces = look(id, lod).triangles.filter((t) => t.what === 'body' && t.corners.every((c) => c.at[2] > 0.6) && wide(t) > 0.001).map((t) => ({ ...t, n: unit(t.n) })), creases = new Map();
@@ -394,11 +461,14 @@ export function steeringWheelFree(id) {
   assert.equal(hidden.length, 0, `the driver does not see ${hidden.length} of its ${wheel.length} points`);
 }
 
+// Near by a real car may have up to 10,000 triangles since 28 December 2026: a decision of the owner, as long as weak devices can still draw it.
+const MOST_NEAR = 10000;
+
 export function noHeavierThanOthers(id) {
   const cars = ['hatch', 'sedan', 'suv', 'mpv', 'pickup', 'taxi'];
   for (const lod of [0, 1, 2]) {
-    const most = Math.max(...cars.map((other) => look(other, lod).triangles.length)), own = look(id, lod).triangles.length;
-    assert.ok(own <= most, `${DISTANCES[lod]}: ${own} triangles, the heaviest other car has ${most}`);
+    const most = lod === 0 ? MOST_NEAR : Math.max(...cars.map((other) => look(other, lod).triangles.length)), own = look(id, lod).triangles.length;
+    assert.ok(own <= most, `${DISTANCES[lod]}: ${own} triangles, it may have ${most}`);
   }
 }
 

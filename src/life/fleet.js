@@ -8,12 +8,13 @@ import { Seen } from '../core/seen.js';
 import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
-import { CAR_GLSL, MODELS, MODEL_IDS, carPaint, carShape } from './carshapes.js';
+import { CAR_GLSL, MODELS, MODEL_IDS, SOLID, carPaint, carShape } from './carshapes.js';
+import { CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js';
 
 const GONE = 1500; // metres: beyond this nothing is drawn
 const SHADE = 9; // metres that a shadow may be longer than its car
 // On weak devices these look like others from far away, so that fewer kinds have to be drawn.
-const ALIKE = { hatch: 'sedan', suv: 'sedan', mpv: 'sedan', taxi: 'sedan', pickup: 'sedan', kancil: 'sedan', saga: 'sedan', wira: 'sedan', myvi: 'sedan', delivery: 'bike' };
+const ALIKE = { hatch: 'sedan', suv: 'sedan', mpv: 'sedan', taxi: 'sedan', pickup: 'sedan', kancil: 'sedan', saga: 'sedan', wira: 'sedan', myvi: 'sedan', bezza: 'sedan', axia: 'sedan', viva: 'sedan', savvy: 'sedan', gen2: 'sedan', waja: 'sedan', inspira: 'sedan', kenari: 'sedan', neo: 'sedan', rusa: 'sedan', arena: 'sedan', delivery: 'bike' };
 const STRIDE = 16; // numbers per car given to the graphics card
 const QUEUE = 17; // numbers per car waiting for show()
 const NONE = {};
@@ -23,7 +24,7 @@ attribute vec4 aMore; // what the point belongs to and what it turns around
 attribute vec4 aAt; // x, y, z, direction
 attribute vec4 aPose; // slope of the road, steering, wheel angle, lean of the body
 attribute vec4 aState; // brake, indicator, lamps, plate number * 4 + leans * 2 + driver
-attribute vec4 aTint; // colour, nose dip
+attribute vec4 aTint; // colour (2 more in the red of a metallic one), nose dip
 varying vec4 vCar;
 vec2 turned(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 // point: 1 for places, 0 for directions.
@@ -55,31 +56,50 @@ vec3 carPose(vec3 p, float point) {
 }
 `;
 const PLACE = 'transformed = carPose(transformed, 1.0) + aAt.xyz;';
-const PAINTED = `vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * aTint.rgb, aInfo.w / 255.0);
+const PAINTED = `vWay = vec2(cos(aAt.w), sin(aAt.w));
+  vBowl = aMore.w < 0.5 ? aMore.xyz : vec3(0.0);
+  vSkin = vec4(aMore.w > 0.5 && aMore.w < 2.5 ? (transformed - aMore.xyz) / aMore.y : transformed, step(1.5, aTint.r));
+  vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * vec3(aTint.r - 2.0 * vSkin.w, aTint.gb), aInfo.w / 255.0);
   vCar = vec4(aState.xyz, floor(aState.w / 4.0));
   ${PLACE}`;
 const NORMAL = 'objectNormal = carPose(objectNormal, 0.0);';
 
-function materials() {
+// Glass stands in the list twice: the first time only the panes that look away from the viewer are drawn, the second time those that look at them.
+// Else the windscreen can lie as a dark patch over the rear window through which one sees it.
+function twice({ pos, dir, paint, info, uv, more, idx }) {
+  const n = pos.length / 3, two = (list) => { const out = new list.constructor(list.length * 2); out.set(list); out.set(list, list.length); return out; };
+  const out = { pos: two(pos), dir: two(dir), paint: two(paint), info: two(info), uv: two(uv), more: more && two(more), idx: two(idx) };
+  for (let i = 0; i < n; i++) { out.info[i * 4 + 1] = 0; out.info[(n + i) * 4 + 1] = 255; }
+  for (let i = idx.length; i < out.idx.length; i++) out.idx[i] += n;
+  return out;
+}
+
+export const PANE = 'vec4(0.012, 0.022, 0.02, 0.45)'; // the glass of the cars: tinted a little
+
+// The place on the car and whether its paint is metallic, the direction of the car, and the reflector behind the cover of a lamp.
+const MORE = 'varying vec4 vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;';
+
+// plain: for weak devices, see plainLight(). There is one material for all solid parts and one for all glass, so no car costs a change of material.
+// tint: the glass of all cars, or undefined where every vehicle has its own.
+function materials(plain, tint) {
   const solid = richMaterial('fleet', {
-    vertexTop: TOP,
+    vertexTop: `${TOP}${MORE}`,
     vertex: PAINTED,
     normal: NORMAL,
-    top: `varying vec4 vCar; uniform vec3 uSunPower;\n${CAR_GLSL}`,
-    color: carPaint('vCar'),
-    // The sun glints on clear coat and glossy parts.
-    light: `if (vInfo.x > 19.5 && gloss > 0.2) {
-      float hit = max(dot(reflect(dir, wn), uSun), 0.0);
-      glow += uSunPower * sunLeft * (pow(hit, 90.0) * 0.45 + pow(hit, 9.0) * 0.025) * gloss;
-    }`,
+    top: `varying vec4 vCar; ${MORE}\n${plain ? PLAIN_TOP : CAR_TOP}${CAR_GLSL}`,
+    color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'),
+    light: plain ? plainLight('vSkin.xyz', 'vBowl') : carLight('vSkin.xyz', 'vWay', 'vBowl'),
   });
-  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL });
+  const glass = glassMaterial('fleet', { // the first line: see twice()
+    vertexTop: TOP, vertex: PLACE, normal: NORMAL, first: 'if (gl_FrontFacing == (vInfo.y < 0.5)) discard;\n',
+    ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint,
+  });
   const shadow = tune(new THREE.MeshDepthMaterial(), 'fleet-shadow', { vertexTop: TOP, vertex: PLACE });
   return { solid, glass, shadow };
 }
 
 // The light of the head lamps on the road: a soft patch that is added to what is there.
-function beams(max) {
+export function beams(max) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, 0, 0, 1, 1, 0, 1, 1, 0, -1], 3));
   g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -132,33 +152,41 @@ export class Fleet {
   // parent: what the meshes are added to. shapes: see carShapes(). max: most vehicles per frame.
   // quality.inside: metres up to which cars have an inside and windows to look through.
   // quality.shape: metres up to which they have their exact shape, further away they are very plain.
-  constructor(parent, quality, shapes, max = 200) {
+  // models: which vehicles there are, others than those of the streets: see src/transit/road/index.js.
+  constructor(parent, quality, shapes, max = 200, models = MODELS) {
     this.max = max;
     this.quality = quality;
     this.seen = new Seen();
     this.n = 0;
     this.group = new THREE.Group();
     parent.add(this.group);
-    this.materials = materials();
+    this.materials = materials(quality.plain, models === MODELS ? PANE : undefined);
     this.queue = new Float64Array(max * QUEUE);
-    this.index = Object.fromEntries(MODEL_IDS.map((id, i) => [id, i]));
-    this.models = MODEL_IDS.map((id) => MODELS[id]);
+    const ids = Object.keys(models);
+    this.index = Object.fromEntries(ids.map((id, i) => [id, i]));
+    this.models = ids.map((id) => models[id]);
     // One set of meshes per model and distance.
     this.sets = shapes.map((shape, i) => this.make(shape, i % 3, quality.shadows));
-    this.far = MODEL_IDS.map((id) => this.index[(quality.plain && ALIKE[id]) || id] * 3 + 2); // what a model looks like from far away
+    this.far = ids.map((id) => Fleet.looks(id, quality.plain, ids) * 3 + 2); // what a model looks like from far away
     this.beams = beams(max);
     this.group.add(this.beams.mesh);
     // What the last show() drew.
     this.stats = { near: 0, mid: 0, far: 0, triangles: 0 };
   }
 
+  // The number of the model that this one looks like from far away. ids: all models there are.
+  static looks(id, plain, ids = MODEL_IDS) {
+    const like = plain ? ids.indexOf(ALIKE[id]) : -1;
+    return like < 0 ? ids.indexOf(id) : like;
+  }
+
   make(shape, lod, shadows) {
-    const data = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * STRIDE), STRIDE);
+    const data = new THREE.InstancedInterleavedBuffer(new Float32Array(shape.solid ? this.max * STRIDE : 0), STRIDE);
     data.setUsage(THREE.DynamicDrawUsage);
     const set = { data, count: 0, meshes: [], triangles: 0 };
     for (const key of ['solid', 'glass']) {
       if (!shape[key]) continue;
-      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(shape[key]);
+      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(key === 'glass' ? twice(shape[key]) : shape[key]);
       g.index = index;
       for (const a in attributes) g.setAttribute(a, attributes[a]);
       ['aAt', 'aPose', 'aState', 'aTint'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(data, 4, i * 4)));
@@ -171,7 +199,7 @@ export class Fleet {
         mesh.receiveShadow = lod === 0;
         mesh.customDepthMaterial = this.materials.shadow;
       }
-      set.triangles += g.index.count / 3;
+      set.triangles += shape[key].idx.length / 3; // glass counts once
       this.group.add(mesh);
       set.meshes.push(mesh);
     }
@@ -186,7 +214,7 @@ export class Fleet {
   //   brake   0 to 1          signal -1 left, 0 off, 1 right
   //   lights  0 to 1          driver false for an empty vehicle (parked)
   //   bank    lean of the body (of the whole motorbike), positive to the right
-  //   dip     nose down       plate  any whole number: which number plate it has
+  //   dip     nose down       plate  any whole number, its own one: the shirt of the driver and the route of a bus hang on it. The plates are blank
   add(model, x, y, z, turn, slope = 0, o = NONE) {
     const m = this.index[model];
     if (m === undefined || this.n >= this.max) return false;
@@ -206,7 +234,7 @@ export class Fleet {
     q[i + 10] = o.signal ?? 0;
     q[i + 11] = o.lights ?? 0;
     q[i + 12] = (Math.abs(plate | 0) % 100000) * 4 + (this.models[m].leans ? 2 : 0) + (o.driver === false || o.driver === 0 ? 0 : 1);
-    q[i + 13] = ((color >> 16) & 255) / 255;
+    q[i + 13] = ((color >> 16) & 255) / 255 + (SOLID.has(color) ? 0 : 2);
     q[i + 14] = ((color >> 8) & 255) / 255;
     q[i + 15] = (color & 255) / 255;
     q[i + 16] = o.dip ?? 0;
@@ -258,12 +286,21 @@ export class Fleet {
         set.meshes[m].visible = set.count > 0;
         set.meshes[m].geometry.instanceCount = set.count;
       }
-      if (set.count) set.data.needsUpdate = true;
+      // Only the part that is used goes to the graphics chip.
+      if (set.count) {
+        set.data.clearUpdateRanges();
+        set.data.addUpdateRange(0, set.count * STRIDE);
+        set.data.needsUpdate = true;
+      }
       stats.triangles += set.count * set.triangles;
     }
     beam.mesh.visible = beam.count > 0;
     beam.mesh.geometry.instanceCount = beam.count;
-    if (beam.count) beam.data.needsUpdate = true;
+    if (beam.count) {
+      beam.data.clearUpdateRanges();
+      beam.data.addUpdateRange(0, beam.count * 8);
+      beam.data.needsUpdate = true;
+    }
     this.n = 0;
   }
 
@@ -278,6 +315,13 @@ export class Fleet {
     a[j + 5] = lights * (model.leans ? 0.65 : 1);
     a[j + 6] = model.leans ? 9 : 13;
     a[j + 7] = model.leans ? 0.7 : model.width * 0.62;
+  }
+
+  // One thing of every kind of surface, for programs.js.
+  surfaces() {
+    const all = new Map();
+    this.group.traverse((o) => o.isMesh && (o.castShadow || !all.has(o.material)) && all.set(o.material, o));
+    return [...all.values()];
   }
 
   dispose() {

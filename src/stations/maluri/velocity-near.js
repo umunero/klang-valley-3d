@@ -104,8 +104,10 @@ function escalator(t) {
   const p = (s, o, h) => { const q = w.at(s, 0, o); return [q[0], mix(yA, yB, s / L) + h, q[2]]; };
   const W = 1.1;
   // The floor with its steps (the folds run across), its underside and its sides.
+  const floor = [p(0, -W, 0.03), p(L, -W, 0.03), p(L, W, 0.03), p(0, W, 0.03)];
+  t.floor(floor);
   b.use(0x4a4e52, KIND.ribs, { night: 0.3 });
-  flat(b, [p(0, -W, 0.03), p(L, -W, 0.03), p(L, W, 0.03), p(0, W, 0.03)], UP, [[0, 0], [L, 0], [L, 2 * W], [0, 2 * W]]);
+  flat(b, floor, UP, [[0, 0], [L, 0], [L, 2 * W], [0, 2 * W]]);
   b.use(DARK, KIND.paint, { night: 0.3 });
   flat(b, [p(0, -W, -0.5), p(L, -W, -0.5), p(L, W, -0.5), p(0, W, -0.5)], DOWN);
   for (const k of [-1, 1]) {

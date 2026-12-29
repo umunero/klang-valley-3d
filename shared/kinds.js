@@ -11,6 +11,7 @@ export const AREA = Object.fromEntries(AREAS.map((name, i) => [name, i]));
 // Building styles.
 export const STYLE = { house: 0, shop: 1, flat: 2, office: 3, factory: 4, civic: 5, worship: 6, canopy: 7, parking: 8, condo: 9, mall: 10 };
 export const PITCHED = 16; // added to the style when the roof slopes
+export const KNOWN = 32; // added when the height comes from OpenStreetMap. Without it: measured from satellites, or a guess, see scripts/measure-heights.mjs
 
 // Road classes. Up to SERVICE they are for cars.
 export const ROAD = { motorway: 0, trunk: 1, primary: 2, secondary: 3, tertiary: 4, street: 5, service: 6, plaza: 7, path: 8, steps: 9, track: 10 };

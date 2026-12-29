@@ -1,7 +1,8 @@
 // The bus hub under the LRT viaduct (HAB Pasar Seni): the bay signs, the platform signs, the railings, the yellow paving for
-// blind people and the kerbs. Looked at in the pictures of Platform B and D (Wikimedia Commons, 16 December 2023, and a sheet of
-// pictures up to May 2024), see docs/places/pasarseni.md. Not built: the buses, the people and the viaduct.
+// blind people, the kerbs, and which bus stands at which bay. Looked at in the pictures of Platform B and D (Wikimedia Commons, 16 December 2023, and a sheet of
+// pictures up to May 2024), see docs/places/pasarseni.md. Not built: the people and the viaduct.
 // `boards` are merged into the boards of the station. `BAYS` are the posts: [board, x, z, turn] (the station tests keep clear of them).
+// `BUSES` are the buses: they only stand there, see transit/buses.js.
 //
 // WHERE: the bays of OpenStreetMap are single points, 2 to 8 m from the kerb, and the pictures show the sign about 2 m behind it.
 // So every island has a frame that stands ON ITS KERB (ISLANDS: at, turn) and the pieces are put behind it:
@@ -109,17 +110,17 @@ function platformFace({ back, letter }) {
 }
 
 const SIGNS = {
-  // [colour, bay, line, where it goes]. Seen clearly in the pictures: B1 750, D3 780, and the colours of B, C and D. Not known: where 751, 772,
-  // 640, 650 and 600 go, so no words are written. (A small picture seemed to say "Taman Sri Muda" for 751 and a timetable "Subang Suria" for 772:
-  // too weak for a sign that tourists read.)
+  // [colour, bay, line, where it goes]. Seen clearly in the pictures: B1 750, B3 751 (August 2025), C3 640 and D3 780 with their words, and the colours of
+  // B, C and D. Where the others go is from the timetable and from the board with all lines at this station (December 2026): the words on their real signs
+  // are not known, nor are the numbers of their bays. All sources: docs/places/pasarseni.md.
   signB1: { back: MAROON, code: 'B1', route: '750', to: ['Seksyen 2', 'Shah Alam'] },
-  signB3: { back: MAROON, code: 'B3', route: '751' },
-  signC640: { back: GREEN, code: 'C', route: '640' },
-  signC650: { back: GREEN, code: 'C', route: '650' },
+  signB3: { back: MAROON, code: 'B3', route: '751', to: ['Taman', 'Sri Muda'] },
+  signC640: { back: GREEN, code: 'C3', route: '640', to: ['Sri', 'Manja'] },
+  signC650: { back: GREEN, code: 'C', route: '650', to: ['Taman', 'Desa'] },
   signD780: { back: SLATE, code: 'D3', route: '780', to: ['Kota', 'Damansara'] },
-  signD772: { back: SLATE, code: 'D', route: '772' },
-  signE600: { back: GREY, code: 'E', route: '600' },
-  signF: { back: GREY, code: 'F', route: 'F' },
+  signD772: { back: SLATE, code: 'D', route: '772', to: ['Subang', 'Suria'] },
+  signE600: { back: GREY, code: 'E', route: '600', to: ['Puchong', 'Utama'] },
+  signF: { back: GREY, code: 'F', route: '821', to: ['Pantai', 'Hillpark'] },
 };
 const PLATFORMS = { platB: [MAROON, 'B'], platC: [GREEN, 'C'], platD: [SLATE, 'D'], platE: [GREY, 'E'], platF: [GREY, 'F'] };
 
@@ -135,7 +136,7 @@ export const boards = {
 // 13 m, so two lines stand 13 m apart, around the place of the post of OpenStreetMap. The platform sign stands 2.6 m before the first pole.
 const ISLANDS = [
   { id: 'B', at: [-1808.7, 1689.33], turn: -0.0175, platform: 'platB', body: 0x641421, pen: true, units: [['signB1', -6.5], ['signB3', 6.5]] },
-  { id: 'C', at: [-1790.63, 1717.94], turn: -3.139, platform: 'platC', body: 0x1c5648, posts: true, units: [['signC640', -6.5], ['signC650', 6.5]] },
+  { id: 'C', at: [-1790.63, 1717.94], turn: -3.139, platform: 'platC', body: 0x1c5648, posts: true, units: [['signC650', -6.5], ['signC640', 6.5]] }, // C3 is the last bay
   { id: 'D', at: [-1810.83, 1777.41], turn: 0.136, platform: 'platD', body: 0x484f7a, pen: true, units: [['signD780', -6.5], ['signD772', 6.5]] },
   { id: 'E', at: [-1800.9, 1829.75], turn: -3.008, platform: 'platE', body: 0x363f48, units: [['signE600', 0]] },
   { id: 'F', at: [-1877.49, 1663.36], turn: 3.039, platform: 'platF', body: 0x363f48, bare: true, units: [['signF', 0]] },
@@ -163,6 +164,29 @@ export const RAILINGS = ISLANDS.filter((i) => i.pen).flatMap((island) => island.
   [...spot(island, POLE, z), ...spot(island, RUN, z)],
 ]));
 export const RAIL_THINGS = ISLANDS.filter((i) => i.pen).flatMap((island) => island.units.flatMap(([, z]) => [0, 1, 2, 3, 4].map((k) => ['rail', ...spot(island, RUN, z + k * (LONG / 4)), 0.12])));
+
+// ---------- the buses ----------
+
+// By the sign of the bay: the model in transit/road/, its length, width and height, and what stands on it. In photos these lines run with such buses, and at
+// B1, B3 and C3 they stand at these bays. Only for 780 no photo was found: it gets the older bus that many lines have. Platform A, B5 (770) and F stay empty.
+const STANDING = {
+  signB1: ['dragonlong', [8.8, 2.5, 3.1], { to: 'SEKSYEN 2' }],
+  signB3: ['higer', [12, 2.55, 3.2], { to: 'SRI MUDA' }],
+  signC650: ['scania', [12, 2.52, 3.34], { look: 'new', to: 'TAMAN DESA' }],
+  signC640: ['b8l', [12, 2.55, 4.2], { to: 'TAMAN SRI MANJA' }],
+  signD780: ['scania', [12, 2.52, 3.34], { to: 'KOTA DAMANSARA' }],
+  signD772: ['b8l', [12, 2.55, 4.2], { to: 'SUBANG SURIA' }],
+  signE600: ['b8l', [12, 2.55, 4.2], { to: 'PUCHONG UTAMA' }],
+};
+const AHEAD = 1.5; // the pole stands beside the front door, this far behind the front of the bus
+const GAP = 0.35; // between the bus and the kerb
+
+// See `buses` in stations/README.md. weak: weak devices show it too. They build only its bay on platforms B and C, see hub().
+export const BUSES = ISLANDS.flatMap((island, i) => island.units.flatMap(([name, z], k) => {
+  if (!STANDING[name]) return [];
+  const [id, [long, wide, high], how] = STANDING[name], [x, at] = spot(island, GAP + wide / 2, z - AHEAD + long / 2);
+  return [{ id, how: { ...how, number: SIGNS[name].route }, x, z: at, turn: island.turn - Math.PI / 2, long, wide, high, weak: i < 2 && !k }];
+}));
 
 // ---------- the pieces ----------
 

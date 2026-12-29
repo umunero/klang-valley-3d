@@ -113,11 +113,21 @@ seats and the doors, and he reaches no strap.
 - Found on the way and mended: the rooms of the stations on the ground said that the roof over their stairs begins with the first step. It begins 0.7 m later (`stairRoofFrom()` in
   `src/transit/rooms.js`). There the camera jumped by 0.3 m, at Hang Tuah (AG9) and Chan Sow Lin (AG11).
 
+## His feet on stairs and paving (29 December 2026)
+
+For his body a stair is a smooth slope, or he would go up in jerks. His shoes stand on the drawn steps: `Rig.step()` moves each foot up or down with two joints, knee and hip, and `src/life/soles.js` says where to.
+It asks the ground at the heel and at the tip (`Solids.tread()`), lifts a foot in the air over the next edge, lays the sole along a slope, and puts the body between both feet, a little lower when a leg does not reach.
+What is a step stands nowhere: `src/world/underfoot.js` finds it in what a station, a street or a landmark has drawn near a sloped floor. The file only has to tell that floor (`t.floor`).
+
+Measured on a test stair (`tests/feet.test.js`): before, a shoe was on average 13 cm deep in the steps on the way up and 16 cm on the way down, now 0.1 to 0.3 cm. On level ground the walk is the same as before, to the
+hundredth of a millimetre. It costs about 0.005 ms a picture, up to 0.023 ms among many raised roads. In a train and in the air nothing of it runs.
+
 ## Files
 
 | File | What |
 | --- | --- |
 | `src/life/rig.js` | The skeleton: 27 bones, angles, grip, phone, lap, stairs (up and down), the arm IK (`reach()`), the matrices for the graphics chip |
+| `src/life/soles.js` | `Soles`: where the two feet go on stairs, kerbs and slopes |
 | `src/life/avatar-shape.js` | `Mesh.tube()`: the tool that makes every part (rings, sides, which bones a corner follows). Head, face, hands, feet |
 | `src/life/avatar-dress.js` | Clothes, shoes, hair, glasses, watch, the phone, and the traveller (`LOOKS.traveller`) |
 | `src/life/avatar.js` | `Avatar`: the mesh, the materials (`avatarMaterials`), the painted details (`faceOf()`, `outfit()`), the shadow, `draw()` |
@@ -201,8 +211,9 @@ in 313, before in 457.
 
 - The open neck is flat paint: no edge of cloth stands off the chest. The band of the collar is dark under the chin.
 - The hair has no strands that stand off the head; seen close, the ragged ends look a little like saw teeth.
-- On a stair a foot goes a little into a step at some moments: he walks on a smooth slope, the steps are only drawn. It was so with every size.
-- When he walks, the foot on the ground slides forward: 1.2 m a second at 1.7 m a second. It was so before, a new height does not change it.
+- When he walks, the foot on the ground slides forward, also on level ground: 1.2 m a second at 1.7 m a second. One step of his is 0.87 m of the way, but under his body the foot only moves 0.41 m.
+  Quicker legs, and a foot that is held where it stands, were tried on 29 December 2026: 66 cm instead of 69 cm a step, so both were taken out again. It needs a new walk, with longer steps that come from the
+  hips. That belongs to the avatar in [job 15](../NEXT.md#15-buildings-and-an-avatar-that-look-real).
 - Standing in a train, the hand holds a place in the air in the middle of the car if the train code does not tell where the rail is (below).
 - In the trains of the Kajang Line one can walk through the pole in the middle of the aisle at the doors. It was so before.
 

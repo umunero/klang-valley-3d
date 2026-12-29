@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
-import { buildCar, familyOf, SECOND, layoutOf, LOOKS, numberDecals, outline, seatsOf } from '../src/transit/cars.js';
+import { buildCar, familyOf, SECOND, layoutOf, LOOKS, numberDecals, outline, seatsOf, waysOf } from '../src/transit/cars.js';
 import { Build } from '../src/world/build.js';
 import { DETAIL, nose, outlineOf, rimOf, skinOf } from '../src/transit/noses.js';
 import { DOORWAYS, Network } from '../src/transit/network.js';
@@ -20,7 +20,9 @@ for (const line of network.lines) if (!kinds.has(line.family)) kinds.set(line.fa
 const every = new Map(kinds);
 for (const [family, line] of kinds) if (SECOND[family]) every.set(SECOND[family], { id: line.id, family: SECOND[family], cars: line.cars, carLen: line.carLen, width: line.width });
 
-const LIMITS = [10000, 1600, 250]; // triangles of one car: near, from some metres away, from far away
+// Triangles of one car: near, from some metres away, from far away. Near is only the car around the player and those that begin within `seats` metres of the
+// camera (settings.js: 3 on the weakest devices, 5, 22, 40), so one to three cars at a time have the whole inside. All others are what counts in a city full of trains.
+const LIMITS = [14000, 1600, 250];
 const triangles = (r) => (r.solid.idx.length + (r.glass ? r.glass.idx.length : 0)) / 3;
 const make = (line, end, level) => buildCar({ len: line.carLen, width: line.width, doors: DOORWAYS[line.id], look: LOOKS[line.family], end, plain: level > 0, far: level > 1 });
 
@@ -34,13 +36,14 @@ test('every line has a kind of train with a look of its own', () => {
 
 test('no two kinds look alike: outside and inside', () => {
   const outside = (l) => JSON.stringify([l.body, l.endBody, l.door, l.band, l.lines, l.wedge, l.face?.skin, l.face?.decals?.map((d) => [d.s, d.color])]);
-  const inside = (l) => JSON.stringify([l.seat, l.seat2, l.ends, l.pattern, l.floor, l.wall, l.ceil, l.doorIn, l.pole, l.grip, l.strap, l.yPoles]);
   const list = [...kinds.keys()];
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
       const [a, b] = [LOOKS[list[i]], LOOKS[list[j]]];
       assert.notEqual(outside(a), outside(b), `${list[i]} and ${list[j]} look alike outside`);
-      assert.notEqual(inside(a), inside(b), `${list[i]} and ${list[j]} look alike inside`);
+      // Inside, most of what one sees first is another one, not only one colour: seats, floor, ceiling, handles, poles, the map over the door.
+      const other = ['bench', 'seats', 'floor', 'ceil', 'lamp', 'strap', 'grip', 'post', 'middle', 'board', 'rail'].filter((key) => JSON.stringify(a.room[key]) !== JSON.stringify(b.room[key]));
+      assert.ok(other.length >= 5, `${list[i]} and ${list[j]} look alike inside, only ${other} are different`);
       assert.ok(a.face && b.face, 'every kind has a face of its own');
       assert.notEqual(JSON.stringify(a.face), JSON.stringify(b.face), `${list[i]} and ${list[j]} have the same face`);
     }
@@ -274,7 +277,8 @@ test('the blue line of Ampang starts low behind the nose of an end car and climb
 test('in the first and the last car neither the person nor the camera gets past the wall behind the nose, and the last door can still be used', () => {
   for (const [family, line] of every) {
     const look = LOOKS[family], half = line.carLen / 2, wall = half - look.nose + 0.02, doors = layoutOf(line, true).doors;
-    const last = line.cars - 1;
+    const last = line.cars - 1, real = network.lines.find((l) => l.id === line.id), ways = [false, true].map((end) => waysOf(real, end, look));
+    const rider = (more) => Object.assign(Object.create(Ride.prototype), { line, look, ways, camera: 0, past: 0, lz: NaN }, more);
     const far = Ride.prototype.ends.call({ line, look, car: last })[1], start = Ride.prototype.ends.call({ line, look, car: 0 })[0];
     assert.equal(start, -far, `${family}: both ends are alike`);
     assert.ok(far <= wall - 0.3 - 0.1, `${family}: the person stops ${(wall - far).toFixed(2)} m before the wall, the desk in front of it is 0.3 m deep`);
@@ -282,7 +286,7 @@ test('in the first and the last car neither the person nor the camera gets past 
     // The camera, pushed far towards the end of the first and the last car.
     const eye = (car, x) => {
       const c = { x, z: 0 }, game = { follow: { first: false, now: 1, far: 1, pitch: 0, yaw: 0, update() {}, sees: () => true }, player: { x: -50, y: 0, z: 0, sit: 0, visible: true }, terrain: { at: () => 0 }, world: { underground: false }, camera: { position: c }, travel: { inside: 0 } };
-      Ride.prototype.see.call({ game, line, look, car, camera: 0 }, 0.016, { x: 0, y: 0, z: 0, c: 1, s: 0 });
+      rider({ game, car }).see(0.016, { x: 0, y: 0, z: 0, c: 1, s: 0 });
       return c.x;
     };
     assert.ok(eye(last, 100) <= wall - 0.1 && eye(last, 100) > far, `${family}: the camera stays ${(wall - eye(last, 100)).toFixed(2)} m before the wall, further than the person`);
@@ -293,7 +297,7 @@ test('in the first and the last car neither the person nor the camera gets past 
     assert.equal(Ride.prototype.ends.call({ line, look: open, car: last })[1], half - look.nose * 0.62 - 0.42, `${family}: the old limit of the person`);
     const old = (car, x) => {
       const c = { x, z: 0 }, game = { follow: { first: false, now: 1, far: 1, pitch: 0, yaw: 0, update() {}, sees: () => true }, player: { x: -50, y: 0, z: 0, sit: 0, visible: true }, terrain: { at: () => 0 }, world: { underground: false }, camera: { position: c }, travel: { inside: 0 } };
-      Ride.prototype.see.call({ game, line, look: open, car, camera: 0 }, 0.016, { x: 0, y: 0, z: 0, c: 1, s: 0 });
+      rider({ game, car, look: open }).see(0.016, { x: 0, y: 0, z: 0, c: 1, s: 0 });
       return c.x;
     };
     assert.equal(old(last, 100), half - look.nose * 0.5, `${family}: the old limit of the camera`);

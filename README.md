@@ -28,18 +28,20 @@ and its own look of stations. KTM is not included.
 ![In the train](docs/pictures/ride.jpg)
 
 **Walk around freely.** The whole Klang Valley is there in real size, with day and night: 798,000 buildings and 42,000 km of roads and
-paths from OpenStreetMap. Go into a station and take the next train. There are no other people and no cars, so that it runs well on
-weak devices too.
+paths from OpenStreetMap. Go into a station and take the next train. There are no other people, and cars only on the roads that are
+known for jams, so that it runs well on weak devices too.
 
 **See where the roads are jammed.** The map has a tab "Traffic". It lets a working day pass on 22 roads that are known for jams: a simulation, not live. It also shows roads that the
-police and others name for accidents. What is real in it and what is a guess: [docs/roads.md](docs/roads.md).
+police and others name for accidents. In the city cars stand and crawl on the same 22 roads at the same times, and the trains pass above them. What is real in it and what is a
+guess: [docs/roads.md](docs/roads.md).
 
 **See real places.** Some stations and the streets in front of them are built after photos, among them Bukit Bintang, KLCC, KL Sentral,
 Pasar Seni, Masjid Jamek, Merdeka and Maluri. The others have the typical look of their line.
 
 **Notices about real trains.** Maintenance and disruptions stand on the start page and at the trips they touch. Travellers can report a problem.
 Who saves a trip, such as Putra Heights to KL Sentral, gets a pop-up at the next start when a notice touches it. Saved trips stay on the device.
-Notifications while it is closed are built, but need a small server first: [docs/notifications.md](docs/notifications.md).
+Notifications can come while it is closed, too. For them our server gets the lines of the saved trips
+and an address that wakes the device, but not the trips: [docs/notifications.md](docs/notifications.md).
 Nothing is shown before the owner has approved it: [docs/notices.md](docs/notices.md).
 
 ## What is not finished
@@ -48,6 +50,7 @@ Nothing is shown before the owner has approved it: [docs/notices.md](docs/notice
   for a moment and you stand in the other station.
 - It was smooth on one Android phone, one iPhone and one Mac, with older versions. A tablet and a weak phone were never tried.
 - Shops are mostly typical ones, not the real shop of each address.
+- The goal is that all buildings and the traveller look realistic. The heights are close to the real ones now, but most fronts still have a general look.
 
 More about it: [what is done and what is not](docs/STATUS.md), [open jobs](docs/NEXT.md).
 
@@ -61,7 +64,8 @@ More about it: [what is done and what is not](docs/STATUS.md), [open jobs](docs/
 | Skip a wait or a ride | N | yellow button |
 | Map and route planner | M | Map |
 | Change the view | V | View |
-| Learn a trip, help | L, H | buttons at the top |
+| Back to the guide: trips, places, sound | G | Guide |
+| Learn a trip, help | L, H | in the guide |
 
 ## Run it on your computer
 
@@ -116,10 +120,10 @@ code. Some shapes may come from Blender, see [models](models/README.md), but nob
 | --- | --- |
 | [src/world](src/world) | streets, houses, trees, light, the picture |
 | [src/transit](src/transit) | trains, stations, timetable, route planner, guide, lesson, fares |
-| [src/life](src/life) | the player; other people and cars, which are switched off in [settings.js](src/core/settings.js) |
+| [src/life](src/life) | the player, the cars in the jams; other people and other cars, which are switched off in [settings.js](src/core/settings.js) |
 | [src/landmarks](src/landmarks) | famous buildings, with a [guide](src/landmarks/README.md) to add more |
 | [src/stations](src/stations) | stations with a look of their own and the streets around them, with a [guide](src/stations/README.md) to add more |
-| [src/roads](src/roads) | the tab "Traffic" of the map: roads with jams and accidents, and the simulated day |
+| [src/roads](src/roads) | the tab "Traffic" of the map: roads with jams and accidents, and the simulated day; the lanes for the cars in the jams |
 | [src/ui](src/ui) | screens |
 | [src/workshop](src/workshop) | helpers in the background that make shapes and pictures while the city is loading |
 | [src/core](src/core) | keys and fingers, sound, quality levels, what keeps the pictures even |
@@ -127,13 +131,15 @@ code. Some shapes may come from Blender, see [models](models/README.md), but nob
 | [scripts](scripts) | make the map files from open data, check the speed, take pictures |
 | [dev](dev) | test pages for single parts, such as cars and sounds |
 
-To renew the map: `npm run data:fetch` downloads about 260 MB, `npm run data:build` takes about 5 minutes and
-needs 6 GB of memory. Then `npm run data:roads` takes the roads of the tab "Traffic" out of it.
+To renew the map: `npm run data:fetch` downloads about 660 MB, `npm run data:build` takes about 7 minutes and
+needs 6 GB of memory. Then `npm run data:roads` takes the roads of the tab "Traffic" out of it. How the buildings get their
+heights: [docs/handover/heights.md](docs/handover/heights.md).
 
 More to read: [how travelling works, with sources](docs/how-to-travel.md),
 [travel times compared with real ones](docs/travel-times.md),
 [how smooth it is on which device](docs/devices.md),
-[roads with jams and accidents](docs/roads.md).
+[roads with jams and accidents](docs/roads.md),
+[Google's 3D city as a reference](docs/google-3d.md).
 
 ## Licence
 
@@ -144,9 +150,9 @@ OpenStreetMap (ODbL). What belongs to whom, and what has to stay with a copy: [N
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, through
   [Geofabrik](https://download.geofabrik.de). The files in `public/data` are made from it and are under the same licence.
-- Heights of buildings that the map does not say: [Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) by Google Research, under the ODbL. `npm run data:heights` puts
-  them into the map.
 - Height of the land: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (SRTM and others).
+- Height of the buildings, where OpenStreetMap does not have it: [Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal)
+  by Google Research, ODbL, made with Copernicus Sentinel data.
 - Fares: tables published by [Rapid KL](https://myrapid.com.my/integrated-fare-table) and
   [Express Rail Link](https://www.kliaekspres.com/products-fares/klia-transit).
 - Roads with jams and accidents: the timetable of the Rapid KL buses on [data.gov.my](https://developer.data.gov.my/realtime-api/gtfs-static) (CC BY 4.0), the

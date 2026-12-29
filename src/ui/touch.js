@@ -137,6 +137,8 @@ export class Touch {
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.jump.node.addEventListener(type, () => input.held.delete('jump'));
     this.view = this.button('view', 'View', () => press('view'));
     this.map = this.button('map', 'Map', () => this.ui.open('map'));
+    // Not on the press but when the finger is gone: then it does not touch the page that opens there.
+    this.guide = tap(el('button.kv-round.kv-round--guide', { type: 'button' }, icon('learn', 22), el('span', 'Guide')), () => this.ui.intro.comeBack());
     this.car = DRIVING ? this.button('car', 'Car', () => press('car')) : null;
     this.useText = el('span.kv-use-text', 'Use');
     this.use = el('button.kv-use', { type: 'button' }, icon('use', 24), this.useText);
@@ -146,7 +148,7 @@ export class Touch {
     });
     this.extra = el('div.kv-pad-extra'); // the other hints sit here
     this.pad = el(DRIVING ? 'div.kv-pad' : 'div.kv-pad.kv-pad--walk', this.extra,
-      el('div.kv-pad-row', this.map.node, this.car?.node),
+      el('div.kv-pad-row', this.guide, this.map.node, this.car?.node),
       el('div.kv-pad-row', this.view.node, this.runButton.node, this.jump.node),
       this.use);
   }

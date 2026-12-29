@@ -12,7 +12,13 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 **New: roads with jams and accidents on the map** (28 December 2026, "show roads in-game", "then simulate on the map for the traffic jam"). The map has a fourth tab, "Traffic". **Jams** lets a
 working day pass on 22 roads, simulated and marked as such: free in the night, redder and slower in the morning and in the evening. **Accidents** shows 38 roads and places that lists of the police and
-others name. The city itself still has no cars. What is real and what is a guess: [roads.md](roads.md).
+others name. What is real and what is a guess: [roads.md](roads.md). On the same day the owner found that it was not quick enough ("got issue, need check
+performance"): since then the tab asks for about half the work of a phone, see [how it stays quick](roads.md#how-it-stays-quick).
+
+**New: the jams can be seen in the city, too** (28 December 2026, "next the traffic can put on the 3d map?", and from three ideas the owner chose "Cars in the jam"). On the same 22 roads cars, buses, lorries
+and motorbikes stand and crawl in the rush hours, and the trains pass above them. They stop and honk when somebody stands on the road. All other roads stay empty. 46 of the 175 stations have such a road right in
+front of them. Weak phones get fewer cars, the weakest none. Below the stations Kentonmen and Jalan Ipoh the street now runs on. How it works, what it costs and what is a guess:
+[roads.md](roads.md#the-cars-in-the-3d-city). In `main` since 28 December 2026 ([pull request 119](https://github.com/umunero/klang-valley-3d/pull/119)). Nobody has tried it on a real phone yet.
 
 **New: fifteen open issues at once** (27 December 2026, "fix all issue"): six entrances at Masjid Jamek, the newer kind of train on the Kelana Jaya Line and KLIA Transit, the avatar from near,
 the long buildings at Miharja and Pandan Jaya, a hall of 95 m at Abdullah Hukum, the front of Berjaya Times Square and LaLaport, traffic lights and moving water at Bukit Bintang, no made-up
@@ -21,6 +27,42 @@ shops at towers, a check for all stations, quicker tests and more. In `main` sin
 
 **Built: Maluri**, the next station that they chose. It is in `main` since 27 December 2026 ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
 glass, the hall at its beginning, the roof of the LRT station, and since the owner's yes to a simple plan also the ticket hall of the MRT. [places/maluri.md](places/maluri.md)
+
+**New: the buildings are about as high as the real ones** (28 December 2026). The owner found "the building issue, many issue", and said "Fix the heights" and "keep using the real height". OpenStreetMap knows
+the height of 6 of 100 buildings here, for all others the game had only a guess. Now a published height comes first (76 towers), then the one of OpenStreetMap, and all others have the height that Google
+measured from satellites in 2023. Two versions were made at the same time ([83](https://github.com/umunero/klang-valley-3d/pull/83), [87](https://github.com/umunero/klang-valley-3d/pull/87)). Joined to one they are in `main` and online
+since 28 December 2026, 15:12 ([108](https://github.com/umunero/klang-valley-3d/pull/108)). Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
+joined one. [handover/heights.md](handover/heights.md)
+
+**New: roads without grass in them** (28 December 2026, "Fix the roads"). At nearly half of all places where one piece of a road goes on as the next one the ground showed between them, and in the middle of the city it looked through 5 of 100 m² of
+road. Both are gone, and with them pavements that lay across side roads. In `main` and online since 29 December 2026, 08:32 ([121](https://github.com/umunero/klang-valley-3d/pull/121)). What was wrong, how it is made now, and what it costs:
+[job 16](NEXT.md#16-faults-in-the-streets-of-the-whole-city). **Junctions** had notches of grass, too, and raised ones had gaps in their rails. That is mended, too, in `main` and online since 29 December 2026, 09:47
+([122](https://github.com/umunero/klang-valley-3d/pull/122)): [handover/junctions.md](handover/junctions.md). Nobody has measured on a real device how smooth it is.
+
+**New: his shoes stand on the ground** (29 December 2026, "Fix the feet"; in `main` and online since 12:44, [132](https://github.com/umunero/klang-valley-3d/pull/132)). Before stations, malls and landmarks the traveller stood in the paving, at Stadium Negara up to 32 cm deep, and on every stair his shoes
+went through the steps. Now he stands on what one sees: paving, kerb stones, and each foot on its own step. Also mended: the courtyard of the temple at Pasar Seni, which did not follow the land, the floor of raised roads where they leave the land, and the stairs of the bridges to Lot 10 and Sungei Wang.
+Around 190 stations and landmarks the shoes were in the ground on 32,135 m², now on 135 m². His shoes still glide a little when he walks: that is the walk itself, a job for the new avatar.
+What was wrong, how it is made and what stays: [job 16](NEXT.md#the-feet-mended).
+
+**New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
+whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
+
+**New: every train has its own inside** (28 December 2026; "i saw the interior had issue"; in `main` and online since 29 December, 15:03, [117](https://github.com/umunero/klang-valley-3d/pull/117) with [135](https://github.com/umunero/klang-valley-3d/pull/135)). One could look through the trains at every way into the next car and beside the benches, poles stood in each other or ended in the air, and he walked
+through them. Now the trains of every line have the seats, poles, handles, ceilings and lamps of the real ones, after photos, and he walks around the poles. **Seven buses stand at the hub of Pasar Seni** ("Place the buses"), at the platforms of
+their lines: 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody gets in.
+[handover/trains.md](handover/trains.md#the-inside-28-december-2026), [handover/road-vehicles.md](handover/road-vehicles.md#buses-at-a-hub)
+
+**New: blank number plates and repaired cars** (29 December 2026; "i look at the front part still feeling like plastic"; in `main` and online since 15:48, [124](https://github.com/umunero/klang-valley-3d/pull/124) with [136](https://github.com/umunero/klang-valley-3d/pull/136)).
+No vehicle has words or numbers on its plates any more, also not the buses at Pasar Seni. Small faults at lamps, grilles, bumpers and gaps of the 15 real cars are repaired. The Myvi has a front with real depth: a sample, the other 14 wait
+for the owner's word. A page to look at every car: [handover/moving-cars.md](handover/moving-cars.md#the-page-to-check-the-cars)
+
+**Finished, not in `main` yet: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; [82](https://github.com/umunero/klang-valley-3d/pull/82), with today's `main` in [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
+the floor of another tunnel hung in the air, at 51 places. Now it does nowhere. And where a tunnel begins one saw the sky through the ground: now a wall with a round opening stands there, at all 26 mouths.
+[handover/tunnels.md](handover/tunnels.md)
+
+**The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
+front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
+[places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
@@ -51,12 +93,28 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
 - **Calm screen on phones** (28 December 2026, the owner: "too many thing on the screen"): somebody who is led sees only the next step, what there is to do here, in a train the next stop
-  and their own, and the buttons Run and Map. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
+  and their own, and the buttons Run, Map and Guide. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
   all in "Calm" at the end of `src/ui/ui.css`. Whole trips were played in a hidden Chrome with 390 × 780, 320 × 568 and 740 × 360, not on a real phone.
+- **Back to the guide** (28 December 2026, the owner: "i cannot go back to the guide"): the button "Guide", or the key G, leads from the 3D city to the first page with the lesson, the saved trips and the
+  switch for notifications. "Back to the 3D city", the cross or Escape lead on from the same spot, also in a train and on a led trip. It is `comeBack()` in `src/ui/start.js`. Tried on imitated phones,
+  on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone, the swipe from the edge and the arrow of a browser take one step back, too: they close what is
+  open (a list, the map, the lesson and so on), from the city they lead to the guide, and only from the guide they leave the site. It is `src/ui/back.js`. Tried with the real command "back" of a
+  hidden Chrome with 390 × 844 and 320 × 568: walking, led, in a train, forward, loaded anew, after a lost graphics chip. **It works on a real iPhone and a real Android phone, too** (the owner, on the
+  site, 29 December 2026). Not tried with Firefox.
+- **Notifications on real phones** (28 and 29 December 2026): an iPhone got the first test notice, an Android phone the second one, about 40 seconds after it was put online. The Android phone had
+  missed the first one. The reason was found on the phone itself: notifications were switched on in Chrome, and a few minutes later Klang Valley 3D was installed as an app. The app needs a permission of
+  its own, see [notifications.md](notifications.md#how-it-works). What is still open: job 11 in [NEXT.md](NEXT.md#11-saved-trips-with-a-warning).
+- **Five small faults of the notifications are repaired** (29 December 2026, the owner: "Repair all five"). The start page now says when they have stopped and what to do, and they come back by themselves
+  with the internet. A way on foot has no switch, the words below the switch name all that our server keeps, and the server keeps its signed pass for Apple. Tried in a hidden Chrome with the sizes
+  320 × 568, 390 × 844 and 1280 × 800, with the server's own code on the same computer and real calls through Google. **Not tried on a real phone, and not with Apple.**
+- **Saved trips and the switch for notifications stay** (29 December 2026): a tab that was still open wrote back its old copy of all settings, and the switch said "on" although nothing could come. That was
+  found while looking for the reason above. Now a tab only writes what was changed in it and hears of the others, and the switch looks whether the device can still be woken, see
+  [notifications.md](notifications.md#for-developers). Tried in a hidden Chrome with several tabs and real calls through Google, and on the Android phone.
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
-- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
+- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. How high the buildings are comes from
+  OpenStreetMap or was measured from satellites, see [handover/heights.md](handover/heights.md). Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
   edges between the map tiles.
 - **Nobody walks on water**: one stops at the edge of lakes, pools and rivers, also when one runs or jumps, and can walk on along it. Every street, path and
@@ -67,8 +125,11 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **No other people and no cars**, so that every device has less to do. The owner decided that on 24 December 2026. Their
   code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
+  Since 28 December 2026 there is one exception, wished by the owner: [cars in the jams](roads.md#the-cars-in-the-3d-city) of 22 roads.
+- **Fifteen real cars with moving parts** (28 December 2026): Kancil, Saga, Wira, Myvi, and new the [Bezza](handover/bezza.md), the [Axia](handover/axia.md), the [Viva](handover/viva.md), the [Savvy](handover/savvy.md), the [Gen-2](handover/gen2.md), the [Waja](handover/waja.md), the [Inspira](handover/inspira.md), the [Kenari](handover/kenari.md), the [Satria Neo](handover/satria-neo.md), the [Rusa](handover/rusa.md), a van with sliding doors, and the [Arena](handover/arena.md), a pick-up with an open bed: doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. There the owner checks
+  which cars are right. Only four of them were compared with photos so far. Since 29 December 2026 all number plates are blank, a wish of the owner, and small faults at lamps, grilles, bumpers and gaps are repaired. The [Myvi](handover/myvi.md#the-front-that-is-not-flat) has a front with depth: openings with bars, a lip, a raised badge. It is a sample, the other 14 wait for the owner's word. See [moving-cars.md](handover/moving-cars.md).
 - **Traffic on the map**: roads with jams and accidents, with the names and links of those who say so. The jams of a working day are a simulation. It works in the 3D city and in the light version, and also
-  without internet after the first visit. [roads.md](roads.md)
+  without internet after the first visit. In the 3D city cars stand on these roads. [roads.md](roads.md)
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
   ground-level stations follow the real ones. Timetable, travel times and route planner. One can sit down on the seats.
   At the end of a line the train says so and goes back; the rails end there at a buffer stop.
@@ -101,6 +162,9 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
+- **The next visit knows better** (28 December 2026): how the city really ran decides about the level of the next visit, not the short test of the first one. An iPhone that was wrongly held for weak gets
+  "medium" at its second visit. A phone that saves power is not taken for a weak one any more. Tried with made-up devices only, see job 4b in
+  [NEXT.md](NEXT.md#4b-the-page-chooses-the-picture-quality-by-what-it-sees).
 - **Start**: the lesson works at once. Meanwhile the city is built in the background, so the page does not stand still:
   5 to 7 seconds on a laptop at the first visit, 3 at the next ones, 9 to 13 on an imitated phone with a mobile network.
   The fronts of the houses get their last details some seconds later. Pictures that come late until then do not count
@@ -116,11 +180,14 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 
 ## How it was checked
 
-- `npm test`: 2,130 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,919 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
 - `npm run check:stations` looks over all 175 stations for faults that pictures miss, see [its page](../scripts/stations/README.md).
+- **The new order of the start** (28 December 2026): 177 pictures of ten stations before and after, "medium" by day and at night and "lowest", are the same but for faint dots at the horizon. Also looked at:
+  a jump into Masjid Jamek right after a first visit began, the inside of a monorail train by day and at night, "Check this device", and both finished builds opened like a visitor
+  does. On the Surface the start takes 5.2 s now, on 25 December it took 9.1 s. See [handover/city-file.md](handover/city-file.md).
 - **The fifteen issues, joined:** all tests pass and the build is good. What changed was looked at in pictures from the cloud, before and after, by day and at night, with "medium" and "lowest": stations, streets,
   trains, avatar. The built game was played with a file of a station cut off on purpose: that station gets the look of its line. The check of all stations finds the same as before.
   The MRT station Bukit Bintang, which the owner approved, looks the same inside as before (18 pictures).
@@ -152,6 +219,9 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **On a high bridge one waits** where the next tile is not there yet, as its half of the bridge is missing, too (27 December 2026). The next tile was kept back at
   all 2,173 places on the map where a high way leads into another tile. Of 4,336 walks 4,159 ended on the ground below before, now 174, most of them from less
   than 2.15 m, and none in the water. On nine bridges in the game itself one goes on as soon as the tile is there.
+- **The heights of the buildings** (28 December 2026): a quarter of the known heights was hidden, four times, and what was measured was compared with them, see [the numbers](handover/heights.md#how-good-it-is).
+  No building stands in the way of a raised track, and none swallows a part of a station or of a street that was made by hand. 22 places were looked at from above in hidden Chrome in the cloud,
+  before and after, four of them by night, too. The graphics chip has at most 4 % more triangles to draw there (27 December 2026, the version before). How smooth it is was not measured.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -183,6 +253,8 @@ The next steps are in [NEXT.md](NEXT.md).
 - The new start and the city without people and cars were tried in Chrome, in Safari on a Mac and on an imitated iPhone, and with the newest trains and stations in Firefox and WebKitGTK
   on a computer in the cloud that has no graphics chip: no error, but nobody could see how smooth it is. Firefox on the Mac and real phones are still missing, see job 8 in [NEXT.md](NEXT.md).
 - Nobody has ridden along every line from end to end with all new stations and trains.
+- **Tunnels:** none runs into another one any more, a test looks at all of them. How deep they really lie between the stations is not known, see [Tun Razak Exchange](places/trx.md#the-tunnels-around-the-station).
+  Five older faults in and before tunnels are [still open](handover/tunnels.md#open).
 - The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
 - **Ways that went through a river before:** from the KLCC park to Kampung Baru the guide now walks 2.3 km, because it does not know high bridges with a roof such as
   the Pintasan Saloma. From the south to Batu 11 Cheras it leads over the motorway, the only bridge that the map has there, and ends some 25 m before the
@@ -211,9 +283,11 @@ The next steps are in [NEXT.md](NEXT.md).
 - The game on GitHub Pages has the same files as a build of `main` made in the cloud (`51645e0`), and those were started there only in a hidden Chrome, not on a real phone. Vercel was prepared, but nobody has tried it.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
+- **Heights of buildings:** nothing over 100 m can be measured from the satellites. Such towers have only the usual height, if OpenStreetMap does not know the real one. Houses with one floor often
+  got two. What was built after June 2023 is not measured, and houses that are missing in OpenStreetMap are still missing.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
-- **The tab "Traffic"** was tried in hidden Chrome in the cloud only: 320 × 568, 390 × 844, 844 × 390 and 1240 × 900, with taps, mouse and keys, with little movement and without a connection. Not tried: real
-  phones, Safari, Firefox. The simulated jams were not compared with a real drive.
+- **The tab "Traffic"** was tried in hidden Chrome in the cloud only: 320 × 568, 390 × 844, 844 × 390 and 1240 × 900, with taps, mouse and keys, with little movement and without a connection. Its speed was
+  measured there too, with a slowed processor and no graphics chip. Not tried: real phones, Safari, Firefox. The simulated jams were not compared with a real drive.
 - Shops are typical ones, not the real shop of each address, except the names around Bukit Bintang.
 - "Arrive" in the route planner is real time. The day in the city runs 24 times faster.
 - Changes for some weeks, such as closed platforms or fewer trains, are left out.

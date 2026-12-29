@@ -2,7 +2,7 @@
 
 const KEYS = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'use', KeyF: 'car', KeyM: 'map', Tab: 'map', KeyV: 'view', KeyT: 'try', KeyL: 'learn', KeyN: 'skip', KeyH: 'help',
+  ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'use', KeyF: 'car', KeyM: 'map', Tab: 'map', KeyV: 'view', KeyT: 'try', KeyL: 'learn', KeyG: 'guide', KeyN: 'skip', KeyH: 'help',
   Escape: 'back', KeyQ: 'horn', Enter: 'use', Digit1: 'one', Digit2: 'two', Digit3: 'three', Digit4: 'four', Digit5: 'five',
 };
 

@@ -2,46 +2,45 @@
 // own, after the lesson and the map, and adds itself to the game.
 
 import * as THREE from 'three';
-import { TILE } from '../shared/geo.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { rest } from './core/chores.js';
 import { ChipTime } from './core/chiptime.js';
-import { cityIsFine, cityRuns, goFlat, keepPlace, tooMuch } from './core/device.js';
+import { cityIsFine, cityRuns, goFlat, keepPlace, startAgain, tooMuch } from './core/device.js';
 import { CRISP, costOf, drawSteps, enlarged, firstStep, lighten, workSteps } from './core/looks.js';
 import { clamp } from './core/math.js';
 import { Pace } from './core/pace.js';
-import { LEVELS, ORDER, better, chooseLevel, handheld, learn, levelFor, lower, save, settings } from './core/settings.js';
+import { NextVisit, startOf } from './core/nextvisit.js';
+import { LEVELS, ORDER, chooseLevel, handheld, learn, save, settings } from './core/settings.js';
 import { settle } from './core/settle.js';
 import { Sound } from './core/sound.js';
 import { MINUTE } from './game.js';
-import { Landmarks } from './landmarks/index.js';
+import { Landmarks, landmarkTools } from './landmarks/index.js';
 import { DarkSpots } from './life/darkspots.js';
 import { Marker } from './life/marker.js';
 import { peopleMaterials } from './life/people.js';
 import { Follow, Player } from './life/player.js';
-import { loadData, loadGround } from './load.js';
 import { Places } from './places.js';
+import { loadStreets, tilesNear } from './roads/streets.js';
 import { preload } from './stations/index.js';
+import { Buses } from './transit/buses.js';
 import { Guide } from './transit/guide.js';
 import { Planner } from './transit/planner.js';
-import { Stations } from './transit/stations.js';
-import { Tracks } from './transit/track.js';
-import { Trains, trainShapes } from './transit/trains.js';
+import { Stations, stationSurfaces } from './transit/stations.js';
+import { Tracks, trackSurfaces } from './transit/track.js';
+import { Trains, trainShapes, trainSurfaces } from './transit/trains.js';
 import { Travel } from './transit/travel.js';
-import { PLACES } from './ui/start.js';
 import { Workshop } from './workshop/index.js';
 import { CityLight } from './world/citylight.js';
 import { buildingMaterial } from './world/facade.js';
 import { Fountains } from './world/fountains.js';
 import { roadMaterial } from './world/materials.js';
 import { Picture } from './world/picture.js';
-import { Pieces } from './world/pieces.js';
 import { Programs } from './world/programs.js';
 import { shared, useNoise } from './world/shade.js';
 import { makeShopArt } from './world/shopart.js';
 import { shortWay } from './world/shortway.js';
 import { Sky } from './world/sky.js';
-import { World, loadLand } from './world/world.js';
+import { World } from './world/world.js';
 
 const STILL = { x: 0, y: 0 };
 
@@ -88,50 +87,59 @@ const CITY = {
     this.fit(); // programs want to know what kind of picture they paint, see programs.js
   },
 
-  // files: see cityFiles. leaves: resolves with their picture, see leaves.js.
-  async load(files, leaves, progress) {
+  // What needs no file. While the files are on their way, the helpers load their code and the first programs are made: they take longer than
+  // all the rest. pieces: the files of the map tiles. street: it starts in the park, where neither a platform nor a train is near.
+  async prepare(pieces, street) {
     const { scene, renderer, quality } = this;
-    // While the files are on their way, the first programs are made.
     this.sky = new Sky(scene, renderer, quality);
     this.sky.view = quality.view;
     this.light = new CityLight(renderer, scene, quality);
     shared.uReach.value = quality.shadows ? quality.reach : 0;
-    this.programs = new Programs(this);
-    const given = { buildings: buildingMaterial(), roads: roadMaterial(), pieces: files.pieces };
-    this.programs.more();
+    const programs = (this.programs = new Programs(this));
+    programs.steps();
     await rest();
-    const [grid, packed] = await files.ground;
-    progress?.(0.25);
-    const heights = unpackHeights(new Int16Array(packed), grid.cols);
-    this.terrain = new Terrain(grid, heights);
-    await rest();
-    this.world = new World(scene, this.terrain, heights, quality, renderer, given, await leaves);
+    this.world = new World(scene, quality, renderer, { buildings: buildingMaterial(), roads: roadMaterial(), pieces });
     this.world.light = this.light;
+    programs.more();
+    await rest();
+    const { tracks, stations, trains } = (this.surfaces = { tracks: trackSurfaces(), stations: stationSurfaces(), trains: trainSurfaces(), landmarks: landmarkTools() });
+    if (street) programs.later(tracks.inside, stations.room, stations.leaf, stations.leafGlass, trains.solid, trains.glass);
+    programs.more();
     await rest();
     this.peopleMaterials = peopleMaterials();
     this.spots = new DarkSpots(scene, quality.shadows ? 0.6 : 1);
     this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows, plain: quality.plain, spots: this.spots });
-    this.world.paintLand(await files.land);
-    this.programs.more();
-    progress?.(0.5);
+    programs.more();
+    programs.seen();
+    await rest();
   },
 
-  // Puts the player somewhere and waits until the streets and the famous buildings around are there.
+  // files: see cityfiles.js. street: see prepare().
+  async load(files, street) {
+    await this.prepare(files.pieces, street);
+    const [grid, packed] = await files.ground, heights = unpackHeights(new Int16Array(packed), grid.cols);
+    this.terrain = new Terrain(grid, heights);
+    this.world.begin(this.terrain, heights);
+    await rest();
+  },
+
+  // Puts the player somewhere and waits until the streets and the famous buildings around are there. progress: called with the share.
   async start({ x, z, turn = 0, pitch = -0.08 }, progress) {
     this.player.place(x, this.terrain.at(x, z), z, turn);
     this.follow.yaw = -turn - Math.PI / 2;
     this.follow.pitch = pitch;
     this.world.update(x, z);
     const { world, landmarks } = this, from = performance.now(), all = world.waiting || 1;
-    for (let streets = 0; performance.now() - from < 20000; ) {
+    for (let streets = 0; performance.now() - from < 20000 && !this.still; ) {
       if (!world.waiting || (world.near.length && world.waiting < all * 0.55)) streets ||= performance.now();
       if (streets && (landmarks.around(x, z).every((l) => l.shown) || performance.now() - streets > 6000)) break;
       // There are no pictures yet that could come late. With nothing to do the page waits for its helpers.
       await (world.chores.busy ? rest() : new Promise((r) => setTimeout(r, 8)));
-      world.update(x, z);
-      landmarks.update(x, z, this.dots);
+      // The far ones can wait: until the first picture the processor has enough to do.
+      if (!streets) world.update(x, z);
+      if (!landmarks.around(x, z).every((l) => l.shown)) landmarks.update(x, z, this.dots);
       world.chores.run(10);
-      progress?.(0.5 + 0.5 * (1 - world.waiting / all));
+      progress(1 - world.waiting / all);
     }
   },
 
@@ -228,6 +236,8 @@ const CITY = {
     this.shown = 0; // pictures
     this.catching = 0; // more than 0 while the graphics chip catches up in the dark, see drawn()
     this.hold = false; // no picture just now
+    this.blind = false; // the screen is dark, see places.js
+    this.drawnAt = 0;
     const { pace, chip } = this;
     let last = performance.now();
     const frame = (now) => {
@@ -250,9 +260,11 @@ const CITY = {
       if (!this.paused) this.update(Math.min(real, 0.05));
       this.ui?.update(real);
       this.input.endFrame();
-      // The map and the lesson hide the city completely, so it need not be drawn.
-      const hidden = this.ui?.covers;
+      // The map and the lesson hide the city completely, so it need not be drawn. In the dark two pictures a second do: then what is new comes
+      // to the graphics chip little by little, and there is more time for building it.
+      const hidden = this.ui?.covers || (this.blind && !this.catching && now - this.drawnAt < 500);
       if (!hidden) {
+        this.drawnAt = now;
         chip.begin();
         this.render();
         chip.end();
@@ -279,8 +291,8 @@ const CITY = {
     this.lost = true;
     if (this.running) keepPlace(this.whereabouts());
     if (!document.hidden) tooMuch(this.level);
-    if (!this.running) location.reload();
-    else if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true });
+    if (!this.running) startAgain();
+    else if (document.hidden) document.addEventListener('visibilitychange', () => startAgain(), { once: true });
   },
 
   // This device cannot show the city smoothly. The lesson and the map run well everywhere.
@@ -302,7 +314,7 @@ const CITY = {
     if (this.asked || this.ui?.covers || this.ui?.intro.open) return;
     this.asked = true;
     await this.ui.choose('The picture stopped, because the graphics chip gave up.', [{ text: 'Go on where you were', note: 'The page loads again, with a simpler picture' }], true);
-    location.reload();
+    startAgain();
   },
 
   whereabouts() {
@@ -322,27 +334,30 @@ const CITY = {
     const known = settings.found?.at?.[this.level] ?? {}; // how it went last time
     this.base = { ...this.quality };
     this.work = 8;
-    this.pace = new Pace({ fastest: this.enough(), draw: 0, work: workSteps, state: { every: known.every, work: known.work }, change: () => this.adapt() });
+    this.pace = new Pace({ fastest: this.enough(), draw: 0, work: workSteps, state: known, change: () => this.adapt() });
     this.known = known;
+    this.nextVisit = new NextVisit();
   },
 
   // The page has another size, or it is moved to another screen.
   measured(w, h) {
     const dpr = window.devicePixelRatio || 1, { pace, known } = this;
-    Object.assign(this, { w, h, dpr });
-    this.looks = drawSteps(this.base, w, h, handheld() ? Math.min(1.7, dpr) : dpr); // phones get hot
+    const pane = { w, h, dpr: handheld() ? Math.min(1.7, dpr) : dpr }; // phones get hot
+    Object.assign(this, { w, h, dpr, pane });
+    this.looks = drawSteps(this.base, w, h, pane.dpr);
     const last = this.looks.length - 1, chip = this.chip.speed;
     pace.climb(last, pace.steps.work, this.looks.map((s) => costOf(s, this.base, w, h, chip)));
     if (!this.fitted) {
-      // What was right last time, or what the speed test says.
+      // What was right last time, or on the simpler level, or what the speed test says.
       this.fitted = true;
       if (known.scale) {
         const at = this.looks.findIndex((s) => s.scale <= known.scale + 0.01);
         pace.draw = at < 0 ? last : at;
       } else {
-        const first = firstStep(this.looks, this.base, w, h, chip, this.brain);
-        pace.draw = first.draw;
-        pace.every = Math.max(pace.every, first.every * pace.first);
+        const before = settings.found?.at?.[ORDER[ORDER.indexOf(this.level) - 1]];
+        const { draw, every } = startOf(this.looks, this.base, w, h, firstStep(this.looks, this.base, w, h, chip, this.brain), before);
+        pace.draw = draw;
+        pace.every = Math.max(pace.every, pace.refreshes(every));
       }
     }
     this.adapt();
@@ -429,126 +444,146 @@ const CITY = {
     do await pause(100); while ((this.busy || world.waiting || world.chores.busy) && performance.now() < until);
   },
 
-  // Keeps what was found for the next visit. If the level was much too much, or much too little, the
-  // next visit starts with another one.
+  // Keeps what was found for the next visit. That may start with another level, see nextvisit.js.
   remember(now) {
     if (this.unfinished || now < (this.nextNote ?? 0)) return;
     this.nextNote = now + 5000;
     this.notes = (this.notes ?? 0) + 1;
-    const { pace, chip } = this, { found, level: wish } = settings;
-    const jerky = pace.mean > JERKY;
+    const { pace, level, like } = this, { found } = settings, jerky = pace.mean > JERKY;
     if (this.notes === 12) {
       cityIsFine(this.level);
       if (settings.weak && !jerky) save({ weak: false });
     }
     // With the simplest city of all there is nothing left to leave out.
-    this.jerky = jerky && this.like === ORDER[0] ? (this.jerky ?? 0) + 1 : 0;
+    this.jerky = jerky && like === ORDER[0] ? (this.jerky ?? 0) + 1 : 0;
     if (this.jerky >= 5 && settings.weak !== false) this.giveUp();
-    // Does the graphics chip have time to spare? Where the browser does not tell, its speed is a hint.
-    const rested = chip.ms === null ? ORDER.indexOf(levelFor({ chip: chip.speed })) > ORDER.indexOf(this.like) : chip.ms < pace.goal * 0.4;
-    const top = pace.every === pace.first && !pace.draw && !pace.work && this.work < pace.goal * 0.4 && rested;
-    this.trouble = jerky || pace.spent(this.work) ? (this.trouble ?? 0) + 1 : 0;
-    this.ease = top ? (this.ease ?? 0) + 1 : 0;
-    const less = ORDER[ORDER.indexOf(this.like) - 1], more = better(found, this.like);
-    if (wish === 'auto' && this.trouble === 6 && less) {
-      this.trouble = 0;
-      this.simpler(less);
-      return learn(lower(found, less));
-    }
-    if (wish === 'auto' && this.ease === 24 && this.like === this.level && more && (more === 'low' || !(navigator.deviceMemory <= 4))) return learn({ level: more });
-    if (!this.changed) return;
+    const { every, first, goal, work, mean } = pace, { w, h, scale, pane, changed } = this;
     this.changed = false;
-    learn({ at: { ...found?.at, [this.level]: { every: pace.every, work: pace.work, scale: this.scale } } });
+    const next = this.nextVisit.note({
+      auto: !LEVELS[settings.level], level, like, changed, late: jerky || pace.spent(this.work), mean, every, first, goal, work, busy: this.work, chip: this.chip.ms,
+      scale, top: !pace.draw, cost: costOf(this.looks[pace.draw], this.base, w, h), pane, hand: handheld(), memory: navigator.deviceMemory,
+    }, found);
+    if (next?.at) this.simpler(next.at);
+    if (next) learn(next.changes);
   },
 };
 
-// The files for the start. All of them set out at once, while the page still finds out how fast this device is.
-function cityFiles({ x, z }) {
-  const pieces = new Pieces(), tx = Math.round(x / TILE), tz = Math.round(z / TILE);
-  const files = { ground: Promise.all([loadGround(), loadData('ground.bin', true)]), towers: loadData('skyline.bin'), land: loadLand() };
-  const around = [[tx, tz], [tx - 1, tz], [tx, tz - 1], [tx - 1, tz - 1]].map(([a, b]) => pieces.get(a, b)); // it keeps them
-  for (const file of [...Object.values(files), ...around]) file.catch(() => {}); // seen when it is needed
-  return { ...files, pieces };
-}
-
 // Other people and cars. They are only loaded if the level has any, see settings.js.
-async function crowded(game, shop) {
+async function crowded(game) {
   const { people, cars } = game.quality, parts = {};
-  const [crowd, traffic] = await Promise.all([people && import('./life/crowd.js'), cars && import('./life/traffic.js')]);
+  const [crowd, traffic, bench] = await Promise.all([people && import('./life/crowd.js'), cars && import('./life/traffic.js'), cars && import('./workshop/cars.js')]);
   if (crowd) parts.passersby = () => new crowd.Passersby(game);
   if (traffic) {
-    const shapes = traffic.carShapes(shop);
-    shapes.catch(() => {}); // seen when they are needed
+    const shop = bench.carShop(), shapes = traffic.carShapes(shop), close = () => shop.close();
+    shapes.then(close, close); // what went wrong is seen when they are needed
     parts.traffic = async () => new traffic.Traffic(game, { shapes: await shapes });
   }
   return parts;
 }
 
+// The cars in the jams come last, when the city can be used already. Whoever never comes near one of these roads does not load them.
+async function jammed(game) {
+  const { quality, programs, world } = game;
+  if (!quality.jam) return;
+  const streets = await loadStreets();
+  const near = () => !world.underground && tilesNear(streets, game.player.x, game.player.z, quality.jamFar).some(([key]) => world.tiles.has(key));
+  while (game.completeAt === 0 || !near()) await pause(1000);
+  const [{ Jam, jamShapes }, { carShop }] = await Promise.all([import('./life/jam.js'), import('./workshop/cars.js')]);
+  const shop = carShop(), shapes = await jamShapes(shop, quality).finally(() => shop.close());
+  const jam = new Jam(game, { streets, shapes });
+  await Promise.all(jam.fleet.surfaces().map((mesh) => Promise.all([programs.make(mesh.material), mesh.castShadow && programs.shadow(mesh)])));
+  game.jam = jam;
+  keepOff(game, jam);
+  game.systems.push(jam);
+}
+
+// People walk around cars, not through them.
+function keepOff(game, cars) {
+  const { limit } = game;
+  game.limit = (x, z, player) => {
+    const at = limit(x, z, player);
+    return cars.push(at.x, at.z, 0.32, player.y);
+  };
+}
+
 // Fills the city. What takes long is made by the shop in the background, the rest here piece by piece: somebody may
-// be using the lesson at this time, and it has to answer at once.
-async function fillCity(game, { shop, files, lines, from, loading }) {
+// be using the lesson at this time, and it has to answer at once. Resolves with what is still going on then: the streets.
+async function fillCity(game, { shop, files, lines, from, back, share }) {
   const signs = makeShopArt(), noise = shop.make('noise').then(useNoise), leaves = shop.make('leaves');
-  const trains = lines.then(() => trainShapes(game.network, shop)), others = crowded(game, shop);
+  const trains = lines.then(() => trainShapes(game.network, shop)), others = crowded(game);
   trains.catch(() => {}); // lines tells what is wrong
   others.catch(() => {}); // seen below
-  await game.load(files, leaves, (share) => loading(share * 0.6));
+  await game.load(files, !back);
   await lines;
-  const { network, world, quality, programs } = game;
-  const distance = files.towers.then((rows) => shop.make('distance', { grid: world.grid, heights: world.terrain.h, rows }));
-  distance.catch(() => {}); // seen below
+  const { network, world, quality, programs, surfaces } = game, waits = [signs, noise];
+  programs.progress = share('programs');
+  // Nothing on the page has to wait for these.
+  waits.push(leaves.then((picture) => world.greenery.paint(picture)), files.land.then((picture) => world.paintLand(picture)));
+  waits.push(files.towers.then((rows) => shop.make('distance', { grid: world.grid, heights: world.terrain.h, rows })).then((far) => world.addDistance(far)));
+  for (const wait of waits) wait.catch(() => {}); // seen below
   const parts = {
-    tracks: () => new Tracks(network, world, quality),
-    stations: () => new Stations(network, world, game.tracks, quality),
-    landmarks: () => new Landmarks(world),
-    trains: async () => new Trains(network, world, quality, await trains),
+    tracks: () => new Tracks(network, world, quality, surfaces.tracks),
+    stations: () => new Stations(network, world, game.tracks, quality, surfaces.stations),
+    landmarks: () => new Landmarks(world, surfaces.landmarks),
+    trains: async () => new Trains(network, world, quality, await trains, surfaces.trains),
     travel: () => new Travel(game),
     planner: () => game.planner ?? new Planner(network),
     guide: () => new Guide(game, game.planner),
     places: () => new Places(game),
     fountains: () => new Fountains(world),
+    buses: () => new Buses(world, game.stations.streets.list, (material) => programs.make(material)),
     ...(await others),
     sound: () => new Sound(game),
   };
+  let streets = null;
   for (const name in parts) {
     game[name] = await parts[name]();
     programs.more();
     // With the landmarks it is known where no tree may grow. So the streets can begin.
-    if (game.landmarks) world.update(from.x, from.z);
+    if (game.landmarks && !streets) {
+      const { landmarks } = game;
+      landmarks.prepare = (material) => programs.make(material, programs.calm); // what comes into view goes before what is made for later
+      landmarks.loaded.then(() => landmarks.around(from.x, from.z).forEach((l) => programs.make(l.material, true)));
+      streets = game.start(from, share('streets'));
+      streets.catch(() => {}); // seen in openCity
+    }
     await rest();
   }
-  world.addDistance(await distance);
-  await Promise.all([signs, noise]);
+  await Promise.all(waits);
+  return { streets };
 }
 
-// Puts the city into the game. lines: resolves when the train network is there. loading: called with
-// the share that is done. back: where somebody was before the page had to start again.
-export async function openCity(game, lines, loading, back) {
-  const from = back ?? PLACES[0], files = cityFiles(from);
+// Puts the city into the game. lines: resolves when the train network is there. files: see cityfiles.js. from: where it starts. back: the
+// same if somebody was there before the page had to start again. loading: called with the share that is done.
+export async function openCity(game, { lines, files, from, back, loading }) {
+  const steps = (game.steps = []), note = (name) => steps.push([name, performance.now()]); // for "Check this device"
+  note('code');
   preload(from.x, from.z, SURE);
   Object.assign(game, CITY);
   await game.open();
+  note('test of the chip');
+  // On a first visit the programs for the graphics chip take longest, later the streets.
+  const done = { streets: 0, programs: 0 }, share = (part) => (much) => {
+    done[part] = much;
+    loading(0.05 + 0.4 * done.streets + 0.55 * done.programs);
+  };
   const shop = new Workshop();
+  let streets;
   try {
-    await fillCity(game, { shop, files, lines, from, loading });
+    ({ streets } = await fillCity(game, { shop, files, lines, from, back, share }));
   } finally {
     shop.close();
   }
   const marker = new Marker(game.scene);
-  // People walk around cars, not through them.
-  if (game.traffic) {
-    const { limit } = game;
-    game.limit = (x, z, player) => {
-      const at = limit(x, z, player);
-      return game.traffic.push(at.x, at.z, 0.32, player.y);
-    };
-  }
-  loading(0.35);
+  if (game.traffic) keepOff(game, game.traffic);
 
   const { update } = game;
   game.update = function (dt) {
     this.network.clock += dt;
     update.call(this, dt);
+    this.camera.updateMatrixWorld(); // trains and cars are drawn only where it looks now, not where it looked at the last picture
     this.trains.update(this.camera);
+    this.jam?.draw(dt);
   };
   const last = { x: 0, z: 0, deep: false, past: 1 };
   game.systems.push(
@@ -563,6 +598,7 @@ export async function openCity(game, lines, loading, back) {
           game.stations.update(x, z, game.travel.foot.passage);
           game.landmarks.update(x, z, game.dots);
           game.fountains.update(x, z);
+          game.buses.update(x, game.player.y, z);
         }
         game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y, game.hours);
       },
@@ -573,31 +609,30 @@ export async function openCity(game, lines, loading, back) {
     ...(game.traffic ? [game.traffic] : []),
     game.sound,
   );
+  game.programs.later(...marker.materials); // nobody is led yet
   await game.landmarks.loaded;
   game.fit();
   if (back) game.time = back.time;
-  const { landmarks, programs, world: { buildings } } = game, prepare = (landmarks.prepare = (material) => programs.make(material));
+  const { programs, landmarks: { prepare }, world: { buildings } } = game;
   if (programs.behind) game.stations.ready = prepare;
-  for (const l of landmarks.around(from.x, from.z)) prepare(l.material);
-  await Promise.all([
-    game.stations.late.near(from.x, from.z, PATIENCE),
-    programs.all(),
-    game.start(from, (share) => loading(0.4 + share * 0.6)),
-  ]);
+  await Promise.all([game.stations.late.near(from.x, from.z, PATIENCE), programs.all().then(() => note('programs')), streets.then(() => note('streets'))]);
+  programs.progress = null;
   if (!programs.behind) await buildings.finish(prepare);
   await game.dawn();
   game.spoilt = await game.picture.prove(); // effects that this device draws wrong
   game.update(0.001); // puts people, cars and trains in their places
   game.render();
+  note('first picture');
   game.run();
   game.ready = true;
-  programs.every = 90;
   if (programs.behind) {
-    // The longest programs are made while the city can already be used.
+    // The other programs are made while the city can already be used. First the longest one, for the fronts of the houses: everybody sees those.
     game.completeAt = 0;
-    game.rough(buildings.finish(prepare).then(() => Promise.all(programs.made.values()))).then(() => (game.completeAt = performance.now()));
+    programs.calm = true;
+    game.rough(Promise.all([buildings.finish(prepare), programs.finish()]).then(() => Promise.all(programs.made.values()))).then(() => (game.completeAt = performance.now()));
   }
   game.pictures?.close(); // the city paints the map from now on
   game.pictures = null;
+  jammed(game).catch((err) => console.warn('jam', err)); // without them the city is just emptier
   document.addEventListener('visibilitychange', () => document.hidden && !game.lost && keepPlace(game.whereabouts()));
 }

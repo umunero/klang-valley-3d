@@ -3,12 +3,12 @@
 The first car in the game that is a real one: the Kancil as it was built from 1994 to 1997, with five doors. It is made in code, like the other cars. No model and no
 picture of others is in it.
 
-**Not on the streets yet.** The owner switched the cars off on 24 December 2026 (`cars` is 0 in `src/core/settings.js`), and this stays so. The Kancil is not in the lists
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The owner switched all other cars off on 24 December 2026 (`cars` is 0 in `src/core/settings.js`), and this stays so. The Kancil is not in the lists
 `MIX` and `PARKED` of `src/life/traffic.js` either: with cars switched on one would not meet it. One entry in `MIX` brings it into the traffic. In `PARKED` the shares add
 up to 100, and what comes after the 100 is never taken: give it a share of another car. Tried with eight shares from 7 to 40: the test "traffic, city centre" passes with seven of
 them. With 30 one car in ten minutes appears in view. That is the traffic, not the Kancil: more hatchbacks or vans can do the same.
 
-Every Kancil carries the number plate of the very first one, `1st Kancil`: see [number plates with a story](wira.md#number-plates-with-a-story).
+Its number plates are blank, like [all of them](wira.md#number-plates) since 29 December 2026.
 
 ## Look at it
 
@@ -32,9 +32,9 @@ await test.look({ from: [-7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 - The other cars are one smooth shell. One knows a Kancil by its windows, lamps and bumpers, so its body is put together from panels (`Panels`): a ribbon from the front
   bumper over the roof to the rear bumper, two sides and two bumpers. Pieces that meet at a small angle share their light, all others have an edge.
 - The wheels are those of the other cars, with a cap of their own that has eight slots (`cap` in the table).
-- Triangles: 4,904 near, 736 in the middle, 144 far away. The heaviest of the other cars has 5,114, 778 and 144.
-- Everybody who plays loads 9 kB more (compressed), also with the cars off: the background helper `src/workshop/worker.js` contains all shapes of cars. The Saga
-  took 5 kB more.
+- Triangles: 6,408 near, 736 in the middle, 144 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
+  no more than the heaviest of the other cars has: 778 and 144.
+- It took 9 kB (compressed), the Saga 5 kB more. Since 28 December 2026 only somebody who sees cars loads their shapes, see `src/workshop/cars.js`.
 - `tests/kancil.test.js` checks size, wheels, lamps, number plates, the lines around the doors, what one sees at 64 places, that there are no gaps, that nothing of the inside sticks
   out, and that the driver sees the steering wheel.
 
@@ -82,8 +82,10 @@ y 0.566, the tail lamps reach around the corner to z 0.677, and the rear plate i
 
 ## Repaired for all cars on the way
 
-The number plates looked like noise, and front and rear did not match. Shirts of drivers had speckles. The number of a car gets tiny errors on its way through the graphics
-chip, so every dot chose another letter or another shirt. `carPaint()` rounds it now. No test can see this: look at a plate and a driver close by after a change there.
+Shirts of drivers had speckles, and so had the numbers that stood on the plates then. The number of a car gets tiny errors on its way through the graphics
+chip, so every dot chose another shirt or another letter. `carPaint()` rounds it now. No test can see this: look at a driver and at the route of a bus close by after a change there.
+
+The dark lines around the doors were half as wide on 4 m of them, most of all above the sill. Repaired on 28 December 2026, see the note of the [Wira](wira.md#repaired-on-the-way).
 
 ## The next car
 

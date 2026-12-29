@@ -1,24 +1,24 @@
 // Turns the raw map data into the small files the game loads (public/data/).
 //   npm run data:build
+// The heights of most buildings are only guessed here, measure-heights.mjs puts them right.
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { gunzipSync, gzip } from 'node:zlib';
-import { AISLE, AREA, BRIDGE, COVERED, LINK, ONEWAY, PITCHED, PLACES, ZEBRA } from '../shared/kinds.js';
+import { AISLE, AREA, BRIDGE, COVERED, KNOWN, LINK, ONEWAY, PITCHED, PLACES, ZEBRA } from '../shared/kinds.js';
 import { REGIONS, TILE, WORLD, inWorld, tileKey } from '../shared/geo.js';
 import { LANDMARKS } from '../shared/landmarks.js';
 import { joinTiles, shareOut } from '../shared/pack.js';
 import { Terrain, packHeights, unpackHeights } from '../shared/terrain.js';
 import { collectAreas, collectPlaces } from './lib/areas.mjs';
 import { collectBuildings } from './lib/buildings.mjs';
-import { readHeights } from './lib/heights.mjs';
 import { loadRegion } from './lib/osm.mjs';
 import { DRIVE, buildRoads } from './lib/roads.mjs';
 import { bounds, clean, clipRing, ringArea } from './lib/shapes.mjs';
 import { settle } from './lib/settle.mjs';
-import { skylineOf } from './lib/skyline.mjs';
 import { Site, clearBuildings, clearPaths, levelGround, pairTracks, placeColumns, placeExits, shapeTerrain, stationColumns, trenches } from './lib/site.mjs';
+import { skylineOf } from './lib/skyline.mjs';
 import { buildTransit } from './lib/transit.mjs';
 
 const RAW = new URL('../data/raw/', import.meta.url);
@@ -47,7 +47,7 @@ shapeTerrain(terrain, transit.tracks, areas);
 lap('trains', `${transit.stations.length} stations`);
 const roads = buildRoads(region, transit.tracks.map((t) => t.x.map((x, i) => [x, t.z[i], t.y[i] - terrain.at(x, t.z[i])])));
 lap('roads', `${roads.ways.length} roads and paths`);
-const { list: all, known } = collectBuildings(region, readHeights());
+const { list: all, known } = collectBuildings(region);
 const covered = (b) => LANDMARKS.some((l) => (l.clear ?? []).some(([x, z, r]) => Math.hypot(b.cx - x, b.cz - z) < r));
 const kept = all.filter((b) => !covered(b));
 lap('buildings', `${all.length} buildings, ${known} with a recorded height, ${all.length - kept.length} replaced by landmarks`);
@@ -105,7 +105,7 @@ function putPoints(out, pts, t) {
 for (const b of buildings) {
   const t = tileOf(b.cx, b.cz);
   if (!t) continue;
-  t.b.push(b.kind + (b.pitched ? PITCHED : 0), dm(b.h), dm(b.min), b.rings.length);
+  t.b.push(b.kind + (b.pitched ? PITCHED : 0) + (b.measured ? KNOWN : 0), dm(b.h), dm(b.min), b.rings.length);
   for (const r of b.rings) {
     t.b.push(r.length / 2);
     putPoints(t.b, ringArea(r) > 0 === (r === b.rings[0]) ? r : flip(r), t);

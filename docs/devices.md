@@ -6,7 +6,7 @@ Add a line for every device you try, newest first. How to do it: [job 1](NEXT.md
 
 ## Real devices
 
-Only the first five lines are from the city of today, without other people and cars. The other devices still had them to show, so
+Only the first seven lines are from the city of today, without other people and cars. The other devices still had them to show, so
 they have less to do now: see [below](#without-people-and-cars).
 
 **Lines with a star are older than one more repair and have to be measured again.** Until then trees and street lamps close to
@@ -14,6 +14,8 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-28 | iPhone with iOS 27.3.1, window of 393 × 671 at 3, the published page, one run | Chrome 159, on an iPhone the same engine as Safari | 60 (park 58) | 99 to 100 % (park 97 %) | low | none |
+| 2026-12-28 | Surface Pro 7+ on its own screen, window of 1368 × 777 at 2, the published page, one run | Chrome 159 | 59 to 60 (monorail 58) | 99 to 100 % (monorail 97 %) | medium | none |
 | 2026-12-25 | Surface Pro 7+, Intel i5-1135G7 with Iris Xe, on its charger, battery full, window of 1366 × 768, three runs | Chrome 159, hidden | 59 to 60 (monorail 57 to 58) | 97 to 98 % (monorail 94 to 96 %) | medium, chosen by the game | none |
 | 2026-12-25 | The same Surface, window of 1920 × 1080, three runs | Chrome 159, hidden | 59 (monorail 52 to 59) | 95 to 99 % (monorail 86 to 99 %) | medium, chosen by the game | none |
 | 2026-12-25 | Mac with M5 chip, window of 1366 × 808 at 2, while other work ran on the same Mac | Safari 27.3 | 57 to 58 (monorail 56) | 98 % (monorail 97 %) | medium, chosen by the game | none |
@@ -30,6 +32,15 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 | 2026-12-24 * | Phone Xiaomi 21061110AG (Dimensity 1100, Mali-G77, 8 GB), Android 13 | Chrome 159 | 61 at every place | 100 % | low, chosen by the game | none |
 | 2026-12-24 * | The same phone, level chosen by hand | Chrome 159 | 59 | 97 % | medium | black sky (mended since then, but not tried again on this phone) |
 
+**The Surface on 28 December 2026** was ready after 5.2 s and had all details after 14.7 s: code 1.5 s, test of the chip 1.7 s, streets 4.7 s, programs 5.0 s, first picture 5.2 s. On
+25 December its start took 9.1 s. At the end of the check, after the ride on the monorail, it had the least sharp picture there is (0.58 dots for one dot of the page). Even so "medium" looks nicer there
+than "low", see [What looks nicer](#what-looks-nicer).
+
+**The iPhone on 28 December 2026** was ready after 2.7 s and had all details after 3.8 s. Its processor got 0.92 points online. Over plain `http` it had been 0.16, so that came from the address, as
+guessed below. Its graphics chip got only 0.25 points, but it keeps 60 pictures a second with 1.70 dots for one dot of the page, and phones never get more. So the test of the chip is far too low
+there. "Automatic" went by it and stayed with "low" for good, without shadows of the sun. Now it goes by how the city really ran, so this phone should have "medium" at its second visit, see
+[job 4b](NEXT.md#4b-the-page-chooses-the-picture-quality-by-what-it-sees). With "medium" nobody has tried it yet.
+
 No tablet and no weak phone yet. The laptop was measured all day: in the afternoon it had 52 to 55 pictures a second and only 28 to
 36 on the monorail, in the evening 56 to 59 (see [At a new place](#at-a-new-place)), and without people and cars up to 60.
 
@@ -43,8 +54,31 @@ iPhone runs the code of a page with plain `http` much slower, on purpose
 ([WebKit bug 324968](https://bugs.webkit.org/show_bug.cgi?id=324968)). On the imitated iPhone it was four to five times. Online,
 with `https`, iPhones should be faster than this table says.
 
-In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. The screen goes dark
+In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. Since 28 December 2026 the page
+knows that this comes from the screen and leaves nothing out because of it. The result then says "screen of 30 Hz". The screen goes dark
 after half a minute without a touch, and that stops the check. So the check now asks for a touch in time.
+
+## What looks nicer
+
+A level with more details and a less sharp picture, or a simpler one that is sharper? Compared on 28 December 2026 in pictures as the real screens show them: for the Surface at the KLCC park, at Bukit Bintang
+and in Jalan Alor, by day and in the evening; for the iPhone only at Bukit Bintang by day. "Dots" are the dots of the picture for one dot of the page.
+
+| Screen | "low" | "medium" | What looks nicer |
+| --- | --- | --- | --- |
+| Surface, window of 1368 × 777 at 2 | 0.92 dots | 0.58 dots | "medium": shadows of the sun, fuller trees, railings, flags, smooth edges. Only signs far away are sharper on "low" |
+| iPhone, window of 393 × 671 at 3 | 1.70 dots | 1.70 and 1.08 dots | "medium" |
+| The same iPhone | 1.70 dots | 0.92 and 0.80 dots | "medium" as a whole, but with 0.80 the sign at the stairs of the station can hardly be read |
+| The same iPhone | 1.70 dots | 0.58 dots | the trees and shadows of "medium", but its signs cannot be read any more. So here "low" |
+
+So a level is given up for its blurry picture only if the simpler one had 2.5 times as many dots in each direction (`BLURRY` in `src/core/nextvisit.js`). Only Claude has compared these pictures. The owner may
+see it in another way.
+
+"Medium" also needs more memory. In the window of the iPhone, at Bukit Bintang:
+
+| Level | Pictures on the chip | Shapes on the chip | The page itself | Together |
+| --- | --- | --- | --- | --- |
+| low | 71 MB | 39 MB | 199 MB | 309 MB |
+| medium | 247 MB | 59 MB | 221 MB | 527 MB |
 
 ## In the cloud, without a graphics chip
 
@@ -54,6 +88,28 @@ the game opens and draws. Tried with [other-browsers.mjs](../scripts/other-brows
 | Date | System | Browser | Errors | Picture beside Chrome 159 there |
 | --- | --- | --- | --- | --- |
 | 2026-12-27 | Linux in a cloud container | Firefox 162.0, unchanged, on a virtual screen | no errors of the game, every program links, "picture fine" at all four places | the same; neither has the mirrors in station floors, because they cannot make programs in the background here |
+
+## Has the city become heavier?
+
+No, not at the four places of the check. Counted on 28 December 2026 in hidden Chrome in the cloud, after "got issue, need check performance": the version of 25 December (`03e4381`), the day laptops were
+measured, and `main` with the tab "Traffic" (`4be6120`). One picture with its shadows, the mean of eight directions:
+
+| Level | Place | Triangles | now | Drawing calls | now |
+| --- | --- | --- | --- | --- | --- |
+| low | KLCC park | 150,600 | 150,800 | 60 | 60 |
+| low | Bukit Bintang | 128,400 | 126,600 | 64 | 66 |
+| low | Jalan Alor | 124,700 | 121,700 | 64 | 66 |
+| low | Monorail | 146,600 | 137,300 | 84 | 82 |
+| medium | KLCC park | 362,200 | 380,500 | 94 | 99 |
+| medium | Bukit Bintang | 324,000 | 274,500 | 106 | 145 |
+| medium | Jalan Alor | 337,600 | 220,700 | 104 | 107 |
+| medium | Monorail | 416,800 | 325,200 | 124 | 158 |
+
+- **Moving through it** on "low" with a processor slowed down four times, 13 seconds each, once: the page stood still for more than 50 ms 38 times in place of 77 on Jalan Alor, 13 in place of 50 north of KLCC,
+  94 in place of 136 in the monorail.
+- **The start** of the city on the same imitated phone, once each: 6.8 s, before 6.1 s.
+- Not counted: the insides of the stations that were built anew since then. Not measured: a graphics chip, so a real phone.
+- What was slow was the tab "Traffic" of the map: [how it stays quick](roads.md#how-it-stays-quick).
 
 ## The edge of the water
 
@@ -224,6 +280,9 @@ second where nothing else is said.
 
 So this Mac is fast enough for both. What the change is good for shows in the table before: slower devices have that much more
 time left for every picture.
+
+**Since 28 December 2026 there are cars again, but only in the jams** of 22 roads. What they cost was tried in the cloud only, see [roads.md](roads.md#the-cars-in-the-3d-city): for one picture 0.3 ms of the
+processor on "low", and 1.2 ms on "medium" and "high", at the busiest place. Away from these roads they cost nothing. All tables on this page are from before, or from places without a jam.
 
 ## Imitated iPhone
 

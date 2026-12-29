@@ -7,7 +7,7 @@ letters, without logos. How it is built and what is open: `docs/handover/maluri.
 
 ## Where it stands (27 December 2026)
 
-The owner chose this station on 27 December 2026 ("Maluri next"). It comes into `main` with [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77).
+The owner chose this station on 27 December 2026 ("Maluri next"). It is in `main` since that day ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)).
 
 - **Built, 25 and 26 December:** the MRT station KG22 with its hall, gates and the exits A, A2, B and D; the LRT station AG13; the walk between the lines in both
   directions; AEON (both wings), Sunway Velocity (footway, escalator, bridge), SMK Yaacob Latiff, bus stops, paving.

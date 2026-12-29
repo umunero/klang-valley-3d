@@ -3,6 +3,7 @@
 // or alone, without writing the map files anew: `npm run data:stations`. Doing it twice changes nothing.
 
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { pairTracks } from './site.mjs';
 
 // code: of the station. at: the middle of its platforms. rails: how high the rails of the two directions lie.
 // walls: only for platforms that lie one above the other on the same side of the tracks. u: from the middle to the walls at both
@@ -18,6 +19,25 @@ export const PLACES = [
   },
 ];
 
+// Tunnels that ran into each other. The map knows only where they lie, not how deep, and the tube around a track is 5.2 m high: so far have two
+// tracks to be apart where one lies above the other. The real depths are not known. The lower track dips here, and where one of
+// two tracks beside each other goes down below the other, it swings out a little first, because there they lie only 4.1 m apart.
+// line, d: which track. points: [x, z, height of the rails, metres to the right of where the map has it], in the direction of the trains. The first
+// and the last are at least 55 m from the middle of a station, so that its platforms stay as they are, and say only where the old heights end and begin again. tests/tunnels.test.js looks at all tunnels.
+export const BENDS = [
+  // From Tun Razak Exchange to Bukit Bintang, below the track to Kajang.
+  { line: 'KG', d: 0, points: [[902, 1604], [886, 1557, 19.9], [835, 1416, 18.6], [751, 1193, 17.4], [628, 1115, 16.5], [513, 1082, 17.4], [334, 1078]] },
+  // South of Tun Razak Exchange: up beside the track to Kajang, with both tracks of the Putrajaya Line below them.
+  { line: 'KG', d: 0, points: [[1069, 2159], [1052, 2102, 28.3], [1035, 2044, 29], [1017, 1987, 28.9], [1000, 1930, 28.2, -1], [983, 1872, 26, -1.5], [965, 1815, 23.3, -1.5], [948, 1758, 21, -1.2], [937, 1720]] },
+  { line: 'PY', d: 1, points: [[1013, 2296], [1045, 2181, 22.3], [1033, 2033, 22.9], [1001, 1917, 22.9], [978, 1831, 22.4], [961, 1742, 21.2], [954, 1716]] },
+  { line: 'PY', d: 0, points: [[954, 1714], [967, 1751, 27.5, -0.5], [978, 1810, 25.2, -1.5], [991, 1869, 23.9, -1.5], [1009, 1926, 23.2, -1.3], [1027, 1983, 22.9, -0.7], [1040, 2042, 22.7], [1052, 2101, 22.5], [1055, 2160]] },
+  // North of Tun Razak Exchange, below the track to Putrajaya.
+  { line: 'PY', d: 1, points: [[920, 1603], [891, 1484, 22.8], [871, 1397, 23.6, 0], [858, 1339, 23.9, -0.4], [852, 1289, 24.4, -0.4], [849, 1249]] },
+  // On both sides of Ampang Park. South of it the upper track dips below the Kelana Jaya Line.
+  { line: 'PY', d: 1, points: [[742, -109], [745, -198, 17], [742, -258, 17.3], [738, -287, 18.2], [734, -316, 19.3], [729, -346, 20.2], [725, -365]] },
+  { line: 'PY', d: 1, points: [[699, -483], [687, -520, 19.2], [666, -576, 17.5], [645, -632]] },
+];
+
 const LEVEL = 60; // so far from the middle the tracks are level and straight: the longest train and a bit more
 const BEND = 110; // and within so many metres more they are back at their old place, sideways
 const STEP = 6; // metres between the numbers in `lanes`, as in shared/station.js
@@ -30,7 +50,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 const codesOf = (st) => Object.values(st.codes);
 
-export function settle(data, places = PLACES) {
+export function settle(data, places = PLACES, bends = places === PLACES ? BENDS : []) {
   for (const place of places) {
     const st = data.stations.find((s) => codesOf(s).includes(place.code));
     if (!st) throw new Error(`no station ${place.code}`);
@@ -60,7 +80,75 @@ export function settle(data, places = PLACES) {
       return lane.map((_, k) => round(beside(line, st, (k - middle) * STEP)));
     });
   }
+  bendAll(data, bends);
   return data;
+}
+
+function bendAll(data, bends) {
+  const moved = [];
+  for (const bend of bends) {
+    const l = data.lines.findIndex((q) => q.id === bend.line);
+    for (const p of [...data.paths, ...data.tracks]) {
+      if (p.l !== l || p.d !== bend.d) continue;
+      const line = read3(p), knots = bend.points.map(([x, z, y, aside = 0]) => ({ s: along(line, x, z), y, aside }));
+      if (knots.every((q) => q.s === null)) continue; // a piece of the track somewhere else
+      if (knots.some((q, i) => q.s === null || (i && q.s <= knots[i - 1].s))) throw new Error(`the points of ${bend.line} at ${bend.points[0]} do not follow the track`);
+      const s = metres(line);
+      if (knots.slice(1, -1).every((q) => Math.abs(between(s, line.y, q.s) - q.y) < 0.03)) continue; // done before
+      const long = s.at(-1), end = knots.at(-1).s;
+      bendTrack(line, s, knots);
+      for (const k of ['x', 'y', 'z']) p[k] = steps(line[k], 100);
+      if (data.paths.includes(p)) {
+        const more = metres(read3(p)).at(-1) - long;
+        for (const q of data.stations.flatMap((st) => st.stops)) if (q.l === p.l && q.d === p.d && q.s >= end) q.s = round(q.s + more);
+      } else s.forEach((v, i) => v >= knots[0].s && v <= end && moved.push([line.x[i], line.z[i]]));
+    }
+  }
+  if (!moved.length) return;
+  // Which track lies beside which one: anew, but only there.
+  const all = data.tracks.map((t) => ({ ...read3(t), own: [[0, t.x.length - 1]] }));
+  pairTracks(all);
+  data.tracks.forEach((t, k) => {
+    const nb = sum(t.nb, 10), { x, z } = all[k];
+    t.nb = steps(nb.map((v, i) => (moved.some(([a, b]) => Math.abs(a - x[i]) < 8 && Math.abs(b - z[i]) < 8) ? all[k].nb[i] : v)), 10);
+  });
+}
+
+// A value at a place along a track.
+function between(s, list, at) {
+  let i = 1;
+  while (i < s.length - 1 && s[i] < at) i++;
+  return list[i - 1] + ((list[i] - list[i - 1]) * (at - s[i - 1])) / (s[i] - s[i - 1]);
+}
+
+// Lays a track through the heights of all knots without a kink, as a bent ruler lies (a cubic spline), and moves it sideways.
+function bendTrack(line, s, knots) {
+  const n = knots.length, last = n - 1, slope = (q, way) => (between(s, line.y, q + way * 10) - between(s, line.y, q)) / (way * 10);
+  for (const i of [0, last]) knots[i].y = between(s, line.y, knots[i].s);
+  // The slope at every knot: given at both ends, in between so that the bend goes on evenly.
+  const m = knots.map(() => 0), a = [], b = [];
+  m[0] = slope(knots[0].s, -1);
+  m[last] = slope(knots[last].s, 1);
+  for (let i = 1; i < last; i++) {
+    const h0 = knots[i].s - knots[i - 1].s, h1 = knots[i + 1].s - knots[i].s;
+    const right = 3 * ((h1 * (knots[i].y - knots[i - 1].y)) / h0 + (h0 * (knots[i + 1].y - knots[i].y)) / h1);
+    const w = 2 * (h0 + h1) - (i > 1 ? h1 * a[i - 1] : 0);
+    a[i] = h0 / w;
+    b[i] = (right - h1 * (i > 1 ? b[i - 1] : m[0]) - (i === last - 1 ? h0 * m[last] : 0)) / w;
+  }
+  for (let i = last - 1; i > 0; i--) m[i] = b[i] - (i === last - 1 ? 0 : a[i] * m[i + 1]);
+  const x = [...line.x], z = [...line.z];
+  for (let i = 0, k = 0; i < s.length; i++) {
+    if (s[i] <= knots[0].s || s[i] >= knots[last].s) continue;
+    while (s[i] > knots[k + 1].s) k++;
+    const p = knots[k], q = knots[k + 1], h = q.s - p.s, t = (s[i] - p.s) / h, u = 1 - t;
+    line.y[i] = p.y * u * u * (1 + 2 * t) + q.y * t * t * (3 - 2 * t) + h * t * u * (m[k] * u - m[k + 1] * t);
+    const v = p.aside + (q.aside - p.aside) * smooth(t);
+    if (!v) continue;
+    const j = Math.max(1, i), e = Math.min(s.length - 1, i + 1), dx = x[e] - x[j - 1], dz = z[e] - z[j - 1], l = Math.hypot(dx, dz) || 1;
+    line.x[i] -= (dz / l) * v;
+    line.z[i] += (dx / l) * v;
+  }
 }
 
 // The way along a track up to every point.

@@ -52,7 +52,7 @@ export class Sound {
     this.announcer = new Announcer(speech);
     this.announcer.volume = this.volume;
     this.listener = { x: 0, y: 0, z: 0, yaw: 0, ride: null, car: null, under: false, height: 0 };
-    this.timers = { look: 0, cars: 2, birds: 1, trains: 0 };
+    this.timers = { look: 0, cars: 2, bikes: 0, birds: 1, trains: 0 };
     this.walk = { beat: null, air: 0, foot: 1 };
     this.ridden = { ride: null, station: null, since: 0, tell: false };
     this.rideNow = { v: 0, push: 0, tunnel: 0, outside: false };
@@ -312,6 +312,7 @@ export class Sound {
       this.clock += d;
       this.listen(d);
       this.city(d);
+      this.bikes(d);
       this.birds(d);
       this.outside(d);
       this.riding(d);
@@ -389,8 +390,10 @@ export class Sound {
 
     const high = step(9, 70, l.height);
     const rush = busy(hours);
-    const traffic = open * (0.16 + 0.84 * around.road) * (0.35 + 0.65 * rush) * (1 - 0.35 * high) * 0.27;
-    this.keep('traffic', game.traffic ? traffic : 0, Traffic, d)?.set(around.road);
+    // Without the cars of the whole city only those in the jams are heard.
+    const road = game.traffic ? around.road : game.jam?.loud ?? 0;
+    const traffic = open * (game.traffic ? 0.16 + 0.84 * road : road) * (0.35 + 0.65 * rush) * (1 - 0.35 * high) * 0.27;
+    this.keep('traffic', traffic, Traffic, d)?.set(road);
     this.keep('wind', inTrain || l.car ? 0 : open * step(8, 80, l.height) * 0.2, Wind, d);
     this.keep('rain', this.rain * open * (inTrain || l.car ? 0.4 : 1) * 0.24, Rain, d);
     const { fountains } = game, away = fountains?.away(l.x, l.z) ?? Infinity;
@@ -398,7 +401,7 @@ export class Sound {
     if (splash) splash.set((((fountains.next.x - l.x) * Math.cos(l.yaw) - (fountains.next.z - l.z) * Math.sin(l.yaw)) / Math.max(away, 6)) * 0.7);
 
     const day = step(5.8, 7.2, hours) * (1 - step(18.7, 19.6, hours));
-    const quietRoad = game.traffic ? 1 - 0.45 * around.road : 1;
+    const quietRoad = 1 - 0.45 * road;
     const crickets = (1 - day) * (0.35 + 0.65 * around.green) * quietRoad * (1 - high);
     const cicadas = ((1 - day) * (0.2 + 0.8 * around.green) * 0.45 + day * around.green * 0.3) * quietRoad * (1 - high * 0.7);
     const insects = this.keep('insects', Math.max(crickets, cicadas) > 0.02 ? open * (1 - this.rain * 0.7) * 0.17 : 0, Insects, d);
@@ -417,6 +420,18 @@ export class Sound {
     }
   }
 
+  // Motorbikes that ride past between the cars of a jam.
+  bikes(d) {
+    const { game, listener: l } = this;
+    if (!game.jam || (this.timers.bikes -= d) > 0) return;
+    this.timers.bikes = 0.25;
+    if (l.under || l.ride || (game.travel?.inside ?? 0) > 0.4) return;
+    const bike = game.jam.coming(l.yaw);
+    if (!bike) return;
+    this.timers.bikes = 2 + Math.random() * 3;
+    passBy(this, { side: bike.side, away: bike.away, speed: bike.speed, bike: true, loud: 0.42 / (1 + (bike.away / 30) ** 2) });
+  }
+
   birds(d) {
     if ((this.timers.birds -= d) > 0) return;
     const { game, listener: l, around } = this;
@@ -424,7 +439,7 @@ export class Sound {
     const day = step(6, 7.1, hours) * (1 - step(18.6, 19.4, hours));
     // loudest at dawn, lively again before dusk
     const lively = 1 + 2 * Math.exp(-(((hours - 7.3) / 1.1) ** 2)) + Math.exp(-(((hours - 18) / 0.9) ** 2));
-    const rate = 0.16 * day * lively * (0.45 + 1.8 * around.green) * (game.traffic ? 1 - 0.55 * around.road : 1);
+    const rate = 0.16 * day * lively * (0.45 + 1.8 * around.green) * (1 - 0.55 * (game.traffic ? around.road : game.jam?.loud ?? 0));
     this.timers.birds = clamp(-Math.log(1 - Math.random()) / (rate + 0.001), 0.3, 9);
     const open = l.under || l.ride || l.car ? 0 : (1 - step(12, 60, l.height) * 0.8) * (1 - this.rain * 0.85);
     if (rate < 0.01 || open < 0.1) return;
@@ -745,7 +760,7 @@ export class Sound {
     if (travel?.ride) return 'train';
     if (travel?.station) return 'tile';
     const ground = game.terrain?.at(player.x, player.z) ?? player.y;
-    return player.y - ground < 0.1 && this.around.lawn(game.world, player.x, player.z) ? 'grass' : 'street'; // a pavement is higher
+    return player.y - ground < 0.02 && this.around.lawn(game.world, player.x, player.z) ? 'grass' : 'street'; // pavements and all that is laid on the land are higher
   }
 
   footfall(floor, options) {

@@ -1,5 +1,5 @@
-// The first screen. The city is already there behind it, so it stays at the side (at the bottom on
-// an upright phone) and leaves the middle of the view free.
+// The first screen, the guide. The city is already there behind it, so it stays at the side (at the bottom on
+// an upright phone) and leaves the middle of the view free. From the city one comes back to it, see comeBack().
 
 import { tryCity } from '../core/device.js';
 import { DRIVING, save, settings } from '../core/settings.js';
@@ -19,16 +19,18 @@ export const PLACES = [
 
 const KEYS = [
   [['W', 'A', 'S', 'D'], 'walk'], [['Mouse'], 'look around'], [['Shift'], 'run'], [['Space'], 'jump'], [['E'], 'use, get on'],
-  ...(DRIVING ? [[['F'], 'car']] : []), [['V'], 'change view'], [['M'], 'map'], [['H'], 'help'],
+  ...(DRIVING ? [[['F'], 'car']] : []), [['V'], 'change view'], [['M'], 'map'], [['G'], 'guide'], [['H'], 'help'],
 ];
 const FINGERS = [
-  [['Left thumb'], 'walk'], [['Drag right'], 'look around'], [['Big button'], 'use, get on'], [['Round buttons'], `run, jump, view, map${DRIVING ? ', car' : ''}`],
+  [['Left thumb'], 'walk'], [['Drag right'], 'look around'], [['Big button'], 'use, get on'], [['Round buttons'], `run, jump, view, map, guide${DRIVING ? ', car' : ''}`],
 ];
 
 // The controls as key caps with their meaning. Also used by the help screen.
 export function controlList(touch) {
   return el('ul.kv-controls', ...(touch ? FINGERS : KEYS).map(([caps, what]) => el('li', el('span.kv-caps', ...caps.map(key)), el('span', what))));
 }
+
+const BACK = 'Back to the 3D city';
 
 // Stations named on the loading line: a part of the LRT Kelana Jaya Line.
 const STOPS = ['Gombak', 'Wangsa Maju', 'Ampang Park', 'KLCC', 'Masjid Jamek', 'Pasar Seni', 'KL Sentral'];
@@ -43,6 +45,7 @@ export class Start {
     this.share = 0;
     this.real = false; // the real progress is known
     this.ready = false;
+    this.walked = false; // somebody has been in the city already, and can come back from there
   }
 
   build() {
@@ -66,9 +69,11 @@ export class Start {
     this.fields = [this.field('from', 'From', 'Station or place'), this.field('to', 'To', 'Where do you want to go?')];
     const teach = tap(el('button.kv-btn.kv-btn--main.kv-start-go', { type: 'button' }, 'Show me how'), () => this.teach());
 
-    this.node = el('div.kv-start', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'kv-title' },
+    this.shut = tap(el('button.kv-btn.kv-btn--icon.kv-btn--quiet', { type: 'button', hidden: true, title: BACK, 'aria-label': BACK }, icon('close', 20)), () => this.begin());
+
+    this.node = el('div.kv-start', { role: 'dialog', tabIndex: -1, 'aria-modal': 'true', 'aria-labelledby': 'kv-title' },
       el('div.kv-start-inner',
-        el('h1.kv-title', { id: 'kv-title' }, 'Klang Valley 3D'),
+        el('div.kv-start-top', el('h1.kv-title', { id: 'kv-title' }, 'Klang Valley 3D'), this.shut),
         el('p.kv-lead', 'See the Klang Valley by public transport: learn a trip, then ride it in 3D.'),
         this.news = el('section.kv-notices', { 'aria-label': 'Notices about trains', hidden: true }),
         el('section.kv-start-part', { 'aria-labelledby': 'kv-learn-title' },
@@ -85,7 +90,7 @@ export class Start {
           this.why = el('p.kv-start-why'),
           tap(el('button.kv-btn.kv-btn--light.kv-start-go', { type: 'button' }, 'Open the map'), () => this.ui.open('map')),
           this.again = tap(el('button.kv-btn.kv-btn--quiet.kv-start-again', { type: 'button', hidden: true }), () => tryCity())),
-        el('div.kv-start-places', { role: 'group', 'aria-label': 'Where to start' }, el('h2.kv-head', 'Start at'), this.chipRow = el('div.kv-chips', ...this.chips)),
+        el('div.kv-start-places', { role: 'group', 'aria-labelledby': 'kv-places-title' }, this.placesHead = el('h2.kv-head', { id: 'kv-places-title' }, 'Start at'), this.chipRow = el('div.kv-chips', ...this.chips)),
         el('div.kv-start-keys', el('h2.kv-head', 'Controls'), controlList(this.game.input.touch || this.ui.touch?.on)),
         el('div.kv-start-foot', this.sound, this.test, el('p.kv-credit', 'Map data © OpenStreetMap contributors'),
           el('p.kv-credit', reportLink(), '. Check ', el('a', { href: 'https://myrapid.com.my', target: '_blank', rel: 'noopener' }, 'Rapid KL'), ' before you travel.'))));
@@ -160,7 +165,7 @@ export class Start {
   // After a restart: go on where somebody was.
   goBack(place) {
     this.place = this.at = { ...place, name: 'Where you were' };
-    const chip = tap(el('button.kv-chip', { type: 'button', 'aria-pressed': 'true' }, 'Where you were'), () => this.choose(this.back));
+    const chip = (this.backChip = tap(el('button.kv-chip', { type: 'button', 'aria-pressed': 'true' }, 'Where you were'), () => this.choose(this.back)));
     this.back = this.place;
     this.chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
     this.chips.push(chip);
@@ -179,6 +184,7 @@ export class Start {
     this.timer = setInterval(() => this.creep(), 120);
     this.paint();
     Promise.resolve(ready).then(() => this.loaded(), (err) => this.failed(err));
+    this.ui.back.changed(); // a page that was loaded anew begins where it was left
     return new Promise((done) => (this.done = done));
   }
 
@@ -247,10 +253,45 @@ export class Start {
     this.leave();
   }
 
+  // From the city back to this page. The city goes on behind it, and nobody is moved: whoever goes back stands, rides or is led as before.
+  comeBack() {
+    const { ui, game: { input } } = this;
+    if (this.open || !this.walked || ui.current || ui.chooser) return;
+    this.open = true;
+    ui.back.changed();
+    this.at = null; // they can be anywhere by now, so every place in the list leads somewhere
+    this.choose(null);
+    input.free = false;
+    input.unlock?.();
+    ui.touch?.release();
+    ui.notices.load();
+    ui.root.append(this.node);
+    ui.root.classList.add('kv--start');
+    this.node.scrollTop = 0;
+    this.node.focus({ preventScroll: true }); // so that a reader says its title, and Tab begins there
+  }
+
+  // While this page lies over the city, Escape leads back, as from every other screen.
+  update() {
+    if (this.walked && this.game.input.hit('back')) this.begin();
+  }
+
+  // The first time in the city: from now on this page is there to come back to.
+  enter() {
+    this.walked = true;
+    show(this.bar, false);
+    show(this.shut, true);
+    setText(this.go, BACK);
+    setText(this.placesHead, 'Go to');
+    this.backChip?.remove();
+  }
+
   // Takes this screen away; the city is all there is now.
   leave() {
     if (!this.open) return;
     this.open = false;
+    this.ui.back.changed();
+    if (!this.walked) this.enter();
     const { game } = this;
     game.sound?.unlock?.();
     game.input.free = true;

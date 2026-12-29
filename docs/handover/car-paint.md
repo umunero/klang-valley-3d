@@ -1,0 +1,58 @@
+# How the cars shine: notes, 28 December 2026
+
+A wish of the owner: the cars should look realistic, "like the metallic". Before, all paint, chrome and glass looked like the same dull plastic, and silver looked white. The shapes of
+the bodies did not change. Later on the same day the lamp covers, the glass and the tyres followed.
+
+## What is new
+
+- **Metallic paint:** bright where one looks straight at it, darker towards the edges, with fine flakes that one sees from about 3 metres on.
+- **Clear coat:** on all paint. It mirrors the sky, a row of houses along the horizon and the road, most of all at flat angles. The sun is a small bright spot in it.
+- **Chrome and rims:** they mirror too.
+- **Head lamps:** behind the cover is a deep chrome bowl with a bulb. The cover of the Kancil, Saga and Wira has upright ribs that bend the picture, the one of the Myvi is clear, with a round bowl in a
+  chrome ring. A lit lamp is brightest at the bulb. All this is worked out for each dot (`lampInside`), there is no shape behind the cover.
+- **Red and amber lamps:** rows of small cushions that melt together further away. The Myvi has two round bowls in the clear part of its tail lamps.
+- **Windows:** a little green and darker, and they mirror the same surroundings and the sun.
+- **Tyres:** tread with grooves and cuts, a wall with rings and the words TUBELESS RADIAL. No brand.
+- **Rounder:** the wheels of the four real cars have 32 corners instead of 16, their mirrors 16 instead of 8. That is 1,300 to 1,650 triangles more near by, about 6,500 for a car, none further away. A real car
+  may have up to 10,000 near by now (`MOST_NEAR` in `tests/carlook.js`).
+
+## Weak devices
+
+- One material for all solid parts of all vehicles and one for all windows, as before. No pictures (textures) were added.
+- The levels `lowest` and `low` use `plainLight`: metallic paint, clear coat and chrome from one look at the sky, without houses and flakes. Their lamps are only painted bright in the
+  middle, dark around it.
+
+It is for all vehicles, also the old ones, the bus and the motorbikes. One sees it in the jams: [roads.md](../roads.md#the-cars-in-the-3d-city). All other cars are still switched off (`cars` is 0 in `src/core/settings.js`).
+
+## Where it is
+
+- `src/life/carshine.js`: `CAR_SKY` is what a car mirrors, `carLight` how paint, chrome and lamps throw it back. The surroundings are worked out from the direction alone. They are not the
+  real houses of the street.
+- `carPaint` in `src/life/carshapes.js` only says what a surface is: `coat`, `flake`, `mirror`, `lens` (what kind of lamp) and `burn` (how much it is lit).
+- `SOLID` in the same file lists the plain colours. **Every other colour is metallic.** A new car needs nothing else: use `PAINT`, `CHROME`, `RIM`, `HEAD` and `TAIL` as the others do, and put its
+  plain colours into `SOLID`.
+- **A new car needs its bowls too:** `bowls` in its table, one line for each lamp: `[x, y, z, half width, half height, how far the cover reaches as a share of that (1.1 if left out), clear cover or not]`.
+  A `HEAD` or `CLEAR` face takes the first bowl within whose reach it lies, without one it gets small cushions.
+  `CLEAR` is the cover of a lamp that is never lit, such as the reversing lamp. The middle of the bowl travels in `aMore` and its size in `uv`, so whoever changes those faces must keep both.
+  A round cover with places of its own (`uv`) always belongs to its bowl as a whole, however small the reach is. So it may be cut at the folds of the body.
+- `fleet.js` adds 2 to the red of a metallic colour, so that no more numbers per car are needed.
+
+## Openings
+
+New on 29 December 2026 for the front of the [Myvi](myvi.md#the-front-that-is-not-flat), see [how they are made](moving-cars.md#openings-in-a-front):
+
+- **`K.deep`:** black plastic in an opening, or paint there (`tint: 1`), without the shine of the paint. The first number of `uv` says how deep in the shade a corner lies, from 0 to 1. The soft shade in corners is only drawn on the
+  level `high`, and not while the pictures are slow. Without a shade of its own an opening looked like a grey strip on all other devices. So look at a new one with and without `corners`.
+- **`K.fins`:** a radiator, worked out for each dot: a flat tube every 9 mm and fine fins between them. The numbers of `uv` are metres, across and up. With 9 as the first number there are only tubes, for a narrow gap.
+- **Paint that turns into an opening** looks away by 53 degrees at its inner edge (`look: [0, 0.57]` in `rim`). At 67 degrees it mirrors the bright sky for somebody who looks from low down, as a row of white dots. At 39 degrees the light line on the edge is lost. The strip has no shine (`SHADED`, 0.35 deep in the shade outside and 0.7 inside): with it the sun was a row of white dots at 9 and at 11 o'clock.
+  With 0.1 and 0.5 the edge was brighter than the paint around it, like an outline.
+- **Number plates** of all vehicles have a little gloss now (`coat = 0.4`): a blank plate without it looked like a hole.
+
+## Not known
+
+- **Which real colours were metallic is a guess.** White, one red of the Kancil and the colours of taxis and lorries are plain, the rest is metallic. No list of the makers was found.
+- **How the bowls really look** is partly a guess: no photos of the lamps could be opened. The outlines were measured before, the size and depth of the bowls, the ribs and the bulbs were not.
+- **How much slower it is** was only measured without a graphics chip, with three cars right in front of the camera (640 × 360). Without the time for the empty street: on `lowest` 22.5 ms instead of 21.2 for a
+  picture, on `medium` 54.6 instead of 48.7. With the empty street `lowest` had 26.6 instead of 22.3: the empty street itself took 3 ms more in the new version in these runs, the reason is not known. Measure it on a
+  real weak phone before the cars are switched on.
+- `/dev/studio.html` shows all paint as metallic. `/dev/fleet.html` shows it right.

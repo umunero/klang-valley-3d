@@ -4,6 +4,7 @@
 import '@fontsource-variable/signika/index.css';
 import './ui.css';
 import { save, settings } from '../core/settings.js';
+import { Back } from './back.js';
 import { CameraScreen } from './camera.js';
 import { Coach } from './coach.js';
 import { el, key, setClass, tap } from './dom.js';
@@ -34,6 +35,7 @@ export class UI {
     this.notices = new Notices(this);
     this.trips = new Trips(this);
     this.push = new Push(this);
+    this.back = new Back(this);
     this.intro = new Start(this);
     this.build();
     this.register('map', new MapScreen(this));
@@ -88,13 +90,13 @@ export class UI {
 
   // The small buttons at the top right.
   tools() {
-    const make = (name, label, run) => {
+    const make = (name, label, run, words) => {
       const picture = icon(name, 20);
-      const node = tap(el(`button.kv-tool.kv-tool--${name}`, { type: 'button', title: label, 'aria-label': label }, picture), run);
+      const node = tap(el(`button.kv-tool.kv-tool--${name}`, { type: 'button', title: label, 'aria-label': label }, picture, words && el('span.kv-tool-words', words)), run);
       return { node, picture };
     };
+    const guide = make('learn', 'Back to the guide (G)', () => this.intro.comeBack(), 'Guide');
     const map = make('map', 'Map (M)', () => this.toggle('map'));
-    const learn = make('learn', 'Learn a trip by train (L)', () => this.toggle('learn'));
     const sound = make('sound', 'Sound', () => this.setSound(!settings.sound));
     const gear = make('settings', 'Settings', () => this.toggle('settings'));
     const full = make('full', 'Full screen', () => this.fullScreen());
@@ -102,7 +104,7 @@ export class UI {
     this.soundButton = sound;
     this.fullIcon = full.picture;
     this.showSound();
-    return el('div.kv-panel.kv-tools', { role: 'toolbar', 'aria-label': 'Map, lesson, sound, settings' }, map.node, learn.node, sound.node, gear.node, full.node);
+    return el('div.kv-panel.kv-tools', { role: 'toolbar', 'aria-label': 'Guide, map, sound, settings' }, guide.node, map.node, sound.node, gear.node, full.node);
   }
 
   useTouch() {
@@ -141,11 +143,12 @@ export class UI {
     const { game } = this;
     const { input } = game;
     if (settings.sound !== this.soundShown) this.showSound();
-    if (this.intro.open && !this.current) return;
+    if (this.intro.open && !this.current) return void this.intro.update();
     if (!this.chooser) {
       if (input.hit('map')) this.toggle('map');
       if (input.hit('learn')) this.toggle('learn');
       if (input.hit('help')) this.toggle('help');
+      if (input.hit('guide')) this.intro.comeBack();
       if (this.current && input.hit('back')) this.close();
     }
     if (this.current) return void this.screens.get(this.current).update?.(dt);
@@ -195,6 +198,7 @@ export class UI {
       const done = (i) => {
         if (this.chooser?.done !== done) return;
         this.chooser = null;
+        this.back.changed();
         node.remove();
         this.root.classList.remove('kv--choosing');
         if (!this.current && !this.intro.open) {
@@ -212,6 +216,7 @@ export class UI {
           el('div.kv-choices', ...rows),
           must ? null : el('div.kv-sheet-foot', cancel)));
       this.chooser = { done, rows, node };
+      this.back.changed();
       this.root.append(node);
       this.root.classList.add('kv--choosing');
       input.free = false;
@@ -272,6 +277,7 @@ export class UI {
     // Focus goes back where it was when the last screen closes.
     else this.before = document.activeElement === document.body ? null : document.activeElement;
     this.current = name;
+    this.back.changed();
     const { input } = this.game;
     input.free = false;
     input.unlock?.();
@@ -305,6 +311,7 @@ export class UI {
     if (!this.current) return undefined;
     this.screens.get(this.current).close?.();
     this.current = null;
+    this.back.changed();
     this.screenLayer.replaceChildren();
     this.root.classList.remove('kv--screen');
     if (!this.intro.open) {

@@ -16,6 +16,7 @@ export function standing(t, x, y, z, turn, make) {
   make({
     ...t, move, at,
     wall: (x0, z0, x1, z1, lo, hi) => t.wall(...at(x0, z0), ...at(x1, z1), y + lo, y + hi),
+    floor: (corners) => t.floor(corners.map(([a, h, r]) => { const [px, pz] = at(a, r); return [px, y + h, pz]; })),
   });
   b.move = g.move = before;
 }
@@ -24,8 +25,8 @@ export function standing(t, x, y, z, turn, make) {
 // lie at the upper edge of the black foot. ends: from where to where the wall goes.
 export const sized = ([wide, tall], [from, to], high, low = 0) => [[from, low], [to, low], [to, high], [from, high]].map(([s, y]) => [(s / wide) * 1.2, ((y - 0.18) / tall) * 0.9]);
 
-// A board: its name, the four corners as the reader sees them: bottom left, bottom right, top right, top left.
-export const board = (t, name, corners) => t.signs.add(corners.map((p) => t.move(...p)), t.part(name));
+// A board: its name, the four corners as the reader sees them: bottom left, bottom right, top right, top left. dull: true for a picture on what is no sign, it has no lamp after dark.
+export const board = (t, name, corners, dull) => t.signs.add(corners.map((p) => t.move(...p)), t.part(name), dull);
 
 // A board across x, w wide and h high, with its lower middle at x, y, z. to: 1 it looks along x, -1 against x.
 export function boardAcross(t, name, x, y, z, w, h, to) {

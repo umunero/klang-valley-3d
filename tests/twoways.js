@@ -26,7 +26,7 @@ const PLAN = {
   shops: [], posts: [],
 };
 
-export const TWO_WAYS = walk({
+const PLACE = walk({
   codes: ['PY17', 'AG3', 'MR11'],
   numbers: [[2, 1], [2, 1], [1, 1]],
   names: ['Putrajaya Line', 'Ampang & Sri Petaling Line', 'KL Monorail'],
@@ -66,6 +66,11 @@ export const TWO_WAYS = walk({
     ['upper@2', -5, 0.5, [1, 0], ['high0@2'], ['low']],
   ],
 });
+// Its signs are made up for halls without the doors to the footbridges of the map: those two real halls have some (shared/links.js).
+export const TWO_WAYS = { ...PLACE, build(stations, ...more) {
+  for (const st of stations) st.doors = st.footways = [];
+  return PLACE.build(stations, ...more);
+} };
 
 extra.push(TWO_WAYS);
 know({ id: 'twoways', x: -1684, z: -1850, r: 200, boards: { pintu: { text: 'Pintu', back: '#22262b', w: 600, h: 105 } }, hall: { ...PLAN, look: {}, boards: [], marks: [] }, *far() {}, *near() {} }, { id: 'twoways', codes: ['PY17'] });

@@ -58,3 +58,18 @@ for (const [level, quality] of Object.entries(LEVELS)) {
     }
   });
 }
+
+test('who is led and brought to a sight is led from there, but not while it is still dark', async () => {
+  const sight = LANDMARKS.find((l) => l.stand), [x, z] = sight.stand, said = [], nothing = () => {};
+  const game = {
+    quick: true, arrive: nothing, drawn: nothing, travel: {}, programs: { hurry: nothing }, stations: { list: [], late: { near: nothing } }, terrain: { at: () => 0 },
+    follow: { now: 1, far: 1 }, player: { turn: 0, place: (px, _, pz) => said.push([px, pz]) },
+    dark: { classList: { add: () => said.push('dark'), remove: () => said.push('light') } },
+    world: { ...shown(LEVELS.medium, x, z), update: nothing, solids: { floor: () => 0 }, chores: {} },
+    guide: { moved: () => said.push(`led anew, ${game.busy ? 'nobody has moved on yet' : 'too late'}`) },
+  };
+  new Places(game);
+  await game.go({ x: sight.x, z: sight.z, name: sight.name });
+  assert.deepEqual(said, ['dark', [x, z], [x, z], 'light', 'led anew, nobody has moved on yet']);
+  assert.equal(game.busy, false);
+});

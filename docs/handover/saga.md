@@ -3,10 +3,10 @@
 The second real car in the game, after the [Kancil](kancil.md): the Proton Saga of 1985, the saloon with four doors. It is made in code. No model and no picture of others is
 in it.
 
-**Not on the streets yet**, like the Kancil: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Saga is not in the lists `MIX` and `PARKED` of
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Saga is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
-Every Saga carries the number plate of the very first one, `PROTON 1`: see [number plates with a story](wira.md#number-plates-with-a-story).
+Its number plates are blank, like [all of them](wira.md#number-plates) since 29 December 2026.
 
 ## Look at it
 
@@ -27,8 +27,9 @@ await test.look({ from: [7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 - `src/life/carshapes.js`, from "old cars of Malaysia" on: first what the old cars share, then the Kancil, the Saga and the Wira. `SAGA` is the table with all places, `sagaOutside`
   puts on lamps, plates, strips, handles and mirrors, `sagaSmall` what one only sees near by. `SAGA_COLORS` are the colours.
-- Triangles: 5,108 near, 778 in the middle, 144 far away. The heaviest of the other cars has 5,114, 778 and 144.
-- Everybody who plays loads 5 kB more (compressed), also with the cars off. The Kancil took 9 kB: most of what it needs is shared now.
+- Triangles: 6,660 near, 778 in the middle, 144 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
+  no more than the heaviest of the other cars has: 778 and 144.
+- It took 5 kB (compressed), the Kancil 9 kB: most of what it needs is shared now. Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/saga.test.js` checks size, wheels, lamps, number plates, the lines around the doors, the bonnet and the boot, and what one sees at 85 places. The checks that all
   old cars have to pass are in `tests/carlook.js`.
 
@@ -80,9 +81,17 @@ x forward from the middle of the car, y up, z to the side:
 - The sides are a little rounder, most of all in the simpler forms: of two ways to cut the side into triangles, `outer()` takes the one that lies further out.
 - The Kancil has a floor now. Before, one looked through it from below.
 
+## Repaired on 28 December 2026
+
+- **The dark lines** were half as wide on 6 m of them, see the note of the [Wira](wira.md#repaired-on-the-way).
+- To pay for it in triangles, the window of the front door lost a point at x 0.602, y 1.017 (its edge moves by about 2 mm). The edge of the bonnet at x 1.55 is 0.3 mm lower and the wing is
+  cut at x 1.26, where the bonnet has a point, not at 1.25: both left very thin pieces. The limit near by was 5,114 then.
+
 ## The next car
 
 The third one is built: see [the Wira](wira.md).
 
 Measure it on photos, write the places into a test like `tests/saga.test.js`, then a table like `SAGA`. Best are several photos of the same car from all sides: the axles, the
 number plates and the width give the ruler, and every place that is seen on two photos can be checked.
+
+For doors, windows, bonnet and boot that open, the table needs one more line: see [cars with moving parts](moving-cars.md#a-new-car).

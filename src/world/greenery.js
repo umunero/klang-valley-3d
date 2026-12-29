@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { plantMaterials } from './materials.js';
 import { LEAFY, PALM } from './plants.js';
 import { shared } from './shade.js';
+import { highest } from './solids.js';
 import { fixed } from './shortway.js';
-import { TREES, leafTexture, treePictures, tuft } from './treeshapes.js';
+import { TREES, fillLeaves, leafTexture, paintTrees, treePictures, tuft } from './treeshapes.js';
 
 // Which kind of tree stands somewhere, from its size and random number. The far trees use the same rule.
 export const kindOf = (type, size, random) => (type === PALM ? (random < 0.5 ? 3 : 4) : size > 0.95 ? (random < 0.42 ? 0 : 1) : random < 0.3 ? 2 : 1);
@@ -13,13 +14,15 @@ export const kindOf = (type, size, random) => (type === PALM ? (random < 0.5 ? 3
 const TUFTS = 30, GAP = 0.8; // grass blades: reach and distance in metres
 
 export class Greenery {
-  // quality.leaves: metres up to which trees are drawn with all their leaves. leaves: the picture from leaves.js.
-  constructor(scene, renderer, quality, leaves) {
+  // quality.leaves: metres up to which trees are drawn with all their leaves. Until paint() they are empty.
+  constructor(scene, renderer, quality) {
     const { trees, shadows, samples } = quality;
+    this.renderer = renderer;
     this.quality = quality;
-    const map = leafTexture(leaves);
-    const shapes = TREES.map((t) => t.make());
-    this.materials = plantMaterials(map, treePictures(renderer, shapes, map), { soft: samples > 0 });
+    this.map = leafTexture();
+    this.pictures = treePictures();
+    const shapes = this.shapes = TREES.map((t) => t.make());
+    this.materials = plantMaterials(this.map, this.pictures.texture, { soft: samples > 0 });
     const room = trees >= 1 ? 420 : 260;
     const make = (g, n, material, shade) => {
       const rows = new THREE.InstancedInterleavedBuffer(new Float32Array(n * 6), 6);
@@ -53,6 +56,14 @@ export class Greenery {
     q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
     q.setIndex([0, 1, 2, 0, 2, 3]);
     this.last = this.lastGrass = null;
+    this.known = 0; // the version of the solids when the grass was placed
+    this.paved = []; // what has laid ground there
+  }
+
+  // leaves: the picture from leaves.js, in all sizes. Resolves when the trees have it, near and far.
+  paint(leaves) {
+    fillLeaves(this.map, leaves);
+    return paintTrees(this.renderer, this.pictures, this.shapes, this.map);
   }
 
   // Far trees of one tile: one list for all of them. The turn of palms is 10 too much, to know them.
@@ -79,8 +90,8 @@ export class Greenery {
   }
 
   // Collects the trees near a place from the loaded tiles.
-  update(x, z, tiles, force, terrain) {
-    if (this.tufts && (force || !this.lastGrass || Math.hypot(this.lastGrass[0] - x, this.lastGrass[1] - z) > 2.5)) this.grass(x, z, tiles, terrain);
+  update(x, z, tiles, force, terrain, solids) {
+    if (this.tufts && (force || !this.lastGrass || this.known !== solids.version || Math.hypot(this.lastGrass[0] - x, this.lastGrass[1] - z) > 2.5)) this.grass(x, z, tiles, terrain, solids);
     if (!force && this.last && Math.hypot(this.last[0] - x, this.last[1] - z) < 6) return;
     this.last = [x, z];
     const { leaves } = this.quality, reach = leaves + 6;
@@ -120,9 +131,11 @@ export class Greenery {
     rows.needsUpdate = true;
   }
 
-  // Grass blades on every lawn around the player.
-  grass(x, z, tiles, terrain) {
+  // Grass blades on every lawn around the player, but not through the paving that a street or a landmark has laid there.
+  grass(x, z, tiles, terrain, solids) {
     this.lastGrass = [x, z];
+    this.known = solids.version;
+    const paved = solids.laid(x, z, TUFTS, this.paved);
     const m = this.tufts, a = m.rows.array;
     m.k = 0;
     const i0 = Math.floor((x - TUFTS) / GAP), i1 = Math.ceil((x + TUFTS) / GAP), j0 = Math.floor((z - TUFTS) / GAP), j1 = Math.ceil((z + TUFTS) / GAP);
@@ -140,9 +153,13 @@ export class Greenery {
         const lawn = t.lawn[Math.floor((pz - t.oz) / 2) * 500 + Math.floor((px - t.ox) / 2)];
         const r = ((h >> 16) & 255) / 255;
         if (lawn < 90 + r * 60) continue;
+        const land = terrain.at(px, pz);
+        let free = true;
+        for (let n = 0; n < paved.length && free; n++) free = highest(paved[n], 'raised', px, pz, Infinity) < land;
+        if (!free) continue;
         const k = m.k++ * 6;
         a[k] = dx;
-        a[k + 1] = terrain.at(px, pz);
+        a[k + 1] = land;
         a[k + 2] = dz;
         a[k + 3] = (0.55 + r * 0.6) * Math.min(1, (TUFTS - Math.sqrt(dx * dx + dz * dz)) / 9);
         a[k + 4] = r * 6.28;

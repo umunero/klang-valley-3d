@@ -3,6 +3,87 @@
 One line after the other, each with its own commit. Where the photos and the table in `docs/NEXT.md` differ, the photo counts. Photos
 were only looked at in the browser (Wikimedia Commons); nothing from them is in the game or in the repository.
 
+**The insides were built anew on 28 December 2026: see [The inside](#the-inside-28-december-2026).** What the older parts further down say about seats,
+poles, handles and ceilings is history. What they say about the outside and the faces still holds.
+
+## The inside (28 December 2026)
+
+The owner saw that something was wrong inside the trains. A small tool then looked along every car from the aisle and counted the places where one sees a
+surface from behind (it is not drawn, so one looks through it). What it and the comparison with photos found, in all lines:
+
+- The slanted corners of the folds between two cars faced the wrong way: a hole at every way into the next car. A white dotted line along the folds.
+- The ends of the benches and the desk at the front window were open. Light came through the slit between the two leaves of a door.
+- Two poles stood in one place beside the doors, straps hung next to their rails and not from them, some poles ended in the air.
+- All lines had the same bench in other colours. KLIA Transit has no benches at all: its seats look along the car.
+- The player walked through the poles in the aisle, and so did the camera.
+
+### What each line has now
+
+| Line | Inside | Photos looked at (names on Commons) |
+|---|---|---|
+| Kelana Jaya (KJ, both kinds) | White walls and bench ends, a red bench (for those who need it) opposite a blue one, steel poles with a knee, a pole with a long loop in the aisle, red drops to hold on to, lamps on the slanted part of the ceiling, a pale map with a red line, screens over the aisle | Inside of one of the Kelana Jaya Line train; Interior of the married train Bombardier; Married 90 interior Feb 2022; Interior 90 married from usj7; Rapid KL LRT Kelana Jaya Line dynamic route display 2021 |
+| Ampang, Sri Petaling (AG) | White moulded walls, benches of brushed steel with dark sides, white shields at their ends, yellow-green sleeves on all poles, square lamps with round corners, clear cards to hold on to, orange-red door edges, a way into the next car with cut lower corners | the photos of round 2 below |
+| Shah Alam (SA) | Silver ceiling with fine slats, long lamps with round ends, a frame of light over every doorway, a blue strip of light along both edges, thick steel frames with three clear cards each, a dark floor, white boxes at the ends of the benches, lilac round the windows and on the doors, black and yellow stripes beside them, a pale green map | Rapid KL LRT Shah Alam Line dynamic route display 20260629; Passengers Boarding and Alighting the Newly Opened Shah Alam Line LRT at Bandar Utama Station; Laluan LRT Shah Alam - Nov 2026 01 and 02; Rapid KL LRT Shah Alam Line CRRC Trainset 20260731 (1) to (3) |
+| Kajang (KG) | A dark grille in the middle of a grey ceiling, a band of light on both sides, blue seats in two tones with light on the floor below them, blue poles that open like a Y at the doors and steel ones between them, blue handles with four corners, a cream map with a dark loop, glass with a mosaic print, yellow bowed bars, a dark floor at the doors | Siemens Inspiro of MRT Kajang Line set 7 interior 20240121 113120 and 113138; SBK line set 37 interior; Siemens Inspiro 142 Interior Vertical July 2022 |
+| Putrajaya (PY) | A silver ceiling with slots, a band of light, dark screens over the doors, dark blue door leaves, glass with a print of dots, a yellow seat at both ends of every bench, yellow sleeves, **the pole with three yellow bars** in the aisle, blue three-cornered handles | the photos of the table below |
+| KLIA Transit, older trains (KT) | One seat on each side between the doors, every two face each other; pairs on a grey box at the ways into the next car. Purple cloth in pale shells, poles that lean to the ceiling, green glass with a dark red wing, wide warm lamps, racks for the luggage, posters | Inside KLIA Transit; KLIA Transit (train interior); KLIA transit during CMCO due to Coronavirus pandemic in June 2020; KLIA transit |
+| KLIA Transit, newer trains (KTE) | The same places to sit, but white walls, a dark floor, dark purple cloth in grey shells, poles in the aisle that open into four bars, screens over the aisle, white lamps beside dark grilles, a wide way into the next car with black folds and bright ribs | InteriorERL1; Inside the CRRC Changchun ERL Equator EMU; CRRC Changchun Equator from KLIA to Putrajaya (2022) 01; The gangway of CRRC Changchun ERL Equator EMU |
+| Monorail (MR) | White moulded benches with green shells and red ones, poles that stand on their corners and bend over the aisle, a pole with a loop in the middle, clear cards on green bands along an oval rail | Interior of KL Monorail Scomi SUTRA; Malaysia - Kuala Lumpur (25586002263); Rapid KL KL Monorail route display 2022 01 |
+
+**Not known, or not built:**
+
+- The seats of Shah Alam: people hide them in all photos. They are pale purple because two reports of July 2026 say so (lowyat.net: "same pale purple colour as the seat",
+  paultan.org: "a purple cabin theme"). Only these words were known: a photo of an empty car would settle it.
+- The white islands with seats in the end cars of the Monorail (over the wheels). Names, maps and advertisements are only bars and patches of colour, no logos.
+- The colour of the cloth in the newer trains of KLIA Transit: dark purple in the photos of 2022, blue in older ones. Purple is built.
+- The front window with its desk: no photo shows it. A white desk with two small doors is made up, and the same in every line.
+
+### How it is made
+
+- `src/transit/inside.js`: `ROOMS` has one entry for every kind of train, plain numbers and colours; the comment above it says what each word means. `cars.js` makes the
+  outside and calls the parts one after the other (floor, ceiling, walls, posts, rails, ...). `LOOKS[kind].room` says which room a train has. It is made in the workshop, so
+  nothing there may import three.js.
+- The same numbers tell `travel.js` and `crowd.js` where things are, so that they always fit what one sees: `seatsOf(line, end, look)` every seat as `{ x, z, face }`
+  (`face` 0 looks to +x), `holdsOf()` the straps, rails and poles for the hands, `waysOf()` how wide the aisle is, where pairs of seats make it narrow, and the poles in it.
+- What only trains need from the graphics chip stands in `trainSurfaces()` in `trains.js` (kinds 20 to 27 in `KIND`: floor, moulded shells, slots, perforated plates, cloth, stripes, the two
+  prints on glass). The shaders that all others share did not change.
+- Walking: whoever goes straight at a pole in the aisle is led round it, and the camera passes on one side of it. Sitting: the seat on the side where one stands, or looks to from the
+  middle of the aisle. Whoever sits in a row is seen from ahead.
+
+### What it costs
+
+Triangles of one car, end / middle. Only the car around the player and those that begin within `seats` metres (3 to 40 m, see `settings.js`) are drawn near, so one to
+three cars at a time; the limit for these went from 10,000 to 14,000. The limits of the simpler forms (1,600 and 250) did not change.
+
+| kind | near | plain | far | near before |
+|---|---|---|---|---|
+| KJ | 10,355 / 8,818 | 1,492 / 1,082 | 228 / 106 | 6,763 / 5,002 |
+| KJ300 | 10,412 / as KJ | 1,526 | 243 | 6,820 |
+| AG, SP | 11,638 / 9,462 | 1,572 / 1,202 | 215 / 106 | 7,292 / 5,194 |
+| SA | 13,597 / 12,352 | 1,599 / 1,356 | 186 / 106 | 7,919 / 6,380 |
+| KG | 13,932 / 12,616 | 1,582 / 1,270 | 197 / 122 | 9,914 / 8,420 |
+| PY | 13,981 / 12,696 | 1,533 / 1,242 | 214 / 114 | 9,435 / 7,942 |
+| KT | 9,723 / 8,880 | 1,588 / 1,412 | 224 / 106 | 6,107 / 5,370 |
+| KTE | 9,365 / 8,604 | 1,560 / 1,410 | 225 / 106 | 6,085 / as KT |
+| MR | 7,445 / 6,138 | 1,133 / 874 | 239 / 122 | 5,475 / 4,130 |
+
+The end cars of Putrajaya, Kajang and Shah Alam have nothing to spare. Whoever adds something there takes something else away.
+
+What that is in the city (29 December 2026, `node scripts/weigh.mjs`, on the platform of the monorail at Bukit Bintang): the trains in one picture have 44,500 triangles on "medium" (before 32,700), so the heaviest
+picture there has 337,500 (325,800). On the street before Lot 10 nothing changed.
+
+### How to look and check
+
+- Pictures: the studio below, `studio.show({ line: 'KG', view: 'inside' })` (also `across`, `cab`), with `kind: 'KTE'` for the newer trains, `hours: 20` for night.
+- `npm test -- tests/trains-inside.test.js` looks along every car from the aisle and fails when more than 300 of a million places show something from behind (it is 24 to 219 now; the
+  corners of the folds alone were 19,000). It also finds what stands in the way in the aisle, poles with a gap, straps without a rail, and things that stick out through the walls. Put back, each of
+  these faults was found.
+- `npm test -- tests/riding.test.js` walks along every car, slowly and running, with 60 and 20 pictures a second, and sits down on every seat.
+- Looked at: all kinds in the studio by day and at night, a real ride on "medium" in every line and in both kinds of KT, walking and sitting, others on "low" (SA, KTE) and on "lowest" (PY), and one in the
+  finished build (`dist`) as a phone with 320 × 568 points, on "low" (KG).
+  **Not checked:** a phone, the speed with a real graphics chip (`npm run check:devices` cannot be measured in the cloud).
+- Joined with the newest `main` on 29 December 2026: 18 pictures of the insides are the same, dot for dot, and in a real ride with each of the eight insides his shoes, which find their own ground now, stand on the floor.
+
 ## Photos used, and what differs
 
 For every line except Putrajaya the first look was at the small pictures of a Commons search page. Later in the work one full photo of each
@@ -16,7 +97,7 @@ line was opened to check the face (the file in bold). File names are written as 
 | Ampang and Sri Petaling (AG, SP) | search pages "Ampang Line train", "Ampang Line LRT train CRRC Zhuzhou Kuala Lumpur", "... interior Sri Petaling"; **`LRT Ampang Line CSR Zhuzhou @ Miharja (2) 20230710 (53332009881).jpg`** | The red is a wide strip on both sides of a flat face, not a frame all round. A band with the way above the window, white lamps, a blue name bar. Inside grey seats, yellow-green single poles, no straps |
 | Monorail (MR) | search pages "KL Monorail SCOMI train Kuala Lumpur", "KL Monorail interior seats inside train", "Monorail Kuala Lumpur interior"; **`KL Monorail Scomi trainset approaching Hang Tuah.jpg`** | White with red wedges at the joints (not stripes all over), the end cars red at the side, a white nose with a blue frame round the window, an arch under the nose for the beam, red stripes over the nose |
 | Shah Alam (SA) | search pages "Shah Alam Line", "LRT3 train Shah Alam", "Shah Alam Line train interior" and a search with the Commons API; `Inside the crowded Rapid KL LRT Shah Alam Line CRRC Train (260704).jpg` (inside), `Passengers Boarding and Alighting the Newly Opened Shah Alam Line LRT at Bandar Utama Station.jpg` (outside) | Silver-grey, not white. A long smooth nose, one wide black window under an orange display, curved lamps at the sides, a blue lit strip along the ceiling |
-| KLIA Transit (KT) | search pages "KLIA Ekspres Transit Siemens Desiro train", "KLIA Transit train" (small pictures only) | The table was right: a tall black visor that leans back, purple seats in long rows, warm lamps. The seats in rows that face the front are not built (see below) |
+| KLIA Transit (KT) | search pages "KLIA Ekspres Transit Siemens Desiro train", "KLIA Transit train" (small pictures only) | The table was right: a tall black visor that leans back, purple seats in long rows, warm lamps. The seats look along the car, see [the inside](#the-inside-28-december-2026) |
 
 ## Round 2: the shapes of the faces (second message of the lead)
 
@@ -171,17 +252,13 @@ The lead sent numbers measured in the photo (heights above the rails). All are b
 - **Inside:** the walls beside the seats are clear glass with a bent yellow pole (`screens`), no white panels. Every bench has a yellow seat
   at both ends (`bays`) and light and dark blue seats between them. The ceiling is a cool pale grey (see "Ceilings").
 
-**Not built: the grey pole with three curved yellow bars in the middle of the car.** It would stand in the middle of the aisle. The way
-through the car stays free (`tests/riding.test.js` and `tests/crowd.test.js` check it), but the player can walk through the line in the
-middle of the aisle: `Ride.room(x, z)` in `travel.js` keeps the player only inside the width of the car and has no pole to stop them.
-To build it, `room()` needs a small block (about 0.2 m round) at the middle of every bay between two doors, and the pole would be made in
-`cars.js` at the same places. `travel.js` is not mine, so I left it out.
+The grey pole with three curved yellow bars in the middle of the car is built since 28 December 2026: the player goes round it now.
 
 ## Ceilings
 
 A ceiling looks down at the warm ground, and the lamps are warm. By day a pale ceiling turned beige in every car (measured in the studio:
-it showed 0.90 of its red, 0.85 of its green and 0.78 of its blue). `ceilPaint()` in `cars.js` makes the paint a little cooler, so
-`ceil` in a look is the colour one sees. The blue cannot go over 255, so the brightest ceiling one can see is 199 in its strongest colour: a pale
+it showed 0.90 of its red, 0.85 of its green and 0.78 of its blue). `ceilPaint()` in `inside.js` makes the paint a little cooler, so
+the colours of `top` in a room are those one sees. The blue cannot go over 255, so the brightest ceiling one can see is 199 in its strongest colour: a pale
 grey, never white. In round 2 the lead found them still "cloudy beige": the ceilings were made of the cloudy kind of paint (`KIND.plain`).
 They are `KIND.paint` now (smooth), and Putrajaya and Kajang got lighter colours, so that all but KLIA Transit are pale grey (the colours
 one sees: about 195, 199, 200 for most). KLIA Transit is cream on purpose (the lead: only KLIA is warm). `ceilLit` (default 0.9, the walls
@@ -231,8 +308,7 @@ red doors, the red going down over a white skirt in a long curve, round 4), a th
 under the corners of the window, a dark arch under the nose for the beam, the number in white above the window, a red stripe over the nose.
 Windows are separate with dark frames and green-tinted glass. Inside: white moulded walls, **green seats with red ones at the ends**,
 stainless poles, hangers in green (drawn as flat loops), dark floor. Round 2: a window of 2.6 m by 1.25 m, a white chin with black almonds, a black opening under it, red stripes over the roof. **Not built:** the white moulded pods in the middle of the aisle (wheel
-housings with seats on them): they would stand in the middle, which `tests/riding.test.js` and `tests/crowd.test.js` keep free, and
-`seatsOf()` may not change.
+housings with seats on them). `ways()` and `places()` in `inside.js` would have to know them.
 
 ### Shah Alam (SA), LRT3
 
@@ -248,8 +324,7 @@ lit strip. No seat was to be seen: the seats keep their blue, and that is a gues
 
 White, tall narrow dark windows in a row (drawn as narrow panes), a long wedge nose whose black visor leans back with a lighter window in it,
 a display below it, the lamps low in the visor, a black bumper. A stripe in the colour of the line (teal) at the bottom. Inside: purple seats,
-pale green-grey walls, two wide warm lamp panels, stainless poles, no straps. **Not the same as the photos:** the real seats stand in rows
-that face the front, here they keep the places of the benches (the layout is fixed by `seatsOf()`). The newer kind with the oval black face
+pale green-grey walls, two wide warm lamp panels, stainless poles, no straps. The seats look along the car since 28 December 2026. The newer kind with the oval black face
 and a purple stripe is built: see "The second kinds". Round 2: the visor and the stripe round it, green-tinted glass, high seat backs with headrests.
 
 ## The nose and the length of the car
@@ -260,7 +335,7 @@ before, and platforms and buffer stops keep their places. `nose` in `LOOKS` has 
 `layoutOf()` and `seatsOf()` give the same numbers as at the start for all lines (checked against the old code, and by
 `tests/trains.test.js`).
 
-## Numbers (triangles of one car: end car / middle car; limits 10,000 / 1,600 / 250)
+## Numbers of 25 December 2026 (triangles of one car: end car / middle car; the new ones stand under "The inside")
 
 Measured in the studio (`studio.stats()`), and checked by `tests/trains.test.js`. Before: 3,800 to 8,300 near, 840 to 1,410 plain, 90 to 170 far.
 
@@ -381,15 +456,11 @@ Not checked:
   while moving was only looked at for Putrajaya, and not again after round 2. Ampang, Shah Alam and KLIA Transit were not looked at in the city in round 2.
 - A phone or an old device. No tests on the owner's phone, no Safari or Firefox.
 - The speed of the picture in the city with the new trains (`check:devices`): **not measured**.
-- Details that no photo showed: the seats of Shah Alam (blue is a guess), the colour of the floor of Shah Alam and KLIA Transit.
 
 Not made:
 
-- The pods in the middle of the aisle of the Monorail, the grey pole with three yellow bars of Putrajaya, and the rows of seats of KLIA
-  Transit that face the front: `seatsOf()` may not change, and the player has no pole to stop them (see above).
-- The digits of the train numbers, the web address on Shah Alam, the yellow-black marks at the doors of Shah Alam.
-- Poles and straps for the avatar of B5: their places are not exported (the poles stand at the doors, the straps every `every` metres along
-  the rails; ask if they are wanted).
+- The pods in the middle of the aisle of the Monorail.
+- The digits of the train numbers, the web address on Shah Alam.
 
 ## Why no Blender
 
@@ -403,7 +474,7 @@ parser in the worker). `models/README.md` is unchanged.
 - New files outside the list of B6: `src/transit/noses.js` (needed by `cars.js`), `dev/trains.html`, `dev/trains.js` (the studio: only for
   developers, not in the build). The studio can be removed without changing the game; `noses.js` cannot.
 - `familyOf()` has a new kind `PY`; `KG` is what was `MRT`. Anything that reads `line.family` keeps working (`travel.js` and the tests do).
-- `ceil` in a look is now the colour one sees (see "Ceilings"). Anyone who adds a kind sets the colour they want.
+- The colours of a ceiling are the ones that one sees (see "Ceilings"). Anyone who adds a kind sets the colour they want.
 
 ## The second kinds (issue 41, 27 December 2026)
 
@@ -415,19 +486,19 @@ Every second train of a line (odd `k`, see `kindOf()` in `cars.js`) is the newer
 | Kelana Jaya, Innovia Metro 300 | `LOOKS.KJ300` | A flatter front, a black upright window, blue wedges round it |
 | KLIA Transit, CRRC Equator | `LOOKS.KTE` | An oval black face with a purple line round it, which runs on along the roof edge |
 
-A second kind is the first one with another `face`: same inside, doors, seats, straps and length of the nose. So `travel.js` and `crowd.js`
-need not know the kind, and the middle cars are the same shape in the same list. `tests/trains-kinds.test.js` holds this. Give a second kind
-another inside or nose length only together with those two files.
+A second kind is the first one with another `face`: same doors, places of the seats and length of the nose, so `crowd.js` need not know the kind.
+KJ300 has the same inside too, and its middle cars are the same shape in the same list. KTE has a `room` of its own since 28 December 2026, and middle cars of its own;
+`travel.js` asks for the kind (`kindOf()`). `tests/trains-kinds.test.js` holds this.
 
 **No photo was looked at.** Only the words of the issue were known ("flatter front, blue edges", "oval black face, purple line"). To hold
 against photos, all of this was chosen:
 
 - **Metro 300:** the shape and size of the window (1.5 by 1.35 m, round corners); the wedges thin at the top and wide at the bottom, their blue
   (the blue of the first kind); a thin line under the window in the colour of the line in place of the red brush stroke; the number 285; the two
-  lamp pairs, the coupler hole, the small red lamps and the blue lowest edge from the first kind; no blue on the sides of the cars; the inside.
+  lamp pairs, the coupler hole, the small red lamps and the blue lowest edge from the first kind; no blue on the sides of the cars.
 - **Equator:** how big the oval is (2.05 by 2.15 m) and where; the oval window in its upper half; one slanted white lamp on each side; the orange
   text; the rounder nose, as long as the one of the first kind; the purple (the one of the first kind); the stripe along the roof edge and the
-  teal stripe at the bottom; the inside; the number of cars.
+  teal stripe at the bottom; the number of cars.
 
 **Cost.** Triangles of an end car, near / plain / far: KJ300 6,820 / 1,446 / 243, KTE 6,085 / 1,252 / 225 (middle cars as the first kind). Over
 400 spots beside the tracks a picture draws on average 4.30 shapes of trains in place of 4.03 on "medium" (at most 17, before 16), and 2.50 in
