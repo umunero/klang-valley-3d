@@ -5,7 +5,7 @@ tracks apart. When it was joined with the newest `main` ("Join 82", [pull reques
 
 **30 December, "Fix the tunnels"** ([pull request 157](https://github.com/umunero/klang-valley-3d/pull/157), in `main` and online since 16:29). Six old faults were still open. They are mended, and so is what was found beside them: streets with the walls of a cutting across them, trains that drove through low walls at the ends of the lines, columns on the rails, slits between two tracks.
 
-**30 December, "Fix the six places"** (on the branch `main-q0kjph`, not in `main` yet). At six places a raised road, a stair or a path still lay in the way of a train. Now the way is free on all lines, see [below](#roads-and-stairs-in-the-way-of-a-train).
+**30 December, "Fix the six places"** ([pull request 158](https://github.com/umunero/klang-valley-3d/pull/158), not in `main` yet). At six places a raised road, a stair or a path still lay in the way of a train. Now the way is free on all lines, see [below](#roads-and-stairs-in-the-way-of-a-train).
 
 ## What it brought
 
