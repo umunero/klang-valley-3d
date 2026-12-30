@@ -73,7 +73,7 @@ export function fan(pen) {
   // A yellow bracket between the fan and the engine, with a round rubber in it
   pebble(pen, GOLD, over(1.6765, 0.562, 0.166), [[-0.03, 0.004], [-0.018, -0.011], [0.004, -0.017], [0.022, -0.012], [0.026, 0.004], [0.012, 0.017], [-0.012, 0.02]], [[0, -0.004], [0, 0.0015], [0.001, 0.003]], { back: true });
   turned(pen, DARK, [1.68, 0.564, 0.1625], UP, [[0, 0.0085], [0.005, 0.0085, 1], [0.005, 0.0062, 1], [0.0025, 0.0055]], 14);
-  hose(pen, GOLD, 0.0042, [[1.668, 0.564, 0.178], [1.655, 0.577, 0.181], [1.645, 0.573, 0.174], [1.64, 0.556, 0.17]], { n: 6, between: 3, caps: true });
+  hose(pen, GOLD, 0.0042, [[1.668, 0.564, 0.178], [1.655, 0.577, 0.181], [1.645, 0.573, 0.174], [1.6365, 0.539, 0.1695]], { n: 6, between: 3, caps: true });
 }
 
 // The battery stands askew on the right: black, with six plugs, a red clamp over it and clear dark covers over its poles

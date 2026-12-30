@@ -38,7 +38,7 @@ function sides({ out, body, ring, floor, clear }) {
   for (const z of [0.612, 0.6]) fold([[1.41 + (0.612 - z), z], [1.45, z - 0.001], [1.49, z - 0.002], [1.53, z - 0.004]], 0.004, 0.0026);
   fold([[1.418, 0.572], [1.421, 0.55], [1.423, 0.525], [1.424, 0.5]], 0.007, 0.003);
   // The spots where they were welded: rows of small round marks
-  const spots = [[1.1, 0.64], [1.096, 0.6], [1.094, 0.565], [1.1, 0.53], [1.145, 0.632], [1.147, 0.598], [1.146, 0.566], [1.151, 0.534], [1.34, 0.47], [1.35, 0.508], [1.352, 0.545], [1.352, 0.58], [1.36, 0.615], [1.392, 0.47], [1.394, 0.52], [1.396, 0.56], [1.462, 0.48], [1.465, 0.53], [1.466, 0.575], [1.522, 0.485], [1.524, 0.53], [1.525, 0.575]];
+  const spots = [[1.1, 0.64], [1.096, 0.6], [1.094, 0.565], [1.1, 0.53], [1.147, 0.598], [1.146, 0.566], [1.151, 0.534], [1.34, 0.47], [1.35, 0.508], [1.352, 0.545], [1.352, 0.58], [1.36, 0.615], [1.392, 0.47], [1.394, 0.52], [1.396, 0.56], [1.462, 0.48], [1.465, 0.53], [1.466, 0.575], [1.522, 0.485], [1.524, 0.53], [1.525, 0.575]];
   for (const [x, z] of spots) turned(x < 1.3 ? twin : left, SHEET, [x, ledge(x, z) + 0.0002, z], UP, [[0, 0.0046], [0.0011, 0.0028]], 7);
   // Two holes in raised places, and a plug of rubber
   for (const [x, z] of [[1.166, 0.63], [1.273, 0.628]]) { const y = ledge(x, z); turned(twin, SHEET, [x, y - 0.0005, z], UP, [[0, 0.0145], [0.0016, 0.012], [0.0018, 0.0044, 1]], 14, 0); flat(twin, NIGHT, over(x, y, z), 0.0012, dots(0, 0, 0.0045, 9)); }
@@ -74,13 +74,13 @@ function sides({ out, body, ring, floor, clear }) {
     twin.look(slat, [[x, y, 0], [x + 0.007, y, 0], [x + 0.007, y, d[2]], [x, y, d[2]]], UP);
     twin.look(slat, [[x, y - 0.004, 0], [x, y, 0], [x, y, d[2]], [x, y - 0.004, d[2]]], [-1, 0, 0]);
   }
-  twin.look(slat, [[1.929, 0.45, 0.158], [1.929, 0.68, 0.158], [1.929, 0.68, 0.162], [1.929, 0.45, 0.162]], [-1, 0, 0]);
+  twin.look(slat, [[1.9405, 0.45, 0.158], [1.9405, 0.68, 0.158], [1.9405, 0.68, 0.162], [1.9405, 0.45, 0.162]], [-1, 0, 0]);
   const dirt = dull(0x2a2724);
   twin.look(dirt, [[0.862, floor, 0], [0.862, floor, 0.413], [PIT, floor, 0.413], [PIT, floor, 0]], UP);
   // In front of the engine the real car is open below, one sees the road there. The belly of this one is shut, so a grey as of a road lies on it.
   twin.look(TAR, [[PIT, floor, 0], [PIT, floor, wide], ...ring.slice(13).map(down)], UP);
   // Ahead of the grille it lies in the sun
-  twin.look({ ...TAR, hex: 0x77716a }, [[2.07, 0.405, 0], [2.058, 0.405, d[2]], ...ring.slice(14).map(down)], UP);
+  ring.slice(14).map(down).forEach((p, i, all) => { const q = all[i + 1], tip = ([, , z]) => [2.07 - z * 0.031, 0.405, z]; if (q) twin.look({ ...TAR, hex: 0x77716a }, [p, q, tip(q), tip(p)], UP); });
   // Across the car below the engine a beam of sheet, on it lies the rack of the steering
   loft(twin, { ...SHEET, hex: 0x857f7a }, [0, 0.413].map((z) => [[1.283, floor], [1.287, 0.392], [1.293, 0.399], [1.301, 0.402], [1.382, 0.402], [1.39, 0.399], [1.396, 0.392], [1.4, floor]].map(([x, y]) => [x, y, z])), { closed: false, out: UP });
 
@@ -150,7 +150,7 @@ function bulkhead({ out, body, ring }) {
   // The cover over the joint of the steering, and the bellows of its rack
   turned(pen, soot(0x33353a), [WALL + 0.02, 0.5, 0.2], [0.86, 0.5, 0], [[-0.03, 0.05], [0.02, 0.0495], [0.022, 0.0515], [0.026, 0.0495], [0.055, 0.044], [0.078, 0.032], [0.09, 0.014]], 20);
   for (const s of [1, -1]) {
-    turned(pen, HOSE, [1.2475, 0.45, 0.41 * s], [0, 0, -s], [[0, 0.013], [0.055, 0.013], [0.06, 0.02], ...Array.from({ length: 17 }, (_, i) => [0.066 + i * 0.0115, i % 2 ? 0.033 : 0.0235]), [0.258, 0.026], [0.262, 0.0225], [0.4, 0.0225]], 12, 0);
+    turned(pen, HOSE, [1.2475, 0.45, 0.41 * s], [0, 0, -s], [[0, 0.013], [0.055, 0.013], [0.06, 0.02], ...Array.from({ length: 17 }, (_, i) => [0.066 + i * 0.0115, i % 2 ? 0.033 : 0.0235]), [0.258, 0.026], [0.262, 0.0225], [0.4, 0.0225]], 10, 0);
     pen.box(DARK, 1.215, 1.29, 0.4, 0.474, s * 0.115 - 0.014, s * 0.115 + 0.014, 'xXYzZ');
   }
 
@@ -160,8 +160,8 @@ function bulkhead({ out, body, ring }) {
   rise(pen, BLACK, Object.assign((u, v, h) => box(u, v - 0.055, h), { out: box.out }), [0.0375, 0.055], [[0.002, 0.002, -0.0035, 0.006], [0, 0, 0, 0.008], [0, 0, 0.017, 0.008], [0.0012, 0.0012, 0.0205, 0.0075], [0.004, 0.004, 0.0228, 0.006], [0.008, 0.008, 0.0235, 0.004]], { n: 3 });
   for (const [u, y] of [[0.262, 0.795], [0.382, 0.801]]) {
     const s = u < 0.3 ? 1 : -1, on = Object.assign((a, b, c) => face(a, b, c), { out: AHEAD });
-    pebble(pen, BRIGHT, on, [[u - 0.0115, y - 0.02], [u + 0.0115, y - 0.02], [u + 0.012, y + 0.006], [u + 0.006, y + 0.0125], [u - 0.006, y + 0.0125], [u - 0.012, y + 0.006]], [[0, 0.0045], [0, 0.0062], [0.0006, 0.0068]]);
-    pebble(pen, BRIGHT, on, s > 0 ? rect(u + 0.004, u + 0.032, y - 0.02, y + 0.004) : rect(u - 0.032, u - 0.004, y - 0.02, y + 0.004), [[0, 0.0045], [0, 0.0064]]);
+    pebble(pen, BRIGHT, on, [[u - 0.0115, y - 0.02], [u + 0.0115, y - 0.02], [u + 0.012, y + 0.006], [u + 0.006, y + 0.0125], [u - 0.006, y + 0.0125], [u - 0.012, y + 0.006]], [[0, 0], [0, 0.0062], [0.0006, 0.0068]]);
+    pebble(pen, BRIGHT, on, s > 0 ? rect(u + 0.004, u + 0.032, y - 0.02, y + 0.004) : rect(u - 0.032, u - 0.004, y - 0.02, y + 0.004), [[0, 0.0045], [0, 0.031]]);
     turned(pen, BRIGHT, face(u, y, 0.006), AHEAD, [[0, 0.0098], [0.0014, 0.0094], [0.0016, 0.006]], 14);
     turned(pen, GOLD, face(u, y, 0.0075), AHEAD, [[0, 0.0062], [0.0052, 0.006], [0.0064, 0.0048, 1], [0.0044, 0.0034], [0.0044, 0]], 12);
   }
@@ -217,7 +217,7 @@ export function crossbar({ out, body, ring, X, high }) {
   const wing = [[1.775, 0.7295, 0.6425], [1.8, 0.7245, 0.642], [1.83, 0.718, 0.6415], [1.856, 0.71, 0.641], [1.873, 0.699, 0.6415], [1.8835, 0.687, 0.6425]], bar0 = [[a, high - 0.002], [a + 0.006, high], [a + 0.022, high + 0.0011], [b - 0.018, high + 0.001], [b - 0.0085, high - 0.0012], [b + 0.0005, high - 0.0066]].map(([x, y]) => [x, y, 0.6012]);
   loft(twin, BAR, [0, 0.12, 0.35, 0.62, 0.84, 1].map((t) => bar0.map((p, i) => { const q = wing[i], s = t * t * (3 - 2 * t), curl = Math.sin(t * Math.PI) * (i < 2 ? 0.012 - i * 0.005 : 0); return [mix(p[0], q[0], s) + curl, mix(p[1], q[1], t ** 1.7), mix(p[2], q[2], t)]; })), { closed: false, out: UP });
   // The stops of rubber for the bonnet, and two screws that hold the radiator
-  turned(twin, RUBBER, top(0.434, 0, -0.001), UP, [[0, 0.0192], [0.0105, 0.0186], [0.0125, 0.0174], [0.0132, 0.0155], [0.0125, 0.0135, 1], [0.0105, 0.0128, 1], [0.0105, 0.009, 1], [0.0122, 0.0082], [0.0122, 0.0045, 1], [0.007, 0.004]], 22);
+  turned(twin, RUBBER, top(0.434, 0, -0.001), UP, [[0, 0.0192], [0.0105, 0.0186], [0.0125, 0.0174], [0.0132, 0.0155], [0.0125, 0.0135, 1], [0.0105, 0.0128, 1], [0.0105, 0.009, 1], [0.0122, 0.0082], [0.0122, 0.0045, 1], [0.007, 0.004]], 18);
   for (const u of [0.328, 0.198]) { turned(pen, BRIGHT, top(u, 0.004), UP, [[0, 0.0108], [0.0016, 0.0104], [0.0022, 0.0085]], 16); bolt(pen, BRIGHT, top(u, 0.004, 0.002), UP, 0.0064, 0.0055); }
   for (const [u, v, r] of [[0.068, 0.009, 0.0045], [-0.065, 0.009, 0.0045], [-0.193, 0.004, 0.0048], [-0.324, 0.003, 0.0045], [0.505, -0.006, 0.0022]]) { turned(pen, BAR, top(u, v, -0.0006), UP, [[0, r + 0.0022], [0.0008, r + 0.0008], [0.0008, r]], 12, 0); flat(pen, NIGHT, top, 0.0006, dots(u, v, r, 12)); }
   for (const u of [0.083, 0.055, 0.032, 0.012, 0.51, 0.545, -0.35, -0.49, -0.52]) turned(pen, BAR, top(u, u > 0.02 && u < 0.09 ? 0.013 : 0.002, -0.0003), UP, [[0, 0.005], [0.0012, 0.0031]], 7);
@@ -253,11 +253,11 @@ export function crossbar({ out, body, ring, X, high }) {
 
   // On the left in front of the bar the cooler of the air condition: a long beam of aluminium with grooves, and the pipe beside it
   const alu = cast(0xc3c6c8), beam = [[-0.018, -0.24], [-0.018, -0.001], [-0.0165, 0], [-0.0075, 0], [-0.0065, -0.0014], [-0.005, -0.0014], [-0.004, 0], [0.004, 0], [0.005, -0.0014], [0.0065, -0.0014], [0.0075, 0], [0.0165, 0], [0.018, -0.001], [0.018, -0.24]];
-  loft(pen, alu, [-0.052, -0.286].map((z) => beam.map(([x, y]) => [1.9, high - 0.056 + y, z])), { closed: false, out: UP });
+  loft(pen, alu, [-0.052, -0.286].map((z) => beam.map(([x, y]) => [1.9 + x, high - 0.056 + y, z])), { closed: false, out: UP });
   rise(pen, alu, over(1.9, high - 0.059, -0.044), [0.008, 0.017], [[0, 0, -0.24, 0.003], [0, 0, 0, 0.003], [0.001, 0.001, 0.001, 0.002]], { n: 1 });
   rise(pen, alu, over(1.9, high - 0.057, -0.297), [0.011, 0.016], [[0, 0, -0.24, 0.003], [0, 0, 0, 0.003], [0.001, 0.001, 0.001, 0.002]], { n: 1 });
   hose(pen, SHEET, 0.0085, [[1.876, high - 0.04, -0.318], [1.888, high - 0.042, -0.3185], [1.901, high - 0.0495, -0.319], [1.911, high - 0.063, -0.32], [1.9165, high - 0.082, -0.32], [1.917, high - 0.12, -0.32], [1.917, 0.45, -0.32]], { n: 9 });
-  pen.box(BLACK, 1.876, 1.88, 0.45, high - 0.052, -0.036, -0.028, 'xXYzZ');
+  pen.box(BLACK, 1.876, 1.88, 0.45, high - 0.03, -0.036, -0.028, 'xXYzZ');
 }
 
 // The rod that holds the bonnet. It stands upright in its bracket, and further up it is bent back to the bonnet. Down it lies along the bar, with its bend to the back and a little up.

@@ -81,11 +81,12 @@ test('nothing in the engine bay touches the shut bonnet', () => {
 
 test('with the bonnet and the boot open one finds everything at its place', () => {
   // Seen from above: x, z, and how high it is there. The right of the car is the side of the driver.
+  // Since 30 December 2026 the engine stands 4 to 11 cm further to the front: the place of the camera of the photo was worked out anew, see tests/sagaengine.test.js
   const PLACES = [
-    ['the lid of the air filter', 1.169, -0.02, 0.813, BLACK], ['the pipe that brings it air', 1.45, -0.151, 0.78, BLACK], ['the cover of the valves', 1.5, 0.03, 0.737, PAINTED], ['the cap for the oil', 1.467, 0.01, 0.753, BLACK],
-    ['the shield over the exhaust', 1.62, -0.13, 0.62, ROUGH], ['the gearbox', 1.475, 0.3, 0.53, ROUGH], ['the battery', 1.33, 0.42, 0.738, BLACK], ['the tank of the radiator', 1.715, 0.14, 0.651, BLACK],
-    ['the bottle for the windscreen', 1.63, 0.55, 0.639, BLACK], ['the bottle of the brake', 1.16, 0.265, 0.785, BLACK], ['the oil for the steering', 1.56, -0.5, 0.677, PAINTED], ['the arm that holds the engine', 1.5, -0.42, 0.688, PAINTED],
-    ['the motor of the wipers', 1.04, 0.35, 0.85, METAL], ['the spring on the right', 1.19, 0.545, 0.777, BLACK], ['the spring on the left', 1.19, -0.545, 0.777, BLACK],
+    ['the lid of the air filter', 1.29, -0.055, 0.814, BLACK], ['the pipe that brings it air', 1.573, -0.1406, 0.778, BLACK], ['the cover of the valves', 1.567, 0.05, 0.743, PAINTED], ['the cap for the oil', 1.575, 0.02, 0.752, BLACK],
+    ['the casting over the exhaust', 1.71, -0.13, 0.629, ROUGH], ['the gearbox', 1.56, 0.36, 0.535, ROUGH], ['the battery', 1.45, 0.5, 0.707, PAINTED], ['the tank of the radiator', 1.8, 0.33, 0.638, BLACK],
+    ['the bottle for the windscreen', 1.5, 0.62, 0.739, BLACK], ['the bottle of the brake', 1.362, 0.291, 0.8, BLACK], ['the oil for the steering', 1.66, -0.52, 0.6655, PAINTED], ['the arm that holds the engine', 1.6, -0.3835, 0.697, PAINTED],
+    ['the motor of the wipers', 1.13, 0.29, 0.808, PAINTED], ['the spring on the right', 1.264, 0.53, 0.777, PAINTED], ['the spring on the left', 1.264, -0.53, 0.777, PAINTED], ['the bar over the radiator', 1.85, 0.15, 0.687, PAINTED],
     ['the felt in the boot', -1.7, 0, 0.46, FELT], ['the eye of the lock', -1.9742, 0, 0.8527, METAL],
   ];
   for (const [what, x, z, y, kind] of PLACES) {
