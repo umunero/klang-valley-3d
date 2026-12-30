@@ -9,7 +9,7 @@ import { Fleet, carShapes } from '../src/life/fleet.js';
 export const DISTANCES = ['near', 'middle', 'far'];
 // The surfaces by their numbers in carshapes.js. Paint counts as body only where it takes the colour of the car.
 const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal', 38: 'black', 39: 'black', 40: 'metal', 41: 'metal', 42: 'inside', 43: 'inside',
-  44: 'inside', 45: 'inside', 46: 'inside', 47: 'inside', 48: 'inside', 49: 'inside', 50: 'inside', 51: 'inside', 52: 'inside', 53: 'inside' }; // 37: a clear cover without a light, chrome is behind it. 38: a radiator, 39: plastic in the shade of an opening
+  44: 'inside', 45: 'inside', 46: 'inside', 47: 'inside', 48: 'inside', 49: 'inside', 50: 'inside', 51: 'inside', 52: 'inside', 53: 'inside', 54: 'inside', 55: 'inside' }; // 37: a clear cover without a light, chrome is behind it. 38: a radiator, 39: plastic in the shade of an opening
 const WINDOW = 0x222c34; // the dark colour of a window that one cannot look through
 export const BRAKE = 23, PLATE = 26; // lamps and plates by their numbers
 const LEFT = 24, RIGHT = 25;

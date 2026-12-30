@@ -25,7 +25,7 @@ int partOf() { return int(aMore.w + 0.5); }
 int boneOf() { int i = partOf(); return i < ${BONES} ? i : 0; } // what does not move on its own stands with the body
 `;
 const MORE = 'varying vec4 vCar, vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js
-const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
+const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, C.flesh, C.linen, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
 const PLACE = 'transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);';
 const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
@@ -33,7 +33,8 @@ const AJAR = `(aMore.w > ${BONE.door}.0 - 0.5 && aMore.w < ${BONE.door + 3}.5 ? 
 const NORMAL = 'objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
 // The inner side of a bonnet or boot lid that is shut is not drawn, nor the lining of a boot that is shut: nobody sees it, and where one looks along its walls and ribs they came through the paint before them as single dark dots.
 const shutAt = (bone) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > 0.9999`;
-const HIDDEN = `if (uBare < 0.02 && ((partOf() == ${BONE.bonnet} && carries(int(aInfo.x + 0.5)) && ${shutAt(BONE.bonnet)}) || (((partOf() == ${BONE.lid} && carries(int(aInfo.x + 0.5))) || partOf() == ${LOOSE.boot}) && ${shutAt(BONE.lid)}))) transformed = vec3(0.0);`;
+const WORN = `partOf() == ${LOOSE.strap} && uBones[${BONE.driver}][0].x != 0.0 && uApart[${BONE.driver}].w > 0.5`; // the belt hangs at the pillar only while nobody wears it
+const HIDDEN = `if (${WORN}) transformed = vec3(0.0); if (uBare < 0.02 && ((partOf() == ${BONE.bonnet} && carries(int(aInfo.x + 0.5)) && ${shutAt(BONE.bonnet)}) || (((partOf() == ${BONE.lid} && carries(int(aInfo.x + 0.5))) || partOf() == ${LOOSE.boot}) && ${shutAt(BONE.lid)}))) transformed = vec3(0.0);`;
 
 export class MovingCar {
   constructor(parent, { solid, glass, joints }, { color, plate = 1234, shadows = false, plain = false } = {}) {
@@ -55,7 +56,7 @@ export class MovingCar {
     });
     paint.shadowSide = THREE.DoubleSide; // with the back sides alone light gets through where two parts touch: a bright line in the fold of a seat
     const pane = glassMaterial(plain ? 'moving-plain' : 'moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });
-    const shadow = tune(new THREE.MeshDepthMaterial(), 'moving-shadow', { uniforms, vertexTop: TOP, vertex: PLACE });
+    const shadow = tune(new THREE.MeshDepthMaterial(), 'moving-shadow', { uniforms, vertexTop: TOP, vertex: `${PLACE} if (${WORN}) transformed = vec3(0.0);` });
     this.materials = [paint, pane, shadow];
     this.group = new THREE.Group();
     parent.add(this.group);

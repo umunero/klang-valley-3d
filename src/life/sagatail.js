@@ -6,7 +6,7 @@ import { GUM, around, ridge, strip } from './sagabumper.js';
 import { AHEAD, Pair, RIGHT, Twin, UP, bar, flat, loft, plane, rect, turned } from './shaping.js';
 
 const RED = { hex: 0xf4061e, kind: K.tail }, CLEAR = { hex: 0xf2f4f5, kind: K.clear }, AMBER = { hex: 0xff7a04, kind: K.right, twin: { hex: 0xff7a04, kind: K.left } };
-const FIELD = { ...PLATE, hex: 0x2a2e35 }, MATTE = { hex: 0xffffff, kind: K.vinyl, tint: 1 }; // paint without its shine, where little light gets to
+const FIELD = { ...PLATE, hex: 0x3a3f46 }, MATTE = { hex: 0xffffff, kind: K.vinyl, tint: 1 }; // paint without its shine, where little light gets to
 
 // ---------- the shape of the body ----------
 
@@ -206,7 +206,10 @@ export function tail({ out, rows, side, BONE, LOOSE, paint }) {
 
   // Black behind the lamps: from the gap below the lid down to the bumper
   const back = (x0, foot, slope, y, h) => round(x0, foot, slope, 0.026, [0.3245, 0.42, 0.52, 0.622], { turn: 4, side: 2 }).map((p) => placed(p, y, h)), UPPER = [-2.0385, [-1.86, 0.7333], 0.17], LOWER = [-2.048, [-1.85, 0.7561], 0.1445], BASE = [-2.0432, [-1.85, 0.7509], 0.145];
-  dark(DEEP, [back(...UPPER, 0.8421, -0.0055), back(...UPPER, 0.8418, -0.0135), back(...UPPER, 0.83, -0.0135), back(...LOWER, 0.71, -0.0135), back(...BASE, 0.672, -0.0145), back(...BASE, 0.655, -0.0185)], [0.8, 0.95, 0.96, 0.96, 0.96, 1], { out: [-0.8, 0, 0.6] });
+  // At its inner end it goes in behind the edge of the field for the plate: one does not look past it into the boot
+  const behind = [back(...UPPER, 0.8421, -0.0055), back(...UPPER, 0.8418, -0.0135), back(...UPPER, 0.83, -0.0135), back(...LOWER, 0.71, -0.0135), back(...BASE, 0.672, -0.0145), back(...BASE, 0.655, -0.0185)];
+  dark(DEEP, behind, [0.8, 0.95, 0.96, 0.96, 0.96, 1], { out: [-0.8, 0, 0.6] });
+  dark(DEEP, behind.slice(1).map((r) => [add(r[0], [0.016, 0, 0.0002]), r[0]]), [0.95, 0.96, 0.96, 0.96, 1], { out: [0, 0, -1] });
   // The edges of the wing are bent in: below the lid, along the lamp, and above the bumper on to the wheel. Behind the last part it is black as well
   const under = wing.at(-1), inside = (list) => list.map((p, i) => { const [a, b] = [list[Math.max(0, i - 1)], list[Math.min(list.length - 1, i + 1)]], n = unit(cross(UP, sub(b, a))), s = n[0] * -0.8 + n[2] * 0.6 < 0 ? 1 : -1; return add(p, [n[0] * s, 0, n[2] * s], 0.011); });
   dark(DEEP, [under, inside(under)], [0.6, 0.95], { out: [0, -1, 0] });

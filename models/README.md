@@ -68,6 +68,10 @@ everybody has to load them. The triangles also count for the limits of the stree
 blows it up with Blender's cloth simulation, `panels` cuts it into its cloths and `piping` sews the cords into the seams.
 [`saga-seat.py`](saga-seat.py) is the example; it takes about half a minute. Files whose name begins with `kit` are helpers, not models.
 
+[`kit_flesh.py`](kit_flesh.py) is a third one, for what has grown: a body. A shape is a field there, a function that says how far places are from the
+skin. `ball`, `limb` and `tube` are the parts, `join` lets them grow into each other, and `skin` or `hits` lays a net over the result.
+[`saga-driver.py`](saga-driver.py) is the example; it takes a bit more than a minute.
+
 A cloth with a pattern needs to know where each of its places lay before it was sewn: that is the uv layer called `cloth`, in metres. `b.face()` gets it
 as its third argument. So far only the surfaces of the cars whose parts move use it, see `src/life/cabinpaint.js`.
 
@@ -77,4 +81,4 @@ as its third argument. So far only the surfaces of the cars whose parts move use
 - **"... has to begin with the name of a surface":** the name of that material is not in the list above.
 - **A test says "run npm run models":** the source is newer than what the game has.
 - **Something is black or missing:** its faces look the wrong way, see above.
-- After a change of `kit.py` or `kit_cloth.py`: `npm run models -- all`. Only add to them, others use what is there.
+- After a change of `kit.py`, `kit_cloth.py` or `kit_flesh.py`: `npm run models -- all`. Only add to them, others use what is there.

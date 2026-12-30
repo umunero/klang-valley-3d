@@ -5,7 +5,7 @@ import BENCH from '../models/saga-bench.js';
 import FRONT from '../models/saga-seat.js';
 import { model } from '../world/model.js';
 import { K, add, dot, spread, sub, unit } from './carshapes.js';
-import { hardOf } from './cabinpaint.js';
+import { C, hardOf } from './cabinpaint.js';
 import { AHEAD, RIGHT, arcs, bar, edge, panel, pebble, plane, turned } from './shaping.js';
 
 const DARK = hardOf(0x1e1d1c), BROWN = hardOf(0x464441), COATED = hardOf(0x141517), IRON = { hex: 0x3b3b36, kind: K.cast }, STEEL = { hex: 0xaeb1b1, kind: K.cast };
@@ -35,11 +35,12 @@ function piecesOf(shape) {
   return list;
 }
 // Draws such a shape with a pen. x: how far ahead it is, z: where its middle is
-function poured(pen, shape, x0, z) {
+export function poured(pen, shape, x0, z) {
   const seen = new Map(), shade = (p, n) => { const key = `${p.map((v) => Math.round(v * 2000))}/${n.map((v) => Math.round(v * 12))}`; if (!seen.has(key)) seen.set(key, pen.dim(p, n)); return seen.get(key); };
   for (const { mat, pts, ns, laid, at } of piecesOf(shape)) {
-    const places = pts.map(([x, y, q]) => [x + x0, y, q + z]), dim = places.map((p, i) => { const less = shade(p, ns[i]); return less + (1 - less) * Math.min(0.6, Math.max(0, at[i].deep - 0.05) * 1.7); });
-    pen.face(mat, places, ns, dim.map((v, i) => (laid ? [v, ...laid[i]] : [v, pts[i][1]])));
+    const places = pts.map(([x, y, q]) => [x + x0, y, q + z]);
+    const most = mat.kind === C.flesh ? 0.22 : 0.6, dim = places.map((p, i) => { const less = shade(p, ns[i]); return less + (1 - less) * Math.min(most, Math.max(0, at[i].deep - 0.05) * 1.7); });
+    pen.face(mat, places, ns, dim.map((v, i) => (!laid ? [v, pts[i][1]] : mat.kind === C.strap ? [v, laid[i][0]] : [v, ...laid[i]])));
   }
 }
 const UPWARDS = [0, 1, 0];

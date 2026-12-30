@@ -10,7 +10,7 @@ import { NOTHING, dotAt, photo } from './carlook.js';
 
 // Triangles. In the first Saga nothing is a box any more: see sagaengine.js for its engine, which can be taken apart into 25 things, and sagacabin.js for its seats, belts and linings. See sagaskin.js for its outside after photos.
 // That takes 25 times as many as the simple form, and more than a weak phone draws of the whole city (85,000, a common one 365,000, see docs/handover/road-vehicles.md). It is for the page to check the cars, one at a time. No car in the city may ever get it.
-const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 250000 };
+const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 260000 }; // 6,000 of them are its driver, see sagadriver.test.js
 // What such a car has made anew also on its outside, a little rounder than the simple form and so a few millimetres away from it: the mirrors, the wipers, the handles and the locks. Where they are is checked in sagaparts.test.js.
 const anew = (id, part, x, y) => id in OWN && ([BONE.wiper, BONE.wiper + 1, BONE.mirror, BONE.mirror + 1].includes(part) || (part >= BONE.door && part < BONE.door + 4 && (SAGA_HANDLES.at.some(([a, b]) => x > a - 0.004 && x < a + 0.152 && y > b - 0.004 && y < b + 0.083) || Math.hypot(x - SAGA_HANDLES.lock[0], y - SAGA_HANDLES.lock[1]) < 0.014)));
 const each = (make) => Object.fromEntries(IDS.map((id) => [id, make(id)]));

@@ -7,7 +7,7 @@ import { hardOf, hideOf } from './cabinpaint.js';
 import { around } from './sagalight.js';
 import { AHEAD, LEFT, RIGHT, UP, arcs, bar, bezel, dots, flat, loft, panel, pebble, pierced, plane, rect, spline, stroke, turned } from './shaping.js';
 
-const PLASTIC = hardOf(0x3e3d3c), GRAIN = hideOf(0x3e3d3c), PANEL = hardOf(0x31302e), RUBBER = hardOf(0x17181a), SOOT = hardOf(0x1b1d20), KNOB = hideOf(0x454443), WHITE = hardOf(0xd9d7cc), RED = hardOf(0x83281a);
+const PLASTIC = hardOf(0x3e3d3c), GRAIN = hideOf(0x3e3d3c), PANEL = hardOf(0x31302e), RUBBER = hardOf(0x17181a), SOOT = hardOf(0x1b1d20), KNOB = hideOf(0x454443), WHITE = hardOf(0xd9d7cc), RED = hardOf(0x782417);
 const HOLE = { hex: 0x030303, kind: K.trim }, STEEL = { hex: 0xaeb1b1, kind: K.cast };
 const DECK = 0.375, WIDE = 0.09; // how high its flat top lies, and half its width
 

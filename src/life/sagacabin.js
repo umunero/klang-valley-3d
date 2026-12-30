@@ -3,11 +3,12 @@
 //
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: there stands too what they do not show, and what the restorers changed.
 
-import { K, PAINT, SAGA_MIRRORS, add, cross, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { K, PAINT, PART, SAGA_MIRRORS, add, cross, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, strapOf, viewOf } from './cabinpaint.js';
 import { buckles, middle } from './sagaconsole.js';
 import { HUB, TILT, dash, wheel } from './sagadash.js';
 import { VINYL, card, sills, tube } from './sagadoors.js';
+import { driver } from './sagadriver.js';
 import { around, light } from './sagalight.js';
 import { SEAT_X, SEAT_Z, bench, seat } from './sagaseats.js';
 import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, shrink, spline, strap, turned } from './shaping.js';
@@ -20,14 +21,15 @@ const SEAT = { x: 0, z: SEAT_Z };
 
 // ---------- the belts ----------
 
-// Where the belt hangs over the loop at the pillar. Nobody wears it: it comes from its reel at the foot of the pillar, goes over that bar and down again to a bolt at the sill.
+// The belt comes from its reel at the foot of the pillar, goes over a bar at the top of it and hangs down again to a bolt at the sill. The driver wears his: then the part that hangs there is not shown, see WORN in movingcar.js.
 const LOOP = [-0.2125, 1.128, 0.524];
-function belts(out, BONE) {
-  const twin = new Twin(out, BONE.body), [lx, ly, lz] = LOOP, thick = 0.0046, off = thick + 0.0008, wide = 0.047;
+function belts(out, BONE, LOOSE) {
+  const twin = new Twin(out, BONE.body), hung = new Twin(out, LOOSE.strap, BONE.body), [lx, ly, lz] = LOOP, thick = 0.0046, off = thick + 0.0008, wide = 0.047;
   const slot = [-0.1665, 0.4905, 0.64], from = [lx, ly, lz + off], tight = Array.from({ length: 8 }, (_, k) => [0, 1, 2].map((q) => mix(slot[q] - (q === 1 ? 0.004 : 0), from[q], k / 7)));
   const over = Array.from({ length: 7 }, (_, k) => (k + 1) / 8).map((t) => [lx, ly + Math.sin(t * Math.PI) * off, lz + Math.cos(t * Math.PI) * off]);
   const loose = spline([[lx, ly, lz - off, 0], [-0.2122, 1.1, 0.5188, 0.01], [-0.2104, 1.04, 0.5255, 0.05], [-0.207, 0.97, 0.54, 0.11], [-0.2025, 0.9, 0.5565, 0.16], [-0.1965, 0.8, 0.57, 0.17], [-0.1905, 0.7, 0.5825, 0.13], [-0.1835, 0.58, 0.5955, 0.06], [-0.1785, 0.47, 0.6045, 0.01], [-0.1765, 0.4, 0.614, 0], [-0.1757, 0.355, 0.6305, 0]], 2);
-  strap(twin, WEBBING, [...tight, ...over, ...loose], wide, 0.0013, [1, 0, 0]);
+  strap(twin, WEBBING, [...tight, ...over, loose[0]], wide, 0.0013, [1, 0, 0]);
+  strap(hung, WEBBING, loose, wide, 0.0013, [1, 0, 0]);
 
   // The loop: a bar bent to a ring, its plate, and a round cap over the bolt
   out.dim = around([lx + 0.01, ly + 0.03, lz], 0.03);
@@ -51,14 +53,19 @@ function belts(out, BONE) {
   // The tongue rests on a button that keeps it from sliding down
   out.dim = around([-0.21, 0.79, 0.56]);
   const turn = 0.17, grip = plane([-0.1965, 0.8, 0.57], [-Math.cos(turn), 0, -Math.sin(turn)], [-0.06, 1, -0.128]);
-  pebble(twin, SOOT, grip, panel(-0.0315, 0.0315, -0.013, 0.013, 0.0085), [[0.003, -0.0056], [0, -0.0024], [0, 0.0026], [0.0012, 0.0052], [0.0036, 0.0063]], { back: true });
-  const outer = panel(-0.0128, 0.0128, -0.055, -0.008, 0.006, { n: 3 }), hole = panel(-0.0068, 0.0068, -0.047, -0.0325, 0.002, { n: 3 }), at = (list, c) => list.map(([u, v]) => grip(u, v, c));
-  loft(twin, STEEL, [at(outer, 0.004), at(hole, 0.004)], { out: grip.out });
-  loft(twin, STEEL, [at(outer, 0.0018), at(outer, 0.004)]);
-  loft(twin, STEEL, [at(outer, 0.0018), at(hole, 0.0018)], { out: grip.out.map((v) => -v) });
-  loft(twin, STEEL, [at(hole, 0.0018), at(hole, 0.004)], { inside: true });
-  turned(twin, SOOT, grip(0, -0.066, 0.0005), grip.out, [[0, 0.0068], [0.0018, 0.0066], [0.0028, 0.005]], 12);
+  tongue(hung, grip);
+  turned(hung, SOOT, grip(0, -0.066, 0.0005), grip.out, [[0, 0.0068], [0.0018, 0.0066], [0.0028, 0.005]], 12);
   buckles(out.part(BONE.body));
+}
+
+// Its housing and its blade with a hole
+function tongue(pen, grip) {
+  pebble(pen, SOOT, grip, panel(-0.0315, 0.0315, -0.013, 0.013, 0.0085), [[0.003, -0.0056], [0, -0.0024], [0, 0.0026], [0.0012, 0.0052], [0.0036, 0.0063]], { back: true });
+  const outer = panel(-0.0128, 0.0128, -0.055, -0.008, 0.006, { n: 3 }), hole = panel(-0.0068, 0.0068, -0.047, -0.0325, 0.002, { n: 3 }), at = (list, c) => list.map(([u, v]) => grip(u, v, c));
+  loft(pen, STEEL, [at(outer, 0.004), at(hole, 0.004)], { out: grip.out });
+  loft(pen, STEEL, [at(outer, 0.0018), at(outer, 0.004)]);
+  loft(pen, STEEL, [at(outer, 0.0018), at(hole, 0.0018)], { out: grip.out.map((v) => -v) });
+  loft(pen, STEEL, [at(hole, 0.0018), at(hole, 0.004)], { inside: true });
 }
 
 // ---------- the pillar between the doors ----------
@@ -201,13 +208,17 @@ function wipers({ out, joints: { wipers: list, screen: [sx, sy] }, BONE }) {
 // ---------- all of it ----------
 
 // What belongs to the wheel and to the driver, see movingShape(): the rest is drawn by cabin(), right where it stands.
-function inside(pen, { spec }) {
-  const { seatZ: sz, cabin: { head } } = spec;
+function inside(pen) {
   pen.name('inside');
   pen.dim = light;
   wheel(pen);
+  driver(pen);
+  // His belt is in the buckle
+  pen.part(PART.driver);
+  pen.dim = around([0.11, 0.56, 0.1], 0.035);
+  tongue(pen, plane([0.1045, 0.5512, 0.1005], LEFT, [0.562, 0.827, 0]));
+  pen.part(PART.body);
   pen.dim = null;
-  driver(pen, SEAT_X + 0.08, 0.505, head, sz, HUB); // the real seat is lower and stands further back than the one in the city
   pen.name();
 }
 
@@ -219,7 +230,7 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   for (const s of [-1, 1]) seat(out.part(s > 0 ? LOOSE.seatRight : LOOSE.seatLeft), s);
   bench(out.part(LOOSE.bench));
   sills(new Twin(out, BONE.body), wall);
-  belts(out, BONE);
+  belts(out, BONE, LOOSE);
   dash(out.part(LOOSE.dash), wall(0.6) - 0.0015, lineOf(sill(foot)));
   out.part(BONE.body);
   roof(pen);

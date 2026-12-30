@@ -6,10 +6,53 @@
 
 import { K, MODELS, SAGA_MIRRORS, sub, unit } from './carshapes.js';
 
-export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53 }, LACQUER = 50, RAW = 51;
+export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55 }, LACQUER = 50, RAW = 51;
 const own = (kind) => (hex) => ({ hex, kind, shady: true });
 export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view), tweedOf = own(C.tweed);
 // Both cloths have three numbers for each place: its shade, and where it lay across and along the cloth before that was sewn, in metres. So the threads follow the cloth around every edge, see Fine in carparts.js.
+
+// The driver of the Saga: where his head is between his ears, at the height of his eyes, and how it is turned, in degrees. The same numbers as in models/saga-driver.py, and the same list: how far up his hair begins, by the degrees from his nose around his head.
+export const HEAD = { at: [-0.046, 1.108, 0.34], nod: -3, turn: -4 };
+export const HAIRLINE = [[0, 0.071], [14, 0.0725], [27, 0.068], [38, 0.054], [48, 0.038], [56, 0.018], [63, -0.01], [68, -0.02], [76, -0.02], [82, -0.004], [89, 0.018], [100, 0.0235], [113, 0.006], [124, -0.03], [140, -0.054], [180, -0.06]];
+const num = (v) => v.toFixed(5), bent = (list, x) => list.slice(1).reduce((sum, [a, y], i) => `mix(${sum}, ${num(y)}, clamp((${x} - ${num(list[i][0])}) * ${num(1 / (a - list[i][0]))}, 0.0, 1.0))`, num(list[0][1])); // a line with bends as GLSL
+const BEARD = [[0, -0.054], [18, -0.0555], [30, -0.071], [45, -0.063], [60, -0.046], [70, -0.022], [80, -0.022], [88, -0.2]]; // how far up his beard grows, he has shaved
+const NOD = (HEAD.nod * Math.PI) / 180, SIDE = (HEAD.turn * Math.PI) / 180, axis = (...v) => `vec3(${v.map(num).join(', ')})`;
+// His face, on the smooth skin of the model: hair, brows, eyes and lips. h: the place on his head in metres, to the front, up and to his right. px: how wide a dot of the picture is there. n: noise
+const FACE = /* glsl */ `
+vec3 faceOf(vec3 base, vec3 h, float px, vec3 n, out float hair) {
+  float s = abs(h.z), way = degrees(atan(s, h.x)), front = smoothstep(0.03, 0.055, h.x), e = max(px * 0.7, 0.0003);
+  vec3 dark = vec3(0.0105, 0.0085, 0.0075);
+  // Warmer at his cheeks, his nose and his ears, darker where he has shaved
+  base *= mix(vec3(1.0), vec3(1.1, 0.87, 0.82), 0.6 * front * exp(-dot(vec2((s - 0.043) / 0.022, (h.y + 0.031) / 0.017), vec2((s - 0.043) / 0.022, (h.y + 0.031) / 0.017))) + 0.5 * smoothstep(0.1, 0.112, h.x) + 0.5 * smoothstep(0.075, 0.082, s));
+  base *= mix(vec3(1.0), vec3(0.72, 0.77, 0.82), 0.95 * smoothstep(0.004, -0.008, h.y - (${bent(BEARD, 'way')}) + n.x * 0.004) * smoothstep(-0.13, -0.108, h.y) * (1.0 - smoothstep(62.0, 84.0, way)) * (1.0 + n.y * 0.5));
+  if (front > 0.0) {
+    // The lips, with a dip in the middle, and the line between them
+    float t = min(s / 0.0245, 1.0), mouth = h.y + 0.0737 - 0.0006 * t * t, bow = 1.0 - t * t, up = 0.0076 * bow - 0.001 * exp(-s * s / 0.000012), down = 0.0092 * pow(bow, 0.7);
+    base *= mix(vec3(1.0), vec3(0.86, 0.67, 0.63), front * step(s, 0.0245) * smoothstep(-0.0008 - e, 0.0008 + e, mouth > 0.0 ? up - mouth : mouth + down));
+    base *= 1.0 - 0.72 * (1.0 - smoothstep(0.0003, 0.0009 + e, abs(mouth))) * (1.0 - smoothstep(0.0235, 0.026, s));
+    // The nostrils
+    base *= 1.0 - 0.8 * (1.0 - smoothstep(0.55, 1.1, length(vec2((s - 0.0068) / 0.0042, (h.x - 0.0985) / 0.0058)))) * (1.0 - smoothstep(-0.0495, -0.0475, h.y)) * smoothstep(-0.058, -0.054, h.y);
+    // The eyes: how far a place is from the upper and from the lower lid
+    vec2 eye = vec2((s - 0.0315) / 0.0146, h.y + 0.0004 - 0.06 * (s - 0.0315));
+    float wide = max(1.0 - eye.x * eye.x, 0.0), lid = 0.0046 * pow(wide, 0.7), over = lid - eye.y, below = eye.y + 0.0037 * wide, open = smoothstep(-e, e, min(over, below)) * step(abs(eye.x), 1.0);
+    float iris = length(vec2(s - 0.0315, h.y - 0.0004)), lash = step(abs(eye.x), 1.04);
+    vec3 ball = vec3(0.6, 0.56, 0.52) * (1.0 - 0.35 * eye.x * eye.x);
+    ball = mix(ball, vec3(0.05, 0.021, 0.011) * (0.7 + 0.6 * smoothstep(0.002, 0.005, iris)), 1.0 - smoothstep(0.0058 - e, 0.0058 + e, iris));
+    ball = mix(ball, vec3(0.002), 1.0 - smoothstep(0.0023 - e, 0.0023 + e, iris));
+    ball = mix(ball, vec3(0.85), (1.0 - smoothstep(0.0006, 0.0011 + e, length(vec2(h.z - sign(h.z) * 0.0315 - 0.0016, h.y - 0.0022)))) * min(1.0, 0.0011 / e));
+    base = mix(base, ball * mix(0.4, 1.0, smoothstep(0.0, 0.003, over)), open);
+    base *= 1.0 - 0.85 * lash * (1.0 - smoothstep(0.0004, 0.0012 + e, abs(over + 0.0003))) * min(1.0, 0.0016 / e);
+    base *= 1.0 - 0.35 * lash * (1.0 - smoothstep(0.0002, 0.0007 + e, abs(below)));
+    base *= 1.0 - 0.3 * lash * (1.0 - smoothstep(0.0003, 0.0012 + e, abs(over + 0.0036))) * wide;
+    // The brows, thinner outside, of single hairs
+    float b = (s - 0.0105) / 0.041, arch = 0.0178 + 0.0054 * (1.0 - (b - 0.62) * (b - 0.62) / 0.385), thick = mix(0.0056, 0.0018, b * b);
+    base = mix(base, dark * 1.8, 0.78 * smoothstep(0.0, 0.16, b) * (1.0 - smoothstep(0.8, 1.0, b)) * (1.0 - smoothstep(0.3, 1.15, abs(h.y - arch) / thick + n.x * 0.7)));
+  }
+  float line = h.y - (${bent(HAIRLINE, 'way')}) + n.x * 0.005 + n.y * 0.004;
+  hair = smoothstep(-0.003 - e, 0.005 + e, line);
+  return mix(base, dark * (1.0 + 1.1 * n.z), hair * (0.82 + 0.18 * smoothstep(0.004, 0.02, line)));
+}
+`;
 
 // Goes above the main part of the shader.
 export const CABIN_TOP = /* glsl */ `
@@ -19,7 +62,7 @@ float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and 
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
 varying vec2 vCloth;    // the place on a cloth, across and along
 bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed}; }
-// Light and dark grains of 2.5 mm all over a cloth, a little warmer here and cooler there. From far away they fade to one grey by themselves, as the small copies of the picture of noise do.
+${FACE}// Light and dark grains of 2.5 mm all over a cloth, a little warmer here and cooler there. From far away they fade to one grey by themselves, as the small copies of the picture of noise do.
 vec3 pepper(vec2 p, float much) {
   vec4 n = texture2D(uNoise, vec2(dot(p, vec2(0.866, 0.5)), dot(p, vec2(-0.5, 0.866))) * 1.55) - 0.5;
   return (1.0 + much * n.r) * (1.0 + vec3(0.06, 0.0, -0.07) * n.g);
@@ -132,6 +175,26 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       bump = vec3(b + a * 0.5, c - max(crease, 0.0) * 0.25, d) * 0.2 * (1.0 - smoothstep(0.0015, 0.006, dotSize));
       sheen = 0.95;
       dull = 0.24;
+    } else if (k == ${C.flesh}) {
+      vec3 d = q - ${axis(...HEAD.at)};
+      base *= (1.0 + 0.07 * b + 0.05 * c) * (1.0 + 0.05 * a * fine);
+      bump = vec3(a, b, c) * 0.06 * fine;
+      sheen = 0.4;
+      dull = 0.42;
+      if (dot(d, d) < 0.05) {
+        vec3 h = vec3(dot(d, ${axis(Math.cos(SIDE) * Math.cos(NOD), Math.sin(NOD), Math.sin(SIDE) * Math.cos(NOD))}), dot(d, ${axis(-Math.cos(SIDE) * Math.sin(NOD), Math.cos(NOD), -Math.sin(SIDE) * Math.sin(NOD))}), dot(d, ${axis(-Math.sin(SIDE), 0, Math.cos(SIDE))}));
+        float hair, lock = texture2D(uNoise, vec2(h.z * 6.0 + h.x * 1.2, h.x * 0.7 - h.y * 0.5)).r - 0.5; // combed back from his forehead
+        base = faceOf(base, h, dotSize, vec3(a * 0.6 + b, c, lock * 2.0), hair);
+        bump = mix(bump, vec3(0.0, lock * 0.2, lock * 0.7), hair);
+        sheen = mix(sheen, 0.55, hair);
+      }
+    } else if (k == ${C.linen}) {
+      // Cotton that has been worn: small folds here and there
+      float d = texture2D(uNoise, at2 * 1.7 + 0.21).r - 0.5, f = texture2D(uNoise, at2.yx * 1.7 + 0.53).r - 0.5;
+      base *= (1.0 + 0.12 * a * fine) * (1.0 + 0.08 * b);
+      bump = vec3(d, f * 0.6, f) * 0.3 + vec3(a, b, c) * 0.08 * fine;
+      sheen = 0.12;
+      dull = 0.6;
     } else if (k == ${C.felt}) {
       base *= (1.0 + 1.1 * a * coarse) * (1.0 + 0.5 * b);
       bump = vec3(a, b, c) * 0.5 * fine;

@@ -51,7 +51,7 @@ const doors = (out, high) => [
 const wheels = item('Wheels', [wheel, wheel + 2], [0, 0, 0.42], 0.2, 0.7, [wheel + 1, wheel + 3]);
 
 const SAGA = [
-  item('Body', [body, prop], [0, UP, 0], 0.15, 1),
+  item('Body', [body, prop, L.strap], [0, UP, 0], 0.15, 1),
   item('Bonnet', [bonnet], [0.42, UP + 0.3, 0], 0, 0.95),
   item('Boot lid', [lid], [-0.42, UP + 0.3, 0], 0, 0.95),
   ...doors(0.9, 0.36),

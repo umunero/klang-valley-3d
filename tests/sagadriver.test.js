@@ -1,0 +1,86 @@
+// The driver of the first Proton Saga on the page that shows one car: models/saga-driver.py and src/life/sagadriver.js. Whether he looks like a person, only an eye can tell.
+// This says that he sits in his seat, holds the wheel, has his feet at the pedals and wears his belt, and that nothing of him goes through the car.
+// Run: node --test tests/sagadriver.test.js
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+import { C, HAIRLINE, HEAD } from '../src/life/cabinpaint.js';
+import { BONE, LOOSE, movingShape } from '../src/life/carparts.js';
+import { SEAT_Z } from '../src/life/sagaseats.js';
+import { dot, first, parts } from './carlook.js';
+
+const { triangles } = parts(movingShape({ id: 'saga' })), kindOf = (t) => t.corners[0].kind, middleOf = (t) => [0, 1, 2].map((k) => t.corners.reduce((s, { at }) => s + at[k], 0) / 3);
+const he = triangles.filter((t) => t.part === BONE.driver), belt = he.filter((t) => kindOf(t) === C.strap), body = he.filter((t) => [C.flesh, C.linen].includes(kindOf(t))), shoes = he.filter((t) => t.corners[0].hex === 0x1c1917);
+const car = triangles.filter((t) => t.part !== BONE.driver && t.part !== LOOSE.strap);
+const source = fs.readFileSync(new URL('../models/saga-driver.py', import.meta.url), 'utf8'), numbers = (line) => source.match(new RegExp(`^${line} = ([^#\\n]*)`, 'm'))[1].match(/-?\d+(\.\d+)?/g).map(Number);
+const inCar = ([x, y, z]) => [x, y, z + SEAT_Z]; // there the places are measured from the middle of his seat
+const WINDOW = 9; // glass is only seen from its outer side
+const far = (a, b) => Math.hypot(...a.map((v, k) => v - b[k])), lengthOf = (v) => Math.hypot(...v), points = (list) => list.flatMap((t) => t.corners.map((c) => c.at));
+
+test('Blender and the paint know the same head', () => {
+  const [x, y, z] = numbers('HEAD');
+  assert.deepEqual([x, y, z + SEAT_Z].map((v) => +v.toFixed(5)), HEAD.at);
+  assert.deepEqual([...source.matchAll(/^NOD, TURN = radians\((-?\d+)\), radians\((-?\d+)\)/gm)].map(([, a, b]) => [+a, +b]), [[HEAD.nod, HEAD.turn]]);
+  const list = numbers('HAIRLINE');
+  assert.deepEqual(list.filter((_, i) => i % 2 === 0).map((v, i) => [v, list[i * 2 + 1]]), HAIRLINE);
+});
+
+test('both hands go around the wheel, and both feet are at the pedals', () => {
+  const [hx, hy, hz, lean, r] = numbers('HUB, LEAN, RIM'), hub = inCar([hx, hy, hz]), back = [-Math.cos(lean), Math.sin(lean), 0], up = [Math.sin(lean), Math.cos(lean), 0];
+  // How far a place is from the line in the middle of the rim: outwards, and towards the driver
+  const beside = (p) => { const q = p.map((v, k) => v - hub[k]); return [Math.hypot(dot(q, up), q[2]) - r, dot(q, back)]; };
+  const rim = points(triangles.filter((t) => t.part === BONE.steering)).map(beside).map((v) => lengthOf(v)).filter((v) => v < 0.02).sort((a, b) => a - b), thick = rim[Math.floor(rim.length / 2)];
+  assert.ok(rim.length > 1000 && thick > 0.011 && thick < 0.016, `the rim is not where Blender has it: ${rim.length} places around its line, half of them nearer than ${thick}`);
+  for (const [what, s] of [['right', 1], ['left', -1]]) {
+    const hand = points(body.filter((t) => kindOf(t) === C.flesh && middleOf(t)[0] > 0.25)).filter((p) => (p[2] - hub[2]) * s > 0).map(beside), near = hand.filter((v) => lengthOf(v) < 0.034);
+    const from = Math.min(...near.map(lengthOf)), ways = new Set(near.map(([a, b]) => Math.floor(((Math.atan2(b, a) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4))));
+    assert.ok(from > thick - 0.006, `the ${what} hand is ${((thick - from) * 1000).toFixed(1)} mm deep in the wheel`);
+    assert.ok(ways.size >= 5, `the ${what} hand covers only ${ways.size} of 8 sides of the rim`);
+  }
+  assert.ok(shoes.length > 100);
+  for (const [what, z] of [['gas', 0.455], ['clutch', 0.22]]) {
+    const foot = points(shoes).filter((p) => Math.abs(p[2] - z) < 0.06), tip = Math.max(...foot.map((p) => p[0]));
+    assert.ok(tip > 0.68 && tip < 0.77, `the foot at the ${what} ends at ${tip.toFixed(3)}`);
+  }
+});
+
+test('nothing of him goes through the car', () => {
+  // From each place of his skin and his clothes one looks away from him. Whoever then sees something from behind stands inside it. The seat gives way below him.
+  const list = { triangles: car.filter((t) => kindOf(t) !== WINDOW) }, wrong = new Map();
+  [...body, ...shoes].forEach((t, i) => {
+    if (i % 3 || lengthOf(t.n) < 1e-8) return;
+    const way = t.n.map((v) => v / lengthOf(t.n)), out = first(list, middleOf(t), way), back = first(list, middleOf(t), way.map((v) => -v));
+    if (!out || out.outside || out.away > 0.2) return;
+    const deep = Math.min(out.away, back && !back.outside ? back.away : Infinity), part = out.piece.part;
+    if (deep < (part === LOOSE.seatRight ? 0.03 : 0.006)) return; // his palms and his soles press on what they touch
+    const key = `part ${part}, surface ${kindOf(out.piece)}`;
+    wrong.set(key, [...(wrong.get(key) ?? []), `${middleOf(t).map((v) => v.toFixed(2))} ${(deep * 1000).toFixed(0)} mm`]);
+  });
+  assert.deepEqual(Object.fromEntries([...wrong].map(([k, v]) => [k, `${v.length}: ${v.slice(0, 3).join('; ')}`])), {});
+  const top = Math.max(...points(body).map((p) => p[1]));
+  assert.ok(top > 1.18 && top < 1.24, `his head ends at ${top.toFixed(3)}, the lining of the roof is at 1.346`);
+});
+
+test('he wears his belt: from the pillar over his chest to the buckle, and over his lap to the floor', () => {
+  const ends = numbers('LOOP, BUCKLE, BOLT'), places = points(belt);
+  ['loop', 'buckle', 'bolt'].forEach((name, i) => { const away = Math.min(...places.map((p) => far(p, inCar(ends.slice(i * 3, i * 3 + 3))))); assert.ok(away < 0.045, `it ends ${(away * 1000).toFixed(0)} mm from the ${name}`); });
+  // On his chest and his lap it lies close to him, and nothing of him comes through it
+  const him = { triangles: he.filter((t) => kindOf(t) !== C.strap) }, on = belt.map((t) => [t, middleOf(t)]).filter(([t, [x, y, z]]) => lengthOf(t.n) > 1e-8 && Math.abs(z - SEAT_Z) < 0.1 && (y > 0.7 ? y < 0.9 : x > 0.02));
+  assert.ok(on.length > 60);
+  let through = 0, close = 0;
+  for (const [t, p] of on) {
+    const out = t.n.map((v) => v / lengthOf(t.n)), front = first(him, p, out), behind = first(him, p, out.map((v) => -v));
+    if (front && !front.outside && front.away < 0.03) through++;
+    if (behind?.outside && behind.away < 0.03) close++;
+  }
+  assert.equal(through, 0, `${through} of ${on.length} pieces lie in him`);
+  assert.ok(close > on.length * 0.75, `only ${close} of ${on.length} pieces lie on him`);
+});
+
+test('the belt that hangs at the pillar is a part of its own: it goes when he wears it', () => {
+  const hung = triangles.filter((t) => t.part === LOOSE.strap), webbing = hung.filter((t) => kindOf(t) === C.strap);
+  assert.ok(webbing.length > 20, 'nothing hangs there');
+  assert.ok(points(hung).every(([, , z]) => z > 0.45), 'only the belt of the driver');
+  assert.match(fs.readFileSync(new URL('../src/life/movingcar.js', import.meta.url), 'utf8'), /LOOSE\.strap/);
+});
