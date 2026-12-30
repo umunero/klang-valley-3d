@@ -157,7 +157,7 @@ The numbers are from 24 starts for each line, on the same stair:
 
 In `main` and online since 29 December 2026, 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)). Measured in the real page, walking, at the ends of the stairs at Ampang Park and Maharajalela: with 143 the hips sank to 45 cm at worst and a shoe slid by up to 16.3 cm, now it is 56 cm and 1.6 cm.
 
-**Down the raised stairs of the map, mended on 30 December 2026.** Since [143](https://github.com/umunero/klang-valley-3d/pull/143) there was one more fault: at 118 of the 361 raised stairs within 4 km of the Petronas Towers he stayed up in the
+**Down the raised stairs of the map, mended on 30 December 2026** ([148](https://github.com/umunero/klang-valley-3d/pull/148)). Since [143](https://github.com/umunero/klang-valley-3d/pull/143) there was one more fault: at 118 of the 361 raised stairs within 4 km of the Petronas Towers he stayed up in the
 air when he walked or ran down, up to 11 m high and for up to 23 seconds, while the place where he is went down the stair. The reason: at the head of these stairs the flat joint of the footbridge reaches about a metre over the stair, so the first
 step is 45 to 70 cm high. The body goes over such a step, but the feet took it for the end of the floor. They looked for the ground from their own last print, and on a slope every next place is even lower: so they never found it again.
 No test saw it, because the made-up stairs of the tests and those of the stations have no such step.

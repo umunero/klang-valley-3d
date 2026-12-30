@@ -88,5 +88,5 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **Once more after it was joined with the newest `main`** (30 December 2026, by the leader), with the new walk of the avatar and the houses of [146](wrong-shops.md): all 2,997 tests, the station check with nothing new, six stairs of stations up and down.
   He walked and ran, straight on and slanted, to the end in the 28 views of the list that look along a way: before he fell off in 134 of 168 tries, now in none. He also gets up again on the nine ways that come down there. At Bukit Bintang
   14 triangles more, to unpack a tile takes at most 0.3 ms more. `check:stations` reads the map with the heights of the land now, as the city does.
-- **Both joins in one** (30 December 2026), that of 142 itself and that of 147, together with [the mended walk on raised stairs](avatar.md#his-walk-29-december-2026): all 3,000 tests pass, the build works, and the station check shows nothing new.
+- **Both joins in one** (30 December 2026, [148](https://github.com/umunero/klang-valley-3d/pull/148)), that of 142 itself and that of 147, together with [the mended walk on raised stairs](avatar.md#his-walk-29-december-2026): all 3,000 tests pass, the build works, and the station check shows nothing new.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.

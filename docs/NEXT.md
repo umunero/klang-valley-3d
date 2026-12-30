@@ -101,7 +101,7 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146).
 
 **Finished, and waiting for the owner:** raised roads and footbridges that no longer end in the open. Two sessions have joined [142](https://github.com/umunero/klang-valley-3d/pull/142) with the newest `main` ("Join 142", 29 December 2026): the leader in
-[147](https://github.com/umunero/klang-valley-3d/pull/147), [what was looked at](handover/ends.md#checked), and its own session in 142 itself, with a little more for weak devices. The branch `claude/inspiring-cannon-ewmrkg` holds both, and [the mended walk on raised stairs](#the-walk-mended).
+[147](https://github.com/umunero/klang-valley-3d/pull/147), [what was looked at](handover/ends.md#checked), and its own session in 142 itself, with a little more for weak devices. [148](https://github.com/umunero/klang-valley-3d/pull/148) holds both, and [the mended walk on raised stairs](#the-walk-mended): only that one has to be merged.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -895,7 +895,7 @@ touches the ground. He is as quick as before. How it works, what was measured an
 been left out of the tests. It is mended, with two new tests, in `main` and online since 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)): [the numbers](handover/avatar.md#his-walk-29-december-2026).
 
 **A second fault came online with 143:** when he walked down raised stairs of the map, he stayed up in the air at about every third of them, up to 11 m high. It was found while 142 was joined with the newest `main`; 142 has nothing to do with it. Mended on 30 December 2026,
-with three new tests: [what was wrong](handover/avatar.md#his-walk-29-december-2026). The mend comes into `main` together with this note.
+with three new tests: [what was wrong](handover/avatar.md#his-walk-29-december-2026). The mend comes into `main` together with this note ([148](https://github.com/umunero/klang-valley-3d/pull/148)).
 
 ### The foot of ramps and footbridges: done
 
