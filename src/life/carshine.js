@@ -158,7 +158,7 @@ export const PLAIN_TOP = `uniform vec3 uSunPower;\n${CAR_SHINE}`;
 // fine: the car is looked at from near by. On an edge that is thinner than a dot of the picture one dot would mirror the sky and the next one the road, a row of dashes: there all of them get the same
 // soft light. Needs a number thin above it, and a carSky() that knows it.
 export const carLight = (skin, way, bowl, fine = false) => /* glsl */ `
-if (coat + mirror + flake > 0.001) {
+if (coat + mirror + flake${fine ? ' + satin' : ''} > 0.001) {
   vec3 skin = ${skin};
 ${fine ? '  high = skin.y;\n' : ''}  float facingUs = clamp(-dot(dir, wn), 0.0, 1.0);
   float edge = pow(1.0 - facingUs, ${fine ? '3.5' : '4.0'});
@@ -180,7 +180,9 @@ ${fine ? '  high = skin.y;\n' : ''}  float facingUs = clamp(-dot(dir, wn), 0.0, 
     glow += diffuseColor.rgb * mirror * (carSky(r, 0.12) + sun * pow(hit, 60.0) * 1.5);
     diffuseColor.rgb *= 1.0 - ${fine ? 'mix(0.75, 1.12, smoothstep(0.5, 0.8, mirror))' : '0.75'} * mirror; // chrome has no light of its own
   }
-  if (lens > 0.5) {
+${fine ? `  // Rubber: what is around it, dull, and a wide soft light of the sun
+  if (satin > 0.001) glow += satin * (0.045 + 0.38 * edge) * (carSky(r, 0.45) + sun * pow(hit, 18.0) * 6.0);
+` : ''}  if (lens > 0.5) {
     vec2 way = ${way};
     vec3 d = vec3(dir.x * way.x + dir.z * way.y, dir.y, dir.z * way.x - dir.x * way.y), n = vec3(wn.x * way.x + wn.z * way.y, wn.y, wn.z * way.x - wn.x * way.y);
     toSun = uSun;
