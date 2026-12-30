@@ -18,8 +18,9 @@ It builds on the corners of footbridges, [corners.md](corners.md), and on the en
 For the whole map a program first asked at every 25 cm of all edges: is there a wall, does a floor go on, or is there a hole? Then the avatar's own walk went to all 2,544 places with a hole, before or now, and pressed in 12 directions
 at full speed.
 
-New ones are open, for example the stairs near Masjid Jamek at -1175, 1007: a rail stood across them. The other 215 are closed, nearly all of them as before: at most the map has a step of more than 45 cm between the footpath and the road. Only two ways are closed that were open. At -7440, -785 the map lets a footpath run up inside of a
-ramp, and one fell through its side there. At 1245, -8762 one could turn back around the tip between two roads, through a slit of 27 cm. (The program also calls the footpath at -2078, 771 closed, but the avatar gets through there as before.)
+New ones are open, for example the stairs near Masjid Jamek at -1175, 1007: a rail stood across them. The other 215 are closed, nearly all of them as before: at most the map has a step of more than 45 cm between the footpath and the road.
+Only two ways are closed that were open. At -7440, -785 the map lets a footpath run up inside of a ramp, and one fell through its side there. At 1245, -8762 one could turn back around the tip between two roads, through a slit of 27 cm.
+(The program also calls the footpath at -2078, 771 closed, but the avatar gets through there as before.)
 
 The price, in 144 tiles within 6 km: 0.05 % fewer triangles near by, and the same further away. A tile takes about 1 ms longer, of about 170 ms, in the background.
 
@@ -57,7 +58,7 @@ All of it is in `src/world/roads.js`, if nothing else is said.
 ## What is left
 
 - **At 12 places of the whole map one can still fall off a raised road,** none of them within 4 km of the centre. At three the road is cut off at the edge of the map: -18366.9, 27999.8; -36179.5, -14999.1; -36942.5, -14999.2. At the others
-  roads meet at different heights. There is a step of 40 cm to 1 m beside a lower rail, and who runs down it flies over that rail: 3504.4, 2075; 4523.3, -639; -516.1, 10366.3; -10165, 3943.3; -10601.6, -868.5; -10667.5, -264.1;
+  roads meet at different heights. Mostly there is a step of 40 cm to 1 m beside a lower rail, and who runs down it flies over that rail: 3504.4, 2075; 4523.3, -639; -516.1, 10366.3; -10165, 3943.3; -10601.6, -868.5; -10667.5, -264.1;
   -14816, 18010.7; -20880.9, 8017.3; and -10460.6, 11252, the only one with a raised footpath near. With 24 directions one more was found, 2842.4, -6587.2. A first step: let the wall behind a rail reach higher as long as a higher floor
   lies beside it.
 - **Some roads of the map lead over others that are only 1.3 to 2.5 m lower.** A road is 1.1 m thick, so nobody gets through below: -4367, 4516; -4369, 4530; -4371, 4510; -3230, 2876; -3250, 2882; -3253, 2903. It was so before.
@@ -70,6 +71,6 @@ All of it is in `src/world/roads.js`, if nothing else is said.
 - `tests/road-rails.test.js`: the 21 places, walking and at full speed, and nine others; every way on to those roads and every way from road to road there; and made-up roads: a footpath beside a road and beside a junction, higher and lower and
   at all distances; two roads that part, level, up and down; a path and stairs at the end and at the side of a road, at many angles; a road with a roof, one that goes on as a narrower one, two side by side on a slope, and the foot of a ramp.
   Most of it also as weak devices see it, and with a look into the ends of the rails. With the code of before nine of the ten tests fail; the tenth asks whether the ways on to the roads are open.
-- All 3,062 tests, the build, and `npm run check:stations`: 175 stations, nothing new.
+- Joined with `main`: all 3,073 tests, the build, and `npm run check:stations`, 175 stations: nothing new. The walks over the whole map were done again after that.
 - 21 views before and after, by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/road-rails-town.json --out=check-results/road-rails.jpg`, with `--hour=23` or `--level=lowest`.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
