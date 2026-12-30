@@ -1,7 +1,7 @@
 // Draws one car whose parts move. plain: for weak devices. trees: the picture of what stands around, see dev/trees.js. The Fleet draws many cars that only roll; this one costs more, so it is for cars that somebody looks at from near by.
 //
 //   const car = new MovingCar(parent, movingShape({ id: 'kancil' }), { color: 0xa3201f, shadows: true });
-//   car.show(pose, state)   once per picture. pose: see restPose() in carmoves.js, state: { brake, signal, lights }, 0 to 1, signal also -1.
+//   car.show(pose, state)   once per picture. pose: see restPose() in carmoves.js, state: { brake, signal, lights, back }, 0 to 1, signal also -1.
 // Where it stands: car.group.position and car.group.rotation, forward is +x.
 
 import * as THREE from 'three';
@@ -46,7 +46,7 @@ export class MovingCar {
     this.bones = new Float32Array(BONES * 16);
     this.apart = new Float32Array(ALL * 4); // see apart.js
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) }, uTrees: { value: trees ?? BARE } };
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
@@ -87,7 +87,7 @@ export class MovingCar {
     this.uniforms.uTint.value.set(((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255, SOLID.has(hex) ? 0 : 1); // the last one: metallic
   }
 
-  show(pose, { brake = 0, signal = 0, lights = 0 }) {
+  show(pose, { brake = 0, signal = 0, lights = 0, back = 0 }) {
     bonesOf(this.joints, pose, this.bones);
     const hood = this.uniforms.uHood.value, open = Math.atan2(this.bones[BONE.bonnet * 16 + 1], this.bones[BONE.bonnet * 16]) - 0.187; // shut it slopes down to the front
     hood.z = Math.cos(open);
@@ -96,6 +96,7 @@ export class MovingCar {
     car.x = brake;
     car.y = signal;
     car.z = lights;
+    this.uniforms.uBack.value = back;
     this.beam.mesh.visible = lights > 0.02 && shared.uNight.value > 0.01;
     if (this.beam.mesh.visible) {
       this.beam.data.array[5] = lights;

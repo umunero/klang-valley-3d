@@ -50,6 +50,10 @@ vec3 lampLight(vec3 v, float c, float s) {
   float high = (w.y - toSun.y) / 0.13, aside = 1.0 - dot(normalize(w.xz + 1e-4), normalize(toSun.xz + 1e-4));
   return light + uSunPower * sunLeft * 0.3 * exp(-high * high - aside * aside * 2.2);
 }
+// The light that falls on a cover from all around, as on a wall. The chrome behind it throws back more of the sky than a wall. sunny: how much of the sun
+vec3 lampDay(vec3 n, float sunny) {
+  return uSunPower * sunny + (mix(uEarthPower, uSkyPower, 0.5 + 0.5 * n.y) * skyLeft + vec3(1.0, 0.7, 0.4) * townLeft * 0.2) * 1.5;
+}
 ${TAIL_TOP}// The indicators in front, see indicator() in sagabumper.js. at_: the place on the glass from its middle, towards the middle of the car and up. half_: half its size. r: how round the corner there is
 vec3 amberInside(vec3 d, vec3 n, vec2 at_, vec2 half_, float r, float c, float s, vec3 tone) {
   coat = 0.3; // it is ribbed inside, so it mirrors less than a window
