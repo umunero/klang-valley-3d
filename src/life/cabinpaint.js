@@ -259,7 +259,11 @@ vec3 mirrorView(vec3 p, vec3 d, vec3 r, vec2 way, vec3 sun, vec3 warm, vec3 pain
   air = air * (1.0 - wood.a) + wood.rgb;
   #endif
   vec3 seen = mix(mix(road, air, 0.35 * smoothstep(-0.12, 0.0, r.y)), air, smoothstep(-0.004, 0.004, r.y));
-  if (abs(p.z) < 0.5) { vec4 cab = cabinSeen(p, d, 0.0); return mix(cab.rgb * warm, seen, cab.a); }
+  if (abs(p.z) < 0.5) {
+    // Whoever looks in from behind the car sees the driver in it
+    vec4 cab = cabinSeen(p, d, 0.0);
+    return mix(vec3(0.07, 0.055, 0.045) * warm, mix(cab.rgb * warm, seen, cab.a), smoothstep(0.4, 0.5, length(d - mirrorWay(p, normalize(${far3(HEAD.at)} - p)))));
+  }
   // The side of the car itself, up to its rear end: paint, and above it the windows
   float hand = p.z < 0.0 ? -1.0 : 1.0, away = d.z * hand, out_ = abs(p.z), lean = 0.4 * d.y + 0.916 * away; // the doors stand upright up to the shoulder, and lean inwards above it
   if (lean > -1e-4 || (out_ > 0.8 && away > -1e-4)) return seen;

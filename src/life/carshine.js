@@ -52,7 +52,7 @@ vec3 carSky(vec3 r, float rough) {
   vec4 trees = rough < 0.2 ? treesAt(vec3(r.x, max(r.y, 0.004), r.z), 1.5 + rough * 14.0) : treesAt(vec3(r.x, 0.1 * flat1, r.z), 7.0);
   if (rough >= 0.2) trees *= (1.0 - smoothstep(0.27 - soft, 0.27 + soft, r.y)) / max(trees.a, 0.5);
   // The yard. On the side of the sun it is darker close to the car, which hides half of the sky there. On the other side lies the shade of the car, about as wide as the car is high. A dull surface mirrors much of what lies nearer
-  float out1 = max(high, 0.05) * flat1 / max(rough * 0.6 - r.y, 0.01), lit = mix(1.0 - 0.75 * smoothstep(0.25, 0.75, -r.y), max(0.28, smoothstep(0.75, 1.35, out1 / (1.25 * max(-toSunside, 0.05)))), smoothstep(-0.1, -0.3, toSunside));
+  float out1 = max(high, 0.05) * flat1 / max(rough * 0.6 - r.y, 0.01), lit = mix(1.0 - 0.75 * smoothstep(0.6, 1.0, -r.y), max(0.28, smoothstep(0.75, 1.35, out1 / (1.25 * max(-toSunside, 0.05)))), smoothstep(-0.1, -0.3, toSunside));
   // Seen against the sun it is darker than with the sun behind one: its grains turn their dark sides to the eye.
   vec3 road = uSunPower * vec3(0.13, 0.121, 0.125) * lit * mix(1.05, 0.55, smoothstep(-0.4, 0.8, toSunside)) + far * 0.13 * (1.0 - 0.6 * smoothstep(0.2, 0.9, -r.y)) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05;
   return mix(road, up * (1.0 - trees.a) + trees.rgb, smoothstep(-soft, soft, r.y)) * mix(0.35, 1.0, skyLeft);
