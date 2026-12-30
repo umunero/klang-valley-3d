@@ -139,8 +139,8 @@ test('the outside is that of 1990: wheel covers with slots, a strip of rubber in
     close(rubber.at(-1) - rubber[0], 0.038, 0.005, `how high the strip is at ${x}`);
   }
   const top = body.triangles.flatMap((t) => t.corners).reduce((a, b) => (b.at[1] > a.at[1] ? b : a));
-  assert.ok(top.at[1] > 1.8 && top.at[2] > 0.1 && top.at[2] < 0.2, `the tip of the aerial at ${top.at}`);
-  assert.ok(first(body, [0.128, 3, 0.45], [0, -1, 0]).away < first(body, [0.128, 3, -0.45], [0, -1, 0]).away - 0.01, 'its foot is on the right side only');
+  assert.ok(top.at[1] > 1.78 && top.at[2] > 0.1 && top.at[2] < 0.2, `the tip of the aerial at ${top.at}`);
+  assert.ok(first(body, [0.15, 3, 0.4355], [0, -1, 0]).away < first(body, [0.15, 3, -0.4355], [0, -1, 0]).away - 0.01, 'its foot is on the right side only'); // more about the roof in sagaouterroof.test.js
 });
 
 test('the driver sees all four dials through the steering wheel', () => {

@@ -305,7 +305,7 @@ export function movingShape({ id, dressed = true }) {
       const hidden = door < 0 ? under([x, y, z]) : null;
       if (hidden) return hidden;
       ring.forEach(([ax, ay, az], i) => {
-        if (door < 0 && ways.eaves.size && y > 1.29 && Math.abs(z) < az - 0.03) return; // the lining of the roof is as high as that edge, but lies further in
+        if (door < 0 && ways.eaves.size && y > 1.29 && Math.abs(z) < az - 0.02) return; // the lining of the roof is as high as that edge, but lies further in
         const [bx, by] = ring[(i + 1) % ring.length], long = Math.hypot(bx - ax, by - ay), u = ((by - ay) / long) * out, v = ((ax - bx) / long) * out; // u, v: away from the middle of the ring
         const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long, far = (x - ax) * u + (y - ay) * v;
         if (along < -0.01 || along > long + 0.01 || Math.abs(far) > 0.008 || (room > 0 ? far >= room : far <= room)) return;
