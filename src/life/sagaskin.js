@@ -260,7 +260,7 @@ function below(out, { BONE }) {
   turned(pen, CHROME, add(tip, way, -0.049), way, [[0, 0.0184], [0.003, 0.0208], [0.041, 0.0212], [0.0455, 0.0236], [0.0488, 0.0236], [0.049, 0.0222], [0.046, 0.0205]], 20, 0);
   turned(pen, DEEP, add(tip, way, -0.0031), way.map((v) => -v), [[0, 0.0206], [0.045, 0.0195]], 20, 1);
   // What reaches down out of the engine bay behind the wings has a black cover, or one sees it over the front wheels
-  for (const [x0, x1, y0, y1, z0, z1, faces] of [[1.255, 1.5, 0.515, 0.655, 0.419, 0.548, 'xXyZ'], [1.3, 1.46, 0.6, 0.655, 0.548, 0.618, 'xXyZ'], [1.42, 1.52, 0.578, 0.655, -0.475, -0.419, 'xXyz'], [1.52, 1.578, 0.545, 0.62, -0.58, -0.419, 'xXyz'], [1.571, 1.695, 0.43, 0.66, 0.419, 0.614, 'xyZ']]) pen.box(TRIM, x0, x1, y0, y1, z0, z1, faces);
+  for (const [x0, x1, y0, y1, z0, z1, faces] of [[1.345, 1.42, 0.556, 0.615, 0.419, 0.512, 'xyZ'], [1.42, 1.485, 0.556, 0.596, 0.419, 0.545, 'xXyZ'], [1.597, 1.695, 0.43, 0.495, 0.419, 0.614, 'xy'], [1.597, 1.695, 0.43, 0.66, 0.419, 0.614, 'Z']]) pen.box(TRIM, x0, x1, y0, y1, z0, z1, faces);
   // Dark things below the car: behind the bumper the round bottom of the tank, the axle of the rear wheels with its arms, the arms of the front wheels, and the pipe that comes down from the engine
   out.dim = ([, y]) => 0.62 + 0.3 * soft(0.2, 0.38, y);
   const before = out.dim, pan = (z, k) => [[-1.47, 0.42], [-1.485, 0.365], [-1.525, 0.341], [-1.58, 0.3355], [-1.86, 0.3355], [-1.905, 0.345], [-1.935, 0.372], [-1.945, 0.42]].map(([x, y]) => [mix(-1.71, x, k), mix(0.42, y, k), z]);

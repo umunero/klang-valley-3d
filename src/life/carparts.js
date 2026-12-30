@@ -349,12 +349,6 @@ export function movingShape({ id, dressed = true }) {
       for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put({ ...half, pts: half.pts.map(own.arch) }, BONE.body); }
       continue;
     }
-    // Below the engine of the first Saga one looks down on the road: a hole in its belly, from x to x and as far to both sides
-    if (own?.hole && f.what === 'under' && m[1] < 0.29 && f.pts.some((p) => p[0] > own.hole[0]) && f.pts.some((p) => p[0] < own.hole[1])) {
-      const [x0, x1, z] = own.hole, mid = [1, -1].reduce((g, s) => g && clip(g, (p) => z - p[2] * s), f);
-      for (const g of [clip(f, (p) => p[2] - z), clip(f, (p) => -p[2] - z), mid && clip(mid, (p) => x0 - p[0]), mid && clip(mid, (p) => p[0] - x1)]) if (g) put(g, BONE.body);
-      continue;
-    }
     if (f.what === 'gate') { put(f, BONE.lid); continue; } // the inner side of the tailgate of a bed
     if (f.what === 'bonnet') { put(f, BONE.bonnet); continue; } // the edge of an opening that reaches up to it
     if (own && (f.what === 'raised' || f.what === 'back')) continue; // its boot goes on to the seats

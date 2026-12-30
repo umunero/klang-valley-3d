@@ -6,7 +6,7 @@
 
 import { add, clamp01, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { AHEAD, LEFT, RIGHT, TURN, UP, bar, block, bolt, dots, flat, loft, panel, pebble, plane, rect, spline, turned } from './shaping.js';
-import { crossbar, hole, prop, walls } from './sagabay.js';
+import { crossbar, prop, walls } from './sagabay.js';
 import { hoses, looms } from './sagaleads.js';
 import { ALU, AMBER, BLACK, BLUE, BRIGHT, CASE, COPPER, DARK, GLOSS, GOLD, IRON, NIGHT, PAPER, PLATED, ROUGH, RUBBER, STEEL, WHITE, bay, brick, cast, nut, over, pipe, rise, screw, soot, hose } from './sagametal.js';
 import { battery, brake, fan, radiator, steering, waterTank } from './sagatanks.js';
@@ -165,7 +165,7 @@ function toothedBelt(pen) {
 }
 // Its cover: round above, where the wheel of the camshaft is
 function beltCover(pen) {
-  turned(pen, BLACK, [E.mid + 0.005, 0.664, E.z0 - 0.0015], LEFT, [[0, 0.0725, 1], [0.03, 0.0725], [0.041, 0.0712], [0.0475, 0.0665], [0.05, 0.0575], [0.0503, 0.03]], 36);
+  turned(pen, GLOSS, [E.mid + 0.005, 0.664, E.z0 - 0.0015], LEFT, [[-0.009, 0.05], [-0.009, 0.0725, 1], [0.03, 0.0725], [0.041, 0.0712], [0.0475, 0.0665], [0.05, 0.0575], [0.0503, 0.03]], 36);
   const on = plane([E.mid - 0.002, 0.49, E.z0 - 0.0015], [-1, 0, 0], UP);
   pebble(pen, BLACK, on, [[-0.05, -0.15], [0.045, -0.15], [0.062, -0.13], [0.066, -0.05], [0.07, 0.05], [0.066, 0.16], [-0.076, 0.16], [-0.074, 0.05], [-0.062, -0.05], [-0.06, -0.13]], [[0, 0], [0, 0.034], [0.0025, 0.0405], [0.008, 0.0435]]);
   for (const [u, v] of [[-0.058, 0.09], [0.055, 0.09], [-0.045, -0.1], [0.045, -0.1]]) { turned(pen, BLACK, on(u, v, 0.034), LEFT, [[0, 0.013], [0.012, 0.011, 1]], 12); bolt(pen, GOLD, on(u, v, 0.046), LEFT, 0.006, 0.005); }
@@ -433,4 +433,4 @@ export function engine({ out, rod, BONE, LOOSE }) {
   for (const [part, make] of Object.entries({ block: engineBlock, pistons, clutch, camshaft, head: cylinderHead, cover: valveCover, belt: toothedBelt, timing: beltCover, mount: mounting, exhaust, intake, pan: airPan, paper: airPaper, lid: airLid, duct: airDuct, ignition, gearbox, dynamo, radiator, fan, hoses, battery, tank: waterTank, brake, steering })) make(out.part(LOOSE[part]));
   prop(rod, X, high);
 }
-export { bay, hole, walls };
+export { bay, walls };

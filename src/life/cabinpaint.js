@@ -7,7 +7,7 @@
 import { K, MODELS, SAGA_MIRRORS, sub, unit } from './carshapes.js';
 import { OUTSIDE } from './outsidepaint.js';
 
-export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55 }, LACQUER = 50, RAW = 51;
+export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55 }, LACQUER = 50, RAW = 51, ROAD = 58;
 const own = (kind) => (hex) => ({ hex, kind, shady: true });
 export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view), tweedOf = own(C.tweed);
 // Both cloths have three numbers for each place: its shade, and where it lay across and along the cloth before that was sewn, in metres. So the threads follow the cloth around every edge, see Fine in carparts.js.
@@ -62,7 +62,7 @@ bool cabin = false, looksBack = false;
 float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and how blurred they are in it
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
 varying vec2 vCloth;    // the place on a cloth, across and along
-bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE}; }
+bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${ROAD}; }
 ${FACE}// Light and dark grains of 2.5 mm all over a cloth, a little warmer here and cooler there. From far away they fade to one grey by themselves, as the small copies of the picture of noise do.
 vec3 pepper(vec2 p, float much) {
   vec4 n = texture2D(uNoise, vec2(dot(p, vec2(0.866, 0.5)), dot(p, vec2(-0.5, 0.866))) * 1.55) - 0.5;
@@ -110,7 +110,7 @@ vec3 carSky(vec3 r, float rough) {
 `;
 
 // In the vertex shader: an open door stands in the light. ajar: GLSL for how far the door is open that a point belongs to, 0 to 1.
-export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE}; }\n`;
+export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${ROAD}; }\n`;
 export const cabinVertex = (ajar) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM = vec2(aMore.x, 0.0); if (inner(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.8 * ${ajar};`;
 
 // The colour. skin: GLSL for the place on the car in metres. metallic: GLSL, 1 when the car has a metallic paint.
@@ -138,6 +138,13 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     diffuseColor.rgb = lin(vPaint.rgb) * left * (1.0 + 0.5 * a * near) * (1.0 + 0.3 * b);
     bump = vec3(a, c, b) * 0.3 * near;
     mirror = 0.2;
+  }
+  if (k == ${ROAD}) {
+    // The road as one sees it below the engine: small stones in tar. It lies in the light of the yard, not in the shade of the bay
+    vec2 q = ${skin}.xz;
+    float near = 1.0 - smoothstep(0.003, 0.01, fwidth(q.x) + fwidth(q.y)), a = texture2D(uNoise, q * 3.1).r - 0.5, b = texture2D(uNoise, q.yx * 7.3 + 0.37).r - 0.5;
+    diffuseColor.rgb = lin(vPaint.rgb) * max(0.15, 1.0 + near * (1.4 * a + 2.4 * b));
+    gloss = 0.0;
   }
   underHood = (k == ${LACQUER} || k == ${RAW} || k == ${K.cast} || k == ${K.vinyl}) && ${skin}.x > 0.86;
   if (inner(k)) {

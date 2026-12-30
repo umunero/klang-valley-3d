@@ -1,15 +1,16 @@
 // What the engine room of the first Proton Saga is made of, and the small things that are everywhere in it: nuts and screws, clamps and clips, ribbed sleeves, ties and plugs. For sagabay.js, sagaengine.js and sagaleads.js.
 
 import { K, add, clamp01, cross, dot, mix3, soft, sub, unit } from './carshapes.js';
-import { LACQUER, RAW } from './cabinpaint.js';
+import { LACQUER, RAW, ROAD } from './cabinpaint.js';
 import { AHEAD, RIGHT, TURN, UP, bolt, flat, loft, panel, pebble, plane, hose as bent, spline, thin, turned } from './shaping.js';
 
-export const cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl }), raw = (hex) => ({ hex, kind: RAW }), lacquer = (hex) => ({ hex, kind: LACQUER, shady: true });
+export const cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl }), raw = (hex) => ({ hex, kind: RAW }), lacquer = (hex) => ({ hex, kind: LACQUER, shady: true }), dull = (hex) => ({ hex, kind: K.inside }); // dull: deep below, still in the light of the yard
+export const TAR = { hex: 0x423f3c, kind: ROAD };
 export const SHEET = { ...lacquer(0xffffff), tint: 1 }; // the bay is painted like the car
-export const GLOSS = lacquer(0x191b1f), GLASS = lacquer(0x33383e), BLUE = lacquer(0x1b86c4); // black paint, dark clear plastic, the cap of the distributor
-export const IRON = raw(0x5a5d60), ALU = raw(0x7f8284), CASE = raw(0x656766), ROUGH = raw(0x676569), BRIGHT = cast(0xa9acae), STEEL = cast(0x7f8285), TUBE = cast(0xb9bcbe), DARK = cast(0x2a2c2f);
-export const PLATED = cast(0x8f7c50), GOLD = cast(0xb8964f), COPPER = cast(0xa86a4c); // yellow zinc in the shade and in the light
-export const BLACK = soot(0x27292c), RUBBER = soot(0x1c1e20), HOSE = soot(0x2a2c2f), SLEEVE = cast(0x24272a), GREY = soot(0x5c5f62), BROWN = soot(0x574c46), WHITE = soot(0xeef1ee), AMBER = soot(0xa58d45), YELLOW = soot(0xe2bd1c), RED = soot(0xb8241f), PALE = soot(0x868d74), NIGHT = soot(0x050505), PAPER = soot(0xc9b27c);
+export const GLOSS = lacquer(0x25282d), GLASS = lacquer(0x33383e), BLUE = lacquer(0x1b86c4); // black paint, dark clear plastic, the cap of the distributor
+export const IRON = raw(0x5a5d60), ALU = raw(0x7f8284), CASE = raw(0x656766), ROUGH = raw(0x676569), BRIGHT = cast(0x94979a), STEEL = cast(0x7f8285), TUBE = cast(0x9b9ea0), DARK = cast(0x2a2c2f);
+export const PLATED = cast(0x80724f), GOLD = cast(0x9d8a5e), COPPER = cast(0xa86a4c); // yellow zinc in the shade and in the light
+export const BLACK = soot(0x27292c), RUBBER = soot(0x1c1e20), HOSE = soot(0x2a2c2f), SLEEVE = soot(0x232528), GREY = soot(0x5c5f62), BROWN = soot(0x574c46), WHITE = soot(0xeef1ee), AMBER = soot(0xa58d45), YELLOW = soot(0xe2bd1c), RED = soot(0x9a332c), PALE = soot(0x868d74), NIGHT = soot(0x050505), PAPER = soot(0xc9b27c);
 export const FINS = { hex: 0x7a7e82, kind: K.weave };
 
 // How little light gets to a place: none down between the parts

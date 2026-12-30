@@ -99,12 +99,13 @@ export function battery(pen) {
   for (const s of [-1, 1]) hose(pen, RED, 0.0034, [[0.0065, 0.024], [0.0065, 0.0485], [0.0095, 0.0575], [0.0185, 0.0605], [0.0515, 0.0605], [0.0605, 0.0575], [0.0635, 0.0485], [0.0635, 0.022]].map(([u, v]) => at(u, v * s, top + 0.0052)), { n: 7, caps: true });
   // Its sticker, without words: red with a yellow stripe. It looks to the engine
   const front = plane(at(-half[0] - 0.0012, 0.007, 0.0855), along, UP), face = dot(front.out, side) < 0 ? front : plane(at(-half[0] - 0.0012, 0.007, 0.0855), along.map((v) => -v), UP), f = dot(face.out, side) < 0 && dot(sub(face(1, 0), face(0, 0)), along) > 0 ? 1 : -1;
-  flat(pen, RED, face, 0, rect(-0.075, 0.075, -0.032, 0.034));
+  const red = soot(0xcc2a21);
+  flat(pen, red, face, 0, rect(-0.075, 0.075, -0.032, 0.034));
   flat(pen, YELLOW, face, 0.0005, rect(-0.075, 0.075, -0.032, -0.0085));
   flat(pen, soot(0x17181a), face, 0.0008, rect(Math.min(0.052 * f, 0.07 * f), Math.max(0.052 * f, 0.07 * f), -0.028, -0.0125));
   flat(pen, YELLOW, face, 0.001, rect(Math.min(0.0535 * f, 0.0685 * f), Math.max(0.0535 * f, 0.0685 * f), -0.0267, -0.0138));
   flat(pen, YELLOW, face, 0.0005, dots(-0.006, 0.0125, 0.0125, 20).map(([x, y]) => [x * 3.2 + 0.0132, y]));
-  flat(pen, RED, face, 0.0008, dots(-0.006, 0.0125, 0.0108, 20).map(([x, y]) => [x * 3.2 + 0.0132, y]));
+  flat(pen, red, face, 0.0008, dots(-0.006, 0.0125, 0.0108, 20).map(([x, y]) => [x * 3.2 + 0.0132, y]));
   for (const x of [-0.045, -0.016, 0.013]) flat(pen, soot(0x17181a), face, 0.0008, rect(x - 0.009, x + 0.009, -0.0225, -0.0185)); // where the words are on the real one
   // The poles with their covers, and what goes out of them
   for (const [u, v, turn] of [[0.0345, -0.1135, 0.06], [0.0435, 0.1165, -0.45]]) {
@@ -125,10 +126,7 @@ export function battery(pen) {
     turned(pen, GOLD, at(q * 0.0915, 0, q > 0 ? 0.1 : -0.02), UP, [[0, 0.0032], [top + (q > 0 ? -0.06 : 0.06), 0.0032], [top + (q > 0 ? -0.058 : 0.062), 0.002, 1]], 7);
     nut(pen, at(q * 0.0915, 0, y + 0.0072), UP, 0.0064, 0);
   }
-  // Behind it a flat holder of black plastic, and its cable to the starter: ribbed, with a bend
-  const shelf = over(1.329, 0.7, 0.514);
-  pebble(pen, soot(0x26282b), shelf, [[-0.026, -0.05], [-0.018, -0.056], [0.047, 0.034], [0.043, 0.045], [0.011, 0.047]], [[0, 0], [0, 0.0085], [0.0012, 0.01]], { back: true });
-  pebble(pen, soot(0x303236), shelf, [[-0.0205, -0.0465], [-0.0145, -0.0505], [0.0405, 0.0305], [0.0392, 0.0335], [0.036, 0.0335]], [[0, 0.009], [0, 0.0145], [0.0008, 0.0155]]);
+  // Its cable to the lamps, and the one to the starter: ribbed, with a bend
   ribbed(pen, 0.0098, [at(0.0465, 0.139, top + 0.006), [1.6325, 0.7135, 0.5735], [1.671, 0.719, 0.5585], [1.703, 0.716, 0.533], [1.7265, 0.704, 0.4965], [1.7455, 0.689, 0.4545], [1.7535, 0.676, 0.41], [1.746, 0.66, 0.38], [1.727, 0.64, 0.373], [1.71, 0.61, 0.38]], { n: 8, pitch: 0.0072 });
   ribbed(pen, 0.0078, [at(0.03, -0.142, top + 0.004), [1.335, 0.695, 0.399], [1.34, 0.67, 0.372], [1.372, 0.64, 0.351], [1.43, 0.6, 0.338], [1.5, 0.565, 0.33]], { n: 6, pitch: 0.0095 });
 }
@@ -140,7 +138,7 @@ export function waterTank(pen) {
     pebble(pen, mat, on, arcsOf(form, r), [[0.004 * k, y], [0, y + 0.004], [0, high - 0.013 * k], [0.0018 * k, high - 0.0062 * k], [0.0065 * k, high - 0.0016 * k], [0.0125 * k, high]], { back: true });
   };
   // From below to above: the deep body, the block in front, the high one behind with the neck, and the strip along its rear end
-  wash(deep, [[0.597, 1.612], [0.597, 1.733], [0.553, 1.737], [0.545, 1.708], [0.512, 1.703], [0.512, 1.664], [0.543, 1.64], [0.566, 1.616]], 0.4, 0.612, 0.012);
+  wash(deep, [[0.597, 1.612], [0.597, 1.733], [0.553, 1.737], [0.545, 1.708], [0.512, 1.703], [0.512, 1.664], [0.543, 1.64], [0.566, 1.616]], 0.435, 0.612, 0.012);
   wash(milky, [[0.5965, 1.625], [0.5965, 1.706], [0.531, 1.706], [0.517, 1.688], [0.5185, 1.666], [0.549, 1.64], [0.569, 1.625]], 0.56, 0.7185, 0.014);
   wash(milky, [[0.648, 1.452], [0.6485, 1.55], [0.639, 1.594], [0.613, 1.597], [0.5985, 1.55], [0.573, 1.504], [0.548, 1.476], [0.548, 1.446], [0.6, 1.443]], 0.62, 0.7365, 0.016);
   wash(milky, [[0.65, 1.411], [0.65, 1.447], [0.57, 1.447], [0.497, 1.437], [0.494, 1.408], [0.54, 1.403], [0.62, 1.406]], 0.655, 0.721, 0.007);

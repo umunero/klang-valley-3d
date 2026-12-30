@@ -3,9 +3,8 @@
 
 import { add, clamp01, mix, mix3, soft, unit } from './carshapes.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, bar, bolt, dots, flat, loft, panel, pebble, plane, rect, turned } from './shaping.js';
-import { BLACK, BRIGHT, DARK, GOLD, HOSE, NIGHT, PALE, PLATED, RUBBER, SHEET, WHITE, brick, cast, lacquer, nut, over, rise, screw, soot, hose } from './sagametal.js';
+import { BLACK, BRIGHT, DARK, GOLD, HOSE, NIGHT, PALE, PLATED, RUBBER, SHEET, TAR, WHITE, brick, cast, dull, lacquer, nut, over, rise, screw, soot, hose } from './sagametal.js';
 
-export const hole = [1.652, 1.806, 0.405]; // below the engine one looks down on the road: from x to x, and how far to both sides
 const TOWER = [1.264, 0.53], CAP = 0.757; // the top of a spring: x and z, and how high its cap of rubber lies
 export const WALL = 1.078, LIP = 0.7415; // the wall to the cabin, and how high the lower edge of the box is that hangs over it
 
@@ -62,25 +61,23 @@ function sides({ out, body, ring, floor, clear }) {
   // The end of the frame that carries the engine: a beam of sheet from the wheel to the lamps
   loft(twin, SHEET, [PIT - 0.01, 1.7, 1.8, 1.856].map((x) => [[x, 0.36, 0.412], [x, 0.482, 0.412], [x, 0.49, 0.416], [x, 0.494, 0.424], [x, 0.494, 0.468], [x, 0.49, 0.476], [x, 0.482, 0.48], [x, 0.36, 0.48]]), { closed: false, out: UP });
   for (const x of [1.63, 1.73]) screw(left, [x, 0.4938, 0.446], UP, 0.0065, GOLD);
-  // On the right one a dark plate under the battery, held by a yellow bolt
+  // On the right one a dark plate goes from below the battery forward, held by a yellow bolt
+  loft(right, soot(0x34302b), [1.49, 1.515, 1.545, 1.575, 1.6].map((x) => { const y = shelf(x, 0.44) + 0.004; return [[x, y - 0.06, 0.408], [x, y - 0.003, 0.408], [x, y, 0.411], [x, y, 0.47], [x, y - 0.004, 0.4715]]; }), { closed: false, out: UP });
   pebble(right, soot(0x34302b), over(1.63, 0.4945, 0.43), [[0.034, -0.052], [0.002, -0.054], [-0.03, 0.026], [-0.041, 0.064], [0.008, 0.06], [0.03, 0.012]], [[0, -0.024], [0, 0.0016], [0.0012, 0.0028]], { back: true });
   nut(right, [1.642, 0.4972, 0.428], UP, 0.0066, 0.004);
   // Black behind the grille and the lamps, or light paint would shine through them
   const front = [[1.862, at(1.862)[0], wide], ...ring.slice(13).map(([x, y, z]) => [x, y, Math.min(z, wide)])];
   for (let i = 1; i < front.length; i++) {
     const [a, b] = [front[i - 1], front[i]], down = ([x, y, z]) => [clear(x, y, z), floor, z];
-    twin.look(BLACK, [a, b, down(b), down(a)], [-1, 0, 0]);
+    twin.look(dull(0x232325), [a, b, down(b), down(a)], [-1, 0, 0]);
   }
-  const dirt = soot(0x3b352e);
+  const dirt = dull(0x2a2724);
   twin.look(dirt, [[0.862, floor, 0], [0.862, floor, 0.413], [PIT, floor, 0.413], [PIT, floor, 0]], UP);
-  // Around the hole
-  const [from, to, side] = hole, foot = front.map(([x, y, z]) => [clear(x, y, z), floor, z]), k = foot.findIndex(([, , z]) => z < side), cut = mix3(foot[k - 1], foot[k], (foot[k - 1][2] - side) / (foot[k - 1][2] - foot[k][2]));
-  twin.look(dirt, [[PIT, floor, side], [PIT, floor, wide], ...foot.slice(0, k), cut], UP);
-  twin.look(dirt, [[PIT, floor, 0], [PIT, floor, side], [from, floor, side], [from, floor, 0]], UP);
-  twin.look(dirt, [[to, floor, 0], [to, floor, side], cut, ...foot.slice(k)], UP);
-  for (const [a, b, way] of [[[from, 0], [from, side], AHEAD], [[to, 0], [to, side], [-1, 0, 0]], [[from, side], [to, side], LEFT]]) twin.look(BLACK, [[a[0], floor, a[1]], [b[0], floor, b[1]], [b[0], floor - 0.03, b[1]], [a[0], floor - 0.03, a[1]]], way);
+  // In front of the engine the real car is open below, one sees the road there. The belly of this one is shut, so a grey as of a road lies on it.
+  const foot = front.map(([x, y, z]) => [clear(x, y, z), floor, z]);
+  twin.look(TAR, [[PIT, floor, 0], [PIT, floor, wide], ...foot], UP);
   // Across the car below the engine a beam of sheet, on it lies the rack of the steering
-  loft(twin, SHEET, [0, 0.413].map((z) => [[1.283, floor], [1.287, 0.392], [1.293, 0.399], [1.301, 0.402], [1.382, 0.402], [1.39, 0.399], [1.396, 0.392], [1.4, floor]].map(([x, y]) => [x, y, z])), { closed: false, out: UP });
+  loft(twin, { ...SHEET, hex: 0x857f7a }, [0, 0.413].map((z) => [[1.283, floor], [1.287, 0.392], [1.293, 0.399], [1.301, 0.402], [1.382, 0.402], [1.39, 0.399], [1.396, 0.392], [1.4, floor]].map(([x, y]) => [x, y, z])), { closed: false, out: UP });
 
   // The caps of rubber on the tops of the springs: a lip around the edge with a gap in it, and a dome in the middle
   const cap = [TOWER[0], CAP - 0.0005, TOWER[1]], shine = lacquer(0x1b1d1f);
@@ -253,7 +250,7 @@ export function crossbar({ out, body, ring, X, high }) {
   loft(pen, alu, [-0.052, -0.286].map((z) => beam.map(([x, y]) => [1.9, high - 0.056 + y, z])), { closed: false, out: UP });
   rise(pen, alu, over(1.9, high - 0.059, -0.044), [0.008, 0.017], [[0, 0, -0.24, 0.003], [0, 0, 0, 0.003], [0.001, 0.001, 0.001, 0.002]], { n: 1 });
   rise(pen, alu, over(1.9, high - 0.057, -0.297), [0.011, 0.016], [[0, 0, -0.24, 0.003], [0, 0, 0, 0.003], [0.001, 0.001, 0.001, 0.002]], { n: 1 });
-  hose(pen, SHEET, 0.0085, [[1.878, high - 0.04, -0.318], [1.9, high - 0.041, -0.319], [1.916, high - 0.05, -0.32], [1.917, high - 0.12, -0.32], [1.917, 0.45, -0.32]], { n: 9, between: 3 });
+  hose(pen, SHEET, 0.0085, [[1.876, high - 0.04, -0.318], [1.888, high - 0.042, -0.3185], [1.901, high - 0.0495, -0.319], [1.911, high - 0.063, -0.32], [1.9165, high - 0.082, -0.32], [1.917, high - 0.12, -0.32], [1.917, 0.45, -0.32]], { n: 9 });
   pen.box(BLACK, 1.876, 1.88, 0.45, high - 0.052, -0.036, -0.028, 'xXYzZ');
 }
 
