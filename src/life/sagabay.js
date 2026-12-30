@@ -56,7 +56,7 @@ function sides({ out, body, ring, floor, clear }) {
     }
   }
   twin.look(SHEET, [[PIT, KNEE, 0.4126], [PIT, floor, 0.4126], [FOOT, floor, 0.4126]], [0, 0, -1]);
-  const line = [PIT, 1.69, 1.755, 1.824, 1.862, ring[13][0]].map((x) => { const [y, z] = at(x); return [[x, y, z], [x, y - 0.03, z - 0.004], [x, y - 0.045, Math.min(z - 0.02, wide)], [x, KNEE, wide], [Math.max(x, FOOT), floor, wide]]; });
+  const line = [PIT, 1.69, 1.755, 1.824, 1.862, ring[13][0]].map((x) => { const [y, z] = at(x); return [[x, y, z], [x, y - 0.03, z - 0.004], [x, y - 0.045, Math.min(z - 0.02, wide)], [x, KNEE, wide], [Math.max(x, FOOT), x > 1.8 ? 0.335 : floor, wide]]; }); // in front it ends higher, or it looks out through the corner of the lip
   loft(twin, SHEET, line, { closed: false, out: LEFT, of: (_, i) => (i > 2 ? BLACK : SHEET) }); // its foot is seen from the side, below the bumper
   // The end of the frame that carries the engine: a beam of sheet from the wheel to the lamps
   loft(twin, SHEET, [PIT - 0.01, 1.7, 1.8, 1.856].map((x) => [[x, 0.36, 0.412], [x, 0.482, 0.412], [x, 0.49, 0.416], [x, 0.494, 0.424], [x, 0.494, 0.468], [x, 0.49, 0.476], [x, 0.482, 0.48], [x, 0.36, 0.48]]), { closed: false, out: UP });
@@ -231,7 +231,10 @@ export function crossbar({ out, body, ring, X, high }) {
   turned(pen, GOLD, s, UP, [[0, 0.0104], [0.0012, 0.0101], [0.0014, 0.0066], [0.0034, 0.0061], [0.0042, 0.004]], 14);
   for (const t of [0.5, 2.07]) pen.look(NIGHT, [[-0.0034, -0.0006], [0.0034, -0.0006], [0.0034, 0.0006], [-0.0034, 0.0006]].map(([p, q]) => [s[0] + Math.cos(t) * p - Math.sin(t) * q, s[1] + 0.0044, ROD + Math.sin(t) * p + Math.cos(t) * q]), UP);
 
-  // In front of the middle the plate with the lock, on a strut
+  // In front of the middle the plate with the lock, on a strut. Behind the bumper it is dark: one sees these ends through the opening below the plate
+  const old = out.dim;
+  const deep = (p, n) => mix(old(p, n), 0.85, 1 - soft(0.44, 0.58, p[1]));
+  out.dim = deep;
   const lock = over(1.901, high - 0.019, 0.058), zinc = cast(0x8f928b);
   rise(pen, BAR, lock, [0.069, 0.0235], [[0, 0, -0.018, 0.009], [0, 0, 0, 0.009], [0.002, 0.002, 0.003, 0.008], [0.005, 0.005, 0.0038, 0.006]], { n: 2 });
   turned(pen, zinc, lock(-0.0145, 0.001, 0.0036), UP, [[0, 0.0205], [0.0026, 0.0212], [0.0046, 0.0195], [0.0036, 0.0135], [-0.0005, 0.0115]], 24, 0);
@@ -247,6 +250,7 @@ export function crossbar({ out, body, ring, X, high }) {
   rise(twin, BAR, over(1.8975, high - 0.026, 0.388), [0.0235, 0.0195], [[0, 0, -0.29, 0.004], [0, 0, -0.002, 0.004], [0.001, 0.001, 0, 0.0035]], { n: 1 });
   turned(twin, WHITE, [1.888, high - 0.0262, 0.399], UP, [[0, 0.009], [0.0018, 0.0084], [0.0024, 0.006], [0.005, 0.0052], [0.0052, 0]], 14);
   turned(twin, RUBBER, [1.9065, high - 0.0262, 0.39], UP, [[0, 0.0102], [0.013, 0.0098], [0.016, 0.0086], [0.0166, 0.0066], [0.0166, 0.002, 1], [0.0146, 0.0016]], 16);
+  out.dim = old;
   // The housings of the lamps from behind: dark plastic with a rim, a rib and the ends of screws
   const shell = soot(0x474b54), box = over(1.893, high - 0.033, 0.5185);
   rise(twin, shell, box, [0.0905, 0.0205], [[0, 0, -0.2, 0.008], [0, 0, -0.002, 0.008], [0.0015, 0.0015, 0, 0.007], [0.0035, 0.0035, -0.0004, 0.006]], { n: 2 });
@@ -254,12 +258,14 @@ export function crossbar({ out, body, ring, X, high }) {
   for (const u of [-0.03, 0.045]) turned(twin, BRIGHT, box(u, 0.006, -0.0004), UP, [[0, 0.0048], [0.0014, 0.0044], [0.0016, 0.002]], 8);
 
   // On the left in front of the bar the cooler of the air condition: a long beam of aluminium with grooves, and the pipe beside it
+  out.dim = deep;
   const alu = cast(0xc3c6c8), beam = [[-0.018, -0.24], [-0.018, -0.001], [-0.0165, 0], [-0.0075, 0], [-0.0065, -0.0014], [-0.005, -0.0014], [-0.004, 0], [0.004, 0], [0.005, -0.0014], [0.0065, -0.0014], [0.0075, 0], [0.0165, 0], [0.018, -0.001], [0.018, -0.24]];
   loft(pen, alu, [-0.052, -0.286].map((z) => beam.map(([x, y]) => [1.9 + x, high - 0.056 + y, z])), { closed: false, out: UP });
   rise(pen, alu, over(1.9, high - 0.059, -0.044), [0.008, 0.017], [[0, 0, -0.24, 0.003], [0, 0, 0, 0.003], [0.001, 0.001, 0.001, 0.002]], { n: 1 });
   rise(pen, alu, over(1.9, high - 0.057, -0.297), [0.011, 0.016], [[0, 0, -0.24, 0.003], [0, 0, 0, 0.003], [0.001, 0.001, 0.001, 0.002]], { n: 1 });
   hose(pen, SHEET, 0.0085, [[1.876, high - 0.04, -0.318], [1.888, high - 0.042, -0.3185], [1.901, high - 0.0495, -0.319], [1.911, high - 0.063, -0.32], [1.9165, high - 0.082, -0.32], [1.917, high - 0.12, -0.32], [1.917, 0.45, -0.32]], { n: 9 });
   pen.box(BLACK, 1.876, 1.88, 0.45, high - 0.03, -0.036, -0.028, 'xXYzZ');
+  out.dim = old;
 }
 
 // The rod that holds the bonnet. It stands upright in its bracket, and further up it is bent back to the bonnet. Down it lies along the bar, with its bend to the back and a little up.

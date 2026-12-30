@@ -45,8 +45,8 @@ test('the lid of the air filter, the battery and the cover of the valves have th
 });
 
 test('what lies in the shade under the bonnet knows how dark it is there', () => {
-  // The first number that a corner carries is its shade, from 0 to 1. A piece that got its place there instead was black
-  const wrong = open.filter((t) => [CAST, VINYL, LACQUER, RAW].includes(t.corners[0].kind) && t.corners.every(({ at }) => at[0] > 0.9 && at[0] < 1.93 && Math.abs(at[2]) < 0.72) && t.corners.some(({ uv }) => uv[0] < -0.001 || uv[0] > 1.001));
+  // The first number that a corner carries is its shade, from 0 to 1. A piece that got its place there instead was black. Below the car it is 2 or 4 more, see SHUT in sagabelow.js
+  const wrong = open.filter((t) => [CAST, VINYL, LACQUER, RAW].includes(t.corners[0].kind) && t.corners.every(({ at }) => at[0] > 0.9 && at[0] < 1.93 && Math.abs(at[2]) < 0.72) && t.corners.some(({ kind, uv }) => { const shade = kind === VINYL && uv[0] > 1.9 ? uv[0] % 2 : uv[0]; return shade < -0.001 || shade > 1.001; }));
   assert.equal(wrong.length, 0, `${wrong.length} pieces, the first at ${wrong[0]?.corners[0].at}`);
 });
 

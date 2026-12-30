@@ -107,9 +107,9 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
   const body = out.part(BONE.body), twin = new Twin(out, BONE.body), H = 0.5105;
   out.dim = () => 0;
   around(body, [[2.142, 0, H], [2.1372, 0.16, H], [2.1235, 0.3, H], [2.106, 0.407, H], [2.071, 0.6, H], [2.0595, 0.6415, H], [2.0405, 0.6795, H], [2.003, 0.711, H], [1.95, 0.7345, H], [1.87, 0.7545, H], [1.73, 0.7755, H], [1.614, 0.79, H]], lips, 1, 0.669, { of: (_, i) => (i > 14 ? MATT : STRIP), lean: -0.3 }); // where it goes in below the painted edge it is dark
-  // The lower edge of the opening is bent over: a thin line that catches the light
-  out.dim = paint;
-  bar(twin, PAINT, [0, 0.08, 0.16, 0.266, 0.345, 0.3985].map((z) => [ahead(0.3238, z) - 0.0005, 0.3252, z]), 0.0019, { n: 6 });
+  // The lower edge of the opening is bent over: a thin line that catches the light. It is narrower than a dot of most pictures, with the shine of the paint it would be a row of dashes
+  out.dim = () => 0.3;
+  bar(twin, SHADED, [0, 0.08, 0.16, 0.266, 0.345, 0.3985].map((z) => [ahead(0.3238, z) - 0.0005, 0.3252, z]), 0.0019, { n: 6 });
   // The number plate, blank, leans back on the bumper. Behind its lower half is a wedge of black plastic
   const mid = plateX(0.42325), on = plane([mid, 0.42325, 0], [0, 0, -1], [0.3366, 1, 0]), W = 0.266, half = 0.055;
   out.dim = null;
