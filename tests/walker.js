@@ -163,7 +163,9 @@ export function jumps(passage, dt = 1 / 30, city = PLACE) {
           player.walk(dt, { x: 0, y }, Math.atan2(-ax, -az), { run, jump: !n, solids, limit: game.limit });
           travel.after();
           travel.update(dt);
-          if (!travel.foot.part) why = `in no room, ${(player.y - floor).toFixed(1)} m up`;
+          // From the last steps up to the street one lands before the door of the entrance.
+          const out = part.top !== undefined && !world.underground && player.y > city.terrain.at(player.x, player.z) - 0.1;
+          if (!travel.foot.part) why = out ? null : `in no room, ${(player.y - floor).toFixed(1)} m up`;
           else if (player.ground && Math.abs(player.y - passage.floor(travel.foot.part, player.x, player.z)) > 0.4) why = `lands ${(player.y - passage.floor(travel.foot.part, player.x, player.z)).toFixed(1)} m above ${travel.foot.part.id}`;
           high = Math.max(high, player.y - floor);
         }

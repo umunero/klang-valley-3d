@@ -369,7 +369,7 @@ export class Sound {
     l.yaw = game.follow?.yaw ?? 0;
     l.ride = travel?.ride ?? null;
     l.car = game.mode?.isCar ? game.mode : null;
-    l.under = !l.ride && !l.car && (!!travel?.room || (travel?.inside ?? 0) > 0.5);
+    l.under = !l.ride && !l.car && !!travel?.under;
     l.height = l.under ? 0 : player.y - (game.terrain?.at(l.x, l.z) ?? player.y);
     if ((this.timers.look -= d) <= 0) {
       this.timers.look = 0.5;

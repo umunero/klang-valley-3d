@@ -10,12 +10,14 @@
 // OpenStreetMap, (c) OpenStreetMap contributors. [P] measured in photos. [E] an estimate. Where H, M and P speak of the same thing, they
 // agree to about half a metre.
 
+import { climb } from '../hall/climb.js';
+
 // How the map lies in these coordinates: u = u of the map - 43.5, v = v of the map + 0.8. The place where the game had the station is u = -43.5.
 export const MAP = { u: -43.5, v: 0.8 };
 
 export const RAILS = { lower: 0, upper: 13.5 }; // [H]
 export const FLOORS = { lower: 1.05, middle: 6.63, upper: 14.55, hall: 21 }; // [H] nobody gets into the middle one, but the stairs turn round there
-export const STREET = 31; // [H]
+export const STREET = 31; // [H] in the cross-section, at the middle of the station. The ways up end where the street is at their place, see EXITS
 // How high the ceilings are over the floor. In real life about 3.1 m [P], here a little more: the camera behind the player needs room.
 export const CEILINGS = { lower: 3.4, upper: 3.4, hall: 3.5 };
 
@@ -128,7 +130,7 @@ const MOUTH_C = 31.83; // of the escalators. They stand 2.15 m out into the hall
 // rooms to it that lie behind walls: one behind the roller shutter beside Pintu E, and the shaft of the lift to the street. There it is as in a film. [P]
 export const HALL = [
   [67.1, 9.9], [67.1, 5.6], [64.3, 3], [57, HALL_WALL], [-66.7, HALL_WALL], [-68.8, 5.2], // the long wall
-  [-70.1, 9.6], [-74.5, 7.8], [-75, 5.9], // the way to Pintu F
+  [-69.39, 9.547], [-74.5, 7.8], [-75, 5.9], // the way to Pintu F: 0.7 m wider than on the map, for its house up in the street stands beside the road
   [-99.4, 6.2], [-120.9, 6.4], [-120.9, -3.2], // the way to Pintu E, whose stairs begin in the last wall
   [-135.2, -3.2], [-135.2, -4.8], [-138.7, -4.8], [-138.7, -11.1], [-135.2, -11.1], [-135.2, -14.7], // the end: the bay with the tea shop, the lift to the street
   [-100.5, -15], [-89.6, -3.9], [-68.8, -4.4], // Pintu D, and the narrow part below the crossing
@@ -142,7 +144,7 @@ export const HALL = [
 ];
 
 // The way up to Pintu D stands in the hall as a white box, open to the west.
-export const BOX = [[-123, -14.75], [-110.2, -14.9], [-110.2, -8.8], [-123, -9.8]];
+export const BOX = [[-123, -14.75], [-110.151, -14.9], [-110.223, -8.8], [-123, -9.8]];
 
 // What else stands in the way in the hall, outside the gates towards Pavilion: the red ropes round the blue carpet, post by post up to the
 // long wall, and the corner of the white block with the ticket machines: u0, u1, v0, v1.
@@ -165,17 +167,29 @@ export const GATES = [
 ];
 export const SHOP = { u0: -63.8, u1: -58, v: -13.2 }; // its front, open to the hall [M, P]
 
-// The ways up to the street: where the escalator (up, or down for a second one that runs down) and the stairs begin in the hall, and the
-// way they lead. foot: so far it is from there to the first step, where it is not as far as the handrail of an escalator reaches; landing: so high is
-// the first one, and so long. Pintu B is not open. [M] Which one stands to the left and to the right at Pintu C and F: [P], from a film.
+// The ways up to the street, each in one go from its mouth in the wall of the hall to the level floor of its glass house: nothing parts them. Until 29 December
+// 2026 the picture went dark between the two. ../hall/climb.js works out from these numbers where every step lies: CLIMBS.
+//   at: the middle of the mouth, dir: the way up, half: half as wide as it is. Pintu B is not open. [M]
+//   lanes: what lies side by side, from left to right for somebody who goes up: 'up' and 'down' are escalators. [M; at Pintu C and F: P, from a film]
+//   foot: from the mouth to the first step. Where it is less than the handrail of an escalator reaches, they stand out into the hall. plate: see escalator().
+//   steps: how many each flight of the stairs has, no more than 16 in one go. tread, rest: how deep a step and a landing are. [E, but for those of Pintu C]
+//   turn: stairs that go on beside themselves, behind a landing that is `long`: from there on q metres to the right and `wide`. [E]
+//   street: the level floor in the house, over the lower rails: as high as the street there [terrain of the game], at Pintu D 0.6 m over it.
+//   drop: so far below that floor the slanted ceiling ends, and one sees the glass house.
+//   place: where the middle of the mouth lies for the house: metres down the stairs from the point in shared/stations.js, and to the right of whoever goes down.
+//   door, w: in the same numbers, where the house begins and half as wide as its floor is.
+//   porch: the way in through its long side: from the foot of some steps, `up` metres high and `steps` metres long, onto a floor (from x to x, from z to z) before the opening.
 export const EXITS = [
-  { name: 'A', dir: [0, 1], up: [70.1, 9.9], stairs: [68.3, 9.9] },
-  { name: 'C', dir: [-1, 0], up: [MOUTH_C, -16.275], down: [MOUTH_C, -14.525], foot: 0.6 }, // side by side, a steel deck of 0.45 m between them
-  { name: 'C', dir: [-1, 0], stairs: [STAIR_C.mouth, STAIR_C.side - STAIR_C.wide / 2], foot: STAIR_C.foot, landing: [STAIR_C.first / 6, STAIR_C.rest] }, // a way of its own to the same place in the street
-  { name: 'D', dir: [-1, 0], up: [-110.2, -13.6], stairs: [-110.2, -11.4] },
-  { name: 'E', dir: [-1, 0], stairs: [-120.9, 4.9] },
-  { name: 'F', dir: [-0.385, 0.923], up: [-72.6, 8.6], stairs: [-70.9, 9.3] },
+  { name: 'A', at: [69.2, 9.9], dir: [0, 1], half: 1.85, lanes: ['up', 'stairs'], foot: 2.9, steps: [15, 15, 15, 15, 14], tread: 0.3, rest: 1.125, street: 33.35, place: [26, 0.6], door: -5.3, w: 2.65 },
+  { name: 'C', at: [MOUTH_C, -15.4], dir: [-1, 0], half: 1.75, lanes: ['down', 'up'], foot: 0.6, plate: 4.6, street: 30.97, place: [18.4, -1.15], door: -8.2, w: 3.08 },
+  { name: 'C', at: [STAIR_C.mouth, STAIR_C.side - STAIR_C.wide / 2], dir: [-1, 0], half: STAIR_C.wide / 2, lanes: ['stairs'], foot: STAIR_C.foot, steps: [STAIR_C.first, 16], tread: 0.3, rest: STAIR_C.rest,
+    turn: { long: 1.2, q: 1.33, wide: 2.04, steps: [16, 15], tread: 0.28, rest: 1.2 }, street: 30.97, place: [13.97, 3.2] }, // a way of its own into the same house
+  { name: 'D', at: [-110.18, -12.466], dir: [-0.99993, -0.01175], half: 1.85, lanes: ['stairs', 'up'], foot: 0.6, steps: [13, 13, 13, 13], tread: 0.28, rest: 1.08, street: 29.96, drop: 0.87, place: [14, 0], door: -10.78, w: 2.1,
+    porch: { foot: [-10.08, -3.05], front: [-5.7, -3.05], floor: [-8.2, -2.6], z: [-3.8, -2.1], up: 0.6, steps: 1.28 } },
+  { name: 'E', at: [-120.9, 4.9], dir: [-1, 0], half: 1.4, lanes: ['stairs'], foot: 2.9, steps: [13, 13, 13, 12], tread: 0.3, rest: 3.1 / 3, street: 29.56, place: [18, 0], door: -5.4, w: 1.9 },
+  { name: 'F', at: [-71.065, 8.974], dir: [-0.3235, 0.9462], half: 1.7, lanes: ['stairs', 'up'], foot: 2.9, steps: [14, 14, 14, 14], tread: 0.28, rest: 1.08, street: 30.73, place: [18.6, 0], door: -6.5, w: 1.9 },
 ];
+export const CLIMBS = EXITS.map((row) => climb(row, { y: FLOORS.hall, high: CEILINGS.hall }));
 
 // How high the steps of an escalator are at u, with the level parts at both ends, or null beside it.
 export function stepsAt({ low, high, foot, top }, u) {

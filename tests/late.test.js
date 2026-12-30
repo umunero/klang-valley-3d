@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { know } from '../src/stations/index.js';
 import { built, painted } from './built.js';
+import { around, openings } from './entrances.js';
 
 const WALL = 0x123456, SEAT = 0x654321, FAR = 1e6; // so far away that no other station is built there
 const soon = () => new Promise((r) => setTimeout(r));
@@ -49,6 +50,27 @@ test('a station that is built does not change while somebody is there, only afte
   for (let i = 0; i < 2; i++) all.update(s.x + FAR, s.z); // the first one takes the station away
   assert.equal(s.own.file.id, 'late');
   assert.equal(all.late.list.length, 0);
+});
+
+test('where the stairs from the street come with the file they are closed until then, and there at once when it comes', async () => {
+  const { default: real } = await import('../src/stations/bukitbintang.js'), code = `late${count++}`;
+  const s = built('KG18A', (st) => {
+    st.codes = { ...st.codes, late: code };
+    know({ id: code, x: st.x, z: st.z, r: 100 }, { codes: [code] }).load = async () => ({ ...real, id: code });
+  });
+  const { all, solids, exits, passage } = s, at = (e, x, z) => [e.x + Math.cos(e.a) * x - Math.sin(e.a) * z, e.z + Math.sin(e.a) * x + Math.cos(e.a) * z];
+  // From the floor of the glass houses half a metre down all their stairs and escalators.
+  const free = () => exits.flatMap((e) => openings(e).map(({ x0, z0, z1 }) => solids.sweep(...[around(e).x0 - 0.8, x0 + 0.5].flatMap((x) => { const [a, b] = at(e, x, (z0 + z1) / 2); return [a, e.y + 1, b]; }), 0.3) === 1));
+  all.need(s);
+  assert.deepEqual([...new Set(free())], [false], 'closed, or people would fall in');
+  all.update(s.x, s.z);
+  await soon();
+  assert.ok(s.away < 0 && s.own?.file.id !== code);
+  all.update(s.x, s.z);
+  assert.equal(s.own.file.id, code, 'although somebody is there');
+  assert.ok(s.inner.ready, 'nobody falls through a floor that is not there yet');
+  assert.deepEqual([...new Set(free())], [true]);
+  assert.ok(exits.length === 5 && passage.plan.climbs.flat().length === 6);
 });
 
 test('without a network the usual look stays, and the file is not asked for all the time', async () => {

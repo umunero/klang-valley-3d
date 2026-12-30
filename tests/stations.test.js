@@ -14,12 +14,14 @@ import { arrange, partOf } from '../src/stations/boards.js';
 import { BIKES, MONO_AT, PAVING, THINGS } from '../src/stations/bukitbintang.js';
 import { BRIDGES, PIERS } from '../src/stations/bukitbintang/bridges.js';
 import { ALOR_STALLS, COLUMNS, LIGHTS, RAILINGS, hedgePieces } from '../src/stations/bukitbintang/look.js';
+import { CLIMBS } from '../src/stations/bukitbintang/plan.js';
 import { SHOPS } from '../src/stations/data/bukitbintang-shops.js';
 import { columnSpots } from '../src/world/roads.js';
 import { Network } from '../src/transit/network.js';
 import { Build } from '../src/world/build.js';
 import { decode } from '../src/world/tile.js';
 import { findWay } from '../src/world/ways.js';
+import { inside, openings } from './entrances.js';
 
 const HELPERS = ['index.js', 'parts.js', 'boards.js', 'hall.js'];
 const names = readdirSync(new URL('../src/stations/', import.meta.url)).filter((f) => f.endsWith('.js') && !HELPERS.includes(f));
@@ -133,12 +135,13 @@ function around(px, pz) {
 const bb = files.find((f) => f.id === 'bukitbintang'); // not the first: other places sort before it
 const KG = stationOf('KG18A'), MR = stationOf('MR6');
 const real = new Network(transit).stations;
-const HOUSES = { A: [-5.3, 14.5], C: [-5, 33], D: [-15.8, 13.5], E: [-5.4, 13.5], F: [-5, 6.5] };
-// The walls of an entrance on the map: those of the stairs, as in stations.js, and its own.
+// The glass houses, from where to where along their stairs. The ways up from the hall say where the door is and how wide each is inside.
+const HOUSES = { A: 14.5, C: 33, D: 13.5, E: 13.5, F: 7 }, waysOf = (e) => CLIMBS.filter((way) => way.name === e.name);
+// An entrance on the map: from x0 (at D the end with the lift) to x1, half its width w, and its walls.
 const entrance = (e) => {
-  const c = Math.cos(e.a), s = Math.sin(e.a), at = (x, z) => [e.x + c * x - s * z, e.z + s * x + c * z], y = terrain.at(e.x, e.z) + (e.mouth?.up ?? 0), { w, build } = bb.entrances[e.name];
-  const { walls, triangles } = made(bb, (t) => build({ ...t, floor: () => {}, high: (x, z) => terrain.at(...at(x, z)) - y }), false);
-  return { at, w, triangles, walls: [...walls.map(([x0, z0, x1, z1]) => [...at(x0, z0), ...at(x1, z1)]), ...[-1, 1].flatMap((k) => [[...at(-3.3, k * 1.36), ...at(4.5, k * 1.36)], [...at(-3.3, k * 1.36), ...at(-3.3, k * w)]])] };
+  const c = Math.cos(e.a), s = Math.sin(e.a), at = (x, z) => [e.x + c * x - s * z, e.z + s * x + c * z], ways = waysOf(e), [{ street, door, w }] = ways, y = KG.ys[0] + street;
+  const { walls, triangles } = made(bb, (t) => bb.entrances[e.name].build({ ...t, ways, exit: e.name, hold: () => {}, floor: () => {}, high: (x, z) => terrain.at(...at(x, z)) - y }), false);
+  return { at, w, triangles, ways, x0: e.mouth ? -13.5 : door, x1: HOUSES[e.name], door: e.mouth?.foot ?? [door - 1.3, 0], walls: walls.map(([x0, z0, x1, z1]) => [...at(x0, z0), ...at(x1, z1)]) };
 };
 const side = (ax, az, bx, bz, x, z) => (bx - ax) * (z - az) - (bz - az) * (x - ax);
 const meet = ([ax, az, bx, bz], [cx, cz, dx, dz]) => side(ax, az, bx, bz, cx, cz) > 0 !== side(ax, az, bx, bz, dx, dz) > 0 && side(cx, cz, dx, dz, ax, az) > 0 !== side(cx, cz, dx, dz, bx, bz) > 0;
@@ -154,7 +157,7 @@ test('Bukit Bintang has its real entrances', () => {
 
 test('entrances stand clear of roads and houses, and people can walk in', () => {
   for (const e of exitsOf(KG)) {
-    const { at, w, walls, triangles } = entrance(e), [x0, x1] = HOUSES[e.name];
+    const { at, w, walls, triangles, ways, x0, x1 } = entrance(e);
     assert.ok(triangles < 4000, `entrance ${e.name} has ${triangles} triangles`);
     for (let x = x0; x <= x1; x += 1) {
       for (const z of [-w, w]) {
@@ -164,21 +167,25 @@ test('entrances stand clear of roads and houses, and people can walk in', () => 
         if (e.name !== 'D' || z > 0) assert.ok(near.path > 0.5, `the path beside entrance ${e.name} at ${x}, ${z}: ${near.path}`);
       }
     }
-    for (const z of [-0.9, 0, 0.9]) for (const q of walls) assert.ok(!meet([...at(e.name === 'D' ? -7 : x0 - 2, z), ...at(3, z)], q), `a wall in entrance ${e.name}`);
+    // From the street, or at D from the middle of its floor, straight down every flight of stairs and every escalator.
+    for (const q of openings({ ways })) for (const z of [q.z0 + 0.4, (q.z0 + q.z1) / 2, q.z1 - 0.4]) {
+      const line = [...at(e.mouth ? -7 : x0 - 2, z), ...at(q.x1 - 0.3, z)];
+      for (const wall of walls) assert.ok(!meet(line, wall), `a wall in entrance ${e.name}, on the way down at ${z.toFixed(2)}`);
+    }
   }
 });
 
 test('nothing in the street stands in the way', () => {
   const columns = tiles.flatMap((t) => Array.from({ length: columnSpots(t).length / 3 }, (_, i) => [t.ox + columnSpots(t)[i * 3], t.oz + columnSpots(t)[i * 3 + 1]]));
-  const houses = exitsOf(KG).map(entrance);
+  const houses = exitsOf(KG).map((e) => ({ ...e, ...entrance(e) }));
   const free = (what, x, z, room) => {
     const near = around(x, z);
     for (const k in near) assert.ok(near[k] > room * (k === 'path' ? 1 : 0.8), `${what} at ${x}, ${z}: ${k} ${near[k].toFixed(2)}`);
-    for (const e of exitsOf(KG)) {
-      const c = Math.cos(e.a), s = Math.sin(e.a), u = c * (x - e.x) + s * (z - e.z), v = c * (z - e.z) - s * (x - e.x), [x0, x1] = HOUSES[e.name];
-      assert.ok(u < x0 - 0.3 || u > x1 + 0.3 || Math.abs(v) > bb.entrances[e.name].w + 0.3, `${what} at ${x}, ${z} is in entrance ${e.name}`);
+    for (const e of houses) {
+      const c = Math.cos(e.a), s = Math.sin(e.a), u = c * (x - e.x) + s * (z - e.z), v = c * (z - e.z) - s * (x - e.x);
+      assert.ok(u < e.x0 - 0.3 || u > e.x1 + 0.3 || Math.abs(v) > e.w + 0.3, `${what} at ${x}, ${z} is in entrance ${e.name}`);
+      for (const [ax, az, bx, bz] of e.walls) assert.ok(reach(x, z, ax, az, bx, bz) > Math.min(room, 0.9) * 0.4, `${what} touches entrance ${e.name}`);
     }
-    houses.forEach((h, i) => { for (const [ax, az, bx, bz] of h.walls) assert.ok(reach(x, z, ax, az, bx, bz) > Math.min(room, 0.9) * 0.4, `${what} touches entrance ${i}`); });
   };
   for (const [what, x, z, room] of THINGS) free(what, x, z, room);
   for (const [[ax, az], [bx, bz]] of BIKES) for (let k = 0; k <= 10; k++) free('motorbike', ax + ((bx - ax) * k) / 10, az + ((bz - az) * k) / 10, 1.1);
@@ -221,8 +228,9 @@ test('nothing in the street stands in the way', () => {
 test('the guide finds a way from the crossing to every entrance', () => {
   const from = { x: -50, z: 1262, y: terrain.at(-50, 1262) }, box = { x0: -330, x1: 260, z0: 960, z1: 1560 };
   const network = new Network(transit), out = new Map(network.stations.map((s) => [s.code, s]));
-  for (const e of out.get('KG18A').exits) {
-    const [u, v] = e.mouth?.foot ?? [-6.1, 0], c = Math.cos(e.a), s = Math.sin(e.a), to = { x: e.x + c * u - s * v, z: e.z + s * u + c * v }, solids = Float32Array.from(exitsOf(KG).map(entrance).flatMap((h) => h.walls).flat());
+  const all = exitsOf(KG).map(entrance), solids = Float32Array.from(all.flatMap((h) => h.walls).flat());
+  for (const [i, e] of out.get('KG18A').exits.entries()) {
+    const [x, z] = all[i].at(...all[i].door), to = { x, z };
     const steps = findWay(tiles, { from, to: [to], box, walls: solids }, terrain);
     let at;
     do at = steps.next();
@@ -260,12 +268,11 @@ test('the steel footbridges lie where the map has them', () => {
 
 test('no mapped path or road lies over the stairs of an entrance', () => {
   for (const e of exitsOf(KG)) {
-    const c = Math.cos(e.a), s = Math.sin(e.a);
-    for (let x = -2.5; x <= 3.8; x += 0.7) {
-      for (const z of [-1.3, 0, 1.3]) {
-        const near = around(e.x + c * x - s * z, e.z + s * x + c * z);
-        assert.ok(near.road > 0.3 && near.crossing > 0.3 && near.path > 1, `entrance ${e.name} at ${x.toFixed(1)}, ${z}: ${JSON.stringify(near)}`);
-      }
+    const { at, ways } = entrance(e);
+    for (const [x, z] of inside({ ways })) {
+      const near = around(...at(x, z));
+      // The path to entrance D leads in at its open side.
+      assert.ok(near.road > 0.3 && near.crossing > 0.3 && near.path > (e.name === 'D' ? 0.7 : 1), `entrance ${e.name} at ${x.toFixed(1)}, ${z.toFixed(1)}: ${JSON.stringify(near)}`);
     }
   }
 });
