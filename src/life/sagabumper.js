@@ -1,7 +1,7 @@
 // The front bumper of the Proton Saga of 1990 on the page that shows one car, and the panel of sheet metal below it. Only that page loads this.
 // Measured in five photos of one restored car, see docs/handover/saga.md. Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
-import { CHROME, DEEP, K, MATT, PAINT, PLATE, SHADED, add, at, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { DEEP, K, MATT, PAINT, PLATE, SHADED, add, at, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { Pair, Twin, UP, arcs, bar, edge, flat, lit, loft, moulding, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
 export const RUBBER = { hex: 0x1b1d20, kind: K.trim };
@@ -122,5 +122,5 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
   loft(twin, PAINT, slope, { out: lamp.out });
   out.dim = null;
   indicator(out, BONE.body, lamp, shape(0.0768, 0.0262), [[0, -0.008], [0, -0.0024], ...edge(0.0036, 0.0012)], 0);
-  for (const e of [-1, 1]) turned(twin, CHROME, lamp(e * 0.067, 0.0045, 0.0007), lamp.out, [[0, 0.0034], [0.0012, 0.0034], [0.002, 0.0022]], 8, 1);
+  for (const e of [-1, 1]) turned(twin, { hex: 0xb4b7b9, kind: K.trim }, lamp(e * 0.067, 0.0045, 0.0007), lamp.out, [[0, 0.0034], [0.0012, 0.0034], [0.002, 0.0022]], 8, 1);
 }

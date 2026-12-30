@@ -21,7 +21,7 @@ export function lamps({ out, rows, BONE, LOOSE, paint }) {
   const wide = 0.268, high = 0.1245, on = (a, b, h) => add(flatAt(a / wide, b / high), ahead, h);
   // Black behind it, and grey in the shade behind the bars below it
   const edge = (r, z) => { const [, p, q] = rows[r]; return mix3(p, q, (z - p[2]) / (q[2] - p[2])); };
-  const ends = [0.349, 0].map((z, i) => { const low = i ? rows[0][3] : edge(0, z), next = i ? rows[1][3] : edge(1, z), up = i ? rows[3][3] : edge(3, z), knee = mix3(low, next, i ? 0.4 : 0.9); return [low, knee, add(knee, [-0.036, 0, 0]), up]; });
+  const ends = [0.349, 0].map((z, i) => { const low = i ? rows[0][3] : edge(0, z), next = i ? rows[1][3] : edge(1, z), up = i ? rows[3][3] : edge(3, z), knee = mix3(low, next, 0.9); return [low, knee, add(knee, [-0.036, 0, 0]), up]; });
   const between = (k) => [ends[0][k - 1], ends[1][k - 1], ends[1][k], ends[0][k]], CORNER = unit([0.82, 0, 0.57]);
   lit(body, SHADED, between(1), [AHEAD, CORNER, CORNER, AHEAD], [0.05, 0.05, 0.2, 0.2].map((v) => [v, 0])); // its light goes on into that of the corner
   for (const k of [2, 3]) body.look(TRIM, between(k), AHEAD);

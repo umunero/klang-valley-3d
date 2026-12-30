@@ -168,7 +168,7 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
     // A silver wall with a wide round hole for the bulb, cut off by the red part. In the hole it is dark, but for the glass of the bulb
     vec2 q = o - vec2(0.061, 0.07), b = mid_ + go * 0.03 - vec2(0.053, 0.07);
     float hole = smoothstep(0.038 + thin_, 0.037 - thin_, length(q)), bulb = length(b * vec2(1.0, 0.8));
-    field *= vec3(0.42, 0.44, 0.475) * mix(1.0, 0.2 + 0.24 * smoothstep(0.009, 0.007, bulb) - 0.1 * smoothstep(0.0025, 0.0015, abs(bulb - 0.0115)), hole);
+    field *= vec3(0.35, 0.37, 0.41) * mix(1.0, 0.2 + 0.24 * smoothstep(0.009, 0.007, bulb) - 0.1 * smoothstep(0.0025, 0.0015, abs(bulb - 0.0115)), hole);
     field *= 1.0 - 0.6 * smoothstep(0.0024 + thin_, 0.0016, min(length(o - vec2(0.02, 0.0195)), length(o - vec2(0.02, 0.1075)))); // two small screws
     fire = vec3(0.7, 0.66, 0.58) * uBack;
     halo = exp(-dot(q, q) / 0.0016);
@@ -193,7 +193,7 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
     vec3 to_ = vec3(-1.957, 0.768, 0.668 * side) - p - along_ * (mid_.x - at_.x) - vec3(0.0, mid_.y - at_.y, 0.0);
     to_ -= d * dot(to_, d);
     vec2 q = vec2(dot(to_, along_), to_.y), h = abs(q + vec2(0.0, 0.019)) - vec2(0.014, 0.01);
-    field *= 0.6 * (1.0 - 0.28 * smoothstep(0.002, -0.002, max(h.x, h.y)));
+    field *= 0.54 * (1.0 - 0.28 * smoothstep(0.002, -0.002, max(h.x, h.y)));
     fire = burn * vec3(0.62, 0.42, 0.4);
     halo = exp(-dot(q, q) / 0.0026);
     spot = exp(-dot(q, q) / 0.00016);
