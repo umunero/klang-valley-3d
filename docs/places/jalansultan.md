@@ -4,7 +4,7 @@ The second street of [job 15](../NEXT.md#15-buildings-and-an-avatar-that-look-re
 
 ## Where it stands (30 December 2026)
 
-- **Drawn, not built.** The owner said "Build next street" on 30 December 2026 and named no street. This drawing is what they check first. **Nothing in 3D before their yes.** The drawing and these notes are in pull request [159](https://github.com/umunero/klang-valley-3d/pull/159).
+- **Drawn, not built.** The owner said "Build next street" on 30 December 2026 and named no street. This drawing is what they check first. **Nothing in 3D before their yes.** The drawing and these notes are in `main` since 30 December 2026, 19:00 ([159](https://github.com/umunero/klang-valley-3d/pull/159)). That is no yes to build it.
 - The street: the north side of Jalan Sultan, from the corner of Jalan Tun H.S. Lee to the gate of Petaling Street, about 155 m. Eight houses, the gate, and the low front in a gap between them.
 - Why this one: it is the first thing one sees when one comes out of Entrance A, it goes on from Jalan Panggong, and almost every house can be seen in photos.
 - Not part of it: Entrance A itself. In reality that is a long low building with a slanting glass wall and blue frames. In our city it is a small glass stair, and a made-up shop stands where the building is.

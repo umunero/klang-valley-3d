@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 18:54.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 19:00.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -109,7 +109,7 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155), [a check that tells how long the picture stands still on arriving](devices.md#at-a-new-place) (156),
 [whole tunnels, with trains that stay on their rails](handover/tunnels.md#the-six-faults-of-30-december) (157), and [no road, stair, lamp or tree in the way of a train any more](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train) (158).
 
-**Finished, and waiting for the owner:** pull request [159](https://github.com/umunero/klang-valley-3d/pull/159), [the drawing of Jalan Sultan](places/jalansultan.md): only notes and a picture, no code. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** no pull request at the moment. [The drawing of Jalan Sultan](places/jalansultan.md) is in `main` (159): only notes and a picture, no code. The owner has not said yet that the street shall be built like it. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
