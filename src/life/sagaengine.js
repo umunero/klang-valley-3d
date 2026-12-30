@@ -4,17 +4,17 @@
 // Built after the photos of a restored car, see docs/handover/saga.md: what is where, how big it is beside the rest, and which colour it has. Nobody measured it.
 // The engine stands across the car, its belts on the left, the gearbox on the right. Each thing that a hand could take out is a part of its own (LOOSE in carparts.js), so that the page can take it apart.
 
-import { add, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { add, clamp01, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { AHEAD, LEFT, RIGHT, TURN, UP, bar, block, bolt, dots, flat, loft, panel, pebble, plane, rect, spline, turned } from './shaping.js';
-import { crossbar, prop, walls } from './sagabay.js';
+import { crossbar, hole, prop, walls } from './sagabay.js';
 import { hoses, looms } from './sagaleads.js';
-import { ALU, AMBER, BLACK, BLUE, BRIGHT, COPPER, DARK, GLOSS, GOLD, IRON, NIGHT, PAPER, PLATED, ROUGH, RUBBER, STEEL, WHITE, bay, brick, cast, nut, over, pipe, rise, screw, soot, hose } from './sagametal.js';
+import { ALU, AMBER, BLACK, BLUE, BRIGHT, CASE, COPPER, DARK, GLOSS, GOLD, IRON, NIGHT, PAPER, PLATED, ROUGH, RUBBER, STEEL, WHITE, bay, brick, cast, nut, over, pipe, rise, screw, soot, hose } from './sagametal.js';
 import { battery, brake, fan, radiator, steering, waterTank } from './sagatanks.js';
 
 const E = { x0: 1.492, x1: 1.642, z0: -0.29, z1: 0.082, mid: 1.567 }, CAM = [1.565, 0.664]; // from its back to its front, from its left end to its right one
 const PLUGS = [0.0205, -0.0615, -0.1435, -0.2255], BEDS = [0.069, -0.022, -0.104, -0.186, -0.28], BORE = 0.0365; // the four cylinders, and what carries the camshaft between them
 
-const WIRE = cast(0x4a4d50), SATIN = cast(0x24272b);
+const WIRE = cast(0x4a4d50), SATIN = soot(0x34373b);
 
 function engineBlock(pen) {
   block(pen, IRON, [E.x0 + 0.006, E.x1 - 0.01], [0.352, 0.553], [E.z0, E.z1 - 0.002], 0.016, { top: null, base: true });
@@ -74,7 +74,7 @@ function cylinderHead(pen) {
 function pistons(pen) {
   PLUGS.forEach((z, i) => {
     const y = i % 3 ? 0.452 : 0.5, at = [E.mid - 0.001, y, z], r = BORE - 0.0006, pin = y + 0.018, low = pin - 0.112;
-    turned(pen, ALU, at, UP, [[0.004, r - 0.004], [0, r - 0.0015, 1], [0, r], [0.031, r], [0.051, r], [0.0525, r - 0.0015, 1], [0.0525, r - 0.009, 1], [0.0505, r - 0.0125], [0.05, 0]], 22, 0);
+    turned(pen, ALU, at, UP, [[0.004, r - 0.004], [0, r - 0.0015, 1], [0, r], [0.031, r], [0.051, r], [0.0525, r - 0.0015, 1], [0.0525, r - 0.009, 1], [0.0505, r - 0.0125], [0.05, 0]], 18, 0);
     for (const far of [0.0325, 0.0385, 0.0445]) turned(pen, DARK, at, UP, [[far, r + 0.0002], [far + 0.0024, r + 0.0002]], 22, 0);
     for (const s of [-1, 1]) turned(pen, DARK, [at[0] + s * (r - 0.0035), pin, z], [s, 0, 0], [[0, 0.0098], [0.004, 0.0098, 1], [0.0042, 0.006]], 12);
     // The rod: narrow above, wide below, where it holds the crankshaft in a ring of two halves
@@ -110,7 +110,7 @@ function camshaft(pen) {
 
 // What joins the engine to the gearbox: a heavy wheel with teeth for the starter, on it the clutch under its cover of sheet
 function clutch(pen) {
-  const c = [E.mid, 0.44, E.z1 + 0.004], n = 66, teeth = (far, r) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / n / 2) * TURN, d = r - (i % 2 ? 0.0032 : 0); return add(c, [Math.cos(a) * d, Math.sin(a) * d, far]); });
+  const c = [E.mid, 0.44, E.z1 + 0.004], n = 48, teeth = (far, r) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / n / 2) * TURN, d = r - (i % 2 ? 0.0032 : 0); return add(c, [Math.cos(a) * d, Math.sin(a) * d, far]); });
   turned(pen, IRON, c, RIGHT, [[0, 0.03], [0, 0.1165, 1]], 44, -1);
   loft(pen, STEEL, [teeth(0, 0.1165), teeth(0, 0.121), teeth(0.0095, 0.121), teeth(0.0095, 0.1165)]);
   turned(pen, STEEL, c, RIGHT, [[0.0095, 0.1185, 1], [0.0095, 0.1165], [0.013, 0.1145, 1], [0.013, 0.1]], 44, 0);
@@ -124,18 +124,18 @@ function clutch(pen) {
 function valveCover(pen) {
   const mid = (E.z0 + E.z1) / 2, half = (E.z1 - E.z0) / 2, on = over(E.mid, 0.664, mid);
   rise(pen, GLOSS, on, [half, 0.0805], [[0, 0, 0, 0.014], [0, 0, 0.0065, 0.014], [0.0015, 0.0015, 0.0085, 0.013], [0.005, 0.0055, 0.0088, 0.012], [0.0065, 0.0075, 0.013, 0.013], [0.0075, 0.009, 0.044, 0.015], [0.0085, 0.0105, 0.06, 0.016], [0.0115, 0.0135, 0.0685, 0.016], [0.0165, 0.019, 0.0722, 0.015], [0.023, 0.026, 0.073, 0.013]], { n: 4 });
-  // Bundles of three ribs each along the engine
-  for (const [a, b] of [[0.1425, 0.168], [-0.052, 0.0525], [-0.167, -0.082]]) for (const v of [-0.0425, -0.0245, -0.0065]) pebble(pen, GLOSS, on, panel(a, b, v - 0.0066, v + 0.0066, 0.0048, { n: 2 }), [[0, 0.069], [0.0005, 0.0748], [0.0018, 0.0768], [0.0036, 0.0774]]);
+  // Five long ribs along the engine, right of the cap five short ones
+  for (const [a, b] of [[0.1385, 0.1675], [-0.166, 0.0505]]) for (let i = 0; i < 5; i++) { const v = -0.031 + i * 0.0141; pebble(pen, GLOSS, on, panel(a, b, v - 0.0046, v + 0.0046, 0.0038, { n: 2 }), [[0, 0.069], [0.0004, 0.0768], [0.0014, 0.079], [0.003, 0.0797]]); }
   for (const [u, v, big] of [[0.173, -0.0655], [0.172, 0.0745], [0.012, 0.0765], [-0.155, 0.0765], [-0.122, -0.0785, 1], [0.03, -0.0765]]) {
     turned(pen, GLOSS, on(u, v, 0), UP, [[0, 0.014], [0.0085, 0.0135], [0.0105, 0.012], [0.011, 0.0095, 1]], 14);
     if (big) turned(pen, RUBBER, on(u, v, 0.01), UP, [[0, 0.0165], [0.012, 0.017], [0.0145, 0.0155], [0.015, 0.011]], 18);
     nut(pen, on(u, v, big ? 0.0245 : 0.0106), UP, big ? 0.0078 : 0.0062, 0);
   }
   // The plate: black with thin bright lines
-  const tag = (d) => rect(-0.03 + d, 0.049 - d, 0.0285 + d, 0.053 - d);
+  const tag = (d) => rect(-0.03 + d, 0.049 - d, 0.0325 + d, 0.0545 - d);
   flat(pen, BRIGHT, on, 0.0735, tag(0));
   flat(pen, soot(0x202329), on, 0.0738, tag(0.0007));
-  for (const r of [rect(-0.029, 0.048, 0.0406, 0.0412), rect(-0.029, 0.048, 0.0466, 0.0472), rect(0.008, 0.0086, 0.0472, 0.0522)]) flat(pen, BRIGHT, on, 0.0741, r);
+  for (const r of [rect(-0.029, 0.048, 0.0434, 0.044), rect(-0.029, 0.048, 0.0488, 0.0494), rect(0.008, 0.0086, 0.0494, 0.0537)]) flat(pen, BRIGHT, on, 0.0741, r);
   // The cap for the oil: its edge is made for fingers
   const [u, v] = [0.098, 0.008], wave = (r, deep, high) => Array.from({ length: 40 }, (_, i) => { const t = (i / 40) * TURN, d = r - deep * (0.5 + 0.5 * Math.cos(t * 10)) ** 2; return on(u + Math.cos(t) * d, v + Math.sin(t) * d, high); });
   turned(pen, GLOSS, on(u, v, 0.069), UP, [[0, 0.0385], [0.004, 0.0375], [0.0065, 0.035], [0.007, 0.031]], 28, 0);
@@ -191,7 +191,7 @@ function mounting(pen) {
 function exhaust(pen) {
   for (const z of PLUGS) {
     pebble(pen, ROUGH, plane([E.x1 + 0.0025, 0.598, z], LEFT, UP), panel(-0.029, 0.029, -0.021, 0.021, 0.011, { n: 2 }), [[0, 0], [0, 0.007], [0.001, 0.008]], { back: true });
-    hose(pen, ROUGH, 0.0165, [[E.x1 + 0.006, 0.588, z], [E.x1 + 0.034, 0.576, z], [E.x1 + 0.058, 0.54, mix(z, -0.0875, 0.35)], [E.x1 + 0.058, 0.49, mix(z, -0.0875, 0.75)]], { n: 9, between: 3 });
+    hose(pen, ROUGH, 0.0165, [[E.x1 + 0.006, 0.59, z], [E.x1 + 0.03, 0.581, mix(z, -0.0875, 0.05)], [E.x1 + 0.053, 0.55, mix(z, -0.0875, 0.3)], [E.x1 + 0.058, 0.49, mix(z, -0.0875, 0.7)]], { n: 9 });
   }
   hose(pen, ROUGH, (i) => 0.034 - 0.0012 * i, [[E.x1 + 0.058, 0.515, -0.0875], [E.x1 + 0.056, 0.46, -0.0875], [E.x1 + 0.046, 0.4, -0.0875], [E.x1 + 0.036, 0.312, -0.0875]], { n: 14, between: 3 });
   turned(pen, ROUGH, [E.x1 + 0.042, 0.366, -0.0875], [0.15, 1, 0], [[0, 0.03], [0, 0.046], [0.01, 0.046, 1], [0.01, 0.03]], 16, 0);
@@ -218,7 +218,7 @@ function intake(pen) {
   const root = [1.37, 0.6, -0.094];
   for (const z of PLUGS) {
     pebble(pen, ALU, plane([E.x0 - 0.0025, 0.612, z], RIGHT, UP), panel(-0.037, 0.037, -0.023, 0.026, 0.012, { n: 2 }), [[0, 0], [0, 0.007], [0.001, 0.008]], { back: true });
-    pipe(pen, ALU, [[E.x0 - 0.004, 0.617, z, 0.0352, 0.0215, 2.8], [E.x0 - 0.021, 0.6215, mix(z, root[2], 0.02), 0.0335, 0.022, 2.5], [E.x0 - 0.045, 0.6245, mix(z, root[2], 0.14), 0.031, 0.0225, 2.3], [E.x0 - 0.076, 0.622, mix(z, root[2], 0.36), 0.03, 0.023, 2.3], [E.x0 - 0.115, 0.61, mix(z, root[2], 0.68), 0.031, 0.0235, 2.4]], RIGHT, { n: 14, between: 3 });
+    pipe(pen, ALU, [[E.x0 - 0.004, 0.617, z, 0.0352, 0.0215, 2.8], [E.x0 - 0.021, 0.6215, mix(z, root[2], 0.05), 0.0335, 0.022, 2.5], [E.x0 - 0.045, 0.6245, mix(z, root[2], 0.14), 0.031, 0.0225, 2.3], [E.x0 - 0.076, 0.622, mix(z, root[2], 0.36), 0.03, 0.023, 2.3], [E.x0 - 0.115, 0.61, mix(z, root[2], 0.68), 0.031, 0.0235, 2.4]], RIGHT, { n: 14, between: 3 });
   }
   for (const z of [0.0555, -0.0205, -0.1025, -0.1845]) nut(pen, [E.x0 - 0.009, 0.6385, z], UP, 0.0052, 0.007);
   rise(pen, ALU, over(1.362, 0.578, -0.094), [0.085, 0.056], [[0.01, 0.01, 0, 0.02], [0, 0, 0.014, 0.026], [0, 0, 0.036, 0.026], [0.006, 0.006, 0.047, 0.024], [0.02, 0.016, 0.05, 0.018]], { n: 4 });
@@ -272,7 +272,7 @@ function airPaper(pen) {
   const n = 96;
   loft(pen, PAPER, [round(0.096, 0.006, n, 0.007), round(0.096, 0.036, n, 0.007)]);
   loft(pen, PAPER, [round(0.068, 0.036, n, 0.006), round(0.068, 0.006, n, 0.006)], { inside: true });
-  for (const [a, b] of [[0.002, 0.007], [0.035, 0.04]]) loft(pen, AMBER, [round(0.066, a, 48), round(0.098, a, 48), round(0.0995, (a + b) / 2, 48), round(0.098, b, 48), round(0.066, b, 48), round(0.0645, (a + b) / 2, 48), round(0.066, a, 48)], { out: null });
+  for (const [a, b] of [[0.002, 0.007], [0.035, 0.04]]) loft(pen, AMBER, [round(0.066, a, 36), round(0.098, a, 36), round(0.0995, (a + b) / 2, 36), round(0.098, b, 36), round(0.066, b, 36), round(0.0645, (a + b) / 2, 36), round(0.066, a, 36)], { out: null });
 }
 function airLid(pen) {
   const n = 44, top = 0.062;
@@ -311,7 +311,7 @@ function airDuct(pen) {
     [1.4945, 0.769, -0.117, 0.0572, 0.0188, 9], [1.518, 0.7675, -0.1225, 0.0588, 0.0182, 9], [1.548, 0.7645, -0.1313, 0.0565, 0.0172, 8.5], [1.573, 0.7618, -0.1406, 0.052, 0.0165, 8], [1.597, 0.7588, -0.1494, 0.0485, 0.016, 8], [1.622, 0.7568, -0.1592, 0.0455, 0.0157, 7.5],
     [1.646, 0.752, -0.1689, 0.0415, 0.0168, 7], [1.669, 0.7365, -0.1797, 0.038, 0.0205, 6], [1.692, 0.7075, -0.1931, 0.0365, 0.0255, 4.5], [1.7125, 0.6755, -0.208, 0.036, 0.0295, 3.2], [1.733, 0.647, -0.2255, 0.036, 0.0325, 2.5], [1.7505, 0.632, -0.2475, 0.0355, 0.034, 2.1], [1.7605, 0.6275, -0.272, 0.035, 0.0345, 2],
   ];
-  pipe(pen, SATIN, rows, RIGHT, { n: 22, between: 3 });
+  pipe(pen, SATIN, rows, RIGHT, { n: 22, between: 2 });
   // Its two halves meet at both sides in a flange with short pieces to hold them
   for (const s of [-1, 1]) {
     const seam = rows.slice(1, 9).map(([x, y, z, w]) => [x, y + 0.0035, z + s * (w + 0.0008)]);
@@ -326,15 +326,15 @@ function airDuct(pen) {
   for (const d of [-0.0022, 0.0022]) turned(pen, GOLD, add(ring, way, d), way, [[-0.0014, 0.0362], [0, 0.0384], [0.0014, 0.0362]], 28, 0);
   hose(pen, GOLD, 0.0016, [[1.7215, 0.6485, -0.2725], [1.712, 0.659, -0.2705], [1.703, 0.663, -0.279], [1.7045, 0.6605, -0.2905], [1.713, 0.6565, -0.292], [1.7185, 0.655, -0.2835], [1.713, 0.6585, -0.2725], [1.7025, 0.6615, -0.2675], [1.697, 0.661, -0.2745]], { n: 6, between: 3, caps: true });
   pipe(pen, SATIN, [[1.7555, 0.629, -0.259, 0.0365, 0.036, 2], [1.759, 0.628, -0.268, 0.0365, 0.036, 2], [1.7625, 0.627, -0.277, 0.0362, 0.0357, 2]], RIGHT, { n: 26 });
-  pipe(pen, SATIN, [[1.7605, 0.6272, -0.2735, 0.0338, 0.033, 2.1], [1.765, 0.6265, -0.286, 0.0338, 0.033, 2.2], [1.766, 0.627, -0.3, 0.0305, 0.029, 2.8], [1.7665, 0.6275, -0.322, 0.0285, 0.0235, 4], [1.7655, 0.628, -0.36, 0.0282, 0.021, 5.5], [1.7625, 0.6285, -0.41, 0.0282, 0.0205, 6], [1.7585, 0.6285, -0.455, 0.0275, 0.0205, 6], [1.757, 0.628, -0.476, 0.028, 0.022, 5], [1.7575, 0.6275, -0.487, 0.0305, 0.026, 3.2]], RIGHT, { n: 26, between: 3 });
-  const bellows = Array.from({ length: 21 }, (_, i) => { const t = i / 20, r = i % 2 ? 1 : 0.8; return [1.7575 + 0.012 * t * t, 0.6275 - 0.003 * t, mix(-0.487, -0.6, t), 0.0345 * r, 0.032 * r, 2.2]; });
+  pipe(pen, SATIN, [[1.7605, 0.6272, -0.2735, 0.0338, 0.033, 2.1], [1.765, 0.6265, -0.286, 0.0338, 0.033, 2.2], [1.766, 0.627, -0.3, 0.0305, 0.029, 2.8], [1.7665, 0.6275, -0.322, 0.0285, 0.0235, 4], [1.7655, 0.628, -0.36, 0.0282, 0.021, 5.5], [1.7625, 0.6285, -0.41, 0.0282, 0.0205, 6], [1.7585, 0.6285, -0.455, 0.0275, 0.0205, 6], [1.757, 0.628, -0.476, 0.028, 0.022, 5], [1.7575, 0.6275, -0.487, 0.0305, 0.026, 3.2]], RIGHT, { n: 24, between: 2 });
+  const bellows = Array.from({ length: 21 }, (_, i) => { const t = i / 20, r = i % 2 ? 1 : 0.76; return [1.7575 + 0.012 * t * t, 0.6275 - 0.003 * t, mix(-0.487, -0.6, t), 0.0345 * r, 0.032 * r, 2.2]; });
   pipe(pen, SATIN, bellows, AHEAD, { n: 20 });
 }
 
 // What makes the sparks: the distributor with its blue cap, and a lead to each plug
 function ignition(pen) {
-  const d = [1.572, 0.625, E.z1 + 0.021];
-  turned(pen, ALU, d, RIGHT, [[-0.02, 0.036], [-0.006, 0.0365], [0.004, 0.03], [0.02, 0.029], [0.022, 0.0345], [0.028, 0.0345], [0.03, 0.03], [0.036, 0.0375], [0.06, 0.0395], [0.064, 0.041, 1]], 24, 0);
+  const d = [1.562, 0.625, E.z1 + 0.051];
+  turned(pen, ALU, d, RIGHT, [[-0.05, 0.036], [-0.006, 0.0365], [0.004, 0.03], [0.02, 0.029], [0.022, 0.0345], [0.028, 0.0345], [0.03, 0.03], [0.036, 0.0375], [0.06, 0.0395], [0.064, 0.041, 1]], 24, 0);
   turned(pen, BLUE, add(d, RIGHT, 0.064), RIGHT, [[0, 0.041], [0.004, 0.0425], [0.022, 0.0415], [0.03, 0.037], [0.036, 0.031], [0.0375, 0.018], [0.0375, 0]], 26, 0);
   for (const s of [-1, 1]) turned(pen, BLUE, add(d, [s * 0.041, -0.012 * s, 0.064]), RIGHT, [[0, 0.008], [0.013, 0.008], [0.015, 0.0065, 1]], 10);
   for (const s of [-1, 1]) turned(pen, BRIGHT, add(d, [s * 0.041, -0.012 * s, 0.079]), RIGHT, [[0, 0.0045], [0.002, 0.004]], 8);
@@ -344,27 +344,27 @@ function ignition(pen) {
   for (const [u, v] of [[-0.021, 0.009], [-0.02, -0.006], [0.019, 0.007], [0.019, -0.011]]) { turned(pen, STEEL, tin(u, v, 0.0034), UP, [[0, 0.0042], [0.0016, 0.0036], [0.002, 0.0022]], 10); flat(pen, NIGHT, tin, 0.0055, dots(u, v, 0.0012, 6)); }
   for (const [u, v] of [[-0.008, 0.006], [0.001, 0.009], [0.008, 0.002], [0.002, -0.009], [-0.009, -0.007]]) flat(pen, NIGHT, tin, 0.0036, dots(u, v, 0.0014, 7));
   turned(pen, BRIGHT, [1.609, 0.629, 0.17], [0.93, -0.16, 0.06], [[-0.004, 0.008], [0.012, 0.008], [0.013, 0.021], [0.0165, 0.0238], [0.0185, 0.0238, 1], [0.0195, 0.0215], [0.0215, 0.0215], [0.0225, 0.0236], [0.025, 0.0232], [0.031, 0.019], [0.036, 0.0095], [0.043, 0.0055], [0.048, 0.0045, 1]], 24);
-  brick(pen, WHITE, over(1.563, 0.641, 0.096), 0, 0, 0.0036, 0.023, 0.004, { from: -0.004 });
-  for (let i = 0; i < 6; i++) flat(pen, NIGHT, over(1.545 + i * 0.0065, 0.6453, 0.096), 0, rect(-0.0028, i % 5 ? -0.0006 : 0.0018, -0.0005, 0.0005));
+  brick(pen, WHITE, over(1.563, 0.6625, 0.0945), 0, 0, 0.0036, 0.026, 0.004, { from: -0.012 });
+  for (let i = 0; i < 6; i++) flat(pen, NIGHT, over(1.545 + i * 0.0065, 0.6668, 0.0945), 0, rect(-0.0028, i % 5 ? -0.0006 : 0.0018, -0.0005, 0.0005));
   // Towers for the leads, on each a boot that bends to the front
   const tower = (i) => { const t = 0.62 + i * 1.257; return add(d, [Math.cos(t) * 0.0255, Math.sin(t) * 0.0255, 0.097]); }, order = [0, 1, 4, 3], side = [[0, 0.0078], [0.0078, 0.0078], [0, 0], [0.0078, 0]]; // which tower goes to which plug, and how the leads lie beside each other
   PLUGS.forEach((z, i) => {
-    const p = tower(order[i]), [a, b] = side[i], bend = add(p, [0.003, 0.001, 0.0255]), next = add(bend, [0.026, -0.002, 0.004]), k = 3 - i;
+    const p = tower(order[i]), [a, b] = side[i], bend = add(p, [0.0045, 0.001, 0.0285]), next = add(bend, [0.0275, -0.002, 0.005]), k = 3 - i;
     turned(pen, BLUE, p, RIGHT, [[0, 0.0105], [0.012, 0.0095, 1]], 12);
-    bar(pen, RUBBER, [add(p, RIGHT, 0.009), add(p, RIGHT, 0.018), bend, add(bend, [0.011, -0.001, 0.0035]), next], (q) => (q < 2 ? 0.009 : 0.0078), { n: 10, ends: true });
-    const way = [next, [Math.max(next[0] + 0.012, 1.648 + k * 0.006), mix(next[1], 0.654, 0.6), 0.234 - k * 0.0005], [1.666 + k * 0.0078, 0.655 - k * 0.0015, 0.208], [1.67 + k * 0.0092, 0.66 - k * 0.0035, 0.18], [1.662 + k * 0.0085, 0.669 - k * 0.0028, 0.152], [1.6445 + a + k * 0.003, 0.682 + b - k * 0.001, 0.12], [1.6285 + a, 0.692 + b, 0.091]];
+    bar(pen, RUBBER, [add(p, RIGHT, 0.009), add(p, RIGHT, 0.017), bend, add(bend, [0.0135, -0.001, 0.0046]), next], (q) => (q < 2 ? 0.009 : 0.0076), { n: 8, ends: true });
+    const way = [next, [Math.max(next[0] + 0.012, 1.648 + k * 0.006), mix(next[1], 0.654, 0.6), 0.2545 - k * 0.0005], [1.6675 + k * 0.0078, 0.655 - k * 0.0015, 0.22], [1.67 + k * 0.0092, 0.66 - k * 0.0035, 0.18], [1.662 + k * 0.0085, 0.669 - k * 0.0028, 0.152], [1.6445 + a + k * 0.003, 0.682 + b - k * 0.001, 0.12], [1.635 + a, 0.6905 + b, 0.091]];
     for (const [at, x, y] of [[0.045, 1.6405, 0.686], [0, 1.6535, 0.678], [-0.05, 1.6595, 0.6745], [-0.1, 1.6645, 0.673], [-0.145, 1.667, 0.672]]) if (at > z + 0.075) way.push([x + a, y + b, at]);
     way.push([1.6715 + a * 0.5, 0.663, z + 0.066], [1.6685, 0.6445, z + 0.044]);
-    hose(pen, SATIN, 0.0037, way, { n: 7 });
-    bar(pen, RUBBER, [[E.x1 - 0.008, 0.6235, z - 0.002], [E.x1 + 0.006, 0.63, z + 0.007], [E.x1 + 0.0165, 0.6375, z + 0.023], [E.x1 + 0.0265, 0.6442, z + 0.046]], (q) => [0.0088, 0.0088, 0.0078, 0.0062][q], { n: 10, ends: true });
+    hose(pen, BLACK, 0.0037, way, { n: 6 });
+    bar(pen, RUBBER, [[E.x1 - 0.008, 0.6235, z - 0.002], [E.x1 + 0.006, 0.63, z + 0.007], [E.x1 + 0.0165, 0.6375, z + 0.023], [E.x1 + 0.0265, 0.6442, z + 0.046]], (q) => [0.0088, 0.0088, 0.0078, 0.0062][q], { n: 8, ends: true });
   });
   // The fifth goes back to the coil at the bulkhead
-  const p = tower(2), bend = add(p, [-0.003, 0.001, 0.024]);
+  const p = tower(2), bend = add(p, [-0.0045, 0.001, 0.0275]);
   turned(pen, BLUE, p, RIGHT, [[0, 0.0105], [0.012, 0.0095, 1]], 12);
-  bar(pen, RUBBER, [add(p, RIGHT, 0.009), add(p, RIGHT, 0.018), bend, add(bend, [-0.012, 0.001, 0.003]), add(bend, [-0.026, 0.001, 0.002])], (q) => (q < 2 ? 0.009 : 0.0078), { n: 10, ends: true });
-  hose(pen, soot(0x26282b), 0.0037, [add(bend, [-0.026, 0.001, 0.002]), [1.48, 0.634, 0.226], [1.42, 0.645, 0.207], [1.36, 0.66, 0.171], [1.3, 0.673, 0.13], [1.25, 0.68, 0.1], [1.205, 0.688, 0.0905]], { n: 7, between: 4 });
+  bar(pen, RUBBER, [add(p, RIGHT, 0.009), add(p, RIGHT, 0.017), bend, add(bend, [-0.0135, 0.001, 0.0046]), add(bend, [-0.0275, 0.001, 0.005])], (q) => (q < 2 ? 0.009 : 0.0076), { n: 8, ends: true });
+  hose(pen, BLACK, 0.0037, [add(bend, [-0.0275, 0.001, 0.005]), [1.465, 0.637, 0.253], [1.415, 0.646, 0.226], [1.36, 0.66, 0.171], [1.3, 0.673, 0.13], [1.25, 0.68, 0.1], [1.205, 0.688, 0.0905]], { n: 7, between: 4 });
   // The clips that keep them together, one at the corner of the cover, one at its front
-  for (const [x, y, z] of [[1.6325, 0.6955, 0.091], [1.663, 0.6785, -0.0585]]) {
+  for (const [x, y, z] of [[1.6365, 0.6945, 0.091], [1.663, 0.6785, -0.0585]]) {
     rise(pen, BLACK, over(x, y, z), [0.0036, 0.0125], [[0, 0, -0.0125, 0.0015], [0, 0, 0.0115, 0.0015], [0.0008, 0.0008, 0.0125, 0.001]], { n: 1 });
     pebble(pen, BLACK, over(x - 0.014, y - 0.02, z), panel(-0.0045, 0.0045, -0.012, 0.012, 0.002, { n: 1 }), [[0, 0], [0, 0.003]], { back: true });
   }
@@ -374,17 +374,22 @@ function ignition(pen) {
 function gearbox(pen) {
   const c = [E.mid, 0.44, E.z1 + 0.0015];
   // Its bell is hollow: the clutch turns in there, and slides on the shaft in the middle
-  turned(pen, ALU, c, RIGHT, [[0.0825, 0], [0.0825, 0.0815, 1], [0.034, 0.119], [0, 0.1285, 1], [0, 0.139, 1], [0.011, 0.139], [0.013, 0.134], [0.034, 0.128], [0.066, 0.108], [0.086, 0.094]], 32);
+  turned(pen, CASE, c, RIGHT, [[0.0825, 0], [0.0825, 0.0815, 1], [0.034, 0.119], [0, 0.1285, 1], [0, 0.139, 1], [0.011, 0.139], [0.013, 0.134], [0.034, 0.128], [0.066, 0.108], [0.086, 0.094]], 32);
   turned(pen, BRIGHT, add(c, [0, 0, 0.082]), LEFT, [[0, 0.03], [0.012, 0.028], [0.014, 0.0165, 1], [0.03, 0.0165, 1], [0.03, 0.0085, 1], [0.07, 0.0085, 1], [0.074, 0.006]], 16);
-  for (let i = 0; i < 9; i++) { const t = (i / 9) * TURN + 0.2; turned(pen, ALU, add(c, [Math.cos(t) * 0.133, Math.sin(t) * 0.133, 0]), RIGHT, [[0, 0.013], [0.018, 0.0115, 1]], 10, true); bolt(pen, GOLD, add(c, [Math.cos(t) * 0.133, Math.sin(t) * 0.133, 0.018]), RIGHT, 0.0062, 0.006); }
-  for (let i = 0; i < 10; i++) { const t = (i / 10) * TURN, r = (a, d, z) => add(c, [Math.cos(t + d) * a, Math.sin(t + d) * a, z]); for (const s of [-1, 1]) pen.look(ALU, [r(0.13, 0, 0.022), r(0.132, 0, 0.036), r(0.112, 0, 0.068), r(0.098, 0, 0.086)], [-Math.sin(t) * s, Math.cos(t) * s, 0]); }
-  pipe(pen, ALU, [[c[0], 0.452, 0.165, 0.092, 0.088, 3], [c[0], 0.452, 0.2, 0.09, 0.086, 3.4], [c[0] - 0.004, 0.45, 0.3, 0.082, 0.08, 3.4], [c[0] - 0.004, 0.45, 0.352, 0.078, 0.076, 3.4]], AHEAD, { n: 24 });
-  for (let i = 0; i < 5; i++) { const z = 0.19 + i * 0.03, k = 1 - i * 0.022; pipe(pen, ALU, [[c[0] - 0.002, 0.451, z, 0.0915 * k, 0.087 * k, 3.4], [c[0] - 0.002, 0.451, z, 0.0965 * k, 0.092 * k, 3.4], [c[0] - 0.002, 0.451, z + 0.005, 0.0965 * k, 0.092 * k, 3.4], [c[0] - 0.002, 0.451, z + 0.005, 0.0915 * k, 0.087 * k, 3.4]], AHEAD, { n: 24 }); }
+  for (let i = 0; i < 9; i++) { const t = (i / 9) * TURN + 0.2; turned(pen, CASE, add(c, [Math.cos(t) * 0.133, Math.sin(t) * 0.133, 0]), RIGHT, [[0, 0.013], [0.018, 0.0115, 1]], 10, true); bolt(pen, GOLD, add(c, [Math.cos(t) * 0.133, Math.sin(t) * 0.133, 0.018]), RIGHT, 0.0062, 0.006); }
+  for (let i = 0; i < 10; i++) { const t = (i / 10) * TURN, r = (a, d, z) => add(c, [Math.cos(t + d) * a, Math.sin(t + d) * a, z]); for (const s of [-1, 1]) pen.look(CASE, [r(0.13, 0, 0.022), r(0.132, 0, 0.036), r(0.112, 0, 0.068), r(0.098, 0, 0.086)], [-Math.sin(t) * s, Math.cos(t) * s, 0]); }
+  // The case: nearly a box. Four ribs go around its upper half, the others along it
+  const form = (z) => { const t = clamp01((z - 0.165) / 0.2); return [mix(0.091, 0.082, t), mix(0.0885, 0.0845, t)]; }, bow = (v) => Math.sign(v) * Math.abs(v) ** 0.4;
+  pipe(pen, CASE, [0.165, 0.2, 0.3, 0.372].map((z) => [c[0] - 0.002, 0.451, z, ...form(z), 5]), AHEAD, { n: 24 });
+  for (let i = 0; i < 4; i++) {
+    const z = 0.196 + i * 0.044, [w, h] = form(z), half = (far, k) => Array.from({ length: 13 }, (_, q) => { const t = -0.2 + (q / 12) * (Math.PI + 0.4); return [c[0] - 0.002 + bow(Math.cos(t)) * (w + k), 0.451 + bow(Math.sin(t)) * (h + k), z + far]; });
+    loft(pen, CASE, [half(-0.0034, -0.001), half(-0.0024, 0.005), half(0.0024, 0.005), half(0.0034, -0.001)], { closed: false, out: UP });
+  }
   // Ribs along it, so that its top is a grid
-  for (const dx of [-0.052, -0.019, 0.014, 0.047]) loft(pen, ALU, [[0.176, 0.091], [0.2, 0.0885], [0.3, 0.0825], [0.352, 0.079]].map(([z, h]) => { const y = 0.451 + h * (1 - (Math.abs(dx) / 0.088) ** 3.4) ** (1 / 3.4); return [[-0.0036, -0.002], [-0.0026, 0.0042], [0.0026, 0.0042], [0.0036, -0.002]].map(([a, b]) => [c[0] + dx + a, y + b, z]); }), { closed: false, out: UP });
+  for (const dx of [-0.05, -0.018, 0.014, 0.046]) loft(pen, CASE, [0.176, 0.27, 0.372].map((z) => { const [w, h] = form(z), y = 0.451 + h * (1 - (Math.abs(dx) / w) ** 5) ** 0.2; return [[-0.0036, -0.002], [-0.0026, 0.0042], [0.0026, 0.0042], [0.0036, -0.002]].map(([a, b]) => [c[0] + dx + a, y + b, z]); }), { closed: false, out: UP });
   // Its end cover
-  pipe(pen, ALU, [[c[0] - 0.004, 0.45, 0.35, 0.084, 0.082, 3.2], [c[0] - 0.004, 0.45, 0.358, 0.084, 0.082, 3.2], [c[0] - 0.004, 0.45, 0.361, 0.08, 0.078, 3.2], [c[0] - 0.004, 0.45, 0.384, 0.074, 0.072, 3], [c[0] - 0.004, 0.45, 0.39, 0.066, 0.064, 3]], AHEAD, { n: 24, ends: 2 });
-  for (let i = 0; i < 6; i++) { const t = (i / 6) * TURN + 0.4; bolt(pen, GOLD, [c[0] - 0.004 + Math.cos(t) * 0.0785, 0.45 + Math.sin(t) * 0.0765, 0.36], RIGHT, 0.0055, 0.006); }
+  pipe(pen, CASE, [[0.37, 0.087, 0.0895], [0.379, 0.087, 0.0895], [0.3815, 0.083, 0.0855], [0.398, 0.079, 0.081], [0.404, 0.072, 0.074]].map(([z, w, h]) => [c[0] - 0.002, 0.451, z, w, h, 5]), AHEAD, { n: 24, ends: 2 });
+  for (let i = 0; i < 6; i++) { const t = (i / 6) * TURN + 0.4; bolt(pen, GOLD, [c[0] - 0.002 + bow(Math.cos(t)) * 0.0795, 0.451 + bow(Math.sin(t)) * 0.082, 0.381], RIGHT, 0.0052, 0.005); }
   // The lever that the cable of the clutch pulls
   turned(pen, BRIGHT, [c[0] - 0.062, 0.535, 0.14], UP, [[0, 0.009], [0.018, 0.009, 1]], 10);
   bar(pen, BRIGHT, [[c[0] - 0.062, 0.551, 0.14], [c[0] - 0.04, 0.5515, 0.156], [c[0] - 0.008, 0.551, 0.178]], 0.0048, { n: 8, ends: true, flat: 0.6 });
@@ -409,7 +414,7 @@ function dynamo(pen) {
   for (const s of [0.6, 1.5, 2.4]) { turned(pen, ALU, [a[0] + Math.cos(s) * 0.0475, a[1] + Math.sin(s) * 0.0475, a[2] - 0.018], LEFT, [[0, 0.0085], [0.056, 0.0085]], 9, true); bolt(pen, GOLD, [a[0] + Math.cos(s) * 0.0475, a[1] + Math.sin(s) * 0.0475, a[2] - 0.074], LEFT, 0.005, 0.005); }
   const wheels = [[a[0], a[1], 0.032], [E.mid - 0.012, 0.4, 0.06], [E.mid - 0.045, 0.54, 0.044]];
   for (const [x, y, r] of wheels) {
-    turned(pen, r > 0.035 ? DARK : BRIGHT, [x, y, z + 0.008], LEFT, [[0, r - 0.004], [0.004, r + 0.002], [0.006, r + 0.002, 1], [0.011, r - 0.004], [0.016, r + 0.002, 1], [0.018, r + 0.002], [0.0185, r - 0.004, 1], [0.0185, r * 0.72, 1], [0.01, r * 0.62], [0.01, r * 0.3], [0.02, r * 0.26, 1]], 28, true);
+    turned(pen, r > 0.035 ? DARK : BRIGHT, [x, y, z + 0.008], LEFT, [[0, r - 0.004], [0.004, r + 0.002], [0.006, r + 0.002, 1], [0.011, r - 0.004], [0.016, r + 0.002, 1], [0.018, r + 0.002], [0.0185, r - 0.004, 1], [0.0185, r * 0.72, 1], [0.01, r * 0.62], [0.01, r * 0.3], [0.02, r * 0.26, 1]], 20, true);
     nut(pen, [x, y, z - 0.012], LEFT, Math.min(0.0085, r * 0.24), 0);
     if (r > 0.035) turned(pen, STEEL, [x, y, E.z0 - 0.034], LEFT, [[0, r * 0.4], [E.z0 - 0.042 - z, r * 0.4]], 14, 0);
   }
@@ -428,4 +433,4 @@ export function engine({ out, rod, BONE, LOOSE }) {
   for (const [part, make] of Object.entries({ block: engineBlock, pistons, clutch, camshaft, head: cylinderHead, cover: valveCover, belt: toothedBelt, timing: beltCover, mount: mounting, exhaust, intake, pan: airPan, paper: airPaper, lid: airLid, duct: airDuct, ignition, gearbox, dynamo, radiator, fan, hoses, battery, tank: waterTank, brake, steering })) make(out.part(LOOSE[part]));
   prop(rod, X, high);
 }
-export { bay, walls };
+export { bay, hole, walls };

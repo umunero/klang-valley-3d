@@ -121,7 +121,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
   if (k == ${LACQUER}) {
     // Under the bonnet: paint with a deep shine, black or in the colour of the car. There too each place carries how little light gets to it.
     float left = 1.0 - clamp(vM.x, 0.0, 1.0), own = vInfo.w / 255.0;
-    diffuseColor.rgb = lin(vPaint.rgb) * left * (1.0 + 0.8 * own * step(0.86, ${skin}.x)); // in the bay each sheet also gets the light of those around it
+    diffuseColor.rgb = lin(vPaint.rgb) * left * (1.0 + own * step(0.86, ${skin}.x)); // in the bay each sheet also gets the light of those around it
     coat = 0.55 * left;
     flake = ${metallic} * own * 0.8;
   }

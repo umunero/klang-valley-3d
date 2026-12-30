@@ -7,9 +7,9 @@ import { AHEAD, RIGHT, TURN, UP, bolt, flat, loft, panel, pebble, plane, hose as
 export const cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl }), raw = (hex) => ({ hex, kind: RAW }), lacquer = (hex) => ({ hex, kind: LACQUER, shady: true });
 export const SHEET = { ...lacquer(0xffffff), tint: 1 }; // the bay is painted like the car
 export const GLOSS = lacquer(0x191b1f), GLASS = lacquer(0x33383e), BLUE = lacquer(0x1b86c4); // black paint, dark clear plastic, the cap of the distributor
-export const IRON = raw(0x5a5d60), ALU = raw(0x8b8e90), ROUGH = raw(0x757170), BRIGHT = cast(0xa9acae), STEEL = cast(0x7f8285), TUBE = cast(0xb9bcbe), DARK = cast(0x2a2c2f);
+export const IRON = raw(0x5a5d60), ALU = raw(0x7f8284), CASE = raw(0x656766), ROUGH = raw(0x676569), BRIGHT = cast(0xa9acae), STEEL = cast(0x7f8285), TUBE = cast(0xb9bcbe), DARK = cast(0x2a2c2f);
 export const PLATED = cast(0x8f7c50), GOLD = cast(0xb8964f), COPPER = cast(0xa86a4c); // yellow zinc in the shade and in the light
-export const BLACK = soot(0x292b2e), RUBBER = soot(0x1c1e20), HOSE = cast(0x24272a), GREY = soot(0x5c5f62), BROWN = soot(0x574c46), WHITE = soot(0xeef1ee), AMBER = soot(0xa58d45), YELLOW = soot(0xe2bd1c), RED = soot(0xb8241f), PALE = soot(0x868d74), NIGHT = soot(0x050505), PAPER = soot(0xc9b27c);
+export const BLACK = soot(0x27292c), RUBBER = soot(0x1c1e20), HOSE = soot(0x2a2c2f), SLEEVE = cast(0x24272a), GREY = soot(0x5c5f62), BROWN = soot(0x574c46), WHITE = soot(0xeef1ee), AMBER = soot(0xa58d45), YELLOW = soot(0xe2bd1c), RED = soot(0xb8241f), PALE = soot(0x868d74), NIGHT = soot(0x050505), PAPER = soot(0xc9b27c);
 export const FINS = { hex: 0x7a7e82, kind: K.weave };
 
 // How little light gets to a place: none down between the parts
@@ -41,7 +41,7 @@ export function pipe(pen, mat, rows, side, { n = 16, between = 1, ends = 0 } = {
   loft(pen, mat, between > 1 ? thin(rings, 0.0004, 0.09) : rings);
 }
 // A small box with round edges on a plane: its middle, half as wide and half as high, how far it stands out
-export const brick = (pen, mat, on, u, v, w, h, far, { r = 0.0016, from = 0, lid = mat, back = false } = {}) => pebble(pen, mat, on, panel(u - w, u + w, v - h, v + h, r, { n: 1 }), [[0, from], [0, from + far - 0.001], [Math.min(0.001, r * 0.75), from + far]], { lid, back });
+export const brick = (pen, mat, on, u, v, w, h, far, { r = 0.0016, from = 0, lid = mat, back = false } = {}) => { const e = Math.min(0.001, r * 0.75, far * 0.4); pebble(pen, mat, on, panel(u - w, u + w, v - h, v + h, r, { n: 1 }), [[0, from], [0, from + far - e], [e, from + far]], { lid, back }); };
 
 // ---------- screws ----------
 
@@ -106,7 +106,7 @@ export function tie(pen, [at, way], r, up = UP) {
 
 // A sleeve of plastic with ribs around it, as it protects the leads. Each rib is one ring of pieces: its two edges look away from each other, so the light makes it round.
 // low: false leaves out its lower side.
-export function ribbed(pen, r, places, { mat = HOSE, n = 6, pitch = 0.0064, low = true } = {}) {
+export function ribbed(pen, r, places, { mat = SLEEVE, n = 6, pitch = 0.0064, low = true } = {}) {
   const line = spline(places, 6), dirs = line.map((_, i) => unit(sub(line[Math.min(i + 1, line.length - 1)], line[Math.max(i - 1, 0)]))), far = [0], light = pen.light ?? pen.dim;
   for (let i = 1; i < line.length; i++) far.push(far[i - 1] + Math.hypot(...sub(line[i], line[i - 1])));
   const many = Math.max(2, Math.round(far.at(-1) / pitch)), rings = [];

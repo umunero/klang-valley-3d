@@ -5,6 +5,7 @@ import { add, clamp01, mix, mix3, soft, unit } from './carshapes.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, bar, bolt, dots, flat, loft, panel, pebble, plane, rect, turned } from './shaping.js';
 import { BLACK, BRIGHT, DARK, GOLD, HOSE, NIGHT, PALE, PLATED, RUBBER, SHEET, WHITE, brick, cast, lacquer, nut, over, rise, screw, soot, hose } from './sagametal.js';
 
+export const hole = [1.652, 1.806, 0.405]; // below the engine one looks down on the road: from x to x, and how far to both sides
 const TOWER = [1.264, 0.53], CAP = 0.757; // the top of a spring: x and z, and how high its cap of rubber lies
 export const WALL = 1.078, LIP = 0.7415; // the wall to the cabin, and how high the lower edge of the box is that hangs over it
 
@@ -12,59 +13,71 @@ export const WALL = 1.078, LIP = 0.7415; // the wall to the cabin, and how high 
 const rest = (x, z) => mix(0.708, 0.672, soft(0.95, 1.6, x)) - 0.012 * (1 - soft(0.42, 0.6, z)) + 0.05 * (1 - soft(1.03, 1.16, x));
 export const ledge = (x, z) => { const r = Math.hypot(x - TOWER[0], z - TOWER[1]), low = rest(x, z); return Math.max(low, mix(CAP, low, soft(0.066, 0.17, r))) + 0.004 * Math.exp(-(((r - 0.082) / 0.012) ** 2)); };
 
+// On the right the battery and the tank stand in front of that spring: there the sheet lies lower, close above the wheel
+const apart = (x, z) => { const [c, s] = [Math.cos(0.53), Math.sin(0.53)], [a, b] = [x - 1.4865, z - 0.4715]; return Math.hypot(Math.max(0, Math.abs(b * c - a * s) - 0.0645), Math.max(0, Math.abs(a * c + b * s) - 0.118)); }; // how far from the battery
+const shelf = (x, z) => { const high = ledge(x, z), low = Math.min(high, Math.max(0.5, 0.309 + Math.sqrt(Math.max(0, 0.1122 - (x - 1.29) ** 2)))); return mix(low, high, soft(0.004, 0.045, apart(x, z)) * (1 - soft(1.46, 1.53, x) * (1 - soft(0.585, 0.606, z)))); };
+
 function sides({ out, body, ring, floor, clear }) {
-  const twin = new Twin(out, body), edge = ring.slice(4, 14), at = (x) => { const i = Math.max(1, edge.findIndex((p) => p[0] >= x)), [a, b] = [edge[i - 1], edge[i]], t = clamp01((x - a[0]) / (b[0] - a[0] || 1)); return [mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
+  const right = out.part(body), left = new Twin({ dim: out.dim, part: (pen) => pen ?? { face() {} } }, null, right), twin = new Twin(out, body), edge = ring.slice(4, 14), at = (x) => { const i = Math.max(1, edge.findIndex((p) => p[0] >= x)), [a, b] = [edge[i - 1], edge[i]], t = clamp01((x - a[0]) / (b[0] - a[0] || 1)); return [mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
   const PIT = 1.6, wide = 0.6; // ahead of the wheel the bay goes down beside the frame, as far as the lamps
-  const row = (x) => {
+  const row = (x, ledge) => {
     const [y, z] = at(x), foot = Math.max(rest(x, 0.62), y - 0.075), over = [0.622, 0.604, 0.586, 0.568, 0.548, 0.528, 0.508, 0.488, 0.468, 0.45, 0.436, 0.427];
     const slope = ledge(x, over.at(-1)); // from there it bends down to the frame, softly also where the spring is near
-    return [[x, y, z], [x, Math.min(y - 0.002, Math.max(foot, ledge(x, z)) + 0.022), z - 0.002], [x, Math.min(y - 0.004, Math.max(foot, ledge(x, z - 0.006)) + 0.006), z - 0.006], [x, Math.min(y - 0.006, Math.max(foot, ledge(x, z - 0.02))), z - 0.02], ...over.map((q) => [x, Math.max(ledge(x, q), q > 0.6 ? mix(ledge(x, q), foot, (q - 0.6) / 0.03) : 0), q]), [x, slope - 0.009, 0.4185], [x, slope - 0.03, 0.4145], [x, 0.56, 0.4135], [x, floor, 0.412]];
+    return [[x, y, z], [x, Math.min(y - 0.002, Math.max(foot, ledge(x, z)) + 0.022), z - 0.002], [x, Math.min(y - 0.004, Math.max(foot, ledge(x, z - 0.006)) + 0.006), z - 0.006], [x, Math.min(y - 0.006, Math.max(foot, ledge(x, z - 0.02))), z - 0.02], ...over.map((q) => [x, Math.max(ledge(x, q), q > 0.6 ? mix(ledge(x, q), foot, (q - 0.6) / 0.03) : 0), q]), [x, slope - 0.009, 0.4185], [x, slope - 0.03, 0.4145], [x, Math.min(0.56, slope - 0.05), 0.4135], [x, floor, 0.412]];
   };
   const steps = [0.84, 0.95, 1.03, 1.055, ...Array.from({ length: 15 }, (_, i) => 1.08 + i * 0.026), 1.475, 1.54, PIT];
-  loft(twin, SHEET, steps.map(row), { closed: false, out: [0, 1, -0.6] });
+  loft(left, SHEET, steps.map((x) => row(x, ledge)), { closed: false, out: [0, 1, -0.6] });
+  loft(right, SHEET, [...steps.filter((x) => x < 1.35), 1.37, 1.395, 1.42, 1.45, 1.48, 1.51, 1.54, 1.57, PIT].map((x) => row(x, shelf)), { closed: false, out: [0, 1, -0.6] });
 
   // Where two sheets were welded together a thin fold stands up; and beads pressed into it. places: [x, z]
-  const fold = (places, w, h, foot = 0.0006) => loft(twin, SHEET, places.map(([x, z], i) => {
+  const fold = (places, w, h, pen = left, foot = 0.0006) => loft(pen, SHEET, places.map(([x, z], i) => {
     const [a, b] = [places[Math.max(0, i - 1)], places[Math.min(places.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), side = [(b[1] - a[1]) / l, (a[0] - b[0]) / l], e = i === 0 || i === places.length - 1 ? 0.1 : 1;
     return [[-1.3, -0.002], [-0.9, 0], [-0.45, h * 0.85], [0, h], [0.45, h * 0.85], [0.9, 0], [1.3, -0.002]].map(([k, high]) => { const p = [x + side[0] * k * w, z + side[1] * k * w]; return [p[0], ledge(...p) + foot + high * (high > 0 ? e : 1), p[1]]; });
   }), { closed: false, out: UP });
-  fold([[1.128, 0.646], [1.133, 0.63], [1.126, 0.608], [1.122, 0.585], [1.124, 0.56], [1.131, 0.535], [1.136, 0.512], [1.137, 0.49]], 0.0024, 0.0032);
-  fold([[1.176, 0.65], [1.17, 0.625], [1.164, 0.6], [1.166, 0.58]], 0.006, 0.0035);
+  fold([[1.128, 0.646], [1.133, 0.63], [1.126, 0.608], [1.122, 0.585], [1.124, 0.56], [1.131, 0.535], [1.136, 0.512], [1.137, 0.49]], 0.0024, 0.0032, twin);
+  fold([[1.176, 0.65], [1.17, 0.625], [1.164, 0.6], [1.166, 0.58]], 0.006, 0.0035, twin);
   for (const z of [0.612, 0.6]) fold([[1.41 + (0.612 - z), z], [1.45, z - 0.001], [1.49, z - 0.002], [1.53, z - 0.004]], 0.004, 0.0026);
   fold([[1.418, 0.572], [1.421, 0.55], [1.423, 0.525], [1.424, 0.5]], 0.007, 0.003);
   // The spots where they were welded: rows of small round marks
   const spots = [[1.1, 0.64], [1.096, 0.6], [1.094, 0.565], [1.1, 0.53], [1.145, 0.632], [1.147, 0.598], [1.146, 0.566], [1.151, 0.534], [1.34, 0.47], [1.35, 0.508], [1.352, 0.545], [1.352, 0.58], [1.36, 0.615], [1.392, 0.47], [1.394, 0.52], [1.396, 0.56], [1.462, 0.48], [1.465, 0.53], [1.466, 0.575], [1.522, 0.485], [1.524, 0.53], [1.525, 0.575]];
-  for (const [x, z] of spots) turned(twin, SHEET, [x, ledge(x, z) + 0.0002, z], UP, [[0, 0.0046], [0.0011, 0.0028]], 7);
+  for (const [x, z] of spots) turned(x < 1.3 ? twin : left, SHEET, [x, ledge(x, z) + 0.0002, z], UP, [[0, 0.0046], [0.0011, 0.0028]], 7);
   // Two holes in raised places, and a plug of rubber
   for (const [x, z] of [[1.166, 0.63], [1.273, 0.628]]) { const y = ledge(x, z); turned(twin, SHEET, [x, y - 0.0005, z], UP, [[0, 0.0145], [0.0016, 0.012], [0.0018, 0.0044, 1]], 14, 0); flat(twin, NIGHT, over(x, y, z), 0.0012, dots(0, 0, 0.0045, 9)); }
-  turned(twin, RUBBER, [1.562, ledge(1.562, 0.545) - 0.0004, 0.545], UP, [[0, 0.0095], [0.0014, 0.0088], [0.0018, 0.006], [0.0012, 0.0035]], 12);
+  turned(left, RUBBER, [1.562, ledge(1.562, 0.545) - 0.0004, 0.545], UP, [[0, 0.0095], [0.0014, 0.0088], [0.0018, 0.006], [0.0012, 0.0035]], 12);
 
   // The front end of that sheet, then the wall behind the lamps
   // Its foot leans forward, out of the way of the black sheet around the wheel: or one sees it from outside, beside the tyre
-  const KNEE = 0.41, FOOT = 1.63, end = [...row(PIT).slice(3, -1).filter(([, , z]) => z <= wide + 0.005), [PIT, KNEE, 0.4126]];
-  for (let i = 1; i < end.length; i++) {
-    const [a, b] = [end[i - 1], end[i]], [p, q] = [a, b].map(([, , z]) => [PIT, KNEE, z]);
-    twin.look(SHEET, i === end.length - 1 ? [a, b, p] : [a, b, q, p], AHEAD);
-    twin.look(SHEET, [p, q, [FOOT, floor, q[2]], [FOOT, floor, p[2]]], AHEAD);
+  const KNEE = 0.41, FOOT = 1.63;
+  for (const [pen, high] of [[left, ledge], [right, shelf]]) {
+    const end = [...row(PIT, high).slice(3, -1).filter(([, , z]) => z <= wide + 0.005), [PIT, KNEE, 0.4126]];
+    for (let i = 1; i < end.length; i++) {
+      const [a, b] = [end[i - 1], end[i]], [p, q] = [a, b].map(([, , z]) => [PIT, KNEE, z]);
+      pen.look(SHEET, i === end.length - 1 ? [a, b, p] : [a, b, q, p], AHEAD);
+      pen.look(SHEET, [p, q, [FOOT, floor, q[2]], [FOOT, floor, p[2]]], AHEAD);
+    }
   }
   twin.look(SHEET, [[PIT, KNEE, 0.4126], [PIT, floor, 0.4126], [FOOT, floor, 0.4126]], [0, 0, -1]);
   const line = [PIT, 1.69, 1.755, 1.824, 1.862].map((x) => { const [y, z] = at(x); return [[x, y, z], [x, y - 0.03, z - 0.004], [x, y - 0.045, Math.min(z - 0.02, wide)], [x, KNEE, wide], [Math.max(x, FOOT), floor, wide]]; });
   loft(twin, SHEET, line, { closed: false, out: LEFT, of: (_, i) => (i > 2 ? BLACK : SHEET) }); // its foot is seen from the side, below the bumper
   // The end of the frame that carries the engine: a beam of sheet from the wheel to the lamps
   loft(twin, SHEET, [PIT - 0.01, 1.7, 1.8, 1.856].map((x) => [[x, 0.36, 0.412], [x, 0.482, 0.412], [x, 0.49, 0.416], [x, 0.494, 0.424], [x, 0.494, 0.468], [x, 0.49, 0.476], [x, 0.482, 0.48], [x, 0.36, 0.48]]), { closed: false, out: UP });
-  for (const x of [1.63, 1.73]) screw(twin, [x, 0.4938, 0.446], UP, 0.0065, GOLD);
+  for (const x of [1.63, 1.73]) screw(left, [x, 0.4938, 0.446], UP, 0.0065, GOLD);
+  // On the right one a dark plate under the battery, held by a yellow bolt
+  pebble(right, soot(0x34302b), over(1.63, 0.4945, 0.43), [[0.034, -0.052], [0.002, -0.054], [-0.03, 0.026], [-0.041, 0.064], [0.008, 0.06], [0.03, 0.012]], [[0, -0.024], [0, 0.0016], [0.0012, 0.0028]], { back: true });
+  nut(right, [1.642, 0.4972, 0.428], UP, 0.0066, 0.004);
   // Black behind the grille and the lamps, or light paint would shine through them
   const front = [[1.862, at(1.862)[0], wide], ...ring.slice(13).map(([x, y, z]) => [x, y, Math.min(z, wide)])];
   for (let i = 1; i < front.length; i++) {
     const [a, b] = [front[i - 1], front[i]], down = ([x, y, z]) => [clear(x, y, z), floor, z];
     twin.look(BLACK, [a, b, down(b), down(a)], [-1, 0, 0]);
   }
-  twin.look(BLACK, [[0.862, floor, 0], [0.862, floor, 0.413], [PIT, floor, 0.413], [PIT, floor, 0]], UP);
-  // In front of the engine there is no floor: one looks down on the road. z: how far that opening goes to the side
-  const foot = front.map(([x, y, z]) => [clear(x, y, z), floor, z]), k = foot.findIndex(([, , z]) => z < 0.4), side = foot[k][2], [from, to] = [1.652, 1.806];
-  twin.look(BLACK, [[PIT, floor, side], [PIT, floor, wide], ...foot.slice(0, k + 1)], UP);
-  twin.look(BLACK, [[PIT, floor, 0], [PIT, floor, side], [from, floor, side], [from, floor, 0]], UP);
-  twin.look(BLACK, [[to, floor, 0], [to, floor, side], ...foot.slice(k)], UP);
+  const dirt = soot(0x3b352e);
+  twin.look(dirt, [[0.862, floor, 0], [0.862, floor, 0.413], [PIT, floor, 0.413], [PIT, floor, 0]], UP);
+  // Around the hole
+  const [from, to, side] = hole, foot = front.map(([x, y, z]) => [clear(x, y, z), floor, z]), k = foot.findIndex(([, , z]) => z < side), cut = mix3(foot[k - 1], foot[k], (foot[k - 1][2] - side) / (foot[k - 1][2] - foot[k][2]));
+  twin.look(dirt, [[PIT, floor, side], [PIT, floor, wide], ...foot.slice(0, k), cut], UP);
+  twin.look(dirt, [[PIT, floor, 0], [PIT, floor, side], [from, floor, side], [from, floor, 0]], UP);
+  twin.look(dirt, [[to, floor, 0], [to, floor, side], cut, ...foot.slice(k)], UP);
   for (const [a, b, way] of [[[from, 0], [from, side], AHEAD], [[to, 0], [to, side], [-1, 0, 0]], [[from, side], [to, side], LEFT]]) twin.look(BLACK, [[a[0], floor, a[1]], [b[0], floor, b[1]], [b[0], floor - 0.03, b[1]], [a[0], floor - 0.03, a[1]]], way);
   // Across the car below the engine a beam of sheet, on it lies the rack of the steering
   loft(twin, SHEET, [0, 0.413].map((z) => [[1.283, floor], [1.287, 0.392], [1.293, 0.399], [1.301, 0.402], [1.382, 0.402], [1.39, 0.399], [1.396, 0.392], [1.4, floor]].map(([x, y]) => [x, y, z])), { closed: false, out: UP });
@@ -106,10 +119,11 @@ function bulkhead({ out, body, ring }) {
     return [[ex - 0.008, ey - 0.0125], [ex + 0.001, ey - 0.0128], [ex + 0.0045, ey - 0.0145], ...ys.map((y) => [x + dent(y, z), Math.min(y, ey - 0.0165)]), [x, 0.753], [x + 0.0035, 0.7478], [x + 0.008, 0.7462], [x + 0.0095, 0.7445], [x + 0.0095, 0.7395], [x + 0.012, 0.7372], [x + 0.0165, 0.7362], [x + 0.0175, 0.7345], [x + 0.016, 0.7325], [WALL + 0.012, 0.729], [WALL + 0.002, 0.722], [WALL, 0.712], [WALL + 0.018, 0.7], [WALL + 0.0225, 0.694], [WALL + 0.018, 0.687], [WALL + 0.002, 0.676], [WALL, 0.66], [WALL, 0.5], [WALL, 0.3]].map(([p, q]) => [p, q, z]);
   }), { closed: false, out: AHEAD });
   // At both ends the face goes on over the sheets of the wheels, and leans back there
-  loft(twin, SHEET, [0.43, 0.46, 0.49, 0.52, 0.56, 0.6, 0.64, 0.676].map((z) => {
+  const ends = [0.43, 0.46, 0.49, 0.52, 0.56, 0.6, 0.64, 0.676].map((z) => {
     const [ex, ey] = edgeAt(z), q = Math.min(z, 0.64), low = (x) => ledge(x, q), t = soft(0.43, 0.52, z);
     return [[ex - 0.008, ey - 0.0125, z], [ex + 0.001, ey - 0.0128, z], [ex + 0.0045, ey - 0.0145, z], [mix(ex + 0.005, 1.1, t), mix(ey, low(1.08), 0.35), z], [mix(ex + 0.005, 1.082, t), low(1.08) + 0.014, z], [mix(ex + 0.006, 1.083, t), low(1.083) + 0.005, z], [mix(ex + 0.012, 1.09, t), low(1.09) + 0.0012, z], [mix(ex + 0.03, 1.108, t), low(1.108) - 0.003, z]];
-  }), { closed: false, out: AHEAD });
+  });
+  for (const [from, to] of [[0, 3], [2, 8]]) loft(twin, SHEET, ends.map((places) => places.slice(from, to)), { closed: false, out: AHEAD });
   // The seam there, a thin fold
   loft(twin, SHEET, [0.44, 0.47, 0.5, 0.53, 0.57, 0.61, 0.645].map((z, i, all) => { const x = mix(1.128, 1.0955, soft(0.43, 0.52, z)), e = i === 0 || i === all.length - 1 ? 0.2 : 1; return [[-0.0042, -0.001], [-0.0026, 0.0024], [0, 0.0034], [0.0026, 0.0024], [0.0042, -0.001]].map(([d, h]) => [x + d, ledge(x + d, z) + 0.0012 + h * e, z]); }), { closed: false, out: UP });
   // The strip of rubber
@@ -133,7 +147,7 @@ function bulkhead({ out, body, ring }) {
   // The cover over the joint of the steering, and the bellows of its rack
   turned(pen, soot(0x33353a), [WALL + 0.02, 0.5, 0.2], [0.86, 0.5, 0], [[-0.03, 0.05], [0.02, 0.0495], [0.022, 0.0515], [0.026, 0.0495], [0.055, 0.044], [0.078, 0.032], [0.09, 0.014]], 20);
   for (const s of [1, -1]) {
-    turned(pen, HOSE, [1.2475, 0.45, 0.41 * s], [0, 0, -s], [[0, 0.013], [0.055, 0.013], [0.06, 0.02], ...Array.from({ length: 21 }, (_, i) => [0.066 + i * 0.0092, i % 2 ? 0.0325 : 0.0245]), [0.258, 0.026], [0.262, 0.0225], [0.4, 0.0225]], 16, 0);
+    turned(pen, HOSE, [1.2475, 0.45, 0.41 * s], [0, 0, -s], [[0, 0.013], [0.055, 0.013], [0.06, 0.02], ...Array.from({ length: 17 }, (_, i) => [0.066 + i * 0.0115, i % 2 ? 0.033 : 0.0235]), [0.258, 0.026], [0.262, 0.0225], [0.4, 0.0225]], 12, 0);
     pen.box(DARK, 1.215, 1.29, 0.4, 0.474, s * 0.115 - 0.014, s * 0.115 + 0.014, 'xXYzZ');
   }
 
