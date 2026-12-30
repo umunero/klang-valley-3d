@@ -13,7 +13,7 @@ self.onmessage = async ({ data: job }) => {
     return;
   }
   try {
-    const steps = makeTile(await readTile(job), job, terrain);
+    const steps = makeTile(await readTile(job, terrain), job, terrain);
     let at;
     do at = steps.next();
     while (!at.done);
