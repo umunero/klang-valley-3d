@@ -406,8 +406,9 @@ export function movingShape({ id, dressed = true }) {
   else engineOf({ spec, ways, out, joints, bonnet, skin });
   flapOf({ spec, out, joints, on });
 
-  const solid = out.b.data(), glass = out.g.data();
-  return { solid, glass, joints };
+  // The directions get 16 bits instead of 8: this car is looked at from near by, and with 8 its panes and doors would mirror sky and trees in small steps
+  const packed = (build) => ({ ...build.data(), dir: Int16Array.from(build.dir, (v) => Math.max(-32767, Math.min(32767, Math.round(v * 258)))) });
+  return { solid: packed(out.b), glass: packed(out.g), joints };
 }
 
 // ---------- doors ----------
