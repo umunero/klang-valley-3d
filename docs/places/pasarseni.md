@@ -58,6 +58,7 @@ Does it stand there in reality, or is it a mistake of the map? **It stands there
 | Kasturi Walk, Guan Di temple, Sin Sze Si Ya temple | klia2, Wikivoyage | not built | Open. |
 | Jalan Panggong, the houses opposite Entrance A | Photos of 2019 to 2021 | Ten houses, the pavement and the marks on the road, built on 28 December 2026 with real shapes, after a drawing that the owner said yes to | See [jalanpanggong.md](jalanpanggong.md), also for what is a guess. |
 | Street in front of the entrances | OSM | Yellow paving, post with the letter, signposts to Petaling Street, the temple, the LRT, the bus hub, Central Market. | Real signs, bus stops, crossings: not checked on the spot. Paving lines are short and guessed. |
+| The tunnel mouth of the LRT beside the river, 300 m north of the station | OSM (30 December 2026): a path right over the tracks, up to a place where the footbridge to Dayabumi and three stairs meet | The tunnel goes on below that place. The path leads up on its roof, 2.6 m over the ground, and from there one gets on to the bridge and down three stairs | No photo is known. The heights are a guess, as low as the trains allow. At its west end the bridge may lead straight on to the square of Dayabumi, here a ramp and stairs lead down. |
 | Confucian school, Dayabumi, GPO | – | not built | Open. |
 
 ## The way on foot (Exit C)

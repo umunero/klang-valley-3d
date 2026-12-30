@@ -18,6 +18,8 @@ export const BARE = 16;
 const SLIM = 30; // metres: no shop house is as high, so a house of shops of this height is a tower
 const BIG = 4200; // square metres: a shopping centre, not a tower, unless it is higher than TALL
 const TOUCH = 1.5, FOOT = 20; // metres: how close outlines touch, and how far the foot of a tower reaches
+const UNDER = 0.5; // metres: so deep below the ground a house begins
+const SLOPE = 3; // metres: from so much difference of the ground on, each wall of a house goes only as deep as the ground beside it needs. Else it would hang into a tunnel below the hill
 
 // Kinds of surface.
 const WALL = 0, ROOF = 1, TILED = 2, PLAIN = 3;
@@ -108,7 +110,7 @@ export function standOf(b, ground) {
     if (g > high) high = g;
   }
   const floor = (low + high) / 2, grounded = b.min <= 0 && b.from === undefined;
-  return { floor, grounded, top: b.to ?? floor + b.h, bottom: b.from ?? (grounded ? low - 0.5 : floor + b.min) };
+  return { floor, grounded, top: b.to ?? floor + b.h, bottom: b.from ?? (grounded ? low - UNDER : floor + b.min) };
 }
 
 // Does one bump into its walls? Not where a house hangs over the ground: people walk below it.
@@ -146,7 +148,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
 
   for (let at = 0; at < houses.length; at++) {
     if (unseen.house[at]) continue;
-    const { b, area, cx, cz, floor, top, bottom } = houses[at], outer = b.rings[0];
+    const { b, area, cx, cz, floor, top, bottom, grounded } = houses[at], outer = b.rings[0], steep = grounded && floor - bottom > SLOPE / 2 + UNDER;
     const seed = noise(ox + cx, oz + cz);
     const row = noise(Math.floor((ox + cx) / 58), Math.floor((oz + cz) / 58), 3); // the same for a whole row of houses
     const style = lookOf(b, area, ox + cx, oz + cz, seed);
@@ -192,11 +194,16 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
           if (unseen.wall[first + i]) continue;
           const bare = tower || (beside.length > 0 && atFoot(beside, (ax + bx) / 2, (az + bz) / 2));
           const code = bare ? style + BARE : style;
-          const v0 = (bottom - floor) * 50, v1 = b.to === undefined ? b.h * 50 : (top - floor) * 50;
-          const p = mesh.vert(bx, bottom, bz, dz, 0, -dx);
+          let low = bottom;
+          if (steep) {
+            low = Infinity;
+            for (let q = 0, n = Math.ceil(len / 8); q <= n; q++) low = Math.min(low, ground(ax + ((bx - ax) * q) / n, az + ((bz - az) * q) / n) - UNDER);
+          }
+          const v0 = (low - floor) * 50, v1 = b.to === undefined ? b.h * 50 : (top - floor) * 50;
+          const p = mesh.vert(bx, low, bz, dz, 0, -dx);
           mesh.setA(ub, v0);
           put(color, WALL, cells, code);
-          mesh.vert(ax, bottom, az, dz, 0, -dx);
+          mesh.vert(ax, low, az, dz, 0, -dx);
           mesh.setA(ua, v0);
           put(color, WALL, cells, code);
           mesh.vert(ax, top, az, dz, 0, -dx);

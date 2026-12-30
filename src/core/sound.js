@@ -804,9 +804,9 @@ export class Sound {
   }
 }
 
-// Is this place on a train's way inside a tunnel?
+// Is this place on a train's way under a roof?
 function deep(path, s) {
-  const list = path.deep;
+  const list = path.dark;
   for (let i = 0; i < list.length; i++) if (s >= list[i][0] && s <= list[i][1]) return true;
   return false;
 }

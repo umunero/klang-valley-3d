@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { resting } from '../core/settle.js';
-import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onFloor, onWay, pastHead, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onFloor, onWay, pastHead, stationLayout, toWorld, tubesAt } from '../../shared/station.js';
 import { LANDINGS } from '../../shared/links.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { clamp, time } from '../core/math.js';
@@ -27,6 +27,7 @@ import { doorsOf } from './network.js';
 import { passages } from './passage.js';
 import { ROOF, Rooms, roofFrom, roomsOf, stairRoofFrom, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
+import { DECK, SHELL, TOP, wallRound } from './tube.js';
 import { HALF, LANE as WAY, MACHINES, RAIL, SHOP, THICK, bridgeDoors, doorOf, endsOf, gatesOf, passes, planOf, shopAt, ticketsOf, turnsBetween } from './turns.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
@@ -2169,32 +2170,35 @@ function* underRooms(t) {
         b.face(k1 < 0 ? c : c.reverse());
       }
     }
-    // The space for the trains, a little longer than the room.
-    const dim = look.tunnel ?? 0.3;
+    // The space for the trains, up to where the round tubes begin.
+    const dim = look.tunnel ?? 0.3, far = tubesAt(st);
     b.always = Math.min(0.6, look.tunnel ?? 0.6);
     for (const e of [0, 1]) {
       yield;
       if (p.edges[e] < 0) continue;
       const lane = track(p.edges[0] >= 0 && p.edges[1] >= 0 ? e : p.edges[e]);
       const k1 = e ? 1 : -1;
-      const long = range(-st.platform / 2 - 15, st.platform / 2 + 15, 6);
+      const long = range(-far, far, 6), z = (u, d) => L.at(lane, u) + d, wall = 2.35 * k1, near = -(st.width / 2 + 0.12) * k1; // from the track to the wall behind it, and to the one below the platform
       for (let k = 1; k < long.length; k++) {
         const [u0, u1] = [long[k - 1], long[k]];
-        const z = (u, d) => L.at(lane, u) + d;
-        const far = 2.35 * k1, near = -(st.width / 2 + 0.12) * k1;
         b.use(0x6f7376, KIND.concrete, { lit: dim });
-        b.face([[u0, dy - 0.4, z(u0, far)], [u1, dy - 0.4, z(u1, far)], [u1, R, z(u1, far)], [u0, R, z(u0, far)]]);
-        b.face([[u0, R - 0.1, z(u0, far)], [u1, R - 0.1, z(u1, far)], [u1, R - 0.1, z(u1, near)], [u0, R - 0.1, z(u0, near)]]);
+        b.face([[u0, dy - 0.4, z(u0, wall)], [u1, dy - 0.4, z(u1, wall)], [u1, R, z(u1, wall)], [u0, R, z(u0, wall)]]);
+        b.face([[u0, R - 0.1, z(u0, wall)], [u1, R - 0.1, z(u1, wall)], [u1, R - 0.1, z(u1, near)], [u0, R - 0.1, z(u0, near)]]);
         b.face([[u0, dy - 0.4, z(u0, near)], [u1, dy - 0.4, z(u1, near)], [u1, F, z(u1, near)], [u0, F, z(u0, near)]]);
         if (!whole && Math.abs((u0 + u1) / 2) < L.long && k % 2) {
           const u = (u0 + u1) / 2;
-          sign(t, t.ads, poster(k + st.id), [u, F + 0.35, z(u, far - k1 * 0.05)], 1.0, 1.95, k1 > 0 ? 'z' : 'Z');
+          sign(t, t.ads, poster(k + st.id), [u, F + 0.35, z(u, wall - k1 * 0.05)], 1.0, 1.95, k1 > 0 ? 'z' : 'Z');
         }
       }
+      b.use(0x6f7376, KIND.concrete, { lit: dim });
       // A room that ends before the tunnel begins: from its end wall on there is a wall beside the track.
-      if (end < st.platform / 2 + 8) for (const [u0, u1] of [[long[0], -end], [end, long.at(-1)]]) {
-        const z = (u) => L.at(lane, u) - (st.width / 2 + 0.12) * k1;
-        b.use(0x6f7376, KIND.concrete, { lit: dim }).face([[u0, dy - 0.4, z(u0)], [u1, dy - 0.4, z(u1)], [u1, R, z(u1)], [u0, R, z(u0)]]);
+      if (end < far) for (const [u0, u1] of [[-far, -end], [end, far]]) b.face([[u0, dy - 0.4, z(u0, near)], [u1, dy - 0.4, z(u1, near)], [u1, R, z(u1, near)], [u0, R, z(u0, near)]]);
+      // The wall round the opening of the tube, and beside it what closes the rest of the tube for those who come along it.
+      const [v0, v1] = [near, wall].sort((p, q) => p - q);
+      for (const k of [-1, 1]) {
+        const u = far * k, on = (piece, more) => b.face(piece.map(([v, y]) => [u + more * k, dy + y, z(u, v)]));
+        for (const piece of wallRound(v0, v1, DECK - 0.05, R - dy)) on(piece, 0);
+        for (const [p, q] of [[-SHELL, v0], [v1, SHELL]]) on([[p, DECK - 0.1], [q, DECK - 0.1], [q, TOP + 0.2], [p, TOP + 0.2]], 0.03); // not where the end wall of the platform stands
       }
     }
     b.always = 0.6;
