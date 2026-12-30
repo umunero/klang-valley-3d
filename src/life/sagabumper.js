@@ -118,7 +118,9 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
   // The indicators: orange glass that lies a little deeper at its foot, wider round at its lower outer corner, and two screws. The paint goes down to it in a slope, widest below it, where it looks up into the light
   const at3 = (z, y) => [paintAt(y, z), y, z], q = 0.4541, lamp = plane(add(mix3(at3(0.46, q), at3(0.614, q), 0.5), [-0.0022, 0, 0]), sub(at3(0.46, q), at3(0.614, q)), add(sub(at3(0.537, 0.48), at3(0.537, 0.432)), [0.0034, 0, 0]));
   const shape = (u, v) => arcs([[-u, -v, 0.013], [u, -v, 0.0045], [u, v, 0.0045], [-u, v, 0.0055]], 4), foot = shape(0.0773, 0.0267), slope = [[0, 0], [0.18, 0.0004], [0.85, 0.0029], [1, 0.004], [1, 0.0088]].map(([t, h]) => HOLLOW.map(([z, y], i) => add(mix3([paintAt(y, z) - 0.0009, y, z], lamp(...foot[i], 0.0013), t), lamp.out, -h)));
+  out.dim = paint; // without that it counts as the edge of a gap, and is black
   loft(twin, PAINT, slope, { out: lamp.out });
+  out.dim = null;
   indicator(out, BONE.body, lamp, shape(0.0768, 0.0262), [[0, -0.008], [0, -0.0024], ...edge(0.0036, 0.0012)], 0);
   for (const e of [-1, 1]) turned(twin, CHROME, lamp(e * 0.067, 0.0045, 0.0007), lamp.out, [[0, 0.0034], [0.0012, 0.0034], [0.002, 0.0022]], 8, 1);
 }

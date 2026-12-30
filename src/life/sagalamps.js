@@ -80,7 +80,7 @@ vec3 bowlLight(vec3 v, float c, float s) {
   float high = asin(clamp(w.y, -1.0, 1.0)) - asin(clamp(toSun.y, -1.0, 1.0)), aside = acos(clamp(dot(normalize(w.xz + 1e-4), normalize(toSun.xz + 1e-4)), -1.0, 1.0));
   float field = sin(v.y * 9.0 - v.z * 4.0 + 0.6) + 0.8 * sin(v.z * 8.0 + v.y * 5.0);
   far = mix(far, over * 0.75, 0.72);
-  far = mix(vec3(dot(far, vec3(0.3, 0.5, 0.2))), far, 0.6) * vec3(0.9, 1.02, 1.12) * mix(0.6, 1.0, smoothstep(-0.5, -0.35, field));
+  far = mix(vec3(dot(far, vec3(0.3, 0.5, 0.2))), far, 0.45) * vec3(1.0, 1.13, 1.22) * mix(0.6, 1.0, smoothstep(-0.5, -0.35, field));
   return far + dot(over, vec3(0.3, 0.5, 0.2)) * 1.8 * smoothstep(0.8, 0.95, field) + uSunPower * sunLeft * 4.5 * exp(-high * high / 0.035 - aside * aside / 0.8);
 }
 vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, vec3 tone) {
@@ -104,7 +104,7 @@ vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, 
     float step_ = smoothstep(0.0, 0.05, w) * smoothstep(0.38, 0.32, w), hot = smoothstep(0.15, 0.06, abs(w - 0.49)) * smoothstep(-0.6, -0.25, u) * smoothstep(0.8, 0.3, u) + smoothstep(-0.78, -0.6, w) * smoothstep(0.0, -0.14, w) * smoothstep(1.0, 0.5, u);
     vec3 light = mix(vec3(dot(sky, vec3(0.3, 0.5, 0.2))), sky, 0.6) * 0.5 * (1.0 + (0.25 + 0.5 * step_) * rib + 0.7 * strip) * (1.0 - 0.6 * step_) + day * 0.42 * hot * (1.0 + 0.14 * rib + 0.4 * strip);
     light = mix(light, light * vec3(1.35, 0.85, 0.5), smoothstep(0.07, 0.03, abs(v - 0.15)) * (1.0 - u * u) * 0.8);
-    return tone * light * (0.25 + 0.75 * smoothstep(1.0, 0.94, abs(v))) + fire * 0.6 * (0.3 + 1.1 * hot);
+    return tone * light * (0.25 + 0.75 * smoothstep(1.0, 0.94, abs(v))) + fire * (0.1 + 1.1 * exp(-(v - 0.1) * (v - 0.1) * 4.0 - u * u * 2.0)) * (1.0 + 0.3 * rib);
   }
   // The head lamp. Its ribs lie the same way on both sides of the car, not mirrored: gx counts to the right. Fine upright ones above, wide ones below that, and in one part wide ones that lean. No rib is quite like the next: strip. From
   // further away one does not see them any more, but they blur what lies behind them sideways
@@ -117,7 +117,8 @@ vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, 
   vec2 box = vec2(0.1175, 0.0545), mid_ = vec2(0.007, 0.0275), wide = vec2(0.152, 0.092);
   float deep = 0.062, gap = max(p.x - bowl.x + 0.022, 0.004), ahead = max(-d.x * sign(n.x), 0.25);
   vec3 light = vec3(0.0), edge_ = (openSky(normalize(vec3(c, 0.9, s)), 0.3) + uSunPower * sunny) * 0.62, wall_ = openSky(normalize(vec3(c, 1.3, s)), 0.3);
-  wall_ = mix(vec3(dot(wall_, vec3(0.3, 0.5, 0.2))), wall_, 0.65);
+  wall_ = mix(vec3(dot(wall_, vec3(0.3, 0.5, 0.2))), wall_, 0.55);
+  float in_ = 0.0;
   // The cap before the bulb, its bright edge, and its shade in the bowl
   vec2 h = q - vec2(0.0035, -0.002) + (vec2(d.z * side, d.y) + rib * 0.1) / ahead * (gap + 0.024) - mid_, kb = abs(h) - vec2(0.015 - 0.12 * max(h.y, 0.0), 0.005);
   float cap = length(max(kb, 0.0)) + min(max(kb.x, kb.y), 0.0) - 0.014, round2 = (1.0 + 1.0 * smoothstep(0.0024, 0.0006, abs(cap + 0.0022))) * (1.0 - 0.5 * step(0.0, cap) * smoothstep(0.006, 0.0, cap));
@@ -128,6 +129,7 @@ vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, 
       light += 0.5 * wall_ * (0.24 + 0.7 * smoothstep(-0.03, 0.055, at_.y)) * (0.7 + 0.6 * hash(vec3(floor(at_.x / 0.004), 1.0, side)));
       continue;
     }
+    in_ += 0.5;
     vec3 way, one = vec3(0.7), look_, into = normalize(vec3(-1.0, v.y, v.x));
     vec2 e0 = (at_ - mid_) / wide, g = v / wide, reach = (sign(v) * box - at_) / (abs(v) + 1e-4) * sign(v);
     float A = deep * dot(g, g), B = 1.0 + 2.0 * deep * dot(e0, g), C = deep * (1.0 - dot(e0, e0)), u = A < 1e-5 ? C / B : (sqrt(max(B * B + 4.0 * A * C, 0.0)) - B) / (2.0 * A), wall = max(min(reach.x, reach.y), 0.0);
@@ -151,6 +153,7 @@ vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, 
   light = mix(light, wall_ * 0.3, step(0.0, q.y) * smoothstep(0.0065, 0.0045, left_.y));
   light *= 0.3 + 0.7 * smoothstep(0.0, 0.002, min(left_.x, left_.y));
   vec2 far_ = q - mid_;
-  return tone * light + fire * (0.45 + 2.6 * exp(-dot(far_, far_) / 0.0018)) * (1.0 + 0.25 * turn_);
+  float r2 = dot(far_, far_);
+  return tone * light + fire * (0.06 + in_ * (0.12 + 0.9 * exp(-r2 / 0.007) + 2.4 * exp(-r2 / 0.0014))) * (1.0 + 0.4 * turn_);
 }
 `;
