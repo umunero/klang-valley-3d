@@ -18,7 +18,7 @@ const KIND = Object.fromEntries(Object.entries(PLAN).map(([k, v]) => [AREA[k], v
 
 const ROOM = 2.2; // metres beside a street where no tree stands
 
-const BLOCKED = new Set(['water', 'track', 'pitch', 'court', 'pool', 'apron', 'runway'].map((k) => AREA[k]).concat(99));
+const BLOCKED = new Set(['water', 'track', 'pitch', 'court', 'pool', 'apron', 'runway'].map((k) => AREA[k]));
 
 export const LEAFY = 0, PALM = 1;
 

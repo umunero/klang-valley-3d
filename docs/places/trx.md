@@ -27,7 +27,7 @@ other, it swings out by up to 1.5 m first. The same was done on both sides of Am
 
 - **The heights are not the real ones.** Nobody has measured these tunnels. They are only so far apart that they fit. The station and its platforms are as before.
 - The list is `BENDS` in [scripts/lib/settle.mjs](../../scripts/lib/settle.mjs), `npm run data:stations` lays the tracks. When the real heights are known, they go in there.
-- Two tunnels closer together than they are wide (on many lines) have straight walls between them, see `tubeWall()` in [src/transit/track.js](../../src/transit/track.js).
+- Two tunnels closer together than they are wide (on many lines) have straight walls between them, see `tubeWall()` in [src/transit/tube.js](../../src/transit/tube.js).
 - `tests/tunnels.test.js` looks at all tunnels of all lines: none may stand more than 2 cm in another one.
 - How the ends of the tunnels are built, what was checked and what is open: [handover/tunnels.md](../handover/tunnels.md).
 

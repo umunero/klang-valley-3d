@@ -13,7 +13,7 @@ import { plantTrees } from './plants.js';
 import { buildRoads } from './roads.js';
 import { shoresOf } from './shores.js';
 import { intoSquares } from './sorting.js';
-import { beyond, decode, rimOf } from './tile.js';
+import { HOLE, beyond, decode, rimOf } from './tile.js';
 import { indexPavements, indexShores, indexWalls } from './walls.js';
 import { findWay } from './ways.js';
 
@@ -66,21 +66,22 @@ function pave(tile) {
 // job.way: only a way on foot, { from, to }.
 // job.jam: only the lanes for the cars in the jams, on these streets.
 // job.holes, job.cuts: openings in the ground, see world.js. They are cut out of its shape: see-through places in its picture have
-// a soft edge, and that looks like water. job.bare: openings only in streets, paths and pavements, the ground stays. job.under: where ways lie close below it.
+// a soft edge, and that looks like water. job.rails: the same over tracks in a cutting. job.bare: openings only in streets, paths and pavements, the ground stays.
+// job.under: where ways lie close below it.
 export function* makeTile(tile, job, terrain) {
   if (job.map) return { image: paintMap(tile, job.size, job.paper) };
   if (job.way) return { way: yield* findWay(tile, job.way, terrain) };
   if (job.jam) return { jams: jamPieces(tile, job.jam, (x, z) => terrain.at(tile.ox + x, tile.oz + z)) };
   const { detail, plain } = job, place = { x: 0, z: 0, size: TILE }; // for the squares, see sorting.js
   const near = detail === 2;
-  const cuts = [...(job.holes ?? []), ...(job.cuts ?? [])], open = [...cuts, ...(job.bare ?? [])];
+  const cuts = [...(job.holes ?? []), ...(job.cuts ?? [])], gone = [...cuts, ...(job.rails ?? [])], open = [...gone, ...(job.bare ?? [])];
   const real = (list) => list.filter((b) => !replaced(b.rings[0], tile.ox, tile.oz));
   const city = { ...tile, buildings: real(tile.buildings), all: tile.buildings };
   const walls = [];
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
   yield;
-  const ground = groundMesh(tile, terrain, cuts, job.under);
+  const ground = groundMesh(tile, terrain, gone, job.under);
   ground.uv = new Float32Array((ground.pos.length / 3) * 2);
   for (let i = 0; i < ground.uv.length / 2; i++) {
     ground.uv[i * 2] = ground.pos[i * 3] / TILE;
@@ -88,7 +89,7 @@ export function* makeTile(tile, job, terrain) {
   }
   ground.squares = yield* intoSquares(ground, { place });
   const image = paintGround(tile, job.paint, detail, trees);
-  for (const ring of cuts) tile.areas.push({ kind: 99, rings: [ring] }); // no grass there, and a hole on the map
+  for (const ring of gone) tile.areas.push({ kind: HOLE, rings: [ring] }); // no grass there
   yield;
   const buildings = buildBuildings(city, terrain, detail, near ? walls : null, plain);
   yield;

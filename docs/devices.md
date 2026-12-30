@@ -6,7 +6,7 @@ Add a line for every device you try, newest first. How to do it: [job 1](NEXT.md
 
 ## Real devices
 
-Only the first seven lines are from the city of today, without other people and cars. The other devices still had them to show, so
+Only the first eight lines are from the city of today, without other people and cars. The other devices still had them to show, so
 they have less to do now: see [below](#without-people-and-cars).
 
 **Lines with a star are older than one more repair and have to be measured again.** Until then trees and street lamps close to
@@ -14,6 +14,7 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-30 | iPhone, window of 393 × 793 at 3, the published page, one run | Safari 27.3.1 | 59 to 60 (monorail 56) | 99 to 100 % (monorail 98 %) | medium | none |
 | 2026-12-28 | iPhone with iOS 27.3.1, window of 393 × 671 at 3, the published page, one run | Chrome 159, on an iPhone the same engine as Safari | 60 (park 58) | 99 to 100 % (park 97 %) | low | none |
 | 2026-12-28 | Surface Pro 7+ on its own screen, window of 1368 × 777 at 2, the published page, one run | Chrome 159 | 59 to 60 (monorail 58) | 99 to 100 % (monorail 97 %) | medium | none |
 | 2026-12-25 | Surface Pro 7+, Intel i5-1135G7 with Iris Xe, on its charger, battery full, window of 1366 × 768, three runs | Chrome 159, hidden | 59 to 60 (monorail 57 to 58) | 97 to 98 % (monorail 94 to 96 %) | medium, chosen by the game | none |
@@ -36,10 +37,15 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 25 December its start took 9.1 s. At the end of the check, after the ride on the monorail, it had the least sharp picture there is (0.58 dots for one dot of the page). Even so "medium" looks nicer there
 than "low", see [What looks nicer](#what-looks-nicer).
 
+**An iPhone on 30 December 2026** is the first one here with "medium", so with shadows of the sun and fuller trees. It was about as smooth as "low" two days before: only the monorail had 56 pictures a
+second instead of 60. The longest wait was 41 ms, and the picture had 1.45 to 1.70 dots for one dot of the page. It was ready after 4.3 s and had all details after 6.4 s: code 1.6 s, test of the chip
+1.6 s, streets 3.4 s, programs 4.2 s, first picture 4.3 s. Its chip got 1.24 points at the first visit and 0.97 at the end of the check. At the KLCC park the picture most likely stood still for about 3 s
+right after it arrived, see [At a new place](#at-a-new-place). The check does not go over the new crossing at Bukit Bintang, nor down into the MRT station.
+
 **The iPhone on 28 December 2026** was ready after 2.7 s and had all details after 3.8 s. Its processor got 0.92 points online. Over plain `http` it had been 0.16, so that came from the address, as
 guessed below. Its graphics chip got only 0.25 points, but it keeps 60 pictures a second with 1.70 dots for one dot of the page, and phones never get more. So the test of the chip is far too low
 there. "Automatic" went by it and stayed with "low" for good, without shadows of the sun. Now it goes by how the city really ran, so this phone should have "medium" at its second visit, see
-[job 4b](NEXT.md#4b-the-page-chooses-the-picture-quality-by-what-it-sees). With "medium" nobody has tried it yet.
+[job 4b](NEXT.md#4b-the-page-chooses-the-picture-quality-by-what-it-sees). On 30 December it was tried with "medium", see above.
 
 No tablet and no weak phone yet. The laptop was measured all day: in the afternoon it had 52 to 55 pictures a second and only 28 to
 36 on the monorail, in the evening 56 to 59 (see [At a new place](#at-a-new-place)), and without people and cars up to 60.
@@ -209,6 +215,14 @@ There were three causes:
 - On the monorail the game went down to 30 pictures a second, although a few dots less were enough for 60.
 
 On the levels "low" and "lowest" a jump to some stations, KLCC among them, stayed dark for 14 s. Now it takes 2 to 3 s there.
+
+**Since 30 December 2026 the check tells it, too**, in the line "On arriving": how long it was dark, and the longest time that the picture stood still after that. From half a second on it also stands above
+the small pictures. The other numbers are counted as before, so they can be compared with older ones.
+
+An iPhone gave the reason. Its picture of the KLCC park had 53/34/0 in brackets, on a laptop it is 88/63/0 (brightness, contrast, share of black). The view turns there all the time, and a laptop gets
+54/34/0 to 56/39/0 when it has turned a third less. So on the phone most likely about 3 seconds had passed without a picture after it arrived. With the pictures held back for 3.2 s, the old check said
+nearly the same on a laptop as on the phone: 60 a second, 99 % even, longest wait 33 ms. Nobody has seen it on the phone itself. **Open:** one more run on an iPhone, with the new line. If the picture does
+stand still there, `drawn()` in `src/city.js` may have stopped waiting for the graphics chip too early (after 3.5 s).
 
 ## Imitated devices
 

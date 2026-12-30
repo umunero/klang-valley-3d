@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { BENDS, read, settle } from '../scripts/lib/settle.mjs';
-import { BED, tubeWall } from '../src/transit/track.js';
+import { BED, tubeWall } from '../src/transit/tube.js';
 import { Network, Path } from '../src/transit/network.js';
 
 const data = read(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url))), network = new Network(data);
@@ -77,12 +77,12 @@ test('no tunnel stands in another one', () => {
 test('trains can climb the new stretches, and nobody feels a kink', () => {
   for (const { line, d, points } of BENDS) {
     const path = network.lines.find((l) => l.id === line).paths[d], at = ([x, z]) => path.s.reduce((b, s, i) => (Math.hypot(path.x[i] - x, path.z[i] - z) < Math.hypot(path.x[b] - x, path.z[b] - z) ? i : b), 0);
-    let was = null, way = null;
+    let was = null, way = null; // the direction is looked at only where a track was moved to the side: other entries change nothing but heights, also where the track of the map bends
     for (let s = path.s[at(points[0])] - 10; s < path.s[at(points.at(-1))] + 10; s += 10) {
       const [x, y, z] = path.at(s, []), [x1, y1, z1] = path.at(s + 10, []), slope = (y1 - y) / 10, turn = Math.atan2(z1 - z, x1 - x), where = `${line} ${d}, ${x.toFixed(0)}, ${z.toFixed(0)}`;
       assert.ok(Math.abs(slope) < 0.05, `${where}: ${(slope * 100).toFixed(1)} %`);
       if (was !== null) assert.ok(Math.abs(slope - was) < 0.015, `${where}: a kink of ${((slope - was) * 100).toFixed(1)} %`);
-      if (way !== null) assert.ok(Math.abs(Math.atan2(Math.sin(turn - way), Math.cos(turn - way))) < 0.1, `${where}: a bend of ${(turn - way).toFixed(3)}`);
+      if (way !== null && points.some((q) => q[3])) assert.ok(Math.abs(Math.atan2(Math.sin(turn - way), Math.cos(turn - way))) < 0.1, `${where}: a bend of ${(turn - way).toFixed(3)}`);
       [was, way] = [slope, turn];
     }
   }
@@ -90,12 +90,12 @@ test('trains can climb the new stretches, and nobody feels a kink', () => {
 
 test('the platforms lie where they were: a bend begins behind the end of a platform', () => {
   for (const { line, d, points } of BENDS) for (const [x, z] of points) {
-    for (const st of halls) if (st.codes[line]) assert.ok(Math.abs((x - st.x) * st.tx + (z - st.z) * st.tz) > 55 || Math.hypot(x - st.x, z - st.z) > 100, `${line} ${d}: ${x}, ${z} is at ${st.name}`);
+    for (const st of network.stations) if (st.codes[line]) assert.ok(Math.abs((x - st.x) * st.tx + (z - st.z) * st.tz) > st.platform / 2 + 7 || Math.hypot(x - st.x, z - st.z) > 100, `${line} ${d}: ${x}, ${z} is at ${st.name}`);
   }
-  for (const st of halls) for (const q of st.stops) {
+  for (const st of network.stations.filter((s) => s.kind === 'under' || s.sunken)) for (const q of st.stops) {
     if (!BENDS.some((b) => st.codes[b.line])) continue;
-    const path = network.lines[q.l].paths[q.d], h = path.at(q.s, [])[1];
-    for (const u of [-54, 54]) assert.ok(Math.abs(path.at(q.s + u, [])[1] - h) < 0.05 || q.edge, `${st.name}, direction ${q.d}`);
+    const path = network.lines[q.l].paths[q.d], h = path.at(q.s, [])[1], end = st.platform / 2 + 6;
+    for (const u of [-end, end]) assert.ok(Math.abs(path.at(q.s + u, [])[1] - h) < 0.05 || q.edge, `${st.name}, direction ${q.d}, ${u} m: ${(path.at(q.s + u, [])[1] - h).toFixed(2)}`);
   }
 });
 
