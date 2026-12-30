@@ -44,6 +44,8 @@ The price: 12 of 100 more triangles for the streets of a tile, most of them for 
   straight on to the other road (`toRoad()`), and a kerb goes around the corner.
 - **Between two roads with less than 25 cm of room** (`NARROW`) there is no pavement. Asphalt closes the gap: `close()`. Weak devices do not draw kerbs, but they know where one would be. So they close such a gap, too.
 - **Every end has a side.** Each edge of a part knows what it is (`EDGE`): the step up from a road, the back, a cut, or the start or end of a piece, where the next one may go on. `pave()` draws a side where nothing goes on.
+- **Black and white is only the side to the road** (since 30 December 2026). Before, the back of a pavement was painted, too, as one saw at yards and lawns that lie lower. The material paints a kerb where its third number,
+  how wide the pavement is, is more than 1 m; the back gets 1: `kerbstone()` and `lid()`.
 - **Beside a ramp** the pavement ends where the road is 10 cm above the ground (`LEVEL`).
 - **A parking lane with a roof is in a house** or below it. There the pavement goes on, as if there was no lane (`housed()`). All other roads with a roof cut it. Without this rule 17 m of pavement in front of Exit C of
   Bukit Bintang were gone, at -119, 1311.

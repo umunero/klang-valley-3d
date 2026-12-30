@@ -1186,8 +1186,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     put(ax, ya + KERB, az, 0, 1, 0, a[k + 2], sa, w, kind);
     put(bx, yb + KERB, bz, 0, 1, 0, a[k + 6], sb, w, kind);
     if (plain) return v;
-    put(bx, yb + KERB, bz, -nx, 0.2, -nz, 0, sb, w, SURFACE.kerb << 8);
-    put(bx, yb - 0.2, bz, -nx, 0.2, -nz, 0.1, sb, w, SURFACE.kerb << 8);
+    // Black and white is only the side to the road. The material paints a kerb like that where the pavement is wider than 1 m.
+    const back = Math.min(w, 1);
+    put(bx, yb + KERB, bz, -nx, 0.2, -nz, 0, sb, back, SURFACE.kerb << 8);
+    put(bx, yb - 0.2, bz, -nx, 0.2, -nz, 0.1, sb, back, SURFACE.kerb << 8);
     return v;
   }
 
@@ -1213,10 +1215,11 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     if (l < 0.02) return;
     const nx = dz / l, nz = -dx / l, ny = behind ? 0.2 : 0.3, down = behind ? 0.2 : 0.05, low = behind ? 0.1 : 0, high = 0.1 - low, code = SURFACE.kerb << 8;
     const long = Math.abs(q[3] - p[3]) > l * 0.7, sp = long ? p[3] : 0, sq = long ? q[3] : l, yp = ground(p[0], p[1]), yq = ground(q[0], q[1]); // metres along the street, or across it
-    const v = put(p[0], yp - down, p[1], nx, ny, nz, low, sp, p[4], code);
-    put(p[0], yp + KERB, p[1], nx, ny, nz, high, sp, p[4], code);
-    put(q[0], yq + KERB, q[1], nx, ny, nz, high, sq, q[4], code);
-    put(q[0], yq - down, q[1], nx, ny, nz, low, sq, q[4], code);
+    const wp = behind ? Math.min(p[4], 1) : p[4], wq = behind ? Math.min(q[4], 1) : q[4]; // plain behind, see kerbstone()
+    const v = put(p[0], yp - down, p[1], nx, ny, nz, low, sp, wp, code);
+    put(p[0], yp + KERB, p[1], nx, ny, nz, high, sp, wp, code);
+    put(q[0], yq + KERB, q[1], nx, ny, nz, high, sq, wq, code);
+    put(q[0], yq - down, q[1], nx, ny, nz, low, sq, wq, code);
     mesh.quad(v, v + 1, v + 2, v + 3);
   }
 
