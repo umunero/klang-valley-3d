@@ -12,12 +12,13 @@ mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
 const PLACE = { name: 'KLCC park', at: { x: 1, z: 2 }, look: 0.35 };
 
 // Goes to the place and watches it. dark: ms until one can see it. comes(t): does a picture come t ms after that? loads: so long
-// the streets around are still coming.
-async function visit({ dark = 800, comes = () => true, loads = 0 } = {}) {
+// the streets around are still coming. uses: the surfaces that the graphics chip meets, and how many ms after that.
+async function visit({ dark = 800, comes = () => true, loads = 0, uses = [] } = {}) {
   const { game, ui } = load(), { check } = ui;
   let lit = Infinity, last = -Infinity;
   const world = { get waiting() { return clock < lit + loads ? 9 : 0; } };
-  Object.assign(game, { world, follow: { yaw: 0 }, scale: 1, chip: { ms: null }, scene: { visible: false } });
+  const programs = { met: (from, to) => uses.filter(([, t]) => lit + t >= from && lit + t <= to).map(([name]) => name) };
+  Object.assign(game, { world, programs, follow: { yaw: 0 }, scale: 1, chip: { ms: null }, scene: { visible: false } });
   game.go = () => new Promise((there) => setTimeout(() => there((lit = clock)), dark));
   check.snap = () => ({ word: 'fine', mean: 88, spread: 63, black: 0 });
   check.stopped = null;
@@ -57,6 +58,11 @@ test('no picture comes for three seconds: the check tells it, and the pictures a
   assert.deepEqual([p.even, p.longest, p.still], [1, 16, 3101]);
   assert.ok(p.turned < usual.turned - 0.9, 'the view has turned less, so its picture is another one');
   assert.match(await shown(p, { ...usual, name: 'Jalan Alor' }), /On arriving the picture stood still: KLCC park 3\.1 s\./);
+});
+
+test('and what the graphics chip met meanwhile, but not what came before or after that', async () => {
+  const p = await visit({ comes: (t) => t < 100 || t > 1100, uses: [['rich-model-suria', 20], ['rich-fleet', 100], ['glass-fleet', 900], ['rich-model-jamek', 5000]] });
+  assert.deepEqual(p.met, ['rich-fleet', 'glass-fleet']);
 });
 
 test('it also tells what stands still while streets are still coming', async () => {

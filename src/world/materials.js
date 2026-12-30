@@ -2,6 +2,7 @@
 // are drawn here by the graphics card instead of using picture files. Buildings are in facade.js.
 
 import * as THREE from 'three';
+import { KIND } from './build.js';
 import { SINK } from './distance.js';
 import { shared, tune } from './shade.js';
 import { TREES } from './treeshapes.js';
@@ -407,7 +408,8 @@ export function signalMaterial() {
 
 // ---------- solid things made with Build: tracks, stations, trains, landmarks ----------
 
-// The surfaces are painted here from their own coordinates in metres, see KIND in build.js.
+// The surfaces are painted here from their own coordinates in metres, see KIND in build.js. Each one stands between two marks: a program holds only those
+// that its things have, see richMaterial().
 const RICH = /* glsl */ `
 varying vec4 vPaint;
 flat varying vec4 vInfo; // surface (and 128 under a roof), light at night, light always, share of the line colour
@@ -419,7 +421,10 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
   int kind = int(vInfo.x + 0.5) % 128;
   vec2 w = max(fwidth(vM), 0.0004);
   float wide = max(w.x, w.y);
+#if defined(HAS_PAINT) || defined(HAS_SCREEN)
   if (kind == 11 || kind == 15) { gloss = kind == 11 ? 0.32 : 0.2; return c; }
+#endif
+#ifdef HAS_SIGNAL
   if (kind == 16) {
     // A lamp of a traffic light that stands still in a station's street. The last number of vInfo: 1 red, 2 amber, 3 green, and 3 more for the roads
     // that cross the first ones. The times are those of life/signals.js, and uTime is the clock of the city that its cars obey.
@@ -430,7 +435,9 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     glow += c * (1.7 + uNight);
     return c;
   }
+#endif
   vec4 n = texture2D(uNoise, vM * 0.11), m = texture2D(uNoise, vM * 0.021 + 0.37);
+#ifdef HAS_TILE
   if (kind == 1) {
     // polished granite tiles
     vec2 g = vM / 0.6, gw = w / 0.6;
@@ -440,6 +447,8 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     gloss = 0.5 * (1.0 - joint);
     return c * (0.86 + tone * 0.15 + (f.r - 0.5) * 0.16 * (1.0 - smoothstep(0.01, 0.05, wide)) + (m.b - 0.5) * 0.12) * (1.0 - joint * 0.45);
   }
+#endif
+#ifdef HAS_RIBS
   if (kind == 2) {
     // folded metal sheet
     float x = vM.x / 0.3, wx = w.x / 0.3;
@@ -450,6 +459,8 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     if (vInfo.w > 0.5) glow += (vInfo.w < 1.5 ? vec3(1.0, 0.11, 0.36) : vInfo.w < 2.5 ? vec3(0.26, 0.1, 1.0) : vec3(0.07, 0.37, 1.0)) * uNight * 0.9 * exp(-max(vM.y, 0.0) / 9.0);
     return c * (0.86 + 0.14 * fold - edge * 0.16) * (0.9 + m.b * 0.2) * (0.94 + 0.12 * n.g);
   }
+#endif
+#ifdef HAS_CONCRETE
   if (kind == 3) {
     // concrete: joints, stains running down, fine pores
     float joint = band(vM.x / 5.0, 0.0, 0.007, w.x / 5.0);
@@ -457,6 +468,8 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     vec4 f = texture2D(uNoise, vM * 1.3);
     return c * (0.80 + streak * 0.24 + (n.g - 0.5) * 0.16 + (m.b - 0.5) * 0.3 + (f.r - 0.5) * 0.12) * (1.0 - joint * 0.4);
   }
+#endif
+#ifdef HAS_BUMPS
   if (kind == 4) {
     // raised dots for people who cannot see
     vec2 q = fract(vM / 0.06) - 0.5;
@@ -464,12 +477,16 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     float joint = 1.0 - band(vM.x / 0.3, 0.015, 1.0, w.x / 0.3);
     return c * (0.74 + dot1 * 0.36) * (1.0 - joint * 0.3) * (0.88 + n.g * 0.24);
   }
+#endif
+#ifdef HAS_STEEL
   if (kind == 5) {
     // brushed steel; the fine lines only show where a dot covers some of them
     float brush = mix(0.5, texture2D(uNoise, vec2(vM.x * 0.4, vM.y * 7.0)).r, smoothstep(0.0006, 0.004, wide));
     gloss = 0.55;
     return c * (0.93 + 0.10 * brush);
   }
+#endif
+#ifdef HAS_PANEL
   if (kind == 6) {
     // enamel wall panels
     vec2 g = vM / vec2(1.2, 0.9), gw = w / vec2(1.2, 0.9);
@@ -478,11 +495,15 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     gloss = 0.26 * (1.0 - joint);
     return c * (0.95 + tone * 0.07 + (m.b - 0.5) * 0.08) * (1.0 - joint * 0.5);
   }
+#endif
+#ifdef HAS_LOUVER
   if (kind == 7) {
     float s = vM.y / 0.2, sw = w.y / 0.2;
     gloss = 0.1;
     return c * (0.42 + 0.62 * band(s, 0.32, 1.0, sw));
   }
+#endif
+#ifdef HAS_BALLAST
   if (kind == 8) {
     // stones between concrete sleepers. x runs along the line, y across it
     vec4 f = texture2D(uNoise, vM * 1.1), k = texture2D(uNoise, vM * 2.7);
@@ -490,17 +511,25 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     float s = band(vM.x / 0.62, 0.0, 0.4, w.x / 0.62) * once(vM.y, -1.25, 1.25, w.y);
     return mix(stones, vec3(0.34, 0.33, 0.30) * (0.8 + n.g * 0.4), s * 0.92);
   }
+#endif
+#ifdef HAS_GLASS
   if (kind == 9) { gloss = 0.85; return c * (0.9 + 0.2 * m.b); }
+#endif
+#ifdef HAS_ROOM
   if (kind == 104) {
     // a pane with a room behind it: dark by day, after dark somebody may be at home (vInfo.w says how bright)
     glow += vec3(1.0, 0.62, 0.27) * uNight * vInfo.w / 255.0 * (1.0 + 1.8 * n.b);
     gloss = 0.32;
     return c;
   }
+#endif
+#ifdef HAS_CLOTH
   if (kind == 10) {
     vec4 f = texture2D(uNoise, vM * 6.0);
     return c * (0.86 + (f.r - 0.5) * 0.34 * (1.0 - smoothstep(0.004, 0.02, wide)) + n.g * 0.14);
   }
+#endif
+#if defined(HAS_STONE) || defined(HAS_BRICK)
   if (kind == 12 || kind == 100) {
     // pale stone in large blocks, or bricks
     bool brick = kind == 100;
@@ -519,6 +548,8 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     }
     return c * (0.88 + (brick ? tone * 0.3 - 0.1 : tone * 0.08) + (n.g - 0.5) * 0.12 + (m.b - 0.5) * 0.12) * (1.0 - joint * (worn ? 0.06 : brick ? 0.3 : 0.22));
   }
+#endif
+#ifdef HAS_CLAY
   if (kind == 101) {
     // clay roof tiles: round rows down the slope (vM.y is the way up), and the edge of every tile that lies over the next one
     vec2 g = vM / vec2(0.21, 0.27), gw = w / vec2(0.21, 0.27);
@@ -527,6 +558,8 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     float lap = 1.0 - band(g.y, 0.13, 1.0, gw.y);
     return c * (0.42 + 0.5 * bend + tone * 0.3 + (n.g - 0.5) * 0.2 + (m.b - 0.5) * 0.3) * (1.0 - lap * 0.35);
   }
+#endif
+#ifdef HAS_PEELED
   if (kind == 105) {
     // a wall that nobody has painted for many years: the paint has come off in pieces (vInfo.w says how much of it), plaster with small holes shows, and dirt runs down
     vec4 p = texture2D(uNoise, vM * vec2(0.041, 0.029) + 0.19), f = texture2D(uNoise, vM * 0.47), s = texture2D(uNoise, vec2(vM.x * 0.083, vM.y * 0.011));
@@ -536,6 +569,8 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     c = mix(c * (0.7 + n.g * 0.28 + n.r * 0.18 + f.g * 0.14), vec3(0.45, 0.375, 0.315) * (0.46 + n.b * 0.42 + n.r * 0.4 + f.r * 0.24), off);
     return c * (1.0 - holes * 0.62) * (1.0 - dirt * vec3(0.69, 0.7, 0.71));
   }
+#endif
+#ifdef HAS_PLASTER
   if (kind == 102) {
     // old painted plaster: fine grain, patches where it was painted again, and here and there broad streaks that the rain left (vInfo.w says how many)
     vec4 f = texture2D(uNoise, vM * 1.7), s = texture2D(uNoise, vec2(vM.x * 0.23, vM.y * 0.017));
@@ -543,6 +578,8 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     gloss = 0.03;
     return c * (0.95 + (n.g - 0.5) * 0.16 + (m.b - 0.5) * 0.14 + (f.r - 0.5) * 0.1 * (1.0 - smoothstep(0.01, 0.06, wide))) * (1.0 - streak * vec3(0.26, 0.29, 0.34));
   }
+#endif
+#ifdef HAS_MOSAIC
   if (kind == 103) {
     // small glazed tiles on a wall, and the streaks of rain on them (vInfo.w says how many)
     vec2 g = vM / 0.15, gw = w / 0.15;
@@ -552,6 +589,8 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     gloss = 0.2 * (1.0 - joint);
     return c * (0.92 + tone * 0.08 + (n.g - 0.5) * 0.1 + (m.b - 0.5) * 0.1) * (1.0 - joint * 0.36) * (1.0 - streak * vec3(0.32, 0.33, 0.36));
   }
+#endif
+#ifdef HAS_TOWER
   if (kind == 13) {
     // tall towers: bands of glass between steel, lit at night. x along the wall, y height
     vec2 g = vec2(vM.x / 1.5, vM.y / 4.0), gw = w / vec2(1.5, 4.0);
@@ -565,7 +604,10 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     glow += open * uNight * mix(step(room, 0.42), 0.42, far) * mix(vec3(1.0, 0.86, 0.66), vec3(0.86, 0.94, 1.0), r) * 0.42;
     return mix(c * (0.80 + 0.2 * n.g), pane, open);
   }
+#endif
+#ifdef HAS_GOLD
   if (kind == 14) { gloss = 0.6; return c * (0.9 + 0.2 * n.g); }
+#endif
   gloss = 0.03;
   return c * (0.90 + (n.g - 0.5) * 0.18 + (m.b - 0.5) * 0.22 + 0.05);
 }
@@ -574,12 +616,16 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
 const RICH_VERTEX = `attribute vec4 aPaint, aInfo; attribute vec2 aUv;
 varying vec4 vPaint; flat varying vec4 vInfo; varying vec2 vM;`;
 
-export function richMaterial(key, { options = {}, vertexTop = '', vertex = '', normal = '', top = '', color = '', light = '', uniforms } = {}) {
+// surfaces: the names in KIND of those that the things of this material have, besides plain ones and their own (20 to 99). With all of them the driver of the
+// graphics chip needs about twice as long to make the program (1.5 to 2.3 times on a laptop with two drivers), and the picture stands still meanwhile. Without a
+// list the program holds all, for things that share it. tests/surfaces.test.js finds a surface that is missing in a list.
+export function richMaterial(key, { surfaces = Object.keys(KIND), options = {}, vertexTop = '', vertex = '', normal = '', top = '', color = '', light = '', uniforms } = {}) {
+  const marks = Object.keys(KIND).filter((name) => surfaces.includes(name)).map((name) => `#define HAS_${name.toUpperCase()}\n`).join('');
   return tune(lambert(options), `rich-${key}`, {
     vertexTop: RICH_VERTEX + vertexTop,
     normal,
     vertex: `vPaint = aPaint; vInfo = aInfo; vM = aUv;\n${vertex}`,
-    top: RICH + top,
+    top: marks + RICH + top,
     color: `vec3 at = cameraPosition + vFar;
       vec3 glow = vec3(0.0); float gloss = 0.0, shine = 0.0;
       diffuseColor.rgb = surface(gloss, shine, glow, at);

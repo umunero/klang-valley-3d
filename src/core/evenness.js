@@ -15,6 +15,8 @@ export function judge(gaps) {
 export class Pictures {
   still = 0; // ms
 
+  since = 0; // when the picture stopped for so long
+
   gaps = []; // ms between the pictures that count, for judge()
 
   counts = false;
@@ -28,7 +30,10 @@ export class Pictures {
   add(now, settled = false) {
     const gap = now - this.last;
     if (this.counts) this.gaps.push(gap);
-    else this.still = Math.max(this.still, gap);
+    else if (gap > this.still) {
+      this.still = gap;
+      this.since = this.last;
+    }
     this.last = now;
     this.counts = settled;
   }
@@ -36,9 +41,10 @@ export class Pictures {
 
 const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
 
-// How one arrived at the places, in words. dark: ms until one could see a place, still: see Pictures. The
-// map of the light version has neither.
-export const arrivals = (parts) => parts.filter((p) => p.dark).map((p) => `${p.name} ${seconds(p.dark)} dark and ${seconds(p.still)} still`).join(', ');
+// How one arrived at the places, in words. dark: ms until one could see a place, still: see Pictures. met: the
+// programs that the graphics chip met for the first time meanwhile, see programs.js. The map of the light version has none of these.
+export const arrivals = (parts) => parts.filter((p) => p.dark)
+  .map((p) => `${p.name} ${seconds(p.dark)} dark and ${seconds(p.still)} still${p.met?.length ? ` (new: ${p.met.join(', ')})` : ''}`).join(', ');
 
 // Only where the picture stood still so long that one sees it, or ''. A shorter wait is hidden by the dark,
 // which takes 0.35 s to go away.

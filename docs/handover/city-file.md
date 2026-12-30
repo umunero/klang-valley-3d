@@ -35,11 +35,14 @@ come the streets, which the helpers build. So the start goes another way now:
 | The streets begin as soon as the famous buildings are known, beside all the rest. Until the first picture nobody builds what is further away | `start()` in `src/city.js` |
 | Programs that the first picture does not need come after it: tunnels, rooms and platform doors, trains, the arrows of the guide, the steps of the picture for another quality. Until then nothing is drawn with them | `programs.later()`, `programs.finish()` |
 | After the start there are some pictures between one program and the next. The fronts of the houses come first. Who jumps to another place gets the missing ones faster, while it is dark | `programs.calm`, `programs.hurry()` |
+| Since 30 December 2026: the famous buildings that one sees and the cars of the jam come right after these programs, not one by one while somebody walks | `landmarks.come()`, `jammed()` in `src/city.js` |
+| The first use of a program holds the picture up. While somebody walks around, it waits for a moment in which nobody sees that, at most 3 s. One waits behind the other, and the next programs are made meanwhile | `quiet()` in `src/world/programs.js`, `programs.unseen` |
 | The line on the start screen counts streets and programs together | `share` in `openCity()` |
 | **Check this device** tells when each step of the start was done: "Steps of the start" | `game.steps` |
 
 **For everybody who makes a new surface:** if nobody can see it from the park at KLCC, give it to `programs.later()` in `prepare()`. Every program less is a
 third of a second less on a slow computer. Who comes back after the page had to start again may stand in a station: then nothing waits.
+And give `richMaterial()` the list `surfaces`: its program then holds only what its things have, see [At a new place](../devices.md#at-a-new-place).
 
 What it brings, measured in the cloud, "medium" at KLCC, old and new in turns:
 

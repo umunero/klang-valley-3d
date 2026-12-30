@@ -1015,6 +1015,7 @@ function solids({ wall, floor, ground }) {
 
 export default {
   id: 'stadium',
+  surfaces: ['ribs', 'concrete', 'steel', 'panel', 'glass', 'cloth', 'paint', 'stone'],
 
   near(b, { ground, glass }) {
     const L = levels(ground);

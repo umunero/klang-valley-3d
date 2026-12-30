@@ -1044,6 +1044,7 @@ function farGable(b, u, s, y0, y1, half, deep) {
 
 export default {
   id: 'theanhou',
+  surfaces: ['concrete', 'paint', 'stone', 'gold'],
 
   near(b, { ground }) {
     b.move = spot;

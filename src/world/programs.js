@@ -11,6 +11,8 @@ import { kinds } from './shade.js';
 const LANES = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) >> 1));
 const ALONE = 31; // drawing layer for the first use of a program
 const MANY = 28; // about so many are needed for the first picture. At the beginning not all are asked for yet
+const PATIENCE = 3000; // ms that the first use of a program waits for a good moment, see quiet()
+const APART = 750; // ms from one of them to the next for somebody who never stops
 const OTHER = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
 
 // Resolves after a few pictures. Some drivers do nothing else while they make a program: without this the city would stand still until all are made.
@@ -20,6 +22,9 @@ const pictures = () => new Promise((done) => {
   requestAnimationFrame(next);
   setTimeout(done, 400); // a hidden page gets no pictures
 });
+
+// Those that go through tune() in shade.js have a name there, and a number. The small ones that three.js brings have none.
+const nameOf = (material) => /^([\w-]+) \d+$/.exec(material.customProgramCacheKey())?.[1];
 
 // The same thing with another surface.
 function dressed(thing, material) {
@@ -58,7 +63,10 @@ export class Programs {
     this.jobs = [];
     this.lanes = 0;
     this.calm = false; // somebody plays: some pictures between one program and the next
+    this.unseen = null; // would nobody see it if the picture stood still for a moment? See city.js
+    this.turn = null; // resolves when nobody waits any more before the next one, see quiet()
     this.used = new Set(); // programs that have been used once
+    this.uses = []; // the names of the surfaces and when each was used first, see met()
     this.made = new Map(); // material -> resolves when it can be drawn
     this.others = []; // surfaces that wait for the time after the start
     this.warmed = []; // the steps of the picture: resolves when they can be drawn
@@ -79,14 +87,14 @@ export class Programs {
   }
 
   // Surfaces that nobody sees right after the start. Until their programs are there, nothing is drawn with them: so neither the start nor
-  // any picture has to wait for them. Where programs are not made in the background, all come before the start.
+  // any picture has to wait for them. Where programs are not made in the background, all come before the start. What is named last comes first.
   later(...materials) {
     if (!this.behind) return;
     for (const material of materials) {
       material.visible = false;
       material.userData.later = true;
     }
-    this.others.push(...materials);
+    this.others.unshift(...materials);
   }
 
   // After the start it is their turn, and that of the steps for another quality.
@@ -155,9 +163,11 @@ export class Programs {
   }
 
   // Resolves when things of this material can be drawn without a stop. With false, if the graphics chip refuses its program: then they would be black.
-  // soon: before all others, because somebody waits for it.
+  // soon: before all others, because somebody waits for it. That also counts when it has been asked for already.
   make(material, soon = false) {
     let wait = this.made.get(material);
+    const place = wait && soon ? this.jobs.findIndex(({ surface }) => surface === material) : 0;
+    if (place > 0) this.jobs.unshift(...this.jobs.splice(place, 1));
     if (!wait) {
       const thing = material.userData.many ? new THREE.InstancedMesh(this.dot, material, 1) : new THREE.Mesh(this.dot, material);
       thing.frustumCulled = false;
@@ -166,7 +176,8 @@ export class Programs {
         if (this.others.includes(material)) material.visible = true;
         this.draw(thing);
       };
-      wait = this.queue(() => this.order(thing, this.picture.scene), first, soon, material).then(() => this.works(material));
+      const use = () => (this.calm && nameOf(material) ? this.quiet(first) : first()); // the small ones take no time
+      wait = this.queue(() => this.order(thing, this.picture.scene), use, soon, material).then(() => this.works(material));
       this.made.set(material, wait);
     }
     return wait;
@@ -181,18 +192,23 @@ export class Programs {
   queue(job, then, soon = false, surface = null) {
     this.asked++;
     const wait = new Promise((done) => {
-      const work = async () => {
-        // Whatever goes wrong with one step, the next one comes: otherwise a surface could stay invisible.
-        for (const step of [job, () => this.greet(), then]) {
-          try {
-            await step?.();
-          } catch (err) {
-            console.error(err);
-          }
+      // Whatever goes wrong with one step, the next one comes: otherwise a surface could stay invisible.
+      const go = async (step) => {
+        try {
+          await step?.();
+        } catch (err) {
+          console.error(err);
         }
-        this.done++;
-        this.progress?.(this.done / Math.max(this.asked, MANY));
-        done();
+      };
+      const work = async () => {
+        await go(job);
+        await go(() => this.greet());
+        const over = go(then).then(() => {
+          this.done++;
+          this.progress?.(this.done / Math.max(this.asked, MANY));
+          done();
+        });
+        if (!this.calm) await over; // else it may wait for a good moment, and the next program is made meanwhile, see quiet()
       };
       work.surface = surface;
       this.jobs[soon ? 'unshift' : 'push'](work);
@@ -232,8 +248,28 @@ export class Programs {
     }
   }
 
-  // The first use of a program: now its driver gets to work as well.
+  // At the first use of a program its driver gets to work, and the picture stands still: for 0.1 to 0.8 s, with a driver that works slowly for more than 2 s. Who
+  // walks around sees that. So it waits for a moment in which nobody does, but not for long. One comes after the other, and meanwhile the next programs are made:
+  // where only one can be made at a time, the arrow and the trains would otherwise stand behind all that wait. use: uses it. Resolves after that.
+  quiet(use) {
+    const since = performance.now(), before = this.turn, turn = (async () => {
+      await before;
+      const until = Math.max(since + PATIENCE, performance.now() + APART);
+      while (this.calm && this.unseen && !this.unseen() && performance.now() < until) await new Promise((done) => setTimeout(done, 60));
+      use();
+    })();
+    this.turn = turn.catch(() => {}).then(() => (this.calm ? pictures() : rest()));
+    return turn;
+  }
+
+  // The surfaces that the graphics chip met between these two moments, for "Check this device".
+  met(from, to) {
+    return this.uses.filter(([, at]) => at >= from && at <= to).map(([name]) => name);
+  }
+
+  // The first use of a program.
   draw(thing) {
+    this.uses.push([nameOf(thing.material) ?? thing.material.type, performance.now()]);
     const { renderer, scene } = this, { shadowMap } = renderer, { autoUpdate, needsUpdate } = shadowMap;
     shadowMap.autoUpdate = shadowMap.needsUpdate = false;
     scene.add(thing);

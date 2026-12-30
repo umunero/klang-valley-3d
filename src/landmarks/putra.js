@@ -1200,4 +1200,4 @@ const paint = /* glsl */ `
   if (kind != ${FLOOR} && kind != ${SCREEN}) glow += diffuseColor.rgb * vec3(0.26, 0.18, 0.18) * uNight * clamp(vInfo.y / 90.0, 0.0, 1.3);
 `;
 
-export default { id: 'putra', near, far, solids, paint };
+export default { id: 'putra', near, far, solids, paint, surfaces: ['steel', 'paint', 'stone', 'gold'] };
