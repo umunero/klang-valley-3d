@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)), the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) and the raised ways that ended in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended, and so are the [corners of footbridges](#corners-of-footbridges-done) ([151](https://github.com/umunero/klang-valley-3d/pull/151), [154](https://github.com/umunero/klang-valley-3d/pull/154)); open: gaps in the rails of raised roads for cars, and a photo of the Blue Mosque in Shah Alam |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)), the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) and the raised ways that ended in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended, and so are the [corners of footbridges](#corners-of-footbridges-done) ([151](https://github.com/umunero/klang-valley-3d/pull/151), [154](https://github.com/umunero/klang-valley-3d/pull/154)) and the [rails of raised roads for cars](#rails-of-raised-roads-for-cars-done) ([155](https://github.com/umunero/klang-valley-3d/pull/155)); open: a photo of the Blue Mosque in Shah Alam |
 
 ## Who does what
 
@@ -104,7 +104,8 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146), [raised roads and footbridges that no longer end in the open](handover/ends.md) (142, with 147 and 148),
 [the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150), [the way straight from the street into the MRT station Bukit Bintang](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall) (149, with 153),
 [the crossing in front of McDonald's at Bukit Bintang like the real one](handover/bukitbintang.md#121-the-crossing-measured-on-29-december-2026), with [no kerbs across zebra crossings any more](handover/pavements.md#where-people-cross-later-on-29-december-2026) (152),
-and [corners of footbridges and doors of stations that nobody falls off any more](handover/corners.md) (151, with 154).
+[corners of footbridges and doors of stations that nobody falls off any more](handover/corners.md) (151, with 154),
+and [rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155).
 
 **Finished, and waiting for the owner:** no pull request at the moment. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
@@ -929,9 +930,16 @@ since 30 December 2026, 12:44 ([151](https://github.com/umunero/klang-valley-3d/
 
 - **The footbridge to the Blue Mosque in Shah Alam** ends at a rail. How one gets in there is not known: ask the owner for a photo.
 - **Beside a street on the ground** the rail of every ramp and footbridge is open where it is lower than 1.6 m. The owner has to say if rails shall stand there, too.
-- **Raised roads for cars** have gaps in their rails at 21 places where people come on to them from a footpath, eleven of them within 500 m of a station. One falls up to 6 m there, once 11 m. The causes and the places are known.
 
 **Done when** the owner has looked at the pictures, and has said what shall happen beside streets.
+
+### Rails of raised roads for cars: done
+
+**The rail of a raised road had gaps** where people come on to it from a footpath or from stairs: at 21 known places one fell off, up to 6 m deep, once 11 m. Now nobody does, and the ways on to these roads are still open. The rules are the
+same for the whole city, so of 1,114 places at raised roads where one could fall 12 are left, none of them within 4 km of the centre: [handover/road-rails.md](handover/road-rails.md). In `main` and online
+since 30 December 2026, 14:30 ([155](https://github.com/umunero/klang-valley-3d/pull/155)).
+
+**Done when** the owner has looked at the pictures.
 
 ## 17. Faults in and before the tunnels
 
