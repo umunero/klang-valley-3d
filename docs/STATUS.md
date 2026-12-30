@@ -14,7 +14,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 five Pintu the stairs and escalators go on in one piece from the glass house in the street down to the hall, and back up. Nothing goes dark, and from the stairs one sees both. Three glass houses moved by 0.4 to
 1.9 m for that. The other stations below the ground still have the dark moment at their stairs. How it works, and what is a guess:
 [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall).
-The leader tested it on 30 December 2026 ("Join 149") and mended three things (not in `main` yet, [153](https://github.com/umunero/klang-valley-3d/pull/153)): the stairs were up to three times as much to draw, a brown wall stood in the hall between
+The leader tested it on 30 December 2026 ("Join 149") and mended three things (in `main` since 11:36, [153](https://github.com/umunero/klang-valley-3d/pull/153)): the stairs were up to three times as much to draw, a brown wall stood in the hall between
 Pintu D and E, and the escalators had thin lines of light. [The numbers](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026)
 
 **New: roads with jams and accidents on the map** (28 December 2026, "show roads in-game", "then simulate on the map for the traffic jam"). The map has a fourth tab, "Traffic". **Jams** lets a
