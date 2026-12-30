@@ -1,7 +1,7 @@
 // From where one looks at a car in the garage. No three.js here, so that tests can read it.
 
 import { bonesOf, restPose } from '../src/life/carmoves.js';
-import { BONE } from '../src/life/carparts.js';
+import { BONE, BONES } from '../src/life/carparts.js';
 
 // turn: around the car, 0 from the front, to its right side and on. up: how steeply from above. Both in radians.
 // at: the place one looks at (forward, up, to the right), see: how many metres of it fill the picture. Without them one sees the whole car.
@@ -30,6 +30,8 @@ export const PLACES = {
   cabin: (m) => ({ turn: Math.PI - 0.35, up: 0.3, at: [-0.35, m.height * 0.75, 0], see: 1.9 }),
   bed: (m) => ({ turn: Math.PI - 0.5, up: 0.75, at: [-m.length / 2 + 0.9, 0.6, 0], see: 2.6 }),
   engine: (m, { small }) => ({ turn: 0.45, up: small ? 0.35 : 0.62, at: [m.length / 2 - (small ? 0.15 : 0.6), m.height * 0.5, 0], see: 1.7, open: 'bonnet' }),
+  apart: () => ({ turn: 0.72, up: 0.16 }), // taken apart: see yard.js, there the whole is bigger
+  pieces: () => ({ turn: 0.72, up: 0.36 }), // the engine taken apart
   boot: (m, { bed }) => ({ turn: Math.PI - 0.25, up: bed ? 0.7 : 0.4, at: [-m.length / 2 + 0.35, m.height * 0.5, 0], see: 2.1, open: 'lid' }),
 };
 
@@ -41,13 +43,14 @@ export const OPENS = { doors: [BONE.door, BONE.door + 3], bonnet: [BONE.bonnet, 
 
 // The outermost points of a finished shape: x, y, z, x, y, z … A small list in place of some ten thousand points, near enough to say how big the car is from
 // any side: with 240 directions no car sticks out of the picture anywhere, with 120 a tyre did.
-// part: only what belongs to this one of OPENS, wide open. Without it: the car with everything shut.
-export function outline({ solid: { pos, more }, joints }, part = null, count = part ? 60 : 240) {
+// part: only what belongs to this one of OPENS, wide open. Without it: the car with everything shut. apart: a list from takeApart(), then as far as that is taken apart.
+export function outline({ solid, glass, joints }, part = null, count = part ? 60 : 240, apart = null) {
   const [first, last] = part ? OPENS[part] : [0, BONE.prop - 1], bones = bonesOf(joints, { ...restPose(), ...(part && { [part]: part === 'doors' ? [1, 1, 1, 1] : 1 }) }), points = [];
-  for (let k = 0, n = pos.length / 3; k < n; k++) {
+  for (const { pos, more } of apart ? [solid, glass] : [solid]) for (let k = 0, n = pos.length / 3; k < n; k++) {
     const bone = Math.round(more[k * 4 + 3]), [x, y, z] = [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
     if ((bone < first || bone > last) && (part || bone < BONE.mirror)) continue; // the rod under the bonnet lies outside until it is needed
-    for (let i = 0, o = bone * 16; i < 3; i++) points.push(bones[o + i] * x + bones[o + 4 + i] * y + bones[o + 8 + i] * z + bones[o + 12 + i]);
+    if (apart && !apart[bone * 4 + 3]) continue;
+    for (let i = 0, o = (bone < BONES ? bone : 0) * 16; i < 3; i++) points.push(bones[o + i] * x + bones[o + 4 + i] * y + bones[o + 8 + i] * z + bones[o + 12 + i] + (apart ? apart[bone * 4 + i] : 0));
   }
   const found = [];
   for (let i = 0; i < count; i++) {

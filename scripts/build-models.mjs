@@ -70,14 +70,14 @@ for (const s of wanted) {
   const { full, weak } = made, { size } = full, triangles = [full.triangles, weak.triangles];
   const color = ([hex, kind, light]) => `[0x${hex.toString(16).padStart(6, '0')}, ${kind}${Object.keys(light).length ? `, { ${Object.entries(light).map(([k, v]) => `${k}: ${v}`).join(', ')} }` : ''}]`;
   const list = (v) => `[${v.join(', ')}]`;
-  const form = (name, { low, step, paints, parts, points, counts, corners, dirs }) => `  ${name}: {
+  const form = (name, { low, step, paints, parts, points, counts, corners, dirs, flat }) => `  ${name}: {
     low: ${list(low)}, step: ${step},
     paints: [${paints.map(color).join(', ')}],
     parts: [${parts.map(list).join(', ')}],
     points: '${points}',
     counts: '${counts}',
     corners: '${corners}',
-    dirs: '${dirs}',
+    dirs: '${dirs}',${flat ? `\n    flat: '${flat}',` : ''}
   },
 `;
   const text = `// Made by "npm run models" from ${s.file}. Do not change it by hand.

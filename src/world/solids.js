@@ -118,11 +118,19 @@ function around(e, what, x, z, r) {
   return all[n].at(x, z);
 }
 
+// Does a place lie in one of the openings, see pits below?
+function lies(p, x, z) {
+  const dx = x - p.x, dz = z - p.z, r = p.r ?? 6;
+  if (dx > r || dx < -r || dz > r || dz < -r) return false;
+  const l = dx * p.c + dz * p.s;
+  return l > p.x0 && l < p.x1 && Math.abs(dz * p.c - dx * p.s) < p.w;
+}
+
 export class Solids {
   constructor(world) {
     this.world = world;
     this.extras = new Set(); // stations and landmarks: { x, z, r, walls, floors, over, low }
-    this.pits = []; // openings in the ground: { x, z, c, s, x0, x1, w, r }
+    this.pits = []; // openings in the ground: { x, z, c, s, x0, x1, w, r }. bare: only its pavements are gone, the ground stays
     this.version = 0; // counts what was added, so others notice it
   }
 
@@ -382,7 +390,7 @@ export class Solids {
     if (l < 1e-6) return best;
     const steps = Math.max(1, Math.ceil(l / 10));
     const touch = (t, cross, lo, hi) => {
-      const y = y0 + dy * t, there = y0 + dy * cross; // where it touches, and where it would go through
+      const y = y0 + dy * t, there = y0 + dy * Math.min(cross, 1); // where it touches, and where it would go through, or ends before that
       if (t < best && Math.max(y, there) > lo && Math.min(y, there) < hi) best = Math.max(0, t);
     };
     const end = (x, z, lo, hi) => {
@@ -537,14 +545,13 @@ export class Solids {
 
   // Is the ground cut open here? stairs: only over stairs that lead down.
   open(x, z, stairs = false) {
-    for (const p of this.pits) {
-      if (stairs && !p.stairs) continue;
-      const dx = x - p.x, dz = z - p.z;
-      const r = p.r ?? 6;
-      if (dx > r || dx < -r || dz > r || dz < -r) continue;
-      const l = dx * p.c + dz * p.s;
-      if (l > p.x0 && l < p.x1 && Math.abs(dz * p.c - dx * p.s) < p.w) return true;
-    }
+    for (const p of this.pits) if (!p.bare && (p.stairs || !stairs) && lies(p, x, z)) return true;
+    return false;
+  }
+
+  // Is the pavement of the map gone here, because a house has a floor of its own?
+  bare(x, z) {
+    for (const p of this.pits) if (p.bare && lies(p, x, z)) return true;
     return false;
   }
 
@@ -555,6 +562,7 @@ export class Solids {
     if (!(Math.abs(y - land) < 0.3) || this.open(x, z)) return 0;
     let top = y;
     for (const e of this.extras) if (e.raised && e.on && Math.abs(e.x - x) <= e.r && Math.abs(e.z - z) <= e.r) top = Math.max(top, highest(e, 'raised', x, z, land + 0.7));
+    if (this.bare(x, z)) return top - y;
     for (let i = 0; near && i < near.length; i++) {
       const { ox, oz, pavements: p } = near[i];
       const lx = x - ox, lz = z - oz;

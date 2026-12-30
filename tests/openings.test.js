@@ -17,6 +17,9 @@ import { makeTile } from '../src/world/make.js';
 import { groundMesh } from '../src/world/paint.js';
 import { buildRoads } from '../src/world/roads.js';
 import { beyond, decode } from '../src/world/tile.js';
+import { CEILINGS, FLOORS, HALL } from '../src/stations/bukitbintang/plan.js';
+import { tunnelOf } from '../src/stations/hall/climb.js';
+import { around, inside } from './entrances.js';
 
 globalThis.document ??= { createElement: () => createCanvas(1, 1) };
 globalThis.DOMMatrix ??= DOMMatrix;
@@ -28,9 +31,9 @@ const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
 
 // The openings as the game makes them.
 function openings(plain) {
-  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, solids: { pits: [], add: () => ({}) } };
+  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), under: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, solids: { pits: [], add: () => ({}) } };
   const stations = new Stations(network, world, { keepClear() {} }, { plain, shadows: false, shells: 100, halls: 100 });
-  return { holes: world.holes, cuts: world.cuts, bare: world.bare, exits: stations.list.filter((s) => s.st.kind === 'under').flatMap((s) => s.exits.map((e) => ({ ...e, station: s.name }))) };
+  return { holes: world.holes, cuts: world.cuts, bare: world.bare, under: world.under, exits: stations.list.filter((s) => s.st.kind === 'under').flatMap((s) => s.exits.map((e) => ({ ...e, station: s.name }))) };
 }
 
 const flatParts = ({ pos, idx, high = 0 }) => {
@@ -66,17 +69,16 @@ for (const plain of [false, true]) {
         if (x0 < -10 || z0 < -10 || x0 > 1010 || z0 > 1010) continue;
         const [was, is] = [near(before), near(after)];
         let hit = false;
-        for (let x = -3.2; x < 3.8; x += 0.35) {
-          for (let z = -1.3; z <= 1.31; z += 0.325) {
-            const p = at(x, z);
-            hit ||= was.some((t) => over(...p, t));
-            assert.ok(!is.some((t) => over(...p, t)), `something lies over the stairs of ${e.station} ${e.name}`);
-          }
+        for (const [x, z] of inside(e)) {
+          const p = at(x, z);
+          hit ||= was.some((t) => over(...p, t));
+          assert.ok(!is.some((t) => over(...p, t)), `something lies over the stairs of ${e.station} ${e.name}`);
         }
         if (hit) covered++;
         // Beside the walls everything is as it was.
-        for (let x = -7; x <= 7; x += 0.7) {
-          for (const z of [-2.6, 2.6]) {
+        const { x0: from, x1: to, z0: left, z1: right } = around(e);
+        for (let x = from - 3.8; x <= to + 3.2; x += 0.7) {
+          for (const z of e.ways ? [left - 0.4, right + 0.4] : [-2.6, 2.6]) {
             const p = at(x, z), h = (parts, edge) => parts.some((t) => area([t]) > 1e-3 && over(...p, t, edge));
             assert.ok(!h(was) || h(is, 1e-3), `a gap beside the stairs of ${e.station} ${e.name}`);
           }
@@ -160,6 +162,41 @@ test('the ground is cut exactly where stairs lead down, on every device', () => 
     }
   }
   assert.ok(border > 10, 'at Bukit Bintang there is such a place');
+});
+
+// At its edge the ground of a tile hangs down like a curtain. The one at x = 0 hung in the escalator of Pintu D, between the hall and the opening, and closed the end of the hall like a wall.
+test('the edge of a tile does not hang into a way that leads down close below the ground, nor into its hall', () => {
+  const { holes, cuts, under, exits } = openings(false), st = network.stations.find((q) => q.codes.KG === 'KG18A'), top = st.ys[0] + FLOORS.hall + CEILINGS.hall;
+  let crossed = 0, inHall = 0;
+  for (const [key, rings] of under) {
+    const [tx, tz] = key.split('_').map(Number), tile = { ox: tx * 1000, oz: tz * 1000 }, { pos, idx, high } = groundMesh(tile, terrain, [...(holes.get(key) ?? []), ...(cuts.get(key) ?? [])], rings);
+    const hung = Array.from({ length: high / 3 }, (_, i) => [0, 1, 2].map((k) => { const v = idx[i * 3 + k] * 3; return [pos[v] + tile.ox, pos[v + 1], pos[v + 2] + tile.oz]; }));
+    // How far down it hangs at a place on the edge of the tile.
+    const down = (x, z) => Math.min(...hung.map((t) => {
+      const n = Math.abs(x - tile.ox) < 1e-6 || Math.abs(x - tile.ox - 1000) < 1e-6 ? 2 : 0, at = n ? z : x;
+      if (t.some((p) => Math.abs(p[2 - n] - (n ? x : z)) > 1e-3)) return Infinity;
+      return Math.min(...t.flatMap((p, i) => { const q = t[(i + 1) % 3], k = (at - p[n]) / (q[n] - p[n]); return k >= 0 && k <= 1 ? [p[1] + (q[1] - p[1]) * k] : []; }));
+    }));
+    for (let k = 0; k <= 1000; k += 0.05) for (const [x, z] of [[tile.ox, tile.oz + k], [tile.ox + 1000, tile.oz + k], [tile.ox + k, tile.oz], [tile.ox + k, tile.oz + 1000]]) {
+      const dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz;
+      if (!HALL.reduce((odd, [a, b], i) => { const [c, d] = HALL[(i + 1) % HALL.length]; return b > v !== d > v && u < a + ((c - a) * (v - b)) / (d - b) ? !odd : odd; }, false)) continue;
+      if ((holes.get(key) ?? []).some((ring) => within(ring, x - tile.ox, z - tile.oz, -0.05))) continue; // over the stairs of Pintu D, which begin in the hall, there is no ground
+      inHall++;
+      const ground = terrain.at(x, z);
+      assert.ok(down(x, z) > top + 1 && down(x, z) < ground, `the edge of the tile hangs ${(ground - down(x, z)).toFixed(2)} m down over the hall at ${u.toFixed(1)}, ${v.toFixed(1)}: its ceiling is ${(ground - top).toFixed(2)} m below the ground`);
+    }
+    for (const e of exits.filter((q) => q.ways)) for (const way of e.ways) {
+      const c = Math.cos(e.a), s = Math.sin(e.a), { x0, x1, z0, z1 } = tunnelOf(way);
+      for (let k = 0; k <= 1000; k += 0.05) for (const [x, z] of [[tile.ox, tile.oz + k], [tile.ox + 1000, tile.oz + k], [tile.ox + k, tile.oz], [tile.ox + k, tile.oz + 1000]]) {
+        const dx = x - e.x, dz = z - e.z, a = c * dx + s * dz, b = c * dz - s * dx;
+        if (a < x0 || a > x1 || b < z0 || b > z1) continue;
+        crossed++;
+        const over = down(x, z) - (e.y - way.street + way.ceiling(way.from(a, b)[0]));
+        assert.ok(over > 0, `${e.name}: the edge of the tile hangs ${(-over).toFixed(2)} m below the ceiling at ${a.toFixed(1)}, ${b.toFixed(1)}`);
+      }
+    }
+  }
+  assert.ok(crossed > 40 && inHall > 400, `${crossed} places on the ways, ${inHall} over the hall`);
 });
 
 test('where a station paves the street itself, the pavement of the map is gone and the ground stays', () => {

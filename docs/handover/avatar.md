@@ -155,6 +155,28 @@ The numbers are from 24 starts for each line, on the same stair:
 | How far a shoe goes into a step, at most: walking, running, as fast as he can | 17.8, 25.0 and 33.6 cm | 6.3, 5.6 and 9.3 cm |
 | How far the hips jump in one picture, at most: stair up and down, walking | 6.2 and 5.1 cm | 1.1 and 0.6 cm |
 
+In `main` and online since 29 December 2026, 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)). Measured in the real page, walking, at the ends of the stairs at Ampang Park and Maharajalela: with 143 the hips sank to 45 cm at worst and a shoe slid by up to 16.3 cm, now it is 56 cm and 1.6 cm.
+
+**Down the raised stairs of the map, mended on 30 December 2026** ([148](https://github.com/umunero/klang-valley-3d/pull/148)). Since [143](https://github.com/umunero/klang-valley-3d/pull/143) there was one more fault: at 118 of the 361 raised stairs within 4 km of the Petronas Towers he stayed up in the
+air when he walked or ran down, up to 11 m high and for up to 23 seconds, while the place where he is went down the stair. The reason: at the head of these stairs the flat joint of the footbridge reaches about a metre over the stair, so the first
+step is 45 to 70 cm high. The body goes over such a step, but the feet took it for the end of the floor. They looked for the ground from their own last print, and on a slope every next place is even lower: so they never found it again.
+No test saw it, because the made-up stairs of the tests and those of the stations have no such step.
+
+- Every search for the ground begins at the floor that carries the body now, and goes on and back from there (`look()` in `soles.js`). Downwards it takes steps as high as the body does.
+- A foot that would stand more than 30 cm higher or lower than the body goes there takes the floor of the body, if there is one at its place (`beside()`).
+- A floor that is too high for a step is a wall (`onto()`). Before, one foot climbed up when he walked against the side of a low ramp, whose inside is solid. And a deep step behind a railing does not count.
+
+| In the real streets, tiles within 4 km. His hips are "wrong" under 30 cm and over 110 cm above his floor | Before | Now |
+| --- | --- | --- |
+| Walks down 361 raised stairs, walking and running, three starts each: wrong for more than half a second | 432 of 2,232 | 4 of 2,232 |
+| The longest of these times | 23 s | 0.8 s |
+| Straight at 1,156 low sides of ramps and stairs: wrong for more than half a second | 748 | 0 |
+
+Up the same stairs it is 11 of 2,232, before 17. On level ground, ramps, kerbs and made-up stairs all numbers of the tests stay the same, and it asks for the ground as often as before. Two new tests in `tests/feet.test.js` hold it; both fail with the code before.
+
+**Inside the stations** he has the same walk as before. That was tried with real legs and shoes in the 34 tests that walk through stations (12 million pictures): it differs in 1 of 230 of them, by a few centimetres on stairs, about as often better as worse. In the mall at -4092, 4380
+he stood 60 cm too high for half a minute before, now for a fifth of a second. A first try of the mend was worse there: the feet climbed on to things that are 50 cm high, and found a way behind railings. A third new test holds that.
+
 It costs 7 to 10 microseconds a picture in the cloud, before 4 to 8, and makes no new lists or objects. It asks for the ground less often than before, 0.6 to 2.7 times a picture and not 4 times. Tried with 12, 20, 30, 60 and 120
 pictures a second and with an uneven rhythm. `tests/feet.test.js` looks at all this without pictures.
 
@@ -162,6 +184,12 @@ What stays:
 
 - When he turns on a stair, the shoe that stands can move by up to 5 cm in one picture, and a shoe can be deep in a step for a fifth of a second: up to 17 cm walking, and up to 38 cm when he runs down and turns right round. With 143 it was 8 cm, and 52 and 47 cm.
 - For a moment the edge of a shoe can still be in a step: at most 4 cm walking and running on stairs and escalators (more than 3 cm in about 1 of 100 pictures), 6 cm at their ends, and up to 9 cm as fast as he can.
+- At the foot of a real stair he still dips by about 10 cm now and then, in 2 of 42 starts. On the made-up stair of the tests he does not. Why is not known yet.
+- The leader looked at it once more, in the running city (30 December 2026): down all 164 raised stairs from -3000 to 3000 in both directions, walking and running, his hips are never wrong for more than half a second in 278 ways. With the walk
+  of 143 and 145 it was 27 of 74 ways down 40 of these stairs. The leader's own checks of that walk had only looked whether he sinks, not whether he stays up. On the online page he walks on the steps, too, on "medium" and on "lowest".
+- The high step at the head of many raised stairs of the map is in the streets, not in the walk: at 161 of those 361 stairs it is more than 45 cm. He goes down it with one deep bend of the knees. With the [corners of footbridges](corners.md) there are fewer than half
+  as many: [what is left](ends.md#what-is-left).
+- When he comes to a wall or a rail, a shoe is in it for about half a second, up to 30 cm deep. When he goes on pushing, it is not.
 - At a walk he goes up and down by 8.6 cm (as a man of 1.77 m). Real people do so by about 7 to 8 cm with such long steps. That is worked out from the length of their legs, not looked up.
 - He goes up a stair as quickly as on level ground, so he takes two steps at a time also when he walks. Slower would look more like a real person, but it would change how one plays: a question for the owner.
 - Nobody has seen it on a real phone yet, and how smooth it is cannot be measured in the cloud.

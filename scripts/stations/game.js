@@ -25,7 +25,7 @@ export async function loadGame(root) {
   function city(plain = false) {
     const network = new Network(structuredClone(transit));
     for (const l of network.lines) l.family = familyOf(l.id);
-    const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: new THREE.Group(), group: new THREE.Group(), finished() {}, keepClear() {}, underground: false, chores: {
+    const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), under: new Map(), surface: new THREE.Group(), group: new THREE.Group(), finished() {}, keepClear() {}, underground: false, chores: {
       add(work, { done }) { for (const _ of work); done(); return { over: true, done }; }, finish(job) { job.done(); }, cancel() {} } };
     world.solids = new Solids(world);
     const stations = new Stations(network, world, { keepClear() {} }, { plain, shadows: false, shells: 100, halls: 100 });
@@ -38,7 +38,7 @@ export async function loadGame(root) {
     const key = `${tx}_${tz}`;
     if (!tiles.has(key)) {
       const f = fileOf(tx, tz, there);
-      tiles.set(key, f ? decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${f}.bin`), tx, tz))), tx, tz) : null);
+      tiles.set(key, f ? decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${f}.bin`), tx, tz))), tx, tz, terrain) : null);
     }
     return tiles.get(key);
   }

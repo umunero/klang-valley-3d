@@ -51,13 +51,29 @@ New on 29 December 2026 for the fronts of the 15 real cars, see [how they are ma
 
 ## Metal, vinyl and cloth
 
-New on 29 December 2026 for the rims, the inside, the engine and the boot of the [Saga](saga.md#the-inside-the-engine-and-the-boot):
+New on 29 December 2026 for the rims, the inside, the engine and the boot of the [Saga](saga.md):
 
 - **`K.steel`:** the bright silver paint of a pressed steel wheel, between chrome and plain paint. It is darker in the deep ring, which it knows by the distance from the middle of the wheel: 0.46 to 0.62 of its radius.
 - **`K.cast`:** bare metal under the bonnet. A dark colour turns into black paint with a shine.
 - **`K.vinyl`:** dashboard, edges of seats, rubber, plastic, with a fine grain. **`K.weave`:** cloth and carpet, with dark lines that run along the car, one every 21 mm.
 - The last three carry their own shade like `K.deep`: the first number of `uv` says how little light gets there, from 0 to 1. Nobody has to write it for every piece: `dim` of a `Pen` is a function that tells it by the place and the direction, and
   `Pen.shaded()` puts it in. An engine or a cabin without such a shade looked like toys in the sun.
+
+## Cloth, felt and lacquer
+
+Also of 29 December 2026, for the [Saga of 1990](saga.md#the-car-of-1990-on-the-check-page). They stand in `src/life/cabinpaint.js`, with numbers from 44 on. Only `movingcar.js` draws them, the cars in the city have the simple surfaces above. A material says `shady: true` when it carries its own shade.
+
+| Surface | What it looks like |
+|---|---|
+| `C.strap` | the webbing of a belt, with its two hems |
+| `C.cloth`, `C.tweed` | the two cloths of the seats. Their threads follow the cloth around every edge: each corner has two more numbers, where it lay on the flat cloth |
+| `C.felt` | felt, carpet and matt rubber: a fine grain and no shine at all |
+| `C.hide`, `C.skin`, `C.hard` | padded vinyl, the creased vinyl behind the seats, hard plastic. They mirror the windows of the cabin, not the sun |
+| `C.view` | the mirror inside: it shows what is behind the car, and the cabin around it |
+| `LACQUER`, `RAW` | paint with a shine that is dark where little light gets, and rough metal from a mould |
+
+- **The light inside** is worked out once, for every corner of the shape, from the windows and from what stands in the way: `src/life/sagalight.js`. Where the sun really shines in, the shade from the shadow map lies on top.
+- **The cloths** are drawn by the graphics chip from sums, there is no picture. From far away they fade into their middle colour, or they would flicker.
 
 ## Not known
 

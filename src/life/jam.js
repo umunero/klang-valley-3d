@@ -78,7 +78,8 @@ export class Jam {
     const { game, flow } = this, { player, world, quality } = game, { x, z } = player, { at } = this;
     this.past += dt;
     this.sinceHonk += dt;
-    if (world.underground || !quality.jam) {
+    // Below ground nobody sees them, but for somebody on stairs that lead straight up to the street.
+    if ((world.underground && !world.surface.visible) || !quality.jam) {
       if (flow.count) flow.clear();
       this.past = Infinity;
       this.loud = 0;
