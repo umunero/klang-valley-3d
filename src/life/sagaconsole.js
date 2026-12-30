@@ -4,6 +4,7 @@
 
 import { K, add, cross, dot, mix, sub, unit } from './carshapes.js';
 import { hardOf, hideOf } from './cabinpaint.js';
+import { LEVER, PIVOTS, moved } from './sagalevers.js';
 import { around } from './sagalight.js';
 import { AHEAD, LEFT, RIGHT, UP, arcs, bar, bezel, dots, flat, loft, panel, pebble, pierced, plane, rect, spline, stroke, turned } from './shaping.js';
 
@@ -64,7 +65,12 @@ function tray(pen) {
 
 // ---------- the gear lever ----------
 
+// The first of the folds stays where it is, and from the cone on all goes along with the stick
+const bellows = ([, y]) => Math.max(0, Math.min(1, (y - 0.378) / 0.0815));
 function lever(pen) {
+  moved(pen, LEVER.stick, PIVOTS.stick, () => stick(pen), bellows);
+}
+function stick(pen) {
   // Eight folds, each a little smaller than the one below, then a smooth cone with a collar
   const ring = (x, y, hx, hz, r = 0.013) => panel(-hx, hx, -hz, hz, Math.min(r, hx * 0.7, hz * 0.7), { n: 3 }).map(([u, v]) => [x + u, y, v]), at = (t) => [mix(0.4255, 0.4165, t), mix(0.383, 0.4555, t), mix(0.0605, 0.0445, t), mix(0.0555, 0.0295, t)], folds = [];
   for (let i = 0; i < 8; i++) {
@@ -139,7 +145,11 @@ function deck(pen) {
 
 // ---------- the hand brake ----------
 
+// It is drawn as it stands on the photo: pulled up, so that it holds the car. Let down it lies just above the flat top; its sleeve bends then
 function brake(pen) {
+  moved(pen, LEVER.hand, PIVOTS.hand, () => grip(pen), ([x]) => Math.max(0, Math.min(1, (x - 0.012) / 0.115)));
+}
+function grip(pen) {
   const z = -0.0375, { dim } = pen;
   pen.dim = around([0.17, 0.49, z], 0.03);
   // Its sleeve of rubber, then a grip with flat sides, and the button in front

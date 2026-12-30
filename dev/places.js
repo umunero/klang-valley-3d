@@ -5,6 +5,7 @@ import { BONE, BONES } from '../src/life/carparts.js';
 
 // turn: around the car, 0 from the front, to its right side and on. up: how steeply from above. Both in radians.
 // at: the place one looks at (forward, up, to the right), see: how many metres of it fill the picture. Without them one sees the whole car.
+// inside: from inside the car, from the place of the driver or from another one (forward, up, to the right). sees: how many degrees of it are in the picture, from top to bottom.
 // open: what has to be open for it. m: the car in MODELS, j: its joints from movingShape().
 
 export const PLACES = {
@@ -14,6 +15,9 @@ export const PLACES = {
   back: () => ({ turn: Math.PI, up: 0.05 }),
   top: () => ({ turn: Math.PI / 2, up: 1.45 }),
   inside: () => ({ inside: true, turn: 0.42, up: 0.24 }), // from the place of the driver, a little to the left and down
+  dials: () => ({ inside: true, turn: 0, up: 0.3, from: { x: 0.08, y: 1.03, z: 0.315 }, sees: 33 }), // the instruments through the wheel, and the levers beside it
+  stick: () => ({ inside: true, turn: 0.42, up: 0.78, from: { x: -0.12, y: 0.98, z: 0.16 }, sees: 50 }), // and the hand brake behind it
+  pedals: () => ({ inside: true, turn: 0, up: 0.42, from: { x: 0.22, y: 0.66, z: 0.315 }, sees: 50 }),
   nose: (m) => ({ turn: 0.12, up: 0.1, at: [m.length / 2, m.height * 0.42, 0], see: m.width }),
   bumper: (m) => ({ turn: 0.4, up: 0.08, at: [m.length / 2 - 0.1, 0.4, m.width * 0.2], see: m.width }),
   lamps: (m) => ({ turn: 0.5, up: 0.12, at: [m.length / 2 - 0.2, m.height * 0.45, m.width * 0.36], see: 1.1 }),

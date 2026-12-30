@@ -18,7 +18,7 @@ const anew = (id, part, x, y) => id in OWN && (FRESH.includes(part) || ((part ==
 const each = (make) => Object.fromEntries(IDS.map((id) => [id, make(id)]));
 const shapes = each((id) => movingShape({ id })), stills = each((id) => carShape({ id, lod: 0 })); // stills: the simple form for the traffic, near by
 const bare = each((id) => (id in OWN ? movingShape({ id, dressed: false }) : shapes[id])); // to compare with those: the Saga without its own outside, that is another car of the same model, see sagaparts.test.js
-const partOf = (layer, i) => layer.more[i * 4 + 3], boneOf = (layer, i) => { const part = partOf(layer, i); return part < BONES ? part : BONE.body; }; // what is only taken out moves with the body, see apart.test.js
+const partOf = (layer, i) => Math.floor(layer.more[i * 4 + 3] + 0.0005), boneOf = (layer, i) => { const part = partOf(layer, i); return part < BONES ? part : BONE.body; }; // what is only taken out moves with the body, see apart.test.js
 const moved = (bones, bone, [x, y, z]) => [0, 1, 2].map((r) => bones[bone * 16 + r] * x + bones[bone * 16 + 4 + r] * y + bones[bone * 16 + 8 + r] * z + bones[bone * 16 + 12 + r]);
 const place = (layer, i) => [...layer.pos.slice(i * 3, i * 3 + 3)];
 // All points of some parts, in a pose
@@ -212,7 +212,7 @@ test('with the bonnet open the painted edge below it is free: nothing of the ope
   const TIMES = 3, wrong = []; // three times as big, so one dot of the photo is 1.7 mm wide
   for (const id of IDS) {
     const { pos, idx, info, uv, more } = shapes[id].solid, nose = MODELS[id].length / 2, large = { idx, pos: pos.map((v, i) => (v - [nose - 0.3, 0.69, 0][i % 3]) * TIMES) };
-    const of = (i, kinds) => more[i * 4 + 3] === BONE.body && pos[i * 3] > nose - 0.75 && kinds.includes(info[i * 4]);
+    const of = (i, kinds) => Math.floor(more[i * 4 + 3] + 0.0005) === BONE.body && pos[i * 3] > nose - 0.75 && kinds.includes(info[i * 4]);
     // From above, and from above in front. 38 and 39: the radiator, and what else lies in an opening. Paint with such a number is the edge along a gap. What is 3 cm before it is the edge of the opening.
     for (const [turn, up] of [[0, 90], [0, 65], [25, 65]]) {
       const [opening, edge] = [(i) => of(i, [38, 39]), (i) => of(i, [20]) && uv[i * 2] <= -19.9].map((wanted) => photo(large, wanted, (turn * Math.PI) / 180, (up * Math.PI) / 180).near);

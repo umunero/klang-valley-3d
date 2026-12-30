@@ -261,9 +261,17 @@ export function bolster(pen, mat, form, line, round = 0.012, { n = 3, of = null 
   if (b) filled(pen, mat, rings.at(-1), RIGHT);
 }
 
+// What of an outline lies on one side of a line: where its k-th number is more than at, or less with a sign of -1
+export const half = (list, k, at, sign) => list.flatMap((p, i) => { const q = list[(i + 1) % list.length], [a, b] = [(p[k] - at) * sign, (q[k] - at) * sign], cross = a * b < 0 ? [p.map((v, n) => v + ((q[n] - v) * a) / (a - b))] : []; return a >= 0 ? [p, ...cross] : cross; });
+// An outline and a hole in it of any form as one line: it goes in to the hole where both are nearest, around that and back. For filled().
+export function holed(outline, hole) {
+  const area = (list) => list.reduce((s, [x, y], i) => { const [a, b] = list[(i + 1) % list.length]; return s + x * b - a * y; }, 0), inner = area(outline) * area(hole) > 0 ? [...hole].reverse() : hole;
+  let best = Infinity, i = 0, j = 0;
+  outline.forEach((p, a) => inner.forEach((q, b) => { const far = Math.hypot(p[0] - q[0], p[1] - q[1]); if (far < best) [best, i, j] = [far, a, b]; }));
+  return [...outline.slice(0, i + 1), ...inner.slice(j), ...inner.slice(0, j + 1), ...outline.slice(i)];
+}
 // A flat piece with straight or bulging sides and a hole from u0 to u1, from v0 to v1: the four parts around that hole.
 export function pierced(pen, mat, on, far, outline, [u0, u1, v0, v1]) {
-  const half = (list, k, at, sign) => list.flatMap((p, i) => { const q = list[(i + 1) % list.length], [a, b] = [(p[k] - at) * sign, (q[k] - at) * sign], cross = a * b < 0 ? [p.map((v, n) => v + ((q[n] - v) * a) / (a - b))] : []; return a >= 0 ? [p, ...cross] : cross; });
   const middle = half(half(outline, 0, u0, 1), 0, u1, -1);
   for (const part of [half(outline, 0, u0, -1), half(outline, 0, u1, 1), half(middle, 1, v0, -1), half(middle, 1, v1, 1)]) if (part.length > 2) flat(pen, mat, on, far, part);
 }
@@ -272,27 +280,47 @@ export function pierced(pen, mat, on, far, outline, [u0, u1, v0, v1]) {
 export function stroke(pen, mat, on, far, pts, wide, closed = false) {
   const n = pts.length, at = (i) => pts[closed ? (i + n) % n : i], across = (a, b) => { if (!a || !b) return null; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(a[1] - b[1]) / l, (b[0] - a[0]) / l]; };
   const side = (i) => { const p = across(at(i - 1), at(i)), q = across(at(i), at(i + 1)), [a, b] = [p ?? q, q ?? p], k = wide / 2 / Math.max(0.35, 1 + a[0] * b[0] + a[1] * b[1]); return [(a[0] + b[0]) * k, (a[1] + b[1]) * k]; };
-  for (let i = 0; i < (closed ? n : n - 1); i++) { const [p, q, a, b] = [at(i), at(i + 1), side(i), side(i + 1)]; flat(pen, mat, on, far, [[p[0] - a[0], p[1] - a[1]], [q[0] - b[0], q[1] - b[1]], [q[0] + b[0], q[1] + b[1]], [p[0] + a[0], p[1] + a[1]]]); }
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const [p, q, a, b] = [at(i), at(i + 1), side(i), side(i + 1)];
+    // Inside a tight corner a short piece ends in a point, or it would turn around
+    const edge = (s) => { const from = [p[0] + a[0] * s, p[1] + a[1] * s], to = [q[0] + b[0] * s, q[1] + b[1] * s]; return (to[0] - from[0]) * (q[0] - p[0]) + (to[1] - from[1]) * (q[1] - p[1]) > 0 ? [from, to] : [[(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]]; };
+    const ring = [...edge(-1), ...edge(1).reverse()], turns = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    // It is drawn as a fan from its first place: if one of its corners goes inwards, that has to be the first
+    if (ring.length === 4 && turns(ring[0], ring[1], ring[2]) * turns(ring[0], ring[2], ring[3]) < 0) ring.push(ring.shift());
+    if (ring.length > 2) flat(pen, mat, on, far, ring);
+  }
 }
 // A painted arrow with its tip at u + s * long. s: 1 to the right, -1 to the left.
 export function arrow(pen, mat, on, far, u, v, s, long) {
   flat(pen, mat, on, far, [[u + s * long, v], [u, v + long * 0.72], [u, v - long * 0.72]]);
   flat(pen, mat, on, far, rect(Math.min(u, u - s * long * 0.9), Math.max(u, u - s * long * 0.9), v - long * 0.29, v + long * 0.29));
 }
-// Numbers and single letters made of such lines. size: how high they are. The place is their middle.
+// Numbers and letters made of such lines, broad and with round corners, as cars had them then: how wide each is, then its lines [x, y, how round that corner is]. A line that ends with 0 goes back to its beginning. All stand on a grid, 6 high.
 const SIGNS = {
-  0: [[0, 1], [0, 5], [1, 6], [3, 6], [4, 5], [4, 1], [3, 0], [1, 0], [0, 1]], 1: [[0.8, 5], [2.2, 6], [2.2, 0]], 2: [[0, 5], [1, 6], [3, 6], [4, 5], [4, 3.9], [0, 0], [4, 0]], 3: [[0, 6], [4, 6], [2, 3.6], [3, 3.6], [4, 2.6], [4, 1], [3, 0], [1, 0], [0, 1]],
-  4: [[3, 0], [3, 6], [0, 1.8], [4, 1.8]], 5: [[4, 6], [0.5, 6], [0, 3.4], [3, 3.7], [4, 2.7], [4, 1], [3, 0], [1, 0], [0, 1]], 6: [[3.6, 5.6], [2.6, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1], [4, 2.6], [3, 3.6], [1, 3.6], [0, 2.8]], 7: [[0, 6], [4, 6], [1.4, 0]],
-  8: [[1, 3.2], [0, 4.1], [0, 5.1], [1, 6], [3, 6], [4, 5.1], [4, 4.1], [3, 3.2], [4, 2.2], [4, 0.9], [3, 0], [1, 0], [0, 0.9], [0, 2.2], [1, 3.2], [3, 3.2]], 9: [[0.4, 0.4], [1.4, 0], [3, 0], [4, 1], [4, 5], [3, 6], [1, 6], [0, 5], [0, 3.4], [1, 2.4], [3, 2.4], [4, 3.2]], E: [[[4, 6], [0, 6], [0, 0], [4, 0]], [[0, 3.1], [3.2, 3.1]]], F: [[[4, 6], [0, 6], [0, 0]], [[0, 3.1], [3.2, 3.1]]], C: [[4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1]], H: [[[0, 0], [0, 6]], [[0, 3], [4, 3]], [[4, 0], [4, 6]]],
-  A: [[[0, 0], [2, 6], [4, 0]], [[0.8, 2.2], [3.2, 2.2]]], K: [[[0, 0], [0, 6]], [[4, 6], [0, 2.3]], [[1.4, 3.6], [4, 0]]], N: [[0, 0], [0, 6], [4, 0], [4, 6]], O: [[0, 1.4], [0, 4.6], [1.2, 6], [2.8, 6], [4, 4.6], [4, 1.4], [2.8, 0], [1.2, 0], [0, 1.4]], T: [[[0, 6], [4, 6]], [[2, 6], [2, 0]]],
-  '+': [[[0.2, 3], [3.8, 3]], [[2, 1.2], [2, 4.8]]], '(': [[3, 7], [2, 5.4], [1.7, 3], [2, 0.6], [3, -1]], ')': [[1, 7], [2, 5.4], [2.3, 3], [2, 0.6], [1, -1]],
+  0: [4, [[0, 0, 1.35], [4, 0, 1.35], [4, 6, 1.35], [0, 6, 1.35], 0]], 1: [1.6, [[0, 4.8], [1.6, 6], [1.6, 0]]], 2: [4, [[0, 4.3], [0, 6, 1.35], [4, 6, 1.35], [4, 3.1, 1], [0, 1.9, 0.9], [0, 0], [4, 0]]],
+  3: [4, [[0, 4.6], [0, 6, 1.3], [4, 6, 1.3], [4, 3.2, 0.9], [1.4, 3.2]], [[2.6, 3.2], [4, 3.2, 0.9], [4, 0, 1.3], [0, 0, 1.3], [0, 1.4]]], 4: [4.2, [[3.1, 0], [3.1, 6], [0, 1.6, 0.3], [4.2, 1.6]]], 5: [4, [[3.8, 6], [0.35, 6], [0.15, 3.4], [4, 3.5, 1.3], [4, 0, 1.35], [0, 0, 1.35], [0, 1.3]]],
+  6: [4, [[0, 0, 1.35], [4, 0, 1.35], [4, 3.5, 1.3], [0, 3.5, 1.3], 0], [[0, 2.2], [0, 6, 1.35], [4, 6, 1.35], [4, 4.8]]], 7: [4, [[0, 6], [4, 6], [1.3, 0]]], 8: [4, [[0, 0, 1.3], [4, 0, 1.3], [4, 3.2, 1.2], [0, 3.2, 1.2], 0], [[0.25, 3.2, 1.1], [3.75, 3.2, 1.1], [3.75, 6, 1.2], [0.25, 6, 1.2], 0]],
+  9: [4, [[0, 2.5, 1.3], [4, 2.5, 1.3], [4, 6, 1.35], [0, 6, 1.35], 0], [[4, 3.8], [4, 0, 1.35], [0, 0, 1.35], [0, 1.2]]],
+  A: [4.6, [[0, 0], [2.1, 6], [2.5, 6], [4.6, 0]], [[0.8, 2], [3.8, 2]]], C: [4, [[4, 4.6], [4, 6, 1.3], [0, 6, 1.3], [0, 0, 1.3], [4, 0, 1.3], [4, 1.4]]], E: [3.5, [[3.5, 6], [0, 6], [0, 0], [3.5, 0]], [[0, 3.1], [3.2, 3.1]]], F: [3.4, [[3.4, 6], [0, 6], [0, 0]], [[0, 3], [3, 3]]],
+  G: [4.2, [[4.1, 4.7], [4.1, 6, 1.3], [0, 6, 1.3], [0, 0, 1.3], [4.2, 0, 0.9], [4.2, 2.9], [2.4, 2.9]]], H: [4, [[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3.1], [4, 3.1]]], I: [0, [[0, 0], [0, 6]]], K: [4, [[0, 0], [0, 6]], [[3.9, 6], [0.2, 2.8]], [[1.4, 3.7], [4.1, 0]]], L: [3.3, [[0, 6], [0, 0], [3.3, 0]]],
+  M: [5.2, [[0, 0], [0, 6], [2.6, 0.4], [5.2, 6], [5.2, 0]]], N: [4.2, [[0, 0], [0, 6], [4.2, 0], [4.2, 6]]], O: [4.4, [[0, 0, 1.5], [4.4, 0, 1.5], [4.4, 6, 1.5], [0, 6, 1.5], 0]], P: [4, [[0, 0], [0, 6], [4, 6, 1.3], [4, 2.5, 1.3], [0, 2.5]]], R: [4.1, [[0, 0], [0, 6], [4, 6, 1.3], [4, 2.7, 1.3], [0, 2.7]], [[2.6, 2.7], [4.1, 0]]],
+  T: [4, [[0, 6], [4, 6]], [[2, 6], [2, 0]]], U: [4.1, [[0, 6], [0, 0, 1.4], [4.1, 0, 1.4], [4.1, 6]]], W: [6.2, [[0, 6], [1.5, 0], [3.1, 5.6], [4.7, 0], [6.2, 6]]],
+  h: [2.9, [[0, 0], [0, 6]], [[0, 2.4], [0, 4.2, 1.1], [2.9, 4.2, 1.1], [2.9, 0]]], i: [0, [[0, 0], [0, 4.2]], [[0, 5.3], [0, 6.1]]], k: [2.8, [[0, 0], [0, 6]], [[2.7, 4.2], [0.1, 1.7]], [[1, 2.5], [2.8, 0]]], m: [5, [[0, 0], [0, 4.2, 1.1], [2.5, 4.2, 1.1], [2.5, 0]], [[2.5, 2.6], [2.5, 4.2, 1.1], [5, 4.2, 1.1], [5, 0]]],
+  n: [2.9, [[0, 0], [0, 4.2, 1.1], [2.9, 4.2, 1.1], [2.9, 0]]], r: [1.6, [[0, 0], [0, 4.2, 1], [1.6, 4.2]]], x: [2.9, [[0, 0], [2.9, 4.2]], [[0, 4.2], [2.9, 0]]],
+  '+': [3.6, [[0, 3], [3.6, 3]], [[1.8, 1.2], [1.8, 4.8]]], '(': [1.3, [[1.3, 7], [0.3, 5.4], [0, 3], [0.3, 0.6], [1.3, -1]]], ')': [1.3, [[0, 7], [1, 5.4], [1.3, 3], [1, 0.6], [0, -1]]], '/': [2.2, [[0, -0.4], [2.2, 6.2]]], ' ': [1.4],
 };
-export function write(pen, mat, on, far, u, v, size, text, wide = size * 0.13) {
-  const k = size / 6, step = 5.6 * k;
-  [...String(text)].forEach((sign, i, all) => {
-    const lines = Array.isArray(SIGNS[sign][0][0]) ? SIGNS[sign] : [SIGNS[sign]];
-    for (const line of lines) stroke(pen, mat, on, far, line.map(([a, b]) => [u + (i - (all.length - 1) / 2) * step + (a - 2) * k, v + (b - 3) * k]), wide);
-  });
+// size: how high they are, from the middle of the lowest line to that of the highest. The place is the middle of the word. gap: how far one is from the next on that grid. step: no line goes straight for longer than that, for words on something round
+export function write(pen, mat, on, far, u, v, size, text, wide = size * 0.14, { gap = 1.6, step = Infinity } = {}) {
+  const k = size / 6, all = [...String(text)].map((sign) => SIGNS[sign]), long = all.reduce((sum, [w]) => sum + w + gap, -gap);
+  let from = -long / 2;
+  for (const [w, ...lines] of all) {
+    for (const line of lines) {
+      const closed = line.at(-1) === 0, pts = arcs(closed ? line.slice(0, -1) : line, 3).map(([a, b]) => [u + (from + a) * k, v + (b - 3) * k]);
+      const cut = step < Infinity ? pts.flatMap((p, i) => { const q = pts[(i + 1) % pts.length], n = i === pts.length - 1 && !closed ? 1 : Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / (step * k)); return Array.from({ length: n }, (_, t) => [p[0] + ((q[0] - p[0]) * t) / n, p[1] + ((q[1] - p[1]) * t) / n]); }) : pts;
+      stroke(pen, mat, on, far, cut, wide, closed);
+    }
+    from += w + gap;
+  }
 }
 
 // Something that runs along the car: at each place its middle, the way up and the way out. form: its outline [up, out] from below to above, or a function of the number of the place.

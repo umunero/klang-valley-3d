@@ -21,14 +21,16 @@ export const CARS = {
     like: ['The restored car that it follows', 'https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/'],
     guess: [
       ['The boot: its floor, the lower part of its walls and the board behind the seats', 'boot'], ['The black felt in the boot and the mats in its lid: on the photos they are there, but maybe the workshop put them in', 'boot'],
-      ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The cranks of the rear windows: how long they are, their knobs, and which way they turn', 'cabin'], ['The small fields and ribs in the head lamps', 'lamps'],
-      ['The driver is made up: nobody of the photos', 'cabin'], ['The brakes behind the wheels, and what hangs below the car', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
+      ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The cranks of the rear windows: how often and which way they turn', 'cabin'], ['The small fields and ribs in the head lamps', 'lamps'],
+      ['The driver is made up: nobody of the photos', 'cabin'], ['The brakes behind the wheels, and the bottom of the car: no photo shows it from below, two show a little of its rear end', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
+      ['The gears: how fast the car goes in each, worked out from the ratios that such a gearbox mostly has', 'dials'], ['What holds the pedals above, and the shaft of the steering wheel behind its cover', 'pedals'], ['The cap of the petrol tank and the bowl around it', 'flap'],
     ],
     meant: [
       'This is the car of 1990. The Saga that drives in the city is the one of 1985, and it stays simple.',
       'The black roof lining, the belts on the rear bench and the painted mirrors are not from the factory: the workshop put them in. They are here because one can compare them with the photos.',
       'Left out: all names and signs, also on the mats and on the steering wheel, the radio in the glove box, and the third brake lamp.',
       'The front windows are electric, their switches are between the seats. The rear ones have a crank.',
+      'The instruments, the gear stick, the hand brake, the pedals and the levers at the wheel work. The lever for indicators and head lights is on the right, the one for the wipers on the left.',
       'It stands 4 cm lower than the books say, with its nose a little down: so it stands on the photos.',
       'Only this Saga is built, not the hatchback and not the Iswara.',
     ],

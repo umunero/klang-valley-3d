@@ -40,7 +40,7 @@ export function parts(shape) {
     for (let i = 0; i < list.pos.length / 3; i++) {
       points.push({
         at: list.pos.slice(i * 3, i * 3 + 3), dir: list.dir.slice(i * 4, i * 4 + 3), uv: list.uv.slice(i * 2, i * 2 + 2),
-        what: surface(list, i), kind: list.info[i * 4], hex: (list.paint[i * 4] << 16) | (list.paint[i * 4 + 1] << 8) | list.paint[i * 4 + 2], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
+        what: surface(list, i), kind: list.info[i * 4], hex: (list.paint[i * 4] << 16) | (list.paint[i * 4 + 1] << 8) | list.paint[i * 4 + 2], part: Math.floor(list.more[i * 4 + 3] + 0.0005), lever: Math.floor(((list.more[i * 4 + 3] + 0.0005) % 1) * 128), pivot: list.more.slice(i * 4, i * 4 + 3),
       });
     }
     for (let i = 0; i < list.idx.length; i += 3) {

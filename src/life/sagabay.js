@@ -25,8 +25,9 @@ function sides({ out, body, ring, floor, clear }) {
     return [[x, y, z], [x, Math.min(y - 0.002, Math.max(foot, ledge(x, z)) + 0.022), z - 0.002], [x, Math.min(y - 0.004, Math.max(foot, ledge(x, z - 0.006)) + 0.006), z - 0.006], [x, Math.min(y - 0.006, Math.max(foot, ledge(x, z - 0.02))), z - 0.02], ...over.map((q) => [x, Math.max(ledge(x, q), q > 0.6 ? mix(ledge(x, q), foot, (q - 0.6) / 0.03) : 0), q]), [x, slope - 0.009, 0.4185], [x, slope - 0.03, 0.4145], [x, Math.min(0.56, slope - 0.05), 0.4135], [x, floor, 0.412]];
   };
   const steps = [0.84, 0.95, 1.03, 1.055, ...Array.from({ length: 15 }, (_, i) => 1.08 + i * 0.026), 1.475, 1.54, PIT];
-  loft(left, SHEET, steps.map((x) => row(x, ledge)), { closed: false, out: [0, 1, -0.6] });
-  loft(right, SHEET, [...steps.filter((x) => x < 1.35), 1.37, 1.395, 1.42, 1.45, 1.48, 1.51, 1.54, 1.57, PIT].map((x) => row(x, shelf)), { closed: false, out: [0, 1, -0.6] });
+  const hidden = (line) => line.map(([x, y, z]) => [x < 0.9 && z < 0.61 ? 0.885 : x, y, z]); // it begins behind the carpet of the cabin
+  loft(left, SHEET, steps.map((x) => hidden(row(x, ledge))), { closed: false, out: [0, 1, -0.6] });
+  loft(right, SHEET, [...steps.filter((x) => x < 1.35), 1.37, 1.395, 1.42, 1.45, 1.48, 1.51, 1.54, 1.57, PIT].map((x) => hidden(row(x, shelf))), { closed: false, out: [0, 1, -0.6] });
 
   // Where two sheets were welded together a thin fold stands up; and beads pressed into it. places: [x, z]
   const fold = (places, w, h, pen = left, foot = 0.0006) => loft(pen, SHEET, places.map(([x, z], i) => {

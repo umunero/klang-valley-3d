@@ -4,14 +4,18 @@
 //   const motion = new CarMotion('kancil');
 //   motion.want.doors[0] = 1; motion.want.bonnet = 1; motion.wiping = true; ...
 //   motion.gas = 1; motion.steer = 0.3;
+//   motion.engine = true; motion.go = 1;   the driver starts the engine and puts the first gear in; motion.set: may the car pull away?
+//   motion.wish = 3;   it stays where it is, on rollers, and its wheels turn in the third gear
 //   motion.update(seconds);  then motion.pose, motion.state and motion.x, z, turn
 
 import { clamp } from '../core/math.js';
+import { CarHands, paceOf } from './carhands.js';
 import { restPose } from './carmoves.js';
 import { MODELS } from './carshapes.js';
 
 const TOP = 14, PULL = 3.2, STOP = 7.5, LOCK = 0.58; // metres per second, and per second squared; radians
 const WIPE = 1.25; // seconds there and back
+const CRUISE = 2.45, SPIN = [0, 3.4, 3, 2.6, 2.2, 1.9]; // on rollers: 1,000 turns a minute that the engine keeps in the gear that was asked for, and how fast each gear gets the wheels going
 const swing = { stiff: 24, damp: 7.2 };
 
 // room: how far the body may sink above a wheel before the tyre meets the wing, metres
@@ -23,13 +27,15 @@ export class CarMotion {
     this.radius = m.radius;
     this.pose = restPose();
     // What it should be. The pose follows as fast as the real thing can.
-    this.want = { doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0 };
+    this.want = { doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0, hand: 1 };
     this.fast = { doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0, steer: 0, lean: 0, dip: 0, lift: 0 };
-    this.state = { brake: 0, signal: 0, lights: 0, back: 0 };
+    this.state = { brake: 0, signal: 0, lights: 0, back: 0, signs: 0 };
+    this.hands = new CarHands();
     this.wiping = false;
     this.engine = false;
     this.signal = 0; // -1, 0, 1: what the driver has set. While driving it also follows the wheel.
-    this.x = this.z = this.turn = this.speed = this.gas = this.brake = this.steer = this.gone = this.time = this.wiped = 0;
+    this.go = this.wish = this.wheels = 0; // which way the driver wants to go, the gear that somebody has asked for, and how fast the front wheels turn on the rollers, metres per second
+    this.x = this.z = this.turn = this.speed = this.gas = this.brake = this.steer = this.gone = this.over = this.time = this.wiped = 0;
   }
 
   get open() {
@@ -37,12 +43,17 @@ export class CarMotion {
     return Math.max(doors[0], doors[1], doors[2], doors[3], bonnet, lid);
   }
 
+  // The engine runs, the gear is in and the hand brake is down
+  get set() { return this.hands.ready(this.go, this.pose); }
+  // How fast the wheels turn, on the road or on rollers
+  get pace() { return this.speed || this.wheels; }
+
   // Shuts everything that must not be open on the road. True when it may drive.
   ready() {
     const w = this.want;
     w.doors.fill(0);
-    w.bonnet = w.lid = w.flap = w.mirrors = 0;
-    return this.open < 0.001 && this.pose.mirrors < 0.02;
+    w.bonnet = w.lid = w.flap = w.mirrors = this.wish = 0;
+    return this.open < 0.001 && this.pose.mirrors < 0.02 && !this.wheels;
   }
 
   update(dt) {
@@ -97,7 +108,23 @@ export class CarMotion {
       if (this.wiped >= 1) this.wiped = this.wiping ? this.wiped - 1 : 0;
     }
     p.wipe = 0.5 - 0.5 * Math.cos(this.wiped * Math.PI * 2);
+    const gas = this.wish || this.wheels ? this.rollers(dt) : Math.max(0, this.gas);
     this.road(dt);
+    const back = this.speed < -0.05 || (this.speed <= 0.05 && this.gas < 0) || this.wheels < 0 || this.wish < 0, moving = Math.abs(this.speed) > 0.05;
+    this.hands.step(dt, this, this.engine, this.pace, back || (this.go < 0 && !moving) ? -1 : this.go > 0 || moving || this.wheels > 0 || this.gas > 0 || this.wish > 0 ? 1 : 0, back ? Math.max(0, -this.gas, gas) : gas, this.wheels && !this.wish ? 0.5 : this.gas < 0 && !back ? -this.gas : this.brake);
+  }
+
+  // The car stands on rollers, as for an inspection: the driver goes up through the gears to the one that was asked for. What it gives back is how far the pedal is down.
+  rollers(dt) {
+    if (this.speed) return 0; // first it has to stand
+    const { hands, pose, wish } = this, to = wish ? (Math.sign(wish) * CRUISE * paceOf(wish)) / 3.6 : 0, left = to - this.wheels, pulls = Math.sign(to) === Math.sign(left) && wish !== 0;
+    const may = pulls ? hands.t >= 1 && hands.gear * wish > 0 && pose.hand < 0.05 && hands.since > 0.9 : true, rate = pulls ? SPIN[Math.max(1, hands.gear)] : wish ? 3 : 9;
+    if (may) this.wheels += Math.sign(left) * Math.min(Math.abs(left), rate * Math.min(1, 0.15 + Math.abs(left) * 0.5) * dt);
+    if (!wish && Math.abs(this.wheels) < 0.01) this.wheels = 0;
+    const by = (this.wheels * dt) / this.radius;
+    pose.slip += by;
+    this.over += by;
+    return !pulls || !may ? 0 : Math.min(1, 0.25 + Math.abs(left) * 0.4);
   }
 
   // Even speed, soft at both ends.
@@ -123,7 +150,7 @@ export class CarMotion {
     this.x += Math.cos(this.turn) * way;
     this.z += Math.sin(this.turn) * way;
     this.gone += way;
-    p.roll = (this.gone / this.radius) % (Math.PI * 2);
+    p.roll = (this.gone / this.radius) % (Math.PI * 2) + this.over; // over: what the front wheels alone have turned on the rollers
 
     // The body on its springs: out of the bend, nose down when it brakes, up when it pulls away
     const push = (this.speed - before) / dt, side = this.speed * this.speed * bend;

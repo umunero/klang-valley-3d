@@ -93,7 +93,7 @@ export const hasEngine = (id) => id === 'saga'; // whose engine comes apart too
 // shape: from movingShape(). Not every car has everything: the rear window of some goes with the tailgate. And the petrol flap may be on the left, then it goes there.
 export function partsOf(id, mode, { solid, glass: panes, joints }) {
   const there = new Set();
-  for (const { more } of [solid, panes]) for (let i = 3; i < more.length; i += 4) there.add(more[i]);
+  for (const { more } of [solid, panes]) for (let i = 3; i < more.length; i += 4) there.add(Math.round(more[i]));
   return (mode === 'engine' ? ENGINE : id === 'saga' ? SAGA : plain(id)).filter(({ parts, left }) => [...parts, ...left].some((part) => there.has(part)))
     .map((q) => (q.parts[0] === flap && joints.flap.side < 0 ? { ...q, parts: [], left: [flap] } : q));
 }

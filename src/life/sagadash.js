@@ -2,15 +2,17 @@
 // It follows photos of a restored one from 1990, see docs/handover/saga.md. The places of its parts were measured in three of them: the radio has a known size, so it says how far apart everything is.
 // Only sagacabin.js loads this. Places are those of the car: x forward, y up, z to the right, the side of the driver. What stands there knows nothing of brands: all words are left out.
 
-import { K, PART, add, dot, mix, soft, sub } from './carshapes.js';
+import { K, PART, add, dot, mix, soft, sub, unit } from './carshapes.js';
 import { hardOf, hideOf } from './cabinpaint.js';
+import { dials } from './sagadials.js';
+import { AXES, LEVER, PIVOTS, TILT, moved } from './sagalevers.js';
 import { around } from './sagalight.js';
-import { LEFT, RIGHT, TURN, UP, arcs, arrow, bar, bezel, bolster, dots, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, spline, stroke, turned, write } from './shaping.js';
+import { LEFT, RIGHT, TURN, UP, arcs, arrow, bar, bezel, bolster, dots, filled, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, spline, strap, stroke, turned } from './shaping.js';
 
 const PAD = hideOf(0x464544), TRIM = hardOf(0x434241), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x3f3b36), COLUMN = hardOf(0x353230);
-const HOLE = { hex: 0x030303, kind: K.trim }, GLASSY = hardOf(0x0b0c0d), STEEL = { hex: 0xaeb1b1, kind: K.cast }, MILK = hardOf(0xd9d7cc);
-const MARKS = { hex: 0xe8ecdf, kind: K.lit }, HOT = { hex: 0xc23a22, kind: K.lit }, NEEDLE = { hex: 0xe07a1c, kind: K.lit }; // these shine at night while the lamps are on
-export const HUB = [0.385, 0.853, 0.335], TILT = 0.482; // the middle of the steering wheel, and how far it leans back
+const HOLE = { hex: 0x030303, kind: K.trim }, GLASSY = hardOf(0x0b0c0d), STEEL = { hex: 0xaeb1b1, kind: K.cast }, MILK = hardOf(0xd9d7cc), RUBBER = hardOf(0x131415);
+const MARKS = { hex: 0xe8ecdf, kind: K.lit, tag: 1 }, NEEDLE = { hex: 0xe07a1c, kind: K.lit, tag: 1 }; // these shine at night while the lamps are on
+export const HUB = [0.385, 0.853, 0.335]; // the middle of the steering wheel
 
 const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)); };
 const blend = (a, b, t) => a.map((p, i) => p.map((v, k) => mix(v, b[i][k], t)));
@@ -55,34 +57,32 @@ function padding(pen, wide, sill) {
     bar(pen, SOOT, [...low, ...turn, ...high.reverse()], 0.0014, { n: 5 });
     for (let z = z0 + 0.1; z < z1 - 0.03; z += 0.165) pen.look(SOOT, [[0.7665, 0.853, z - 0.0007], [0.7665, 0.853, z + 0.0007], [0.777, 0.865, z + 0.0007], [0.777, 0.865, z - 0.0007]], [-1, 0.6, 0]);
   }
-  // Its back, seen when the car is taken apart
-  pen.look(SOOT, [[0.8, 0.739, -wide + 0.002], [0.8, 0.739, wide - 0.002], [0.815, 0.885, wide - 0.012], [0.815, 0.885, -wide + 0.012]], [1, 0, 0]);
+  // Its back, seen when the car is taken apart. It is low behind the instruments, because they reach further to the front
+  for (const [a, b, c, d, y] of [[-wide + 0.002, 0.1, 0.1, -wide + 0.012, 0.885], [0.1, 0.53, 0.53, 0.1, 0.775], [0.53, wide - 0.002, wide - 0.012, 0.53, 0.885]]) { const x = 0.8 + (y - 0.739) * 0.103; pen.look(SOOT, [[0.8, 0.739, a], [0.8, 0.739, b], [x, y, c], [x, y, d]], [1, 0, 0]); }
 }
 
 // ---------- the instruments ----------
 
 // The face of the dark frame and the plate with the dials: how far forward each is at a height. Both lean back.
+const LINE = 0.827; // how high both big needles turn
 const face = (y) => 0.645 + (y - 0.817) * 0.354, board = (y) => 0.78 + (y - 0.789) * 0.421, LEAN = Math.hypot(1, 0.354);
 // An outline of four corners at such a plane: its lower corners, its upper ones, from below to above, and how round both are
 const quad = (l0, r0, l1, r1, y0, y1, low, high, x) => arcs([[l0, y0, low], [r0, y0, low], [r1, y1, high], [l1, y1, high]], 5, [5, 3, 6, 3]).map(([z, y]) => [x(y), y, z]);
-export const DIALS = { speed: [0.246, 0.821], turns: [0.379, 0.821], fuel: [0.156, 0.8155], heat: [0.464, 0.8155] }; // their middles: z, y
-export const dialAt = (z, y) => [board(y), y, z];
+// A place on the plate with the dials, see sagadials.js
+export const dialAt = (u, v) => { const y = LINE + v / Math.hypot(1, 0.421); return [board(y), y, u]; };
 function binnacle(pen, sill) {
   const deep = (t) => quad(mix(0.1295, 0.136, t), mix(0.4925, 0.494, t), mix(0.1445, 0.142, t), mix(0.483, 0.484, t), mix(0.8185, 0.7885, t), mix(0.9305, 0.885, t), 0.0055, 0.009, (y) => mix(face(y) + 0.004, board(y), t));
-  const outer = (d, up, x) => quad(0.0755 - d, 0.5715 + d, 0.1005 - d, 0.545 + d, 0.7965, 0.9425 + up, 0.006, 0.06, x), at = (far) => (y) => face(y) + (far < 0 ? far * soft(0.8, 0.86, y) : far);
+  const outer = (d, up, x, low = 0.7965) => quad(0.0755 - d, 0.5715 + d, 0.1005 - d, 0.545 + d, low, 0.9425 + up, 0.006, 0.06, x), at = (far) => (y) => face(y) + (far < 0 ? far * soft(0.8, 0.86, y) : far);
   const frame = [deep(1), deep(0.66), deep(0.33), deep(0), quad(0.1282, 0.4938, 0.1432, 0.4843, 0.8172, 0.9318, 0.0068, 0.0103, at(0.0009)), quad(0.1262, 0.4958, 0.1412, 0.4863, 0.8152, 0.9338, 0.0088, 0.0123, at(0))];
   // From the edge of the dark frame a padded hood goes over the instruments and down along the windscreen, a finger below the glass
   const clear = ([x, y, z]) => { const [gx, gy] = sill(z), most = gy + (gx - x) * 0.69 - 0.012; return [x, (y + most) / 2 - Math.hypot((y - most) / 2, 0.004), z]; };
-  const hood = [outer(0, 0, at(0)), outer(0.0012, 0.0012, at(0.0035)), outer(0.0024, 0.0024, at(0.0005)), outer(0.004, 0.008, at(-0.0045)), outer(0.0062, 0.0165, at(-0.005)), outer(0.008, 0.0235, at(0.0015)), outer(0.0092, 0.0275, at(0.013)), outer(0.0098, 0.0285, at(0.032)), outer(0.0098, 0.0265, at(0.06)), outer(0.0095, 0.0195, at(0.09)), outer(0.009, 0.006, at(0.118)), outer(0.008, -0.018, at(0.146)), outer(0.007, -0.05, at(0.168))];
+  const hood = [outer(0, 0, at(0)), outer(0.0012, 0.0012, at(0.0035)), outer(0.0024, 0.0024, at(0.0005)), outer(0.004, 0.008, at(-0.0045)), outer(0.0062, 0.0165, at(-0.005)), outer(0.008, 0.0235, at(0.0015)), outer(0.0092, 0.0275, at(0.013)), outer(0.0098, 0.0285, at(0.032)), outer(0.0098, 0.0265, at(0.06), 0.79), outer(0.0095, 0.0195, at(0.09), 0.784), outer(0.009, 0.006, at(0.118), 0.784), outer(0.008, -0.018, at(0.146), 0.784), outer(0.007, -0.05, at(0.168), 0.784)];
   loft(pen, DARK, [...frame, ...hood.slice(0, 2)]);
   loft(pen, PAD, hood.slice(2).map((ring, i) => (i < 4 ? ring : ring.map(clear))), { of: (_, i) => (i >= 5 && i < 10 ? SOOT : PAD) });
   // The light edge below the window
   const on = plane([face(0.806), 0.806, 0], RIGHT, [0.354, 1, 0]);
   pebble(pen, DARK, on, panel(0.128, 0.494, -0.0085, 0.0062, 0.003, { n: 3, across: 6 }), [[0, -0.001], [0, 0.0026], [0.0008, 0.0042], [0.0028, 0.005]]);
-  // The plate, and what is painted on it
-  const plate = deep(1);
-  loft(pen, GLASSY, [plate, plate.map(() => [board(0.84), 0.84, 0.31])], { out: [-1, 0, 0] });
-  dials(pen, plane([board(0.821), 0.821, 0], RIGHT, [0.421, 1, 0]));
+  dials(pen, dialAt(0, 0), deep(1).map(([, y, z]) => [z, (y - LINE) * Math.hypot(1, 0.421)]));
   // Two switches at each side, with a field of small hollows on which a finger does not slip
   const col = plane([face(0.817), 0.817, 0], RIGHT, [0.354, 1, 0]), up = (y) => (y - 0.817) * LEAN;
   for (const [z0, z1, y0, y1, sign] of [[0.0965, 0.1285, 0.885, 0.9165, 'fan'], [0.0885, 0.1205, 0.8335, 0.866, null], [0.4965, 0.529, 0.885, 0.9165, 'glass'], [0.5005, 0.5325, 0.8335, 0.866, 'warn']]) {
@@ -97,49 +97,6 @@ function binnacle(pen, sill) {
   }
   pebble(pen, DARK, col, panel(0.4995, 0.534, up(0.8085), up(0.8295), 0.0024, { n: 2 }), [[0, 0], [0, 0.0016], [0.0012, 0.0028]]);
 }
-// Speed and turns with a round scale of dots, beside them petrol and heat. All needles rest: nothing runs.
-function dials(pen, on) {
-  const v0 = -0.034, ring = (u, v, r, n = 40) => dots(u, v, r, n).map(([a, b]) => [a, Math.max(b, v0)]), to = (u, r, t) => [u + Math.cos(t) * r, Math.sin(t) * r], INK = { hex: 0x050607, kind: K.trim };
-  for (let i = 0; i < 9; i++) { const v = -0.028 + i * 0.0108; stroke(pen, { hex: 0x191c1f, kind: K.trim }, on, 0.0003, [[0.14 + i * 0.0006, v], [0.488 - i * 0.0008, v]], 0.0005); }
-  const [a, b] = [DIALS.speed[0], DIALS.turns[0]];
-  for (const u of [a, b]) flat(pen, INK, on, 0.0006, ring(u, 0, 0.0635));
-  const scale = (u, n, from, step, small, red, names) => {
-    for (let i = 0; i <= n; i++) {
-      const t = from - i * step, mat = i >= red ? HOT : MARKS;
-      flat(pen, mat, on, 0.0009, dots(...to(u, 0.0592, t), 0.00125, 6));
-      if (i < n) for (let k = 1; k < small; k++) flat(pen, i + k / small > red ? HOT : MARKS, on, 0.0009, dots(...to(u, 0.0592, t - (step * k) / small), 0.0005, 4));
-      if (names(i) !== null) write(pen, MARKS, on, 0.0009, ...to(u, 0.0492, t), 0.0058, names(i));
-    }
-  };
-  scale(a, 7, Math.PI * 0.985, 0.409, 6, 99, (i) => (i ? i * 20 : null));
-  scale(b, 8, Math.PI * 0.978, 0.4615, 5, 6, (i) => i || null);
-  stroke(pen, MARKS, on, 0.0009, [[a, 0.012], [a, 0.041]], 0.0006);
-  stroke(pen, MARKS, on, 0.0009, [[b + 0.002, 0.012], [b + 0.002, 0.041]], 0.0006);
-  stroke(pen, MARKS, on, 0.0009, [[b, -0.012], [b, -0.0325]], 0.0006);
-  stroke(pen, MARKS, on, 0.0009, [[b + 0.012, 0], [b + 0.048, 0]], 0.0006);
-  // How far the car went: six white numbers in a small window
-  flat(pen, HOLE, on, 0.0009, rect(a - 0.0265, a + 0.0205, 0.0072, 0.0152));
-  [...'048215'].forEach((n, i) => write(pen, MARKS, on, 0.0012, a - 0.0225 + i * 0.0078, 0.0112, 0.0046, n));
-  const needle = (u, t, long, tail, wide) => { const c = Math.cos(t), s = Math.sin(t), at = (q, w) => [u + c * q - s * w, s * q + c * w]; flat(pen, NEEDLE, on, 0.0052, [at(-tail, -wide), at(long, -wide * 0.55), at(long, wide * 0.55), at(-tail, wide)]); };
-  for (const [u, t] of [[a, Math.PI * 0.985], [b, Math.PI * 0.978]]) {
-    turned(pen, INK, on(u, 0, 0.0006), on.out, [[0, 0.0088], [0.0026, 0.0082], [0.0038, 0.006], [0.0039, 0]], 16, 0);
-    needle(u, t, 0.0575, 0.012, 0.0011);
-  }
-  for (const [[u, y], left, right, mark] of [[DIALS.fuel, 'E', 'F', 1], [DIALS.heat, 'C', 'H', 0]]) {
-    const v = y - 0.821;
-    flat(pen, INK, on, 0.0006, ring(u, v, 0.0235, 28));
-    hoop(pen, { hex: 0x1d2023, kind: K.trim }, on, 0.0008, u, v, 0.0229, 0.0237, 28);
-    stroke(pen, MARKS, on, 0.0009, [[u - 0.0145, v + 0.0005], [u - 0.0165, v + 0.007], [u + 0.0165, v + 0.007], [u + 0.0145, v + 0.0005]], 0.0015);
-    if (!mark) stroke(pen, HOT, on, 0.0011, [[u + 0.0145, v + 0.0005], [u + 0.0162, v + 0.0062]], 0.0018);
-    write(pen, MARKS, on, 0.0009, u - 0.0155, v + 0.0118, 0.0046, left);
-    write(pen, MARKS, on, 0.0009, u + 0.0155, v + 0.0118, 0.0046, right);
-    flat(pen, NEEDLE, on, 0.0014, [[u - 0.0122, v - 0.0098], [u - 0.0098, v - 0.0088], [u - 0.0158, v + 0.0048], [u - 0.0171, v + 0.0043]]);
-    stroke(pen, MARKS, on, 0.0009, mark ? [[u - 0.0024, v - 0.0145], [u - 0.0024, v - 0.0085], [u + 0.0018, v - 0.0085], [u + 0.0018, v - 0.0145]] : [[u, v - 0.0145], [u, v - 0.008]], 0.0011, !!mark);
-  }
-  // The arrows of the blinkers, dark now
-  for (const [u, s] of [[0.2975, -1], [0.3355, 1]]) arrow(pen, { hex: 0x35403a, kind: K.trim }, on, 0.0009, u, 0.047, s, 0.0075);
-}
-
 // ---------- the vents ----------
 
 // One or two windows with slats in a frame, beside them a slider that shuts them. The windows are real holes: behind the slats stand uprights, and it gets dark there.
@@ -289,21 +246,36 @@ function gloveBox(pen, wide) {
   pebble(pen, TRIM, on, panel(u0 + 0.0036, u1 - 0.0036, 0.0325, 0.0625, 0.0032, { n: 2, across: 3 }), [[0.0004, 0.0012], [0, 0.003], [0, TOP + 0.001], [0.001, TOP + 0.0024], [0.003, TOP + 0.0028]]);
   flat(pen, TRIM, on, 0.0016, rect(u0 + 0.006, u1 - 0.006, 0.01, 0.017));
 }
+// It begins at the right side of the steering column. On its left one looks into the dark, down to the carpet
 function lower(pen, wide) {
   // Three bands one below the other, the middle one a little further out
-  const line = (z) => { const k = 0.004 * soft(0.12, 0.16, z); return arcs([[0.8, 0.75], [0.7045, 0.75], [0.7125 - k, 0.7225, 0.002], [0.7095, 0.7195, 0.002], [0.7285, 0.6655, 0.003], [0.7335, 0.6615, 0.002], [0.773, 0.5385, 0.012], [0.8, 0.533]], 2, [1, 1, 1, 2, 1, 5, 1, 1]); };
-  bolster(pen, COLUMN, line, across(0.133, wide - 0.002, 0.045), 0.0018);
-  const mid = plane([0.719, 0.6925, 0], RIGHT, [-0.352, 1, 0]), low = plane([0.7535, 0.5995, 0], RIGHT, [-0.321, 1, 0]);
-  // A dark plate with a bright knob at the door, a round black knob beside the lock
+  const line = arcs([[0.785, 0.75], [0.7045, 0.75], [0.7085, 0.7225, 0.002], [0.7055, 0.7195, 0.002], [0.7285, 0.6655, 0.003], [0.7335, 0.6615, 0.002], [0.773, 0.5385, 0.009], [0.785, 0.5375, 0.005], [0.785, 0.6]], 2, [1, 1, 1, 2, 1, 5, 1, 1, 1]);
+  bolster(pen, COLUMN, line, across(0.392, wide - 0.002, 0.045), [0.0045, 0.0022]);
+  const mid = plane([0.717, 0.6925, 0], RIGHT, [-0.426, 1, 0]), low = plane([0.7535, 0.5995, 0], RIGHT, [-0.321, 1, 0]);
+  // A dark plate with a bright button at the door, a round black knob beside the lock
   bezel(pen, SOOT, mid, panel(0.6145, 0.6675, -0.0175, 0.0175, 0.003, { n: 2 }), 0.0022, 0.0028, 0.0008, SOOT);
-  turned(pen, STEEL, mid(0.6455, 0.0005, 0), mid.out, [[0, 0.0105], [0.0062, 0.0105], [0.0084, 0.0096], [0.0092, 0.0078], [0.0084, 0.0058], [0.0084, 0]], 24, 0);
-  stroke(pen, HOLE, mid, 0.0088, [[0.6425, 0.0035], [0.6485, -0.0025]], 0.0014);
-  turned(pen, SOOT, mid(0.47, 0.012, 0), mid.out, [[0, 0.0158], [0.0022, 0.0158], [0.0034, 0.0148], [0.0036, 0.0128], [0.0125, 0.0118], [0.0142, 0.0106], [0.0146, 0.0085], [0.0146, 0]], 24, 0);
-  // The handle that opens the bonnet, and the panel with many small holes before the loudspeaker
-  pebble(pen, SOOT, low, panel(0.4445, 0.4935, 0.027, 0.05, 0.004, { n: 3, across: 2 }), [[0, -0.001], [0, 0.0025], [0.0012, 0.0036]]);
-  pebble(pen, COLUMN, low, panel(0.4465, 0.4915, 0.0355, 0.0485, 0.0037, { n: 2 }), [[0, 0.002], [0, 0.0125], [0.0014, 0.0142], [0.0035, 0.0146]]);
-  pebble(pen, COLUMN, low, panel(0.537, 0.6735, -0.0555, 0.0535, 0.007, { n: 3, across: 3, up: 3 }), [[0, -0.001], [0, 0.0018], [0.0008, 0.0028], [0.0024, 0.0032]]);
-  for (let i = 0; i < 9; i++) for (let j = 0; j < 14; j++) flat(pen, HOLE, low, 0.0034, dots(0.5585 + j * 0.0074, -0.0375 + i * 0.0088, 0.0018, 5));
+  turned(pen, STEEL, mid(0.6435, 0.0005, 0), mid.out, [[0, 0.0112], [0.0046, 0.0112], [0.0058, 0.0104], [0.0058, 0.0093], [0.0046, 0.0086]], 28, 0);
+  turned(pen, HOLE, mid(0.6435, 0.0005, 0), mid.out, [[0.0042, 0.0087], [0.0042, 0.0078]], 28, 0);
+  turned(pen, STEEL, mid(0.6435, 0.0005, 0), mid.out, [[0.0044, 0.0078], [0.0054, 0.0068], [0.0056, 0.004], [0.0052, 0]], 24, 0);
+  turned(pen, SOOT, mid(0.463, 0.006, 0), mid.out, [[0, 0.0158], [0.0022, 0.0158], [0.0034, 0.0148], [0.0036, 0.0128], [0.0125, 0.0118], [0.0142, 0.0106], [0.0146, 0.0085], [0.0146, 0]], 24, 0);
+  // Two lids: the left one has a latch over a hollow for the fingers, the right one many small holes before the loudspeaker
+  for (const ring of [arcs([[0.405, -0.0475, 0.022], [0.5295, -0.0475, 0.002], [0.5295, 0.0505, 0.002], [0.405, 0.0505, 0.002]], 4), arcs([[0.5325, -0.0475, 0.002], [0.6625, -0.0475, 0.004], [0.6625, 0.0505, 0.015], [0.5325, 0.0505, 0.002]], 4)]) {
+    pebble(pen, COLUMN, low, ring, [[0, -0.001], [0, 0.0009], [0.0006, 0.0018], [0.0018, 0.0021]]);
+    stroke(pen, HOLE, low, 0.0005, shrink(ring, -0.0007), 0.0015, true);
+  }
+  pebble(pen, SOOT, low, panel(0.4315, 0.4845, 0.0095, 0.0405, 0.0035, { n: 2, across: 2 }), [[0, 0.0015], [0, 0.0026]]);
+  pebble(pen, COLUMN, low, panel(0.4335, 0.4825, 0.0205, 0.0405, 0.0045, { n: 3 }), [[0, 0.002], [0, 0.0115], [0.0014, 0.0135], [0.0035, 0.0142]]);
+  for (let i = 0; i < 11; i++) for (let j = 0; j < 14; j++) {
+    const v = 0.0215 - i * 0.0049;
+    if (j - i < 12) flat(pen, HOLE, low, 0.0023, dots(0.549 + j * 0.0069, v, 0.0017, 6).map(([a, b]) => [a, v + (b - v) * 0.68]));
+  }
+  // Below it hangs the handle that opens the bonnet, with a small white picture of that
+  const handle = plane([0.786, 0.5215, 0.5405], RIGHT, [0.16, 1, 0]);
+  bar(pen, COATED, [[0.79, 0.52, 0.535], [0.81, 0.531, 0.535], [0.822, 0.56, 0.535], [0.826, 0.62, 0.535]], 0.004, { n: 6 });
+  pebble(pen, COATED, handle, panel(-0.021, 0.021, -0.0085, 0.0085, 0.0028, { n: 3 }), [[0.002, -0.012], [0, -0.01], [0, -0.0012], [0.0008, -0.0002], [0.002, 0]], { back: true });
+  const car = [[-0.0095, -0.0028], [0.0095, -0.0028], [0.0098, 0.0002], [0.0062, 0.0011], [0.0034, 0.0036], [-0.0012, 0.0036], [-0.0034, 0.0012], [-0.0092, 0.0004]];
+  filled(pen, MILK, car.map(([u, v]) => handle(u, v, 0.0004)), handle.out);
+  stroke(pen, MILK, handle, 0.0004, [[-0.0036, 0.0016], [-0.0078, 0.0046]], 0.0009);
 }
 
 // ---------- behind the steering wheel ----------
@@ -315,30 +287,48 @@ function column(pen) {
   pen.dim = around(add(back(0.13), [0, 0.02, 0]), 0.03);
   loft(pen, COLUMN, [ring(0.05, 0.026, -0.026, 0.026, 0.02), ring(0.05, 0.036, -0.036, 0.034, 0.02), ring(0.056, 0.0395, -0.0405, 0.0365, 0.018), ring(0.12, 0.043, -0.046, 0.039, 0.018), ring(0.2, 0.045, -0.05, 0.04, 0.018), ring(0.33, 0.046, -0.054, 0.04, 0.018)]);
   stroke(pen, HOLE, Object.assign((u, v, c) => at(u)(0.0432 + (u - 0.12) * 0.022 + c, v), { out: RIGHT }), 0.0006, [[0.06, 0.004], [0.3, 0.004]], 0.0012);
+  // Behind the cover a strap with two bolts holds it under the dashboard, and its shaft goes on with a joint to the floor
+  const under = (u, v) => at(0.345)(u, v), hung = [[-0.062, 0.05], [-0.045, 0.05], [-0.036, 0.042], [-0.033, -0.022], [-0.026, -0.032], [0.026, -0.032], [0.033, -0.022], [0.036, 0.042], [0.045, 0.05], [0.062, 0.05]];
+  strap(pen, COATED, hung.map((p) => under(...p)), 0.03, 0.0032, AXIS);
+  for (const u of [-0.053, 0.053]) turned(pen, STEEL, under(u, 0.0484), [-Math.sin(TILT), -Math.cos(TILT), 0], [[0, 0.0078], [0.0014, 0.0078], [0.0015, 0.0052], [0.0062, 0.005], [0.0066, 0.0042]], 6);
+  const [knee, foot] = [back(0.43), [0.862, 0.5, 0.33]], down = unit(sub(foot, knee));
+  turned(pen, COATED, back(0.32), AXIS, [[0, 0.013], [0.088, 0.013], [0.09, 0.0165], [0.112, 0.0165]], 12);
+  turned(pen, COATED, add(knee, down, -0.002), down, [[0, 0.0165], [0.022, 0.0165], [0.024, 0.0095], [0.15, 0.0095]], 12);
+  bar(pen, STEEL, [add(knee, RIGHT, -0.018), add(knee, RIGHT, 0.018)], 0.006, { n: 8, ends: true });
+  turned(pen, RUBBER, add(foot, down, -0.052), down, [[0, 0.0125], [0.006, 0.0165], [0.014, 0.0165], [0.02, 0.022], [0.028, 0.0215], [0.034, 0.029], [0.06, 0.036]], 28, 0);
   const lock = add(back(0.2), [0, -0.004, 0.043]), way = [-0.8, 0.18, 0.57];
   turned(pen, COLUMN, add(lock, way, -0.03), way, [[0, 0.0265], [0.049, 0.026], [0.0535, 0.0245], [0.0545, 0.0225]], 24, 0);
   turned(pen, STEEL, add(lock, way, 0.0235), way, [[0, 0.0228], [0.0012, 0.0218], [0.001, 0.0172], [-0.0012, 0.0166]], 24, 0);
-  turned(pen, COATED, add(lock, way, 0.022), way, [[0, 0.0168], [0.0022, 0.0162], [0.003, 0.0135], [0.003, 0]], 20, 0);
-  const key = plane(add(lock, way, 0.025), [-0.58, 0, -0.81], way);
-  pebble(pen, STEEL, key, rect(-0.0042, 0.0042, -0.002, 0.012), [[0, -0.0011], [0, 0.0011]], { back: true });
-  pebble(pen, SOOT, key, panel(-0.0115, 0.0115, 0.0085, 0.032, 0.0065, { n: 3 }), [[0.0012, -0.0036], [0, -0.0022], [0, 0.0022], [0.0012, 0.0036]], { back: true });
-  // The stalks: left a flat broad one for the wipers, right one for the lamps, thicker towards its end
+  moved(pen, LEVER.key, lock, () => {
+    turned(pen, COATED, add(lock, way, 0.022), way, [[0, 0.0168], [0.0022, 0.0162], [0.003, 0.0135], [0.003, 0]], 20, 0);
+    const key = plane(add(lock, way, 0.025), [-0.58, 0, -0.81], way);
+    pebble(pen, STEEL, key, rect(-0.0042, 0.0042, -0.002, 0.012), [[0, -0.0011], [0, 0.0011]], { back: true });
+    pebble(pen, SOOT, key, panel(-0.0115, 0.0115, 0.0085, 0.032, 0.0065, { n: 3 }), [[0.0012, -0.0036], [0, -0.0022], [0, 0.0022], [0.0012, 0.0036]], { back: true });
+  });
+  // The stalks: left a flat broad one for the wipers, right one for the indicators and the lamps, thicker towards its end
   const lever = (list, mat) => { const line = spline(list, 3); loft(pen, mat, line.map(([x, y, z, wide, thick], i) => {
     const [a, b] = [line[Math.min(i + 1, line.length - 1)], line[Math.max(0, i - 1)]], l = Math.hypot(a[2] - b[2], a[1] - b[1]), n = [(a[2] - b[2]) / l, -(a[1] - b[1]) / l], s = Math.sign(n[0]) || 1;
     return panel(-wide / 2, wide / 2, -thick / 2, thick / 2, Math.min(wide, thick) * 0.42, { n: 2 }).map(([p, q]) => [x - q, y + n[0] * s * p, z + n[1] * s * p]);
   })); };
   pen.dim = around([0.51, 0.82, 0.2], 0.02);
-  lever([[0.507, 0.792, 0.3, 0.01, 0.009], [0.508, 0.807, 0.25, 0.012, 0.0092], [0.514, 0.822, 0.208, 0.0165, 0.0098], [0.529, 0.842, 0.16, 0.0225, 0.0104], [0.5385, 0.8525, 0.134, 0.0205, 0.0098], [0.541, 0.8553, 0.1265, 0.0185, 0.008], [0.5412, 0.8556, 0.1258, 0.004, 0.002]], COATED);
-  const mark = plane([0.5288, 0.842, 0.16], [0, -0.4, 0.92], [0, 0.92, 0.4]);
-  for (let i = 0; i < 4; i++) stroke(pen, MILK, mark, 0.0056, [[0.002 + i * 0.0052, -0.008], [0.0035 + i * 0.0052, 0.001]], 0.0009);
-  stroke(pen, MILK, mark, 0.0056, dots(-0.0165, 0.0005, 0.0036, 8).filter(([, v]) => v > -0.002), 0.0009);
+  moved(pen, LEVER.wiper, PIVOTS.wiper, () => {
+    lever([[0.507, 0.792, 0.3, 0.01, 0.009], [0.508, 0.807, 0.25, 0.012, 0.0092], [0.514, 0.822, 0.208, 0.0165, 0.0098], [0.529, 0.842, 0.16, 0.0225, 0.0104], [0.5385, 0.8525, 0.134, 0.0205, 0.0098], [0.541, 0.8553, 0.1265, 0.0185, 0.008], [0.5412, 0.8556, 0.1258, 0.004, 0.002]], COATED);
+    const mark = plane([0.5288, 0.842, 0.16], [0, -0.4, 0.92], [0, 0.92, 0.4]);
+    for (let i = 0; i < 4; i++) stroke(pen, MILK, mark, 0.0056, [[0.002 + i * 0.0052, -0.008], [0.0035 + i * 0.0052, 0.001]], 0.0009);
+    stroke(pen, MILK, mark, 0.0056, dots(-0.0165, 0.0005, 0.0036, 8).filter(([, v]) => v > -0.002), 0.0009);
+  });
   pen.dim = around([0.51, 0.82, 0.47], 0.02);
-  lever([[0.507, 0.793, 0.37, 0.0098, 0.009], [0.509, 0.798, 0.41, 0.011, 0.0098], [0.518, 0.8045, 0.448, 0.0175, 0.0145], [0.527, 0.809, 0.476, 0.0222, 0.019], [0.531, 0.8108, 0.488, 0.0228, 0.0205]], COATED);
-  const tip = [0.531, 0.8108, 0.488], out = [0.36, 0.14, 0.92];
-  turned(pen, SOOT, tip, out, [[-0.001, 0.0112], [0.0006, 0.0118], ...Array.from({ length: 6 }, (_, i) => [[0.002 + i * 0.0032, 0.0118], [0.0034 + i * 0.0032, 0.0112]]).flat(), [0.0225, 0.0118], [0.026, 0.0106], [0.0272, 0.0085], [0.0274, 0]], 20, 0);
-  const sign = plane([0.5185, 0.805, 0.45], [0.2, 0.12, 0.97], [0, 0.97, -0.12]);
-  for (const [u, s] of [[-0.0125, -1], [-0.0055, 1]]) arrow(pen, MILK, sign, 0.0075, u, 0, s, 0.003);
-  for (const v of [-0.0052, 0, 0.0052]) flat(pen, MILK, sign, 0.0088, dots(0.0085, v, 0.0011, 6));
+  moved(pen, LEVER.stalk, PIVOTS.stalk, () => {
+    lever([[0.507, 0.793, 0.37, 0.0098, 0.009], [0.509, 0.798, 0.41, 0.011, 0.0098], [0.518, 0.8045, 0.448, 0.0175, 0.0145], [0.527, 0.809, 0.476, 0.0222, 0.019], [0.531, 0.8108, 0.488, 0.0228, 0.0205]], COATED);
+    const sign = plane([0.5185, 0.805, 0.45], [0.2, 0.12, 0.97], [0, 0.97, -0.12]);
+    for (const [u, s] of [[-0.0125, -1], [-0.0055, 1]]) arrow(pen, MILK, sign, 0.0075, u, 0, s, 0.003);
+    for (const v of [-0.0052, 0, 0.0052]) flat(pen, MILK, sign, 0.0088, dots(0.0085, v, 0.0011, 6));
+  });
+  // Its end is the switch of the lamps: it turns, with a white line that says how far
+  moved(pen, LEVER.lamps, PIVOTS.stalk, () => {
+    const tip = [0.531, 0.8108, 0.488], { lamps: out } = AXES;
+    turned(pen, SOOT, tip, out, [[-0.001, 0.0112], [0.0006, 0.0118], ...Array.from({ length: 6 }, (_, i) => [[0.002 + i * 0.0032, 0.0118], [0.0034 + i * 0.0032, 0.0112]]).flat(), [0.0225, 0.0118], [0.026, 0.0106], [0.0272, 0.0085], [0.0274, 0]], 20, 0);
+  });
 }
 
 const RIM_SKIN = hideOf(0x4c4847), SPOKES = hardOf(0x565150), FRAME = { hex: 0x9fa3a5, kind: K.cast }, PLATE = hardOf(0x0a1322); // it is browner than the dashboard

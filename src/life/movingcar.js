@@ -16,10 +16,11 @@ import { CAR_FIELD, CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './
 import { PANE, beams } from './fleet.js';
 import { OUTSIDE_TOP, outsidePaint } from './outsidepaint.js';
 import { LAMP_TOP } from './sagalamps.js';
+import { LEVERS, LEVER_TOP, leversOf } from './sagalevers.js';
 
 const TOP = /* glsl */ `
 attribute vec4 aMore; // the last number says which part a point belongs to
-uniform mat4 uBones[${BONES}];
+${LEVER_TOP}uniform mat4 uBones[${BONES}];
 uniform vec4 uApart[${ALL}]; // how far each part is moved away from its place when the car is taken apart, see apart.js, and 0 for one that is not shown, 1 for one that is, 2 for the one that somebody has picked
 uniform float uBare; // 0 whole, 1 taken apart: then the light gets to all of it
 int partOf() { return int(aMore.w + 0.5); }
@@ -43,7 +44,7 @@ float fromOutside() {
 }
 `;
 const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, C.flesh, C.linen, C.lining, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
-const PLACE = `if (partOf() >= ${LOOSE.crankRight}) transformed.xy = uCrank.zw + cranked(aMore.xy - uCrank.zw) + (onArm() ? cranked(transformed.xy - aMore.xy) : transformed.xy - aMore.xy); transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);`;
+const PLACE = `if (leverOf() > 0) transformed = aMore.xyz + levered(transformed - aMore.xyz); if (partOf() >= ${LOOSE.crankRight}) transformed.xy = uCrank.zw + cranked(aMore.xy - uCrank.zw) + (onArm() ? cranked(transformed.xy - aMore.xy) : transformed.xy - aMore.xy); transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);`;
 const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const AJAR = `(boneOf() >= ${BONE.door} && boneOf() <= ${BONE.door + 3} ? clamp((1.0 - uBones[boneOf()][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
@@ -77,7 +78,7 @@ vec3 blue(vec3 r, float near) {
   mirror: 'glare(dir, wn) / min(1.0, diffuseColor.a + fres * 0.6 * dull)', // what it throws back is not made weaker by how clear it is
   tint: 'vec4(0.0, 0.004, 0.003, 0.28)',
 });
-const NORMAL = 'if (onArm()) objectNormal.xy = cranked(objectNormal.xy); objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
+const NORMAL = 'if (leverOf() > 0) objectNormal = levered(objectNormal); if (onArm()) objectNormal.xy = cranked(objectNormal.xy); objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
 // The inner side of a bonnet or boot lid that is shut is not drawn, nor the lining of a boot that is shut: nobody sees it, and where one looks along its walls and ribs they came through the paint before them as single dark dots.
 const shutAt = (bone) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > 0.9999`;
 const WORN = `partOf() == ${LOOSE.strap} && uBones[${BONE.driver}][0].x != 0.0 && uApart[${BONE.driver}].w > 0.5`; // the belt hangs at the pillar only while nobody wears it
@@ -93,7 +94,9 @@ export class MovingCar {
     this.bones = new Float32Array(BONES * 16);
     this.apart = new Float32Array(ALL * 4); // see apart.js
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 }, uWindows: { value: joints.windows.map((w) => new THREE.Vector4(...w)) }, uWide: { value: new THREE.Vector4(...joints.windows.flatMap((w) => w.slice(4))) } };
+    this.levers = new Float32Array(LEVERS * 4); // a quaternion for each, see sagalevers.js
+    for (let i = 3; i < this.levers.length; i += 4) this.levers[i] = 1;
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uLevers: { value: this.levers }, uSigns: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 }, uWindows: { value: joints.windows.map((w) => new THREE.Vector4(...w)) }, uWide: { value: new THREE.Vector4(...joints.windows.flatMap((w) => w.slice(4))) } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
@@ -135,8 +138,10 @@ export class MovingCar {
     this.uniforms.uTint.value.set(((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255, SOLID.has(hex) ? 0 : 1); // the last one: metallic
   }
 
-  show(pose, { brake = 0, signal = 0, lights = 0, back = 0 }) {
+  show(pose, { brake = 0, signal = 0, lights = 0, back = 0, signs = 0 }) {
     bonesOf(this.joints, pose, this.bones);
+    if (this.joints.levers) leversOf(pose, this.levers);
+    this.uniforms.uSigns.value = signs;
     const hood = this.uniforms.uHood.value, open = Math.atan2(this.bones[BONE.bonnet * 16 + 1], this.bones[BONE.bonnet * 16]) - 0.187; // shut it slopes down to the front
     hood.z = Math.cos(open);
     hood.w = this.uniforms.uBare.value > 0.02 ? -1 : Math.sin(open); // taken apart there is no bonnet above the engine

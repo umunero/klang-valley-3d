@@ -9,7 +9,8 @@ import { BONE, BONES, LOOSE, movingShape } from '../src/life/carparts.js';
 import { MODELS } from '../src/life/carshapes.js';
 import { HOLES, xOf } from '../src/life/sagaboot.js';
 import { SILVER, STRIP } from '../src/life/outsidepaint.js';
-import { DIALS, dialAt } from '../src/life/sagadash.js';
+import { dialAt } from '../src/life/sagadash.js';
+import { REVS, SPEED, WELLS } from '../src/life/sagadials.js';
 import { close, dot, first, parts } from './carlook.js';
 
 const shape = movingShape({ id: 'saga' }), { triangles } = parts(shape), of = (wanted) => ({ triangles: triangles.filter(wanted) }), body = of((t) => t.part === BONE.body || t.part >= BONES), NAMES = Object.fromEntries(Object.entries(LOOSE).map(([name, part]) => [part, name])); // body: with all that can be taken out of it
@@ -145,11 +146,11 @@ test('the outside is that of 1990: wheel covers with slots, a strip of rubber in
   assert.ok(first(body, [0.15, 3, 0.4355], [0, -1, 0]).away < first(body, [0.15, 3, -0.4355], [0, -1, 0]).away - 0.01, 'its foot is on the right side only'); // more about the roof in sagaouterroof.test.js
 });
 
-test('the driver sees all four dials through the steering wheel', () => {
+test('the driver sees the instruments through the steering wheel, and nothing stands in front of them', () => {
   const { x, y, z } = MODELS.saga.eye, others = of((t) => t.part !== BONE.driver), wrong = [];
-  for (const [what, [w, h]] of Object.entries(DIALS)) for (const [u, v] of what === 'fuel' || what === 'heat' ? [[0, 0]] : [[0, 0.03], [0.03, 0.01], [-0.03, 0.01], [0, -0.02]]) {
-    const at = dialAt(w + u, h + v), hit = first(others, [x, y, z], [at[0] - x, at[1] - y, at[2] - z]);
-    if (!hit || Math.abs(hit.away - 1) > 0.02) wrong.push(`${what} ${u} ${v}: ${hit?.what} after ${hit?.away.toFixed(2)} of the way`);
+  for (const [what, [w, h], r] of [['speed', SPEED, 0.036], ['revs', REVS, 0.036], ['fuel', WELLS.fuel.at, 0.012], ['heat', WELLS.heat.at, 0.012]]) for (let i = 0; i < 9; i++) {
+    const a = (i * Math.PI) / 8, u = Math.cos(a) * r, v = Math.sin(a) * r, at = dialAt(w + u, h + v), hit = first(others, [x, y, z], [at[0] - x, at[1] - y, at[2] - z]);
+    if (!hit || Math.abs(hit.away - 1) > 0.02) wrong.push(`${what} ${u.toFixed(3)} ${v.toFixed(3)}: ${hit?.what} after ${hit?.away.toFixed(2)} of the way`);
   }
   assert.deepEqual(wrong, []);
 });
@@ -157,10 +158,10 @@ test('the driver sees all four dials through the steering wheel', () => {
 test('the city does not load it: only the form whose parts move does', () => {
   const folder = new URL('../src/', import.meta.url), files = fs.readdirSync(folder, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => f.replaceAll('\\', '/'));
   const loads = (name) => files.filter((f) => new RegExp(`(from|import\\()\\s*'[^']*${name}'`).test(fs.readFileSync(new URL(f, folder), 'utf8'))).sort();
-  // Its files load each other. From outside only two of them are loaded: the car whose parts move, and the look of its lamps
+  // Its files load each other. From outside only three of them are loaded: the car whose parts move, the look of its lamps, and what its levers do
   const own = files.filter((f) => /^life\/saga\w+\.js$/.test(f)), others = (name) => loads(name).filter((f) => !own.includes(f));
   assert.ok(own.length > 15, `${own.length} files`);
-  assert.deepEqual(Object.fromEntries(own.map((f) => [f, others(f.slice(4))]).filter(([, by]) => by.length)), { 'life/sagalamps.js': ['life/movingcar.js'], 'life/sagaparts.js': ['life/carparts.js'] });
+  assert.deepEqual(Object.fromEntries(own.map((f) => [f, others(f.slice(4))]).filter(([, by]) => by.length)), { 'life/sagalamps.js': ['life/movingcar.js'], 'life/sagalevers.js': ['life/movingcar.js'], 'life/sagaparts.js': ['life/carparts.js'] });
   // The models made with Blender, the tools and the paint
   for (const name of ['/saga-seat.js', '/saga-bench.js']) assert.deepEqual(loads(name), ['life/sagaseats.js']);
   assert.deepEqual(loads('/saga-driver.js'), ['life/sagadriver.js']);

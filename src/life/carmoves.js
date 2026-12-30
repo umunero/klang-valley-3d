@@ -1,11 +1,13 @@
 // Where the parts of a moving car are: turns a pose into one matrix for each part of the shape in carparts.js. No three.js here, and nothing new is
 // made while it runs, because it runs at every picture.
 
+import { atRest } from './carhands.js';
 import { BONE, BONES } from './carparts.js';
 
 // How a car stands. Doors and windows: front right, front left, rear right, rear left; 0 shut, 1 open. All others 0 to 1 too, but:
-// steer: radians, positive to the right. roll: angle of the wheels. lean: to the right, dip: nose down, radians. lift: metres. wipe: 0 at rest to 1.
-export const restPose = () => ({ doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0, wipe: 0, steer: 0, roll: 0, lean: 0, dip: 0, lift: 0, driver: 1 });
+// steer: radians, positive to the right. roll: angle of the wheels, slip: how much further the front ones have turned than those behind. lean: to the right, dip: nose down, radians. lift: metres. wipe: 0 at rest to 1.
+// What the driver does with hands and feet and what the instruments show: see carhands.js.
+export const restPose = () => ({ doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0, wipe: 0, steer: 0, roll: 0, slip: 0, lean: 0, dip: 0, lift: 0, driver: 1, ...atRest() });
 
 export const WIDE = [1.13, 1.2]; // how far the front and the rear doors open
 const FOLD = 1.05, FLAP = 1.9, SWEEP = 1.55;
@@ -52,7 +54,7 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
     one(out, o);
     if (stance.flat) shift(out, o, 0, -stance.flat, 0); // the road is in front of the lowest part of the tyre, so it looks flat there
     if (i < 2) turn(out, o, x, radius, z, 0, 1, 0, -pose.steer);
-    turn(out, o, x, radius, z, 0, 0, 1, -pose.roll);
+    turn(out, o, x, radius, z, 0, 0, 1, i < 2 ? -pose.roll : pose.slip - pose.roll);
   }
   const [hx, hy, hz, tilt] = joints.wheel;
   turn(out, BONE.steering * 16, hx, hy, hz, Math.cos(tilt), -Math.sin(tilt), 0, pose.steer * 6);

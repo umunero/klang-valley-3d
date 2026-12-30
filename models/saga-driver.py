@@ -344,11 +344,12 @@ class Leg:
 
     def shoe(self, p):
         f, s = self.foot, self.s
-        body = join(0.03, limb(p, [f(-0.028, 0.045), f(0.03, 0.05), f(0.1, 0.034, 0.004 * s), f(0.158, 0.026, 0.002 * s), f(0.182, 0.024, -0.002 * s)], [0.036, 0.04, 0.042, 0.04, 0.03]), limb(p, [f(-0.012, 0.07), f(0.0, 0.112)], [0.036, 0.037]))
+        body = join(0.03, limb(p, [f(-0.028, 0.045), f(0.03, 0.05), f(0.1, 0.034, 0.004 * s), f(0.158, 0.026, 0.002 * s), f(0.182, 0.024, -0.002 * s)], [0.036, 0.04, 0.042, 0.04, 0.03]), limb(p, [f(-0.012, 0.07), self.ankle + unit(self.knee - self.ankle) * 0.022], [0.036, 0.035]))  # around his ankle it goes up into the leg of the trousers
         return np.maximum(body, -((p - self.foot(0, 0)) @ self.up))
 
 
-legs = Leg(1, (0.567, 0.417, 0.112), 28, 57), Leg(-1, (0.556, 0.412, -0.124), 26, 50)
+# The balls of his feet lie on the gas and on the clutch, his right heel on the mat, see PEDALS in src/life/sagacabin.js
+legs = Leg(1, (0.6011, 0.3932, 0.1935), 19, 55.6), Leg(-1, (0.5915, 0.4222, -0.008), 37, 48.2)
 
 
 def trousers(p):

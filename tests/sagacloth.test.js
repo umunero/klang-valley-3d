@@ -60,8 +60,9 @@ test('the belts hang at the pillars', () => {
 });
 
 test('four mats with a hem and a seam that does not flicker', () => {
-  for (const [x, z] of [[0.37, 0.36], [0.37, -0.36], [-0.46, 0.335], [-0.46, -0.335]]) {
-    const here = (t) => Math.abs(t.a[0] - x) < 0.25 && Math.abs(t.a[2] - z) < 0.25, seam = corners((t) => hex(t) === SEAM && here(t));
+  // In front they go up under the pedals
+  for (const [x, z, long] of [[0.5, 0.4, 0.34], [0.5, -0.4, 0.34], [-0.46, 0.335, 0.2], [-0.46, -0.335, 0.2]]) {
+    const here = (t) => Math.abs(t.a[0] - x) < long && Math.abs(t.a[2] - z) < 0.26, seam = corners((t) => hex(t) === SEAM && here(t));
     assert.ok(seam.length, `a seam at ${x}, ${z}`);
     for (const { at } of seam) { const met = first(of((t) => hex(t) === VELOUR && here(t)), [at[0], at[1] + 0.01, at[2]], [0, -1, 0]); assert.ok(met && met.away - 0.01 > 0.0002, `the seam at ${at} lies on the velour`); }
   }

@@ -9,7 +9,8 @@ import { SHEET } from './sagaboot.js';
 import { WEBBING, hangers, rearBelts } from './sagabelts.js';
 import { buckles, middle } from './sagaconsole.js';
 import { cranks } from './sagacranks.js';
-import { TILT, dash, wheel } from './sagadash.js';
+import { dash, wheel } from './sagadash.js';
+import { LEVER, PIVOTS, TILT, moved } from './sagalevers.js';
 import { VINYL, card, sills, tube } from './sagadoors.js';
 import { driver } from './sagadriver.js';
 import { APART } from './sagaedge.js';
@@ -18,12 +19,11 @@ import { doorMirrors, mirror } from './sagamirrors.js';
 import { border, roof } from './sagaroof.js';
 import { SEAT_Z, bench, seat } from './sagaseats.js';
 import { wipers } from './sagawipers.js';
-import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, shrink, spline, strap, stroke, turned } from './shaping.js';
+import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, edge, filled, flat, half, loft, panel, pebble, plane, rect, shrink, spline, strap, stroke, turned } from './shaping.js';
 
 const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827); // the shelf behind the seats, the pillars
-const CARPET = feltOf(0x33312e), MAT = feltOf(0x222122), HEM = hideOf(0x1c1b1b), SEAM = feltOf(0x6e2420), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517);
+const CARPET = feltOf(0x33312e), MAT = feltOf(0x222122), HEM = hideOf(0x1c1b1b), SEAM = feltOf(0x6e2420), HEEL = feltOf(0x2d2d2f), HOLLOW = feltOf(0x121213), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
-const SEAT = { x: 0, z: SEAT_Z };
 
 // ---------- the belts ----------
 
@@ -99,17 +99,44 @@ function post({ out, line, BONE }) {
 
 const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)); };
 
+// The carpet from the back to the front: [forward, up]. Its last three places are the wall behind the dashboard
+const CARPETS = [[-0.9, 0.3], [-0.758, 0.3], [-0.752, 0.3], [-0.58, 0.3], [-0.42, 0.3], [-0.24, 0.3], [-0.05, 0.3], [0.15, 0.3], [0.34, 0.3], [0.5, 0.3], [0.615, 0.304], [0.675, 0.327], [0.745, 0.372], [0.815, 0.43], [0.857, 0.49], [0.867, 0.58], [0.869, 0.75]];
+// A place on the carpet, beside the tunnel: to the right, forward, and how far above it. Where the floor bends, what lies on it bends in the middle between both
+const BENT = CARPETS.map((p, i) => { const way = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(a[1] - b[1]) / l, (b[0] - a[0]) / l]; }, [m, n] = [way(CARPETS[Math.max(0, i - 1)], CARPETS[Math.max(1, i)]), way(CARPETS[Math.min(i, CARPETS.length - 2)], CARPETS[Math.min(i + 1, CARPETS.length - 1)])], d = 1 + m[0] * n[0] + m[1] * n[1]; return [(m[0] + n[0]) / d, (m[1] + n[1]) / d]; });
+const lying = Object.assign((z, x, far = 0) => {
+  const i = Math.max(1, CARPETS.findIndex(([at]) => at >= x)), t = (x - CARPETS[i - 1][0]) / (CARPETS[i][0] - CARPETS[i - 1][0]);
+  return [...[0, 1].map((k) => mix(CARPETS[i - 1][k] + BENT[i - 1][k] * far, CARPETS[i][k] + BENT[i][k] * far, t)), z];
+}, { out: UP });
+// An outline [to the right, forward] lies on it as cloth would: it bends where the floor does
+const BENDS = CARPETS.slice(9, 15).map(([x]) => x);
+const bent = (ring) => ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length], cuts = BENDS.map((x) => (x - p[1]) / (q[1] - p[1])).filter((t) => t > 0.01 && t < 0.99).sort((a, b) => a - b); return [p, ...cuts.map((t) => p.map((v, k) => mix(v, q[k], t)))]; });
+function spread(pen, mat, ring, far) {
+  for (const [from, to] of [...[-1, ...BENDS].entries()].map(([i, x]) => [x, BENDS[i] ?? 1])) {
+    const part = half(half(ring, 1, from, 1), 1, to, -1);
+    if (part.length > 2) filled(pen, mat, part.map(([z, x]) => lying(z, x, far)), UP);
+  }
+}
+
 function floor(pen, { wall, belt, sill }) {
-  // Carpet over the hump of the tunnel, up the slope where the feet stand, and on to the wall behind the dashboard. Its rear end is narrow, between the houses of the rear wheels
-  const line = [[-0.9, 0.3], [-0.758, 0.3], [-0.752, 0.3], [-0.58, 0.3], [-0.42, 0.3], [-0.24, 0.3], [-0.05, 0.3], [0.15, 0.3], [0.34, 0.3], [0.5, 0.3], [0.57, 0.304], [0.63, 0.327], [0.7, 0.372], [0.77, 0.43], [0.812, 0.49], [0.822, 0.58], [0.824, 0.75]], half = [0, 0.045, 0.075, 0.092, 0.108, 0.122, 0.14, 0.18, 0.3, 0.44, 0.58, 0.672];
-  const hump = (z, x) => 0.044 * (1 - soft(0.07, 0.145, z)) * (1 + 0.5 * soft(0.1, 0.7, x));
-  loft(pen, CARPET, line.map(([x, y]) => [...half.slice(1).reverse().map((z) => -z), ...half].map((z) => [x - (x > 0.6 ? hump(Math.abs(z), x) * 0.8 : 0), y + hump(Math.abs(z), x) * (1 - soft(0.7, 0.8, x)), x < -0.755 ? Math.max(-0.56, Math.min(0.56, z)) : z])), { closed: false, out: UP });
+  // Carpet over the hump of the tunnel, up the slope where the feet stand, and on to the wall behind the dashboard, which comes nearer towards the doors. Its rear end is narrow, between the houses of the rear wheels
+  const hump = (z, x) => 0.044 * (1 - soft(0.07, 0.145, z)) * (1 + 0.5 * soft(0.1, 0.7, x)), near = (z, x) => 0.04 * soft(0.5, 0.68, z) * soft(0.74, 0.86, x), apart = [0, 0.045, 0.075, 0.092, 0.108, 0.122, 0.14, 0.18, 0.3, 0.44, 0.52, 0.58, 0.625, 0.672];
+  loft(pen, CARPET, CARPETS.map(([x, y]) => [...apart.slice(1).reverse().map((z) => -z), ...apart].map((z) => { const s = Math.abs(z), up = hump(s, x); return [x - (x > 0.64 ? up * 0.8 : 0) - near(s, x), y + up * (1 - soft(0.745, 0.845, x)), x < -0.755 ? Math.max(-0.56, Math.min(0.56, z)) : z]; })), { closed: false, out: UP });
   // The mats: black velour, with a round hem of vinyl around it and a thin red seam beside that
-  for (const s of [-1, 1]) for (const [x, z, u, v0, v1] of [[0.37, 0.36, 0.2, -0.13, 0.18], [-0.46, 0.335, 0.165, -0.15, 0.15]]) {
-    const on = plane([x, 0.3, s * z], RIGHT, AHEAD), ring = panel(-u, u, v0, v1, 0.035, { across: 3, up: 3 });
+  for (const s of [-1, 1]) {
+    const hem = (ring, on, lies = (p) => p) => { bar(pen, HEM, lies(ring).map(([u, v]) => on(u, v, 0.0042)), 0.006, { closed: true, flat: 0.75, up: UP, n: 6 }); stroke(pen, SEAM, on, 0.0058, lies(shrink(ring, 0.0098)), 0.0011, true); };
+    const on = plane([-0.46, 0.3, s * 0.335], RIGHT, AHEAD), ring = panel(-0.165, 0.165, -0.15, 0.15, 0.035, { across: 3, up: 3 });
     pebble(pen, MAT, on, ring, [[0, 0], [0, 0.0042], [0.004, 0.005]]);
-    bar(pen, HEM, ring.map(([u, v]) => on(u, v, 0.0042)), 0.006, { closed: true, flat: 0.75, up: UP, n: 6 });
-    stroke(pen, SEAM, on, 0.0054, shrink(ring, 0.0098), 0.0011, true);
+    hem(ring, on);
+    // In front it goes on up the slope, under the pedals
+    const front = arcs([[0.15, 0.22, 0.03], [0.6, 0.22, 0.03], [0.637, 0.3, 0.03], [0.632, 0.655, 0.05], [0.553, 0.789, 0.03], [0.3, 0.77, 0.03], [0.262, 0.735, 0.03], [0.224, 0.63, 0.05], [0.15, 0.46, 0.05]], 3), long = s > 0 ? front : front.map(([z, x]) => [-z, x]).reverse();
+    spread(pen, MAT, bent(long), 0.005);
+    hem(long, lying, bent);
+    // Where the heels stand a piece of thicker velour is sewn on, in seven strips. The passenger's mat has none
+    if (s < 0) continue;
+    const pad = rect(0.361, 0.549, 0.622, 0.72);
+    spread(pen, HEEL, bent(pad), 0.0072);
+    for (let i = 0; i < 4; i++) { const [a, b] = [pad[i], pad[(i + 1) % 4]]; stroke(pen, HOLLOW, lying, 0.0058, bent([a, b]).slice(0, a[1] === b[1] ? 2 : 3), 0.0022); }
+    for (let i = 1; i < 7; i++) { const z = 0.361 + (i * 0.188) / 7; for (const [a, b] of [[0.6235, 0.6745], [0.6755, 0.7185]]) stroke(pen, HOLLOW, lying, 0.0076, [[z, a], [z, b]], 0.0016); }
   }
 
   pedals(pen);
@@ -117,14 +144,19 @@ function floor(pen, { wall, belt, sill }) {
   const wide = wall(-1.2) + 0.04, end = lineOf(sill), high = belt(-1.375) - 0.004, rows = [[-1.062, 0.905], [-1.065, 0.925], [-1.078, 0.934], [-1.15, 0.937], [-1.25, 0.94], [-1.34, high - 0.002]];
   loft(pen, COCOA, [...rows.map(([x, y]) => across(-wide, wide, 0.11).map((z) => [x, y, z * mix(1, 0.645 / wide, soft(-1.25, -1.15, x))])), ...[0.3, 0.65, 1].map((s) => across(-wide, wide, 0.11).map((z) => { const [x, y] = end(z); return [mix(-1.34, x, s), mix(high - 0.002, y, s), z * mix(1, Math.min(1, end.half / wide), s)]; }))], { closed: false, out: UP });
 }
+// Three pads that are all alike, of black rubber with eight ribs from top to bottom. The arm of the clutch comes down from the right, that of the gas is a thin rod. slope: how far the pad leans back, in radians
+const PEDALS = [
+  { name: 'clutch', at: [0.765, 0.464, 0.326], slope: 0.73, arm: [[0.7715, 0.4605, 0.33], [0.787, 0.476, 0.3385], [0.806, 0.502, 0.36], [0.826, 0.54, 0.388], [0.835, 0.6, 0.408], [0.837, 0.68, 0.413]], thick: 0.0095 },
+  { name: 'brake', at: [0.765, 0.466, 0.45], slope: 0.72, arm: [[0.7715, 0.4625, 0.451], [0.7885, 0.48, 0.4515], [0.812, 0.514, 0.45], [0.828, 0.556, 0.4495], [0.835, 0.61, 0.449], [0.837, 0.68, 0.449]], thick: 0.0095 },
+  { name: 'gas', at: [0.765, 0.453, 0.549], slope: 0.6, arm: [[0.772, 0.4485, 0.547], [0.785, 0.464, 0.5385], [0.804, 0.488, 0.522], [0.824, 0.528, 0.513], [0.834, 0.58, 0.51], [0.837, 0.67, 0.51]], thick: 0.0045 },
+];
 function pedals(pen) {
-  for (const [w, wide, y] of [[-0.12, 0.028, 0.43], [0, 0.034, 0.43], [0.115, 0.021, 0.402]]) {
-    const gas = w > 0.1, pad = plane([0.688, y, SEAT.z + w], RIGHT, [0.45, 0.9, 0]), tall = gas ? 0.056 : 0.0265;
-    pebble(pen, RUBBER, pad, panel(-wide, wide, -tall, tall, 0.007, { n: 3 }), [[0.001, -0.002], [0, 0], [0, 0.005], [0.0012, 0.0078], [0.004, 0.0088]], { back: true });
-    for (let i = -2; i < 3; i++) { const v = i * (gas ? 0.018 : 0.0088); pebble(pen, RUBBER, pad, panel(-wide + 0.006, wide - 0.006, v - 0.0016, v + 0.0016, 0.0014, { n: 1 }), [[0, 0.0084], [0.0004, 0.0102]]); }
-    bar(pen, COATED, spline([[0.695, y, SEAT.z + w], [0.725, y + 0.055, SEAT.z + w], [0.748, y + 0.13, SEAT.z + w], [0.755, 0.64, SEAT.z + w]], 2), 0.0068, { n: 8 });
-  }
-
+  for (const { name, at, slope, arm, thick } of PEDALS) moved(pen, LEVER[name], [...PIVOTS[name], at[2]], () => {
+    const pad = plane(at, RIGHT, [Math.sin(slope), Math.cos(slope), 0]), [W, H] = [0.022, 0.029];
+    pebble(pen, RUBBER, pad, panel(-W, W, -H, H, 0.0062, { n: 3 }), [[0.001, -0.003], [0, -0.001], [0, 0.0045], [0.0012, 0.0068], [0.0032, 0.0076]], { back: true });
+    for (let i = 0; i < 8; i++) { const u = (i - 3.5) * 0.0052, high = H - (i % 7 ? 0.0034 : 0.0056); pebble(pen, RUBBER, pad, panel(u - 0.0017, u + 0.0017, -high, high, 0.0012, { n: 1 }), [[0, 0.0072], [0.0003, 0.0088], [0.0011, 0.0094]]); }
+    bar(pen, COATED, spline(arm, 2), thick, { n: 8, flat: thick > 0.005 ? 0.42 : 1, up: RIGHT });
+  });
 }
 // The lower edge of the glass in front or behind: x and y by how far one is from the middle of the car
 const lineOf = (sill) => Object.assign((z) => {
@@ -137,13 +169,12 @@ const lineOf = (sill) => Object.assign((z) => {
 
 // ---------- all of it ----------
 
-// What belongs to the wheel and to the driver, see movingShape(): the rest is drawn by cabin(), right where it stands.
+// The wheel, and what of the belts belongs to the driver, see movingShape(): the rest is drawn by cabin(), right where it stands.
 function inside(pen) {
   pen.name('inside');
   pen.dim = light;
   wheel(pen);
-  driver(pen);
-  // His belt is in the buckle
+  // The belt of the driver is in the buckle
   pen.part(PART.driver);
   pen.dim = around([0.11, 0.56, 0.1], 0.035);
   tongue(pen, plane([0.1045, 0.5512, 0.1005], LEFT, [0.562, 0.827, 0]));
@@ -160,6 +191,7 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   for (const s of [-1, 1]) seat(out.part(s > 0 ? LOOSE.seatRight : LOOSE.seatLeft), s);
   bench(out.part(LOOSE.bench));
   sills(new Twin(out, BONE.body), wall);
+  driver(out.part(BONE.driver));
   belts(out, BONE, LOOSE);
   rearBelts(out.part(LOOSE.bench));
   hangers(new Twin(out, BONE.body), out);

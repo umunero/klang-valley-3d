@@ -12,7 +12,7 @@ const modes = (id) => (hasEngine(id) ? ['car', 'engine'] : ['car']), listOf = (i
 const boxes = new Map(IDS.map((id) => {
   const box = Array(ALL).fill(null), { solid, glass } = shapes.get(id);
   for (const { pos, more } of [solid, glass]) for (let i = 0; i < pos.length / 3; i++) {
-    const at = [...pos.slice(i * 3, i * 3 + 3)], part = more[i * 4 + 3], b = (box[part] ??= [[...at], [...at]]);
+    const at = [...pos.slice(i * 3, i * 3 + 3)], part = Math.floor(more[i * 4 + 3] + 0.0005), b = (box[part] ??= [[...at], [...at]]);
     at.forEach((v, k) => { b[0][k] = Math.min(b[0][k], v); b[1][k] = Math.max(b[1][k], v); });
   }
   return [id, box];

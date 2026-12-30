@@ -138,12 +138,33 @@ function showParts(shape) {
   };
   $('parts').replaceChildren(
     el('section', el('h3', 'Colours'), el('div.row', ...colors.map(paint)), name),
+    ...(joints.levers ? [showGears()] : []),
     el('section', el('h3', 'Open and move'), el('div.row', flag('Show everything', () => yard.touring, yard.tour), flag('Drive a round', () => yard.driving && !yard.touring, yard.round), flag('Night', () => yard.dark, yard.night)),
     el('div.row', all('Doors', w.doors, sides.length), all('Windows', w.windows, panes.length), flip(joints.small ? 'Front lid' : 'Bonnet', w, 'bonnet'), flip(joints.hatch || joints.bed ? 'Tailgate' : 'Boot', w, 'lid'), flip('Petrol flap', w, 'flap'), flip('Fold mirrors', w, 'mirrors')),
-    el('div.row', flip('Lamps', s, 'lights'), flag('Wipers', () => motion.wiping, (on) => { motion.wiping = on; }), flag('Left indicator', () => motion.signal === -1, (on) => { motion.signal = on ? -1 : 0; }), flag('Right indicator', () => motion.signal === 1, (on) => { motion.signal = on ? 1 : 0; }), flip('Driver', motion.pose, 'driver')),
+    el('div.row', flip('Head lights', s, 'lights'), flag('Wipers', () => motion.wiping, (on) => { motion.wiping = on; }), flag('Left indicator', () => motion.signal === -1, (on) => { motion.signal = on ? -1 : 0; }), flag('Right indicator', () => motion.signal === 1, (on) => { motion.signal = on ? 1 : 0; }), flip('Driver', motion.pose, 'driver')),
     el('details', el('summary', 'Doors and windows one by one'), el('div.row', ...sides.map((side, i) => flip(`${side} door`, w.doors, i)), ...panes.map((side, i) => flip(`${side} window`, w.windows, i)))),
     el('p.soft.keyboard', 'Keys: W A S D drive the car. After a click on it, the arrow keys turn it.')),
   );
+}
+
+// The engine, the gears and the hand brake of a car whose levers move, and from where one sees them. A gear stays down while it is in: on the way to the fifth one sees each of them.
+const GEARS = [['R', -1, 'Reverse'], ['N', 0, 'Neutral'], ...[1, 2, 3, 4, 5].map((n) => [String(n), n, `Gear ${n}`])];
+function showGears() {
+  const { motion } = yard, near = ([text, place]) => { const b = button(text, () => look(place, b)); return keepDown(b, () => yard.name === place && spot === b); };
+  const gear = ([text, n, title]) => { const b = button(text, () => yard.gear(n), { title }); b.setAttribute('aria-label', title); return keepDown(b, () => motion.engine && motion.hands.now === n); };
+  return el('section', { id: 'gears' }, el('h3', 'Engine and gears'),
+    el('div.row', flag('Engine', () => motion.engine, yard.start), flag('Hand brake', () => motion.pose.hand > 0.5, yard.hold)),
+    el('div.gears', ...GEARS.map(gear)),
+    el('p.soft', 'Tap a gear. The car stays where it is: its front wheels turn on rollers, as at an inspection.'),
+    el('div.row', ...[['See the instruments', 'dials'], ['Gear stick', 'stick'], ['Pedals', 'pedals']].map(near)));
+}
+// What the gear stick and the needles say, in words: on a small screen nobody can read them in the picture.
+function showSpeed() {
+  const { motion, car } = yard, box = $('speed'), on = !!car?.joints.levers && motion.engine;
+  if (box.hidden === on) box.hidden = !on;
+  if (!on) return;
+  const { pose: p, hands: { now: n } } = motion, text = `${GEARS.find((g) => g[1] === n)[2]}${p.hand > 0.5 ? ', hand brake on' : ''} · ${Math.round(p.kmh)} km/h · ${(Math.round(p.revs * 20) * 50).toLocaleString('en')} r/min`;
+  if (box.textContent !== text) box.textContent = text;
 }
 
 // ---------- taken apart ----------
@@ -204,7 +225,7 @@ function seenFrom() {
   if (!yard?.car) return '';
   const { turn, up, inside } = yard.eye, { mode, list, pick: chosen } = yard.parts, angle = (v) => Math.round((v * 180) / Math.PI);
   const apart = mode ? `, ${mode} taken apart${list[chosen] ? `: ${list[chosen].name}` : ''}` : '';
-  return `${inside ? 'inside' : yard.name || 'by hand'}${apart}, turned ${((angle(turn) % 360) + 360) % 360}°, from above ${angle(up)}°`;
+  return `${yard.name || (inside ? 'inside' : 'by hand')}${apart}, turned ${((angle(turn) % 360) + 360) % 360}°, from above ${angle(up)}°`;
 }
 function say(verdict) {
   saveNote();
@@ -315,7 +336,7 @@ async function copy() {
 
 function build() {
   for (const maker of ['Proton', 'Perodua']) $('cars').append(el('span', maker), ...IDS.filter((id) => CARS[id].maker === maker).map((id) => button(CARS[id].name, () => take(id), { id: `car-${id}` })));
-  $('views').append(...VIEWS.map(([text, place]) => keepDown(button(text, () => look(place)), () => yard.name === place)));
+  $('views').append(...VIEWS.map(([text, place]) => keepDown(button(text, () => look(place)), () => yard.name === place || (place === 'inside' && yard.eye.inside))));
   $('bar').append(
     el('div.keys', button([icon('check', 20), 'Right'], () => say('right'), { id: 'right' }), button([icon('close', 20), 'Wrong'], () => say('wrong'), { id: 'wrong' }),
       button('Skip', () => { const to = nextOf(now); if (to) take(to); else openList(); }, { id: 'next' })),
@@ -340,8 +361,8 @@ function start(before) {
   marks = openMarks({ ids: IDS, shelf, changed: showMarks });
   window.claude?.hot?.snapshot?.(() => { saveNote(); return { car: now, kept: latest }; });
   try {
-    yard = openYard($('view'), { still, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, each: showPressed, drawn() { followPieces(); placeTags(); } });
-    $('view').append(el('div', { id: 'tags', 'aria-hidden': 'true' }));
+    yard = openYard($('view'), { still, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, each() { showPressed(); showSpeed(); }, drawn() { followPieces(); placeTags(); } });
+    $('view').append(el('div', { id: 'tags', 'aria-hidden': 'true' }), el('p', { id: 'speed', hidden: true }));
     let tap = null;
     $('view').addEventListener('pointerdown', (e) => { $('hint').hidden = true; tap = e.isPrimary ? [e.clientX, e.clientY, e.timeStamp] : null; });
     $('view').addEventListener('pointerup', (e) => {

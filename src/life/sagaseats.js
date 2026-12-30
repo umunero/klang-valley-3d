@@ -37,12 +37,12 @@ function piecesOf(shape) {
   return list;
 }
 // Draws such a shape with a pen. x: how far ahead it is, z: where its middle is
-export function poured(pen, shape, x0, z) {
+export function poured(pen, shape, x0, z, around = (draw) => draw()) {
   const seen = new Map(), shade = (p, n) => { const key = `${p.map((v) => Math.round(v * 2000))}/${n.map((v) => Math.round(v * 12))}`; if (!seen.has(key)) seen.set(key, pen.dim(p, n)); return seen.get(key); };
   for (const { mat, pts, ns, laid, at } of piecesOf(shape)) {
     const places = pts.map(([x, y, q]) => [x + x0, y, q + z]);
     const most = mat.kind === C.flesh ? 0.22 : 0.6, dim = places.map((p, i) => { const less = shade(p, ns[i]); return less + (1 - less) * Math.min(most, Math.max(0, at[i].deep - 0.05) * 1.7); });
-    pen.face(mat, places, ns, dim.map((v, i) => (!laid ? [v, pts[i][1]] : mat.kind === C.strap ? [v, laid[i][0]] : [v, ...laid[i]])));
+    around(() => pen.face(mat, places, ns, dim.map((v, i) => (!laid ? [v, pts[i][1]] : mat.kind === C.strap ? [v, laid[i][0]] : [v, ...laid[i]]))), mat, places);
   }
 }
 const UPWARDS = [0, 1, 0];

@@ -55,7 +55,8 @@ class Notes extends Pen {
 // bends: cuts and bends all that opens with the bonnet, see sagabonnet.js
 class Fine extends Pen {
   face(mat, pts, n = null, uv = null) {
-    const { bends } = this;
+    const { bends, share } = this;
+    if (mat.tag !== undefined) uv = pts.map(() => [mat.tag, 0]); // one number for all of a surface, see SIGNAL and K.lit in cabinpaint.js
     if (bends && this.now[3] === BONE.bonnet) {
       this.bends = null;
       for (const f of bends({ mat, pts, n, uv: this.shaded(mat, pts, n, uv) })) this.face(f.mat, f.pts, f.n, f.uv);
@@ -68,6 +69,7 @@ class Fine extends Pen {
       const { extra } = this.b, from = extra.length - pts.length * 4;
       uv.forEach(([shade], i) => { extra[from + i * 4] = shade; });
     }
+    if (share) { const { extra } = list, from = extra.length - pts.length * 4; pts.forEach((p, i) => { extra[from + i * 4 + 3] = share(p); }); } // see moved() in sagalevers.js
     if (Array.isArray(n?.[0])) this.settle(list, first);
     return this;
   }
@@ -290,7 +292,7 @@ export function movingShape({ id, dressed = true }) {
   // From above also the windscreen and its black border, which have no name. In front only what is there, or one would find the tail of the car through an opening.
   const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), fins: skinOf(notes.list.filter((f) => f.mat === FINS), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(parts.spec, at0), { opens } = parts.spec, bonnet = cover(opens.bonnet, at0), lid = cover(opens.lid, at0);
-  const out = new Fine(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track, stance: (dressed && own?.stance) || LEVEL };
+  const out = new Fine(), joints = { id, hatch: !!spec.opens.hatch, ...(own ? { levers: true } : null), ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track, stance: (dressed && own?.stance) || LEVEL };
   out.keeps = true;
   out.bowls = (dressed && own?.shape.bowls) || spec.bowls; // so that the covers of the lamps find their reflectors, see Pen.face()
   // What can be taken out of the body, though it does not move on its own: the windows in front and behind, and the lamps

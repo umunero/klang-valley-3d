@@ -7,15 +7,17 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { C, HAIRLINE, HEAD } from '../src/life/cabinpaint.js';
 import { BONE, LOOSE, movingShape } from '../src/life/carparts.js';
+import { LEVER } from '../src/life/sagalevers.js';
 import { SEAT_Z } from '../src/life/sagaseats.js';
 import { dot, first, parts } from './carlook.js';
 
-const { triangles } = parts(movingShape({ id: 'saga' })), kindOf = (t) => t.corners[0].kind, middleOf = (t) => [0, 1, 2].map((k) => t.corners.reduce((s, { at }) => s + at[k], 0) / 3);
+const { triangles } = parts(movingShape({ id: 'saga' })), of = (wanted) => ({ triangles: triangles.filter(wanted) }), kindOf = (t) => t.corners[0].kind, middleOf = (t) => [0, 1, 2].map((k) => t.corners.reduce((s, { at }) => s + at[k], 0) / 3);
 const he = triangles.filter((t) => t.part === BONE.driver), belt = he.filter((t) => kindOf(t) === C.strap), body = he.filter((t) => [C.flesh, C.linen].includes(kindOf(t))), shoes = he.filter((t) => t.corners[0].hex === 0x1c1917);
 const car = triangles.filter((t) => t.part !== BONE.driver && t.part !== LOOSE.strap);
 const source = fs.readFileSync(new URL('../models/saga-driver.py', import.meta.url), 'utf8'), numbers = (line) => source.match(new RegExp(`^${line} = ([^#\\n]*)`, 'm'))[1].match(/-?\d+(\.\d+)?/g).map(Number);
 const inCar = ([x, y, z]) => [x, y, z + SEAT_Z]; // there the places are measured from the middle of his seat
 const WINDOW = 9; // glass is only seen from its outer side
+const leverOf = (t) => t.corners[0].lever, LEVERED = new Set([LEVER.gas, LEVER.clutch]);
 const far = (a, b) => Math.hypot(...a.map((v, k) => v - b[k])), lengthOf = (v) => Math.hypot(...v), points = (list) => list.flatMap((t) => t.corners.map((c) => c.at));
 
 test('Blender and the paint know the same head', () => {
@@ -39,9 +41,15 @@ test('both hands go around the wheel, and both feet are at the pedals', () => {
     assert.ok(ways.size >= 5, `the ${what} hand covers only ${ways.size} of 8 sides of the rim`);
   }
   assert.ok(shoes.length > 100);
-  for (const [what, z] of [['gas', 0.455], ['clutch', 0.22]]) {
-    const foot = points(shoes).filter((p) => Math.abs(p[2] - z) < 0.06), tip = Math.max(...foot.map((p) => p[0]));
-    assert.ok(tip > 0.68 && tip < 0.77, `the foot at the ${what} ends at ${tip.toFixed(3)}`);
+  // The sole lies on the pad, not deeper than 3 mm in it: from each place of the pad one looks towards the driver
+  const pads = of((t) => LEVERED.has(leverOf(t)) && t.part === BONE.body);
+  for (const [what, z] of [['gas', 0.549], ['clutch', 0.326]]) {
+    const foot = points(shoes).filter((p) => Math.abs(p[2] - z) < 0.07), tip = Math.max(...foot.map((p) => p[0]));
+    assert.ok(tip > 0.77 && tip < 0.81, `the foot at the ${what} ends at ${tip.toFixed(3)}`);
+    const pad = pads.triangles.filter((t) => leverOf(t) === LEVER[what] && dot(t.n, [-0.78, 0.62, 0]) > 0.95 * lengthOf(t.n)).map(middleOf), ways = pad.map((p) => first({ triangles: shoes }, [p[0] + 0.0078, p[1] - 0.0062, p[2]], [-0.78, 0.62, 0])).filter(Boolean).map((hit) => hit.away - 0.01);
+    assert.ok(ways.length > pad.length * 0.5, `${ways.length} of ${pad.length} places of the ${what} look at his shoe`);
+    const near = Math.min(...ways);
+    assert.ok(near > -0.003 && near < 0.004, `the shoe is ${(near * 1000).toFixed(1)} mm from the ${what}`);
   }
 });
 
