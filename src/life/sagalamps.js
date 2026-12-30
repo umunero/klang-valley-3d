@@ -58,19 +58,19 @@ vec3 lampDay(vec3 n, float sunny) {
 ${TAIL_TOP}// The indicators in front, see indicator() in sagabumper.js. at_: the place on the glass from its middle, towards the middle of the car and up. half_: half its size. r: how round the corner there is
 vec3 amberInside(vec3 d, vec3 n, vec2 at_, vec2 half_, float r, float c, float s, vec3 tone) {
   coat = 0.7;
-  vec2 q = abs(at_) - half_ + r, cell = at_ / 0.0044, seen = 1.0 - smoothstep(vec2(0.4), vec2(1.0), fwidth(cell)), k = (fract(cell) * 2.0 - 1.0) * seen;
+  vec2 q = abs(at_) - half_ + r, cell = at_ / 0.0044, seen = 1.0 - smoothstep(vec2(0.3), vec2(0.75), fwidth(cell)), k = (fract(cell) * 2.0 - 1.0) * seen;
   float edge_ = r - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0), wide = step(0.05, half_.x), thin_ = max(fwidth(at_.y) * 0.6, 0.0003), sunny = max(dot(vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c), toSun), 0.0) * sunLeft;
   vec3 day = lampDay(n, sunny), side = normalize(vec3(-n.z, 0.0, n.x));
   day = mix(vec3(dot(day, vec3(0.3, 0.5, 0.2))), day, 0.4);
   // Level ribs, each of them a lens. In the large lamp upright ones cross them. Behind both ends, where the screws are, it is flat, then comes a dark step down into the bowl, and deep in that is the bulb
   vec2 o = at_ + k * 0.005 + vec2(dot(d, side), d.y) / max(-dot(d, n), 0.3) * 0.03, bulb = abs(o - vec2(0.0, 0.003)) - vec2(0.0085, 0.0115);
-  float u = abs(at_.x) / half_.x, bowl_ = smoothstep(0.7, 0.68, u), step_ = bowl_ * smoothstep(0.58, 0.61, u), upright = wide * bowl_ * smoothstep(0.75, 0.45, abs(u - 0.32));
-  float lines = (1.0 + 0.18 * k.y - 0.34 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + upright * (0.14 * k.x - 0.3 * smoothstep(0.6, 1.0, abs(k.x)) * seen.x)) * (1.0 + 0.1 * seen.y);
+  float u = abs(at_.x) / half_.x, high_ = wide * smoothstep(-0.8, 0.8, at_.y / half_.y), bowl_ = smoothstep(0.7, 0.68, u), step_ = bowl_ * smoothstep(0.58, 0.61, u), upright = wide * bowl_ * smoothstep(0.75, 0.45, abs(u - 0.32));
+  float lines = (1.0 + 0.18 * k.y - 0.34 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + upright * (0.14 * k.x - 0.24 * smoothstep(0.6, 1.0, abs(k.x)) * seen.x)) * (1.0 + 0.1 * seen.y);
   lines = mix(1.0, lines, mix(1.0, 0.35, wide * (1.0 - bowl_)));
   float shade = 1.0 - wide * (0.42 * step_ + 0.3 * bowl_ * smoothstep(0.002, -0.002, max(bulb.x, bulb.y)) - 0.2 * sunny * bowl_ * smoothstep(0.004, -0.012, o.y)), hot = exp(-dot(o * vec2(0.6, 1.0), o * vec2(0.6, 1.0)) / 0.0003);
   // The glass is thick at its rim, and there darker and redder
-  vec3 rim = tone * vec3(1.0, 0.55, 1.0) * day * 0.2 + 0.05 * lampLight(reflect(d, normalize(n + vec3(0.0, sign(at_.y) * 0.5, 0.0))), c, s);
-  return mix(rim + burn * 0.1, tone * day * 0.74 * shade * lines + burn * vec3(0.62, 0.42, 0.4) * (0.7 + 1.9 * hot) * lines, smoothstep(0.0042 - thin_, 0.0042 + thin_, edge_));
+  vec3 rim = tone * vec3(1.0, 0.42, 1.0) * day * 0.09 + 0.03 * lampLight(reflect(d, normalize(n + vec3(0.0, sign(at_.y) * 0.5, 0.0))), c, s);
+  return mix(rim + burn * 0.1, tone * vec3(1.0, 1.0 - 0.2 * high_, 1.0) * day * (0.66 - 0.2 * high_) * shade * lines + burn * vec3(0.62, 0.42, 0.4) * (0.7 + 1.9 * hot) * lines, smoothstep(0.0042 - thin_, 0.0042 + thin_, edge_));
 }
 // What the mirror behind the clear glass shows in a direction of the car: sky, trees and ground, and the sun, which the ribs of the glass draw out to a level streak. The lamp mirrors itself as well: that makes the trees blue, and its
 // steps and walls are fields of light and dark with sharp borders
@@ -79,15 +79,16 @@ vec3 bowlLight(vec3 v, float c, float s) {
   vec3 w = vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c), far = openSky(w, 0.12), over = openSky(normalize(vec3(w.x, 0.9, w.z)), 0.3);
   float high = asin(clamp(w.y, -1.0, 1.0)) - asin(clamp(toSun.y, -1.0, 1.0)), aside = acos(clamp(dot(normalize(w.xz + 1e-4), normalize(toSun.xz + 1e-4)), -1.0, 1.0));
   float field = sin(v.y * 9.0 - v.z * 4.0 + 0.6) + 0.8 * sin(v.z * 8.0 + v.y * 5.0);
-  far = mix(vec3(dot(far, vec3(0.3, 0.5, 0.2))), far, 0.5) * vec3(0.9, 1.02, 1.12) * mix(0.5, 1.0, smoothstep(-0.5, -0.35, field));
-  return far + dot(over, vec3(0.3, 0.5, 0.2)) * 1.8 * smoothstep(0.8, 0.95, field) + uSunPower * sunLeft * 4.5 * exp(-high * high / 0.07 - aside * aside / 0.8);
+  far = mix(far, over * 0.6, 0.6);
+  far = mix(vec3(dot(far, vec3(0.3, 0.5, 0.2))), far, 0.6) * vec3(0.9, 1.02, 1.12) * mix(0.6, 1.0, smoothstep(-0.5, -0.35, field));
+  return far + dot(over, vec3(0.3, 0.5, 0.2)) * 1.8 * smoothstep(0.8, 0.95, field) + uSunPower * sunLeft * 4.5 * exp(-high * high / 0.035 - aside * aside / 0.8);
 }
 vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, vec3 tone) {
   if (bowl.y < 0.01 && size.x > 3.9 && size.x < 5.0) return tailInside(p, d, n, vec2(size.x - 4.0, size.y), c, s, tone);
   if (bowl.y < 0.01 && size.x > 5.0 && size.x < 7.0) {
     bool small = size.x > 6.0;
     vec2 at_ = vec2(size.x - (small ? 6.1 : 5.1), size.y);
-    return amberInside(d, n, at_, small ? vec2(0.0335, 0.0142) : vec2(0.0768, 0.0241), at_.x < 0.0 && at_.y < 0.0 && !small ? 0.013 : 0.005, c, s, tone);
+    return amberInside(d, n, at_, small ? vec2(0.0335, 0.0142) : vec2(0.0768, 0.0262), at_.x < 0.0 && at_.y < 0.0 && !small ? 0.013 : 0.005, c, s, tone);
   }
   if (size.x < 2.0 || bowl.y < 0.01) return otherLamp(p, d, n, bowl, size, c, s, tone);
   bool round_ = size.x > 3.0;
@@ -99,9 +100,9 @@ vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, 
     // Around the corner it is measured along the glass, x and u. From above to below: dark sky, a bright spot, a dark step, a wide bright field, and dark again. No rib is quite like the next
     vec3 a = normalize(vec3(n.x, 0.0, n.z)), sky = openSky(normalize(vec3(a.x * c - a.z * s, 1.1, a.x * s + a.z * c)), 0.3), day = lampDay(n, sunny);
     float x = (q.x + (bowl.x + 0.05 - p.x - (q.y + 0.059) * 0.36) * 0.8) / 0.0048, near_ = 1.0 - smoothstep(0.35, 0.9, fwidth(x)), rib = (fract(x) * 2.0 - 1.0) * near_, strip = (hash(vec3(floor(x), 5.0, 1.0)) - 0.5) * near_;
-    float v = q.y / size.y, u = clamp(((bowl.x + 0.045 - p.x) * 0.24 + q.x * 0.5) / size.x, -1.0, 1.0), w = v + strip * 0.12;
+    float v = q.y / size.y, u = clamp(((bowl.x + 0.045 - p.x) * 0.24 + q.x * 0.5) / size.x, -1.0, 1.0), w = v + strip * 0.05;
     float step_ = smoothstep(0.0, 0.05, w) * smoothstep(0.38, 0.32, w), hot = smoothstep(0.15, 0.06, abs(w - 0.49)) * smoothstep(-0.6, -0.25, u) * smoothstep(0.8, 0.3, u) + smoothstep(-0.78, -0.6, w) * smoothstep(0.0, -0.14, w) * smoothstep(1.0, 0.5, u);
-    vec3 light = mix(vec3(dot(sky, vec3(0.3, 0.5, 0.2))), sky, 0.6) * 0.5 * (1.0 + (0.25 + 0.5 * step_) * rib + 1.1 * strip) * (1.0 - 0.6 * step_) + day * 0.42 * hot * (1.0 + 0.14 * rib + 0.4 * strip);
+    vec3 light = mix(vec3(dot(sky, vec3(0.3, 0.5, 0.2))), sky, 0.6) * 0.5 * (1.0 + (0.25 + 0.5 * step_) * rib + 0.7 * strip) * (1.0 - 0.6 * step_) + day * 0.42 * hot * (1.0 + 0.14 * rib + 0.4 * strip);
     light = mix(light, light * vec3(1.35, 0.85, 0.5), smoothstep(0.07, 0.03, abs(v - 0.15)) * (1.0 - u * u) * 0.8);
     return tone * light * (0.25 + 0.75 * smoothstep(1.0, 0.94, abs(v))) + fire * 0.6 * (0.3 + 1.1 * hot);
   }

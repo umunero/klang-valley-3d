@@ -160,7 +160,7 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
   vec2 o = mid_ + go * deep;
   float room = min(min(o.x - from, to - o.x), min(o.y, HIGH - o.y) - RIM), inside_ = smoothstep(-0.001 - thin_, 0.001 + thin_, room);
   // The ribs: level ones all over, upright ones that cross them stand out in the white part and at the corner of the car
-  float cross_ = white ? 1.0 : 0.35 + 0.65 * smoothstep(0.342, 0.35, at_.x) * smoothstep(0.392, 0.384, at_.x), lines = (1.0 + 0.17 * k.y - 0.3 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + cross_ * (0.12 * k.x - 0.24 * smoothstep(0.6, 1.0, abs(k.x)) * seen.x));
+  float cross_ = white ? 1.0 : 0.35 + 0.65 * smoothstep(0.342, 0.35, at_.x) * smoothstep(0.392, 0.384, at_.x), lines = (1.0 + 0.2 * k.y - 0.36 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + cross_ * (0.12 * k.x - 0.24 * smoothstep(0.6, 1.0, abs(k.x)) * seen.x));
   lines *= 1.0 + 0.1 * (seen.y + cross_ * seen.x);
   float spot = 0.0, halo = 0.0, all_ = 1.0;
   vec3 field = tone * day, fire = burn;
@@ -168,7 +168,7 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
     // A silver wall with a wide round hole for the bulb, cut off by the red part. In the hole it is dark, but for the glass of the bulb
     vec2 q = o - vec2(0.061, 0.07), b = mid_ + go * 0.03 - vec2(0.053, 0.07);
     float hole = smoothstep(0.038 + thin_, 0.037 - thin_, length(q)), bulb = length(b * vec2(1.0, 0.8));
-    field *= 0.44 * mix(1.0, 0.2 + 0.24 * smoothstep(0.009, 0.007, bulb) - 0.1 * smoothstep(0.0025, 0.0015, abs(bulb - 0.0115)), hole);
+    field *= vec3(0.42, 0.44, 0.475) * mix(1.0, 0.2 + 0.24 * smoothstep(0.009, 0.007, bulb) - 0.1 * smoothstep(0.0025, 0.0015, abs(bulb - 0.0115)), hole);
     field *= 1.0 - 0.6 * smoothstep(0.0024 + thin_, 0.0016, min(length(o - vec2(0.02, 0.0195)), length(o - vec2(0.02, 0.1075)))); // two small screws
     fire = vec3(0.7, 0.66, 0.58) * uBack;
     halo = exp(-dot(q, q) / 0.0016);
@@ -205,7 +205,7 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
   field *= 1.0 - 0.75 * smoothstep(0.0021 + thin_, 0.0021 - thin_, min(abs(post - WHITE - 0.0024), abs(post - REDS + 0.0045))) * smoothstep(0.0062 + thin_, 0.0062 - thin_, min(abs(at_.y - 0.042), abs(at_.y - 0.091)));
   field += fire * (0.6 + 0.7 * halo + 1.6 * spot) * all_ * lines * mix(0.6, 1.0, inside_);
   // The groove between the rim and the field
-  float groove = smoothstep(0.0014 + thin_, 0.0014 - thin_, abs(edge_ - 0.0102));
+  float groove = smoothstep(thin_, -thin_, abs(edge_ - 0.0102) - (white ? 0.0019 : 0.0014));
   return mix(rim + fire * 0.12, field, smoothstep(0.0104 - thin_, 0.0104 + thin_, edge_)) * (1.0 - 0.86 * groove);
 }
 `;
