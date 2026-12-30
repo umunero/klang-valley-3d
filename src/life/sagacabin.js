@@ -106,8 +106,8 @@ function floor(pen, { wall, belt, sill }) {
   // The mats: black velour, with a round hem of vinyl around it and a thin red seam beside that
   for (const s of [-1, 1]) for (const [x, z, u, v0, v1] of [[0.37, 0.36, 0.2, -0.13, 0.18], [-0.46, 0.335, 0.165, -0.15, 0.15]]) {
     const on = plane([x, 0.3, s * z], RIGHT, AHEAD), ring = panel(-u, u, v0, v1, 0.035, { across: 3, up: 3 });
-    pebble(pen, MAT, on, ring, [[0, 0], [0, 0.0045], [0.004, 0.0055], [0.02, 0.0052]]);
-    bar(pen, HEM, ring.map(([u, v]) => on(u, v, 0.0042)), 0.006, { closed: true, flat: 0.75, up: UP, n: 8 });
+    pebble(pen, MAT, on, ring, [[0, 0], [0, 0.0045], [0.004, 0.0055]]);
+    bar(pen, HEM, ring.map(([u, v]) => on(u, v, 0.0042)), 0.006, { closed: true, flat: 0.75, up: UP, n: 6 });
     stroke(pen, SEAM, on, 0.0059, shrink(ring, 0.0098), 0.0011, true);
   }
 

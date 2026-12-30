@@ -15,10 +15,11 @@ const BACK = unit([0.9, 0.42, 0]), FLANK = unit([0.6, 0.25, 0.76]); // to where 
 
 const left = ([x, y, z]) => [x, y, -z];
 
-// Webbing along a line of places. out: to where its broad side looks, from: the same at its beginning, if it turns on its free way
-const lay = (pen, line, out, from = out) => {
-  const places = spline(line, 3), way = (i) => sub(places[Math.min(i + 1, places.length - 1)], places[Math.max(i - 1, 0)]);
-  strap(pen, WEBBING, places, 0.047, 0.0013, (i) => cross(mix3(from, out, Math.min(1, i / 7)), way(i)));
+// Webbing along a line of places. out: to where its broad side looks. from: the same at its upper end, where it is tight and turns on its straight way to the second place, in so many steps:
+// with too few of them its back would come through its front.
+const lay = (pen, line, out, from = null, steps = 0) => {
+  const places = [...Array.from({ length: steps }, (_, i) => mix3(line[0], line[1], i / steps)), ...spline(steps ? line.slice(1) : line, 3)], way = (i) => sub(places[Math.min(i + 1, places.length - 1)], places[Math.max(i - 1, 0)]);
+  strap(pen, WEBBING, places, 0.047, 0.0019, (i) => cross(i < steps ? mix3(from, out, i / steps) : out, way(i)));
 };
 // A buckle that lies there shut. at: where the tongue goes in, along: from there to the far end of the housing. Its red button is as broad as the housing
 const buckle = (pen, at, along, out) => {
@@ -30,14 +31,14 @@ const buckle = (pen, at, along, out) => {
   return on;
 };
 // The tongue: a frame through which the webbing runs
-const frame = (pen, on) => bar(pen, SHELL, panel(-0.032, 0.002, -0.0315, 0.0315, 0.007, { n: 3 }).map(([u, v]) => on(u, v, 0.0015)), 0.0044, { closed: true, n: 8 });
+const frame = (pen, on) => bar(pen, SHELL, panel(-0.032, 0.002, -0.0315, 0.0315, 0.007, { n: 3 }).map(([u, v]) => on(u, v, 0.0015)), 0.0044, { closed: true, n: 6 });
 
 export function rearBelts(pen) {
   // On the right: from the pillar over the shoulder of the bench down to its middle, and from there back into the gap between cushion and back
   let on = buckle(pen, [-0.853, 0.521, 0.262], [0.02, -0.3, -0.95], BACK);
   frame(pen, on);
   pen.dim = around([-0.92, 0.8, 0.4], 0.05);
-  lay(pen, [HANG.loop, HANG.next, [-0.985, 0.925, 0.473], [-0.93, 0.786, 0.401], [-0.9, 0.69, 0.355], [-0.881, 0.62, 0.324], [-0.864, 0.565, 0.297], on(-0.004, 0, -0.001)], BACK, HANG.face);
+  lay(pen, [HANG.loop, [-1.011, 0.982, 0.513], [-0.985, 0.925, 0.473], [-0.93, 0.786, 0.401], [-0.9, 0.69, 0.355], [-0.881, 0.62, 0.324], [-0.864, 0.565, 0.297], on(-0.004, 0, -0.001)], BACK, HANG.face, 16);
   pen.dim = around([-0.84, 0.51, 0.36], 0.04);
   lay(pen, [on(-0.004, -0.003, -0.0036), [-0.852, 0.512, 0.33], [-0.854, 0.495, 0.385], [-0.872, 0.468, 0.442]], BACK);
   lay(pen, [on(0.06, 0, -0.002), [-0.854, 0.49, 0.165], [-0.874, 0.468, 0.118]], BACK);
@@ -46,7 +47,7 @@ export function rearBelts(pen) {
   on = buckle(pen, [-0.824, 0.536, -0.494], [-0.24, -0.64, 0.73], FLANK);
   frame(pen, on);
   pen.dim = around([-0.9, 0.8, -0.48], 0.05);
-  lay(pen, [left(HANG.loop), [-1.06, 1.033, -0.563], [-0.997, 0.962, -0.515], [-0.915, 0.797, -0.503], [-0.86, 0.664, -0.499], [-0.836, 0.572, -0.499], on(-0.004, 0, -0.001)], FLANK, left(HANG.face));
+  lay(pen, [left(HANG.loop), [-0.985, 0.98, -0.513], [-0.915, 0.797, -0.503], [-0.86, 0.664, -0.499], [-0.836, 0.572, -0.499], on(-0.004, 0, -0.001)], FLANK, left(HANG.face), 8);
   lay(pen, [on(0.06, 0, -0.002), [-0.857, 0.488, -0.425], [-0.874, 0.468, -0.365]], BACK);
 
   // In the middle: only over the lap, with a slide for its length before the buckle

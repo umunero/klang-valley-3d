@@ -15,6 +15,8 @@ const FOOT = 0.5915, TOP = 0.7095;
 // The middle of each reflector, half its width and half its height, and which kind of lamp it is, see lampInside() below
 export const BOWLS = [[1.965, 0.6505, 0.5165, 0.1325, 0.059, 1.05, 2], [1.91, 0.6505, 0.6895, 0.0205, 0.059, 1.4, 3]];
 
+// Behind the bars below the lamps it is dark: paint in deep shade
+export const SHADE = { ...SHADED, hex: 0x595959 };
 // rows: the corners of the body, see sagaskin.js. face: a place on the panel between the lamps
 export function lamps({ out, rows, BONE, LOOSE, paint }) {
   const pen = new Twin(out, LOOSE.lamps), body = new Twin(out, BONE.body), flatAt = (u, v) => mix3(mix3(LOW[0], LOW[1], u), mix3(HIGH[0], HIGH[1], u), v), lookAt = (u, v) => { const n = unit(cross(sub(mix3(LOW[1], HIGH[1], v), mix3(LOW[0], HIGH[0], v)), sub(mix3(HIGH[0], HIGH[1], u), mix3(LOW[0], LOW[1], u)))); return n[0] < 0 ? n.map((w) => -w) : n; }, ahead = lookAt(0.5, 0.5);
@@ -23,7 +25,7 @@ export function lamps({ out, rows, BONE, LOOSE, paint }) {
   const edge = (r, z) => { const [, p, q] = rows[r]; return mix3(p, q, (z - p[2]) / (q[2] - p[2])); };
   const ends = [0.349, 0].map((z, i) => { const low = i ? rows[0][3] : edge(0, z), next = i ? rows[1][3] : edge(1, z), up = i ? rows[3][3] : edge(3, z), knee = mix3(low, next, 0.9); return [low, knee, add(knee, [-0.036, 0, 0]), up]; });
   const between = (k) => [ends[0][k - 1], ends[1][k - 1], ends[1][k], ends[0][k]], CORNER = unit([0.82, 0, 0.57]);
-  lit(body, SHADED, between(1), [AHEAD, CORNER, CORNER, AHEAD], [0.05, 0.05, 0.2, 0.2].map((v) => [v, 0])); // its light goes on into that of the corner
+  lit(body, SHADE, between(1), [AHEAD, CORNER, CORNER, AHEAD], [0.05, 0.05, 0.2, 0.2].map((v) => [v, 0])); // its light goes on into that of the corner
   for (const k of [2, 3]) body.look(TRIM, between(k), AHEAD);
   // The glass, with a round edge
   const outline = panel(0, wide, 0, high, 0.007), inner = shrink(outline, 0.0026).map(([a, b]) => [on(a, b, 0.0038), lookAt(a / wide, b / high)]), middle = [on(wide / 2, high / 2, 0.0038), lookAt(0.5, 0.5)];

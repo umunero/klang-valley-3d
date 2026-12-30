@@ -2,12 +2,14 @@
 // Places and sizes were measured in photos of one restored car, see docs/handover/saga.md. The body with its windows, doors and lids is built like that in the city, but along other lines: SHAPE below, and DOORS in sagasides.js.
 // Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
-import { BLINK, CHROME, DEEP, FINS, K, KNOWN, PAINT, SHADED, TRIM, TYRE, add, at, backwards, bowed, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
+import { BLINK, CHROME, DEEP, FINS, K, KNOWN, PAINT, SHADED, TRIM, add, at, backwards, bowed, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
 import { nozzles } from './sagabonnet.js';
-import { AMBER, FRONT, GUM, HOLLOW, RUBBER, TIP, bumper, indicator, ridge, strip } from './sagabumper.js';
-import { BOWLS, lamps } from './sagalamps.js';
+import { STRIP } from './outsidepaint.js';
+import { AMBER, FRONT, HOLLOW, RUBBER, TIP, bumper, edged, indicator, strip } from './sagabumper.js';
+import { BOWLS, SHADE, lamps } from './sagalamps.js';
 import { BENDS, DOORS, sides, upTo } from './sagasides.js';
 import { BACK, HEM, OPENS, REST, RIBBON, corner, isOpen, lidLines, tail } from './sagatail.js';
+import { wheels } from './sagawheels.js';
 import { AHEAD, TURN, Twin, UP, bar, edge, flat, loft, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
 
 const SILVER = { hex: 0xaaafb7, kind: K.steel }, BARE = { hex: 0x8d9194, kind: K.metal };
@@ -15,7 +17,7 @@ const SILVER = { hex: 0xaaafb7, kind: K.steel }, BARE = { hex: 0x8d9194, kind: K
 const HOLDER = { hex: 0x606466, kind: K.trim };
 const MATTE = { hex: 0xffffff, kind: K.vinyl, tint: 1 };
 const BADGE = { hex: 0x1a2350, kind: K.dark };
-const cast = (hex) => ({ hex, kind: K.cast }), IRON = cast(0x5d5a57), DRUM = cast(0x3a3a3b), DARK = cast(0x3c3e41), PIPE = { hex: 0x747372, kind: K.vinyl }, TIN = { hex: 0x3e3f42, kind: K.vinyl }, SHEET = { hex: 0x74767b, kind: K.vinyl }, FLAP = { hex: 0x2f3239, kind: K.vinyl }; // the last four are below the car, where they mirror no sky
+const cast = (hex) => ({ hex, kind: K.cast }), IRON = cast(0x5d5a57), DARK = cast(0x3c3e41), PIPE = { hex: 0x747372, kind: K.vinyl }, TIN = { hex: 0x3e3f42, kind: K.vinyl }, SHEET = { hex: 0x74767b, kind: K.vinyl }, FLAP = { hex: 0x2f3239, kind: K.vinyl }; // the last four are below the car, where they mirror no sky
 
 // ---------- what the shape of the body itself does differently ----------
 
@@ -26,8 +28,7 @@ function across(line) {
 }
 // Between the lamps the nose of the body is left out: there is the panel with its openings. Behind all below the boot lid is left out, see sagatail.js
 // Behind the bars below the lamps it is grey paint in the shade
-const SHADE = { ...SHADED, open: true };
-const skin = (parts, r, c) => { if ((r < 4 && c < 4) || isOpen(r, c)) return null; const mat = KNOWN.saga.skin(parts, r, c); return mat === BLINK ? AMBER : r === 1 && mat === TRIM ? SHADE : mat; };
+const skin = (parts, r, c) => { if ((r < 4 && c < 4) || isOpen(r, c)) return null; const mat = KNOWN.saga.skin(parts, r, c); return mat === BLINK ? AMBER : r === 1 && mat === TRIM ? { ...SHADE, open: true } : mat; };
 // The arches of the wheels are round lines through measured places. Their ends stay where the sill and the bumpers meet them. Around the front one the paint bulges out: softly at first,
 // then from a crisp line on like a round lip, which stands nearly upright at the edge. The third number says how far out it is there, the fourth how wide all of it is, the fifth how wide the lip is.
 const ARCHES = [
@@ -46,63 +47,7 @@ const arches = ARCHES.map((line) => { const way = linesOf(line); return line.map
 const hind = BENDS.filter((v) => v !== 0.575);
 // How the car of the photos stands, measured in eight of them at once: with its nose a little down, and lower than a wheel is high, because a tyre is flat where it touches the road
 export const STANCE = { low: 0.0386, nose: 0.0092, flat: 0.027, room: 0.028 };
-export const SHAPE = { ...DOORS, dressed: { hollow: HOLLOW }, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, well: 0.6605, gum: { ...GUM, open: true }, hind, hem: HEM, bowls: BOWLS };
-
-// ---------- wheels ----------
-
-// Places on a wheel: so far from its axle, at which angle, and so far out from the middle of its tyre
-const hubOf = ({ axles, track, r }, i) => { const s = i % 2 ? -1 : 1, rear = i > 1 ? 1 : 0, o = [axles[rear], r, s * track[rear]]; return { s, rear, o, way: [0, 0, s], on: (far, turn, d) => [o[0] + Math.cos(turn) * far, o[1] + Math.sin(turn) * far, o[2] + s * d] }; };
-const WALL = [[0.0655, 0.1775], [0.0712, 0.1868], [0.0757, 0.202], [0.0775, 0.221], [0.0766, 0.24], [0.0728, 0.2565], [0.066, 0.2702], [0.0565, 0.2803], [0.0455, 0.2862]];
-const SLOTS = 33, BAND = 0.0172, TILT = [-13, 9, -26, 31]; // how far the band across each cover is turned, in degrees
-
-function wheels(out, spec, BONE) {
-  for (let i = 0; i < 4; i++) {
-    const hub = hubOf(spec, i), { s, rear, o, way, on } = hub, pen = out.part(BONE.wheel + i);
-    // The tyre, from its inner bead over the tread to the outer one
-    turned(pen, TYRE, o, way, [...WALL.filter((_, k) => k % 2 === 0).map(([d, r]) => [-d, r]), [-0.03, 0.2886], [-0.01, 0.289], [0.01, 0.289], [0.03, 0.2886], ...backwards(WALL)], 48, 0);
-    cover(pen, hub, (TILT[i] * Math.PI) / 180);
-    // Its inner side: the rim, and in it the brake
-    out.dim = ([x, y, z]) => mix(0.35, 0.72, clamp01((0.078 - Math.abs(Math.abs(z) - Math.abs(o[2]))) / 0.09));
-    turned(pen, DARK, o, way, [[0.031, 0.11], [0.03, 0.135], [0.02, 0.153], [-0.012, 0.1575], [-0.05, 0.1665], [-0.0665, 0.1725], [-0.0725, 0.181], [-0.0705, 0.1838], [-0.062, 0.1775]], 32, 0);
-    if (rear) turned(pen, DRUM, o, way, [[-0.07, 0.03], [-0.04, 0.036], [-0.0285, 0.045], [-0.0285, 0.114], [-0.022, 0.119, 1], [-0.022, 0.1255, 1], [0.03, 0.128]], 28, true);
-    else {
-      turned(pen, IRON, o, way, [[-0.07, 0.022], [-0.05, 0.032], [-0.03, 0.04], [-0.024, 0.064], [-0.013, 0.07, 1], [-0.013, 0.115, 1], [0.004, 0.115, 1]], 28, true);
-      turned(pen, DRUM, o, way, [[0.004, 0.115], [0.004, 0.07, 1], [0.03, 0.07]], 28, 0);
-    }
-    out.dim = null;
-  }
-}
-
-// The cover of silver plastic: a round ring, a slope behind it, 33 slots with thin ribs, and a smooth lid with a shallow band across it that ends in one dark notch
-function cover(pen, { s, o, way, on }, tilt) {
-  const lathe = (mat, line, n = 66) => turned(pen, mat, o, way, line, n, 0), R = 0.1455, step = TURN / SLOTS;
-  lathe(SILVER, [[0.055, 0.1812], [0.0635, 0.1812], [0.0685, 0.1797], [0.0705, 0.177], [0.0702, 0.1742], [0.068, 0.1722], [0.0615, 0.1692], [0.0545, 0.1662], [0.0465, 0.162]].map(([d, r]) => [d, r]));
-  // The floor of the slots, and the edge of the lid that comes up from it
-  const dark = { ...DEEP, hex: 0x141517 }, floor = 0.0455, turn = (k) => tilt * s + k * step;
-  for (let k = 0; k < 66; k++) { const [a, b] = [k, k + 1].map((q) => (q * TURN) / 66); pen.look(dark, [on(0.163, a, floor), on(0.163, b, floor), on(R - 0.001, b, floor), on(R - 0.001, a, floor)], way, Array(4).fill([0.35, 0])); }
-  const dome = (r) => 0.077 - 0.0062 * (r / R) ** 2;
-  lathe(SILVER, [[0.045, R], [0.0675, R], [0.0695, 0.1447], [dome(0.143), 0.1428], [dome(0.139), 0.139]]);
-  // The ribs. Where the band ends there is none
-  for (let k = 0; k < SLOTS; k++) {
-    const t = turn(k + 0.5), away = Math.abs(((t - tilt * s + Math.PI * 3) % TURN) - Math.PI);
-    if (away < 0.125) continue;
-    const side = [-Math.sin(t), Math.cos(t), 0], p = (r, d, w) => add(on(r, t, d), side, w), [w0, w1] = [0.0021, 0.0026];
-    pen.look(SILVER, [p(R - 0.0005, 0.0645, -w0), p(0.1705, 0.0655, -w1), p(0.1705, 0.0655, w1), p(R - 0.0005, 0.0645, w0)], way);
-    for (const e of [-1, 1]) pen.look(SILVER, [p(R - 0.0005, 0.0645, e * w0), p(0.1705, 0.0655, e * w1), p(0.1625, floor, e * w1), p(R - 0.0005, floor, e * w0)], side.map((v) => v * e));
-  }
-  // The lid: rows beside the band, each as long as the round lid is there. a: along the band, b: across it
-  const [c, q] = [Math.cos(tilt), Math.sin(tilt)], lid = 0.1405, place = (a, b, d) => { const r = Math.hypot(a, b); return add(add(o, [c * s * a - q * s * b, q * a + c * b, 0]), way, dome(r) + d); };
-  const long = (b) => Math.sqrt(Math.max(0, lid * lid - b * b)), rows = (list, n, deep, end = null) => loft(pen, SILVER, list.map((b) => Array.from({ length: n + 1 }, (_, i) => place(mix(-long(b), end ?? long(b), i / n), b, deep(b)))), { closed: false, out: way });
-  for (const e of [-1, 1]) rows([BAND + 0.0012, 0.03, 0.055, 0.08, 0.105, 0.125, 0.136, 0.1403].map((b) => b * e), 14, () => 0);
-  const notch = 0.118, low = -0.0016;
-  rows([-BAND, -0.008, 0.008, BAND], 12, () => low, notch);
-  for (const e of [-1, 1]) loft(pen, SILVER, [[BAND + 0.0012, 0], [BAND, low]].map(([b, d]) => Array.from({ length: 9 }, (_, i) => place(mix(-long(b), long(b), i / 8), b * e, d))), { closed: false, out: way });
-  // The notch: its floor, and the walls around it
-  const deep = -0.02, box = (a, b, d) => { const p = place(a, b, d); return p; };
-  pen.look(dark, [box(notch, -BAND, deep), box(0.152, -BAND, deep), box(0.152, BAND, deep), box(notch, BAND, deep)], way, Array(4).fill([0.45, 0]));
-  pen.look(dark, [box(notch, -BAND, low), box(notch, BAND, low), box(notch, BAND, deep), box(notch, -BAND, deep)], sub(box(0.2, 0, 0), box(notch, 0, 0)), [[0.2, 0], [0.2, 0], [0.45, 0], [0.45, 0]]);
-  for (const e of [-1, 1]) pen.look(dark, [box(notch, e * BAND, 0), box(0.144, e * BAND, 0), box(0.144, e * BAND, deep), box(notch, e * BAND, deep)], sub(box(notch, 0, 0), box(notch, e * BAND, 0)), [[0.2, 0], [0.2, 0], [0.45, 0], [0.45, 0]]);
-}
+export const SHAPE = { ...DOORS, dressed: { hollow: HOLLOW }, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, well: 0.6605, gum: { ...STRIP, open: true }, hind, hem: HEM, bowls: BOWLS };
 
 // ---------- strips of rubber, and the bright edges of the sheet metal ----------
 
@@ -117,7 +62,7 @@ function strips({ out, side, BONE, paint }) {
   for (const [bone, x0, x1, lean, b0, b1] of [[BONE.door + 2, -0.756, -0.1795, [-0.55, 0.05], -0.784, -0.164], [BONE.door, -0.141, 0.848, [0, 0.16], -0.149, 0.8535], [BONE.body, 0.8705, 0.971, [0, 0.33], 0.8655, 0.982]]) {
     const pen = new Twin(out, bone, bone === BONE.body ? bone : bone + 1), places = line(x0, x1, (x) => at(LINE, x)), xs = places.map(({ o }) => o[0]);
     out.dim = () => 0;
-    moulding(pen, GUM, places, (i) => strip(at(HIGH, xs[i])), { of: ridge, lean });
+    moulding(pen, STRIP, places, (i) => strip(at(HIGH, xs[i])), { of: edged, lean });
     out.dim = paint;
     moulding(pen, PAINT, line(b0, b1, (x) => at(LINE, x) + at(HIGH, x) / 2 + 0.0022), lip(0.0132, 0.0098), { ends: [0.0008, 0.0008] });
   }
@@ -211,17 +156,20 @@ function front(out, { rows, BONE, paint }) {
   pane(DEEP, [part(0, share, END), [1.968, LOW, END], [1.968, 0.66, END], part(2, 0.45, END)], [0, 0, -1], [0.6, 0.95, 0.95, 0.7]);
   pen.look(TRIM, [face(0.3705, 0.7225), on(3, 0.3705), on(3, SIDE)], UP);
 
-  // Three thin bars from wall to wall, and two struts behind them
-  const inner = (y) => at([[0.5895, 0.012], [0.597, 0.016], [0.604, 0.0217], [0.6118, 0.0292]], y), grid = (z) => sagaPanel(z, 0.6)[0] - 0.024;
+  // Three thin bars, flat in front and leaning back like the panel, and two struts behind them. They end at a thin frame that stands inside the opening. At its top it is in the shade of the panel
+  const grid = (z, y = 0.6) => sagaPanel(z, 0.6)[0] - 0.024 + (0.6 - y) * 0.06, inner = (y) => at([[0.5558, 0.019], [0.566, 0.0205], [0.58, 0.0235], [0.595, 0.0285], [0.6075, 0.035]], y), END1 = 0.331;
+  const slat = (y, from, to, half) => moulding(pen, PAINT, [0, 0.25, 0.5, 0.75, 1].map((t) => { const z = mix(from, to, t); return { o: [grid(z, y), y, z], up: UP, out: AHEAD }; }), [[-half, -0.007], [-half, -0.0008], [-half + 0.0007, 0], [half - 0.0007, 0.0014 - half], [half, 0.0002 - half], [half, -0.007]], { of: (_, i) => (i > 0 && i < 4 ? PAINT : SHADE), ends: [0, 0] });
   out.dim = paint;
-  for (const y of [0.57, 0.5886, 0.6072]) bar(pen, PAINT, [inner(y), 0.08, 0.16, 0.24, 0.3405].map((z) => [grid(z), y, z]), 0.0026, { n: 6 });
+  for (const y of [0.5737, 0.5912, 0.6085]) slat(y, inner(y), END1, 0.002);
+  slat(0.5558, inner(0.5558) - 0.002, END1 + 0.002, 0.0019);
+  out.dim = ([, y]) => 0.05 + 0.85 * soft(0.604, 0.621, y);
+  for (const way of [[[0.019, 0.5558], [0.0205, 0.566], [0.0235, 0.58], [0.0285, 0.595], [0.035, 0.6075], [0.0425, 0.616], [0.053, 0.6225], [0.066, 0.625], [0.09, 0.626]], [[END1, 0.5558], [END1, 0.577], [0.3307, 0.6], [0.3288, 0.6125], [0.3238, 0.6195], [0.3155, 0.6235], [0.303, 0.625], [0.28, 0.626]]]) bar(pen, SHADED, way.map(([z, y]) => [grid(z, y), y, z]), 0.0018, { n: 6 });
   out.dim = () => 0.1;
   for (const z of [0.1245, 0.2305]) bar(pen, SHADED, [[1.992, LOW, z], [1.992, 0.634, z]], 0.0015, { n: 4 });
 
-  // At their outer end the bars of the grille are held by an upright plate. From it a flat tab goes to the middle bar below the lamp
+  // From the frame a flat tab goes to the middle bar below the lamp
   out.dim = paint;
-  bar(pen, PAINT, [[grid(0.3425) + 0.0015, 0.5485, 0.3425], [grid(0.3425) + 0.0015, 0.604, 0.3425]], 0.0019, { n: 4 });
-  pebble(pen, PAINT, (u, v, h) => [2.0265 + h, 0.5685 + v, 0.3548 + u], [[-0.011, -0.0042], [0.013, -0.0026], [0.013, 0.0026], [-0.011, 0.0042]], [[0, -0.003], [0, 0], [0.001, 0.0012]]);
+  pebble(pen, PAINT, (u, v, h) => [2.0265 + h, 0.567 + v, 0.3548 + u], [[-0.0235, -0.0042], [0.013, -0.0026], [0.013, 0.0026], [-0.0235, 0.0042]], [[0, -0.003], [0, 0], [0.001, 0.0012]]);
   // Beside the middle leg, on the right side only, a grey plate with a screw holds the grille
   const one = out.part(BONE.body);
   pebble(one, HOLDER, (u, v, h) => [1.999 + h, 0.5675 + v, 0.0405 + u], panel(-0.0145, 0.0145, -0.0165, 0.0165, 0.002, { n: 1 }), [[0, -0.004], [0, 0]]);
@@ -242,9 +190,9 @@ function front(out, { rows, BONE, paint }) {
 function ribs(out, { rows, side, BONE, paint }) {
   // From the lowest on: at which place of NOSE each begins, its lower and upper edge in front, and those on the wing by x
   const BARS = [
-    [0, 0.5447, 0.5507, [[1.59, 0.5545, 0.5625], [1.75, 0.552, 0.5605], [1.86, 0.5505, 0.558]]],
-    [3, 0.5625, 0.5685, [[1.59, 0.576, 0.5845], [1.75, 0.572, 0.5805], [1.86, 0.5685, 0.577]]],
-    [3, 0.5797, 0.5895, [[1.59, 0.5935, 0.5985], [1.75, 0.5875, 0.593], [1.86, 0.585, 0.5905]]],
+    [0, 0.547, 0.5525, [[1.59, 0.5545, 0.5625], [1.75, 0.552, 0.5605], [1.86, 0.5505, 0.558]]],
+    [3, 0.564, 0.57, [[1.59, 0.576, 0.5845], [1.75, 0.572, 0.5805], [1.86, 0.5685, 0.577]]],
+    [3, 0.585, 0.5925, [[1.59, 0.5935, 0.5985], [1.75, 0.5875, 0.593], [1.86, 0.585, 0.5905]]],
   ];
   const pen = new Twin(out, BONE.body), wing = wingOf(side), skinAt = (x, y, d) => add(wing([x, y]), [0, 0, swell(x, y) + d]), high = (table, k, x) => at(table.map((r) => [r[0], r[k]]), x);
   const bend = NOSE.findIndex(([x]) => x < 1.9) + 1, INWARDS = backwards(NOSE); // from there on they lie on the wing
@@ -256,13 +204,13 @@ function ribs(out, { rows, side, BONE, paint }) {
       return { o: [x, y, mix(i + first < bend ? NOSE[i + first][1] : at(INWARDS, x), beside ? skinAt(x, y, 0.0055)[2] : 0, beside)], s, half: (y1 - y0) / 2 };
     });
     places.forEach((q, i) => { const [a, b] = [places[Math.max(0, i - 1)], places[Math.min(places.length - 1, i + 1)]], w = unit([b.o[0] - a.o[0], 0, b.o[2] - a.o[2]]); q.up = UP; q.out = first + i ? [w[2], 0, -w[0]] : AHEAD; });
-    moulding(pen, PAINT, places, (i) => { const { s, half } = places[i], r = mix(0.0022, 0.0018, s), foot = mix(-0.02, -0.008, s); return [[-half, foot], [-half, -r], [-half + r * 0.3, -r * 0.3], [-half + r, 0], [half - r, 0], [half - r * 0.3, -r * 0.3], [half, -r], [half, foot]]; }, { ends: [first ? 0.001 : 0, 0.001], lean: [0, 0.5] });
+    moulding(pen, PAINT, places, (i) => { const { s, half } = places[i], r = mix(0.0014, 0.0018, s), foot = mix(-0.02, -0.008, s), back = (half - r) * mix(0.9, 0.2, s); return [[-half, foot], [-half, -r], [-half + r * 0.3, -r * 0.3], [-half + r, 0], [half - r, -back], [half - r * 0.3, -back - r * 0.5], [half, -back - r * 1.4], [half, foot]]; }, { of: (_, i) => (i > 1 && i < 5 ? PAINT : SHADE), ends: [first ? 0.001 : 0, 0.001], lean: [0, 0.5] });
     if (!first) { out.dim = null; moulding(pen, TRIM, places, (i) => [[0.5415 - places[i].o[1], 0.001], [0.001 - places[i].half, -0.0012]], { ends: [0, 0], lean: [0, 0.5] }); out.dim = paint; } // the dark gap above the bumper. Its foot comes forward, over the grey sheet at the corner
   }
   // Between them one sees grey sheet metal on the wing, darkest below a bar. Below the edge of the wing it is black
-  const line = (k, i, d) => (x) => high(BARS[k][3], i, x) + d, EDGE = [[1.555, 0.602], [1.6, 0.6005], [1.71, 0.598], [1.75, 0.5958], [1.8, 0.595], [1.86, 0.5935], [1.9, 0.5905], [1.92, 0.5895]], DIM = 0.12;
+  const line = (k, i, d) => (x) => high(BARS[k][3], i, x) + d, EDGE = [[1.555, 0.602], [1.6, 0.6005], [1.71, 0.598], [1.75, 0.5958], [1.8, 0.595], [1.86, 0.5935], [1.9, 0.5905], [1.92, 0.5895]], DIM = 0.78;
   const sheet = (mat, lines) => { const list = lines.flat(); let k = 0; out.dim = mat === TRIM ? null : () => list[k++].dim; loft(pen, mat, lines.map((l) => l.map((q) => q.p)), { closed: false, out: [0.3, 0, 1] }); };
-  for (const [low, top, mat, d0, d1] of [[line(0, 2, -0.001), line(1, 1, 0.001), SHADED, 0.4, 0.62], [line(1, 2, -0.001), line(2, 1, 0.001), SHADED, 0.45, 0.62], [line(2, 2, -0.001), (x) => at(EDGE, x), TRIM]]) {
+  for (const [low, top, mat, d0, d1] of [[line(0, 2, -0.001), line(1, 1, 0.001), SHADED, 0.62, 0.8], [line(1, 2, -0.001), line(2, 1, 0.001), SHADED, 0.66, 0.8], [line(2, 2, -0.001), (x) => at(EDGE, x), TRIM]]) {
     sheet(mat, [low, top].map((h, j) => Array.from({ length: 13 }, (_, i) => { const x = mix(archAt(h(1.57)) + 0.001, 1.704 + ((h(1.7) - 0.527) / 0.061) * 0.207, (i / 12) ** 1.5); return { p: skinAt(x, h(x), 0.0008), dim: mix(j ? d1 : d0, DIM, soft(1.74, 1.88, x)) }; })));
   }
   out.dim = null;

@@ -158,13 +158,13 @@ export const PLAIN_TOP = `uniform vec3 uSunPower;\n${CAR_SHINE}`;
 // fine: the car is looked at from near by. On an edge that is thinner than a dot of the picture one dot would mirror the sky and the next one the road, a row of dashes: there all of them get the same
 // soft light. Needs a number thin above it, and a carSky() that knows it.
 export const carLight = (skin, way, bowl, fine = false) => /* glsl */ `
-if (coat + mirror + flake > 0.001) {
+if (coat + mirror + flake${fine ? ' + satin' : ''} > 0.001) {
   vec3 skin = ${skin};
 ${fine ? '  high = skin.y;\n' : ''}  float facingUs = clamp(-dot(dir, wn), 0.0, 1.0);
   float edge = pow(1.0 - facingUs, ${fine ? '3.5' : '4.0'});
   vec3 r = reflect(dir, wn);
   float hit = max(dot(r, uSun), 0.0);
-  ${fine ? 'thin = smoothstep(0.3, 0.9, length(fwidth(wn)));\n  vec3 sun = uSunPower * sunLeft * (1.0 - 0.9 * thin);' : 'vec3 sun = uSunPower * sunLeft;'}
+  ${fine ? 'float bend = length(fwidth(wn));\n  thin = smoothstep(0.3, 0.9, bend);\n  vec3 whole = uSunPower * sunLeft, sun = whole * (1.0 - 0.9 * thin);' : 'vec3 sun = uSunPower * sunLeft;'}
   if (flake > 0.001) {
     // Metal flakes in the paint: they mirror all around in the colour of the car, bright where one looks straight at them and dark towards the edges.
     vec3 all = ${fine ? 'carSky(normalize(r + wn * 0.25), 0.4) * 0.82' : 'carSky(normalize(r + wn * 0.35), 0.6) * (0.4 + 1.1 * facingUs * facingUs)'};
@@ -172,15 +172,20 @@ ${fine ? '  high = skin.y;\n' : ''}  float facingUs = clamp(-dot(dir, wn), 0.0, 
     float spark = pow(hash(floor(skin * ${fine ? '2200.0' : '900.0'}) + 40.0), 14.0) * (1.0 - smoothstep(0.6, 2.2, size))${fine ? ' * 0.3' : ''};
     glow += diffuseColor.rgb * flake * (all * (1.0 + spark * 1.6) + sun * (${fine ? '' : 'pow(hit, 7.0) * 0.3 + '}spark * pow(hit, 3.0) * 0.8));${fine ? `
     // In the sun they are brighter than white cloth where they mirror it, and that fades fast to all sides: so on the photos a grey car is nearly white above the strip of its doors and dark below it. A grey one loses its tint there
+    // On a thin bar that light is spread over all its sides
+    float turn = acos(min(hit, 1.0)) / (1.0 + 0.9 * thin);
     float most = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), least = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-    glow += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.7 * least / max(most, 1e-4)) * flake * (1.0 - mirror) * sun * (1.9 * exp(-pow(acos(min(hit, 1.0)) / 0.95, 3.2)) + 3.0 * exp(-7.0 * acos(min(hit, 1.0)))) * max(dot(wn, uSun), 0.0);` : ''}
+    glow += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.7 * least / max(most, 1e-4)) * flake * (1.0 - mirror) * whole * (1.0 - 0.3 * thin) * (1.9 * exp(-pow(turn / 0.95, 3.2)) + 3.0 * (1.0 - thin) * exp(-7.0 * turn)) * max(dot(wn, uSun), 0.0);` : ''}
     diffuseColor.rgb *= 1.0 - ${fine ? '0.88' : '0.68'} * flake; // what shines like cloth
   }
   if (mirror > 0.001) {
     glow += diffuseColor.rgb * mirror * (carSky(r, 0.12) + sun * pow(hit, 60.0) * 1.5);
     diffuseColor.rgb *= 1.0 - ${fine ? 'mix(0.75, 1.12, smoothstep(0.5, 0.8, mirror))' : '0.75'} * mirror; // chrome has no light of its own
   }
-  if (lens > 0.5) {
+${fine ? `  // Rubber: what is around it, dull, and a wide soft light of the sun. The narrower a round lip is in the picture, the wider and weaker
+  float dull = 18.0 / (1.0 + 36.0 * bend * bend);
+  if (satin > 0.001) glow += satin * (0.045 + 0.38 * edge * (1.0 - 0.8 * thin)) * (carSky(r, 0.45) + whole * pow(hit, dull) * 8.5 * pow(dull / 18.0, 0.8));
+` : ''}  if (lens > 0.5) {
     vec2 way = ${way};
     vec3 d = vec3(dir.x * way.x + dir.z * way.y, dir.y, dir.z * way.x - dir.x * way.y), n = vec3(wn.x * way.x + wn.z * way.y, wn.y, wn.z * way.x - wn.x * way.y);
     toSun = uSun;

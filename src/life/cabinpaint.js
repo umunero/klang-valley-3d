@@ -5,6 +5,7 @@
 // where the sun shines in through a window it is as bright as outside, and its shadow is the real one. What shines mirrors the windows, and the sun only where that gets to.
 
 import { K, MODELS, SAGA_MIRRORS, sub, unit } from './carshapes.js';
+import { OUTSIDE } from './outsidepaint.js';
 
 export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55 }, LACQUER = 50, RAW = 51;
 const own = (kind) => (hex) => ({ hex, kind, shady: true });
@@ -62,7 +63,7 @@ float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and 
 float grit = 0.2, spot = 0.0; // how much its grain disturbs what it mirrors, and how sharp the sun shines on it, 0: not at all
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
 varying vec2 vCloth;    // the place on a cloth, across and along
-bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed}; }
+bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE}; }
 ${FACE}// Both cloths are the same twill, measured on a photo of the bench that was laid flat: pale wool along, a thread every 0.87 mm, dark wool across, one every 0.9 mm. Each goes over two of the others and under two,
 // and one further in every row, so its rows slant, 2.5 mm from one to the next. In the light cloth they all slant to the same side. In the dark one the side changes every 16 threads: a fishbone. There pale lines go up
 // the middle of every other column, 28 mm apart, and blue stitches between them, with rust brown lines across, also 28 mm apart, and dark blue ones halfway.
@@ -122,7 +123,7 @@ vec3 carSky(vec3 r, float rough) {
 `;
 
 // In the vertex shader: an open door stands in the light. ajar: GLSL for how far the door is open that a point belongs to, 0 to 1. open: the same for all four doors together, which goes on to the light in the second number of the uv.
-export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed}; }\n`;
+export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE}; }\n`;
 export const cabinVertex = (ajar, open) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM.x = aMore.x; if (inner(int(aInfo.x + 0.5))) { vM.x *= 1.0 - 0.8 * ${ajar}; if (int(aInfo.x + 0.5) != ${C.strap}) vM.y = ${open}; }`;
 
 // The colour. skin: GLSL for the place on the car in metres. metallic: GLSL, 1 when the car has a metallic paint.

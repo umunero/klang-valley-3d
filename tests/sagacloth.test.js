@@ -25,7 +25,18 @@ test('the rear belts lie on the bench', () => {
   assert.ok(away.length > 100, 'there are two belts over the back of the bench');
   const deep = away.filter(({ over }) => over < -0.003), free = away.filter(({ over }) => over > 0.06), show = (list) => list.slice(0, 6).map(({ at, over }) => `${at.map((v) => v.toFixed(3))}: ${(over * 1000).toFixed(1)} mm`);
   assert.deepEqual(show(deep), [], 'webbing in the bench');
+  // Over the shoulder of the bench too: whoever looks up from a place in it sees its cloth from behind
+  const sunk = belts.filter(({ at }) => at[1] > 0.56).filter(({ at }) => { const met = first(bench, at, [0.6, 0.8, 0]); return met && !met.outside; });
+  assert.deepEqual(sunk.slice(0, 5).map(({ at }) => at.map((v) => v.toFixed(3)).join()), [], 'webbing in the shoulder of the bench');
   assert.deepEqual(show(free), [], 'webbing that floats');
+});
+
+test('no webbing shows its back through its front where it turns', () => {
+  const own = of((t) => t.part === LOOSE.bench && hex(t) === WEBBING && t.a[1] > 0.56), wrong = own.triangles.filter((t) => {
+    const long = Math.hypot(...t.n), n = t.n.map((v) => v / long), from = t.a.map((v, k) => v + (t.u[k] + t.w[k]) / 3 + n[k] * 0.004);
+    return long > 1e-6 && !first(own, from, n.map((v) => -v))?.outside;
+  });
+  assert.deepEqual(wrong.slice(0, 5).map((t) => t.a), []);
 });
 
 test('three shut buckles with red buttons lie on the cushion', () => {
