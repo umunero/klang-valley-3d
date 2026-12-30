@@ -7,9 +7,10 @@ import test from 'node:test';
 import { BRIDGE, ROAD } from '../shared/kinds.js';
 import { buildBuildings } from '../src/world/buildings.js';
 import { closeEnds } from '../src/world/ends.js';
+import { SURFACE } from '../src/world/roads.js';
 import { around, go, press, solidsOf, world } from './press.js';
 import { hollow } from './rails.js';
-import { cityTile, flat, piece, terrain, tileOf } from './streets.js';
+import { above, cityTile, flat, piece, terrain, tileOf } from './streets.js';
 
 const LOW = 1.6; // metres: less deep than that are places beside a street on the ground, as in corners.test.js
 const WALK = {}, RUN = { run: true, dt: 0.05 };
@@ -244,4 +245,16 @@ test('and between two raised roads side by side the rail of the higher one has n
     for (const z of range(-30, 30, 2)) for (const how of [WALK, RUN]) for (const f of press(solids, land.at(M + half, M + z) + H, [M + 1, M + z], 8, 4, how)) wrong.push(`its points ${shift} m further on${plain ? ', weak devices' : ''}: falls at ${show({ x: f.x - M, z: f.z - M, deep: f.deep })}`);
   }
   assert.deepEqual([...new Set(wrong)], []);
+});
+
+test('and where a footpath leads on to the foot of a ramp no grass comes through the road, also where the land leans to the side', () => {
+  const wrong = [], half = 3.2, high = 0.9, long = 13.5;
+  for (const lean of [0.04, -0.04]) for (const degrees of [-12, 0, 12, 40]) for (const from of range(-9, 1, 1)) {
+    const land = { at: (x, z) => lean * z }, [dx, dz] = heading(degrees), ramp = way(ROAD.street, 2 * half, [[-long, 0, high], [0, 0, 0], [15, 0, 0]]), path = way(ROAD.path, 2.2, [[from - dx * 16, 1.5 - dz * 16, 0], [from + dx * 16, 1.5 + dz * 16, 0]]);
+    const { mesh } = solidsOf(tileOf([ramp, path]), land), seen = above([mesh, 0, 0]);
+    let deep = 0;
+    for (const x of range(-long + 0.2, -0.2, 0.33)) for (const z of range(-half + 0.1, half - 0.1, 0.5)) deep = Math.max(deep, land.at(M + x, M + z) - (seen(M + x, M + z).find((s) => s[1] === SURFACE.road)?.[0] ?? -9));
+    if (deep > 0.03) wrong.push(`the land leans ${lean * 100} %, a footpath at ${degrees} degrees, ${from} m from the foot: ${deep.toFixed(2)} m of grass`);
+  }
+  assert.deepEqual(wrong, []);
 });

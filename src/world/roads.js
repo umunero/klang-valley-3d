@@ -1126,10 +1126,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         if (t > 0 && k >= 0) parts.splice(k, 0, [t, parts[k][1]]);
       }
       let sides = 0;
-      for (const [t, what] of parts) {
+      for (const [k, [t, what]] of parts.entries()) {
         sides = what;
-        if ((1 - t) * l < 0.01) break;
-        if (t * l < 0.01) continue;
+        // Close to the ground there is no rail, so a footpath needs no opening. A point more would lie level there, and where the land leans to the side it would come through the road
+        const high = at(t)[2], spare = drive && high > 0.02 && high < OVER && ![what, parts[k + 1]?.[1] ?? 0].some((sides) => sides % 4 === 2 || sides >> 2 === 2);
+        if ((1 - t) * l < 0.01 || (spare && h[i] < h[i - 1])) break;
+        if (t * l < 0.01 || spare) continue;
         const [p, q] = [edge(t, 0), edge(t, 1)];
         out.push([...at(t), s[i - 1] + l * t, p[1], p[2], q[1], q[2], p[0] - half, q[0] - half, false]);
         gates.push(sides);
