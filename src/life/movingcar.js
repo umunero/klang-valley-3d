@@ -61,12 +61,14 @@ float glare(vec3 d, vec3 n) {
 }
 // The sun in flat glass is a small bright disc with a faint light around it
 vec3 glint(float hit) { return uSunPower * sunLeft * (pow(max(hit, 0.0), 9000.0) * 120.0 + pow(max(hit, 0.0), 500.0) * 1.5); }
-// The sky as the real windows show it: over the trees hazy, higher up a deep blue, close to the sun and right overhead less so. Measured in eight photos
-vec3 blue(vec3 r) {
-  vec3 high = mix(vec3(7.5, 4.95, 3.1), vec3(0.5, 1.3, 1.6), smoothstep(0.93, 0.985, dot(r, sunIs)));
+// The sky as the real windows show it: over the trees hazy, higher up a deep blue, close to the sun and right overhead less so. Measured in eight photos. near: 1 close to the sun
+vec3 tone;
+vec3 blue(vec3 r, float near) {
+  vec3 high = mix(vec3(7.5, 4.95, 3.1), vec3(0.5, 1.3, 1.6), near);
   return mix(vec3(0.85, 0.8, 0.55), mix(high, vec3(2.0, 1.5, 1.2), smoothstep(0.84, 0.93, r.y)), smoothstep(0.42, 0.72, r.y));
 }`,
-  seen: `(sunIs = uSun, ${share.toFixed(2)} * (carSky(r, 0.0) * blue(r) + glint(dot(r, uSun))))`,
+  // The bright light around the sun keeps its own colour, or the windows would be pink where the sky changes from the one blue to the other
+  seen: `(sunIs = uSun, tone = blue(r, smoothstep(0.93, 0.985, dot(r, uSun))), halo = vec3(1.7, 1.4, 1.4) * blue(r, 1.0) / tone, ${share.toFixed(2)} * (carSky(r, 0.0) * tone + glint(dot(r, uSun))))`,
   mirror: 'glare(dir, wn) / min(1.0, diffuseColor.a + fres * 0.6 * dull)', // what it throws back is not made weaker by how clear it is
   tint: 'vec4(0.0, 0.004, 0.003, 0.28)',
 });

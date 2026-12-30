@@ -34,6 +34,7 @@ uniform vec3 uSunPower;
 uniform sampler2D uTrees;
 vec3 sunIs = vec3(0.0, 1.0, 0.0); // the way to the sun: uSun, which is only known further down
 float high = 0.9; // how far above the ground the place lies that mirrors
+vec3 halo = vec3(1.2); // how bright the sky is around the sun
 vec3 skyLight(vec3 d);
 vec3 carSun(vec3 r, vec3 way) {
   float hit = max(dot(r, way), 0.0);
@@ -48,7 +49,7 @@ vec3 carSky(vec3 r, float rough) {
   float soft = 0.03 + rough * 0.3, flat1 = max(length(r.xz), 1e-3), toSunside = dot(r.xz / flat1, normalize(sunIs.xz + 1e-5));
   vec3 up = skyLight(normalize(vec3(r.x, max(r.y, 0.03), r.z))), far = skyLight(normalize(vec3(r.x, 0.03, r.z)));
   up *= mix(vec3(1.0), vec3(0.62, 0.8, 1.0), smoothstep(0.0, 0.6, r.y)); // a clear morning: high up the sky is darker and bluer than over the city
-  if (rough < 0.2) up += uSunPower * 1.2 * exp(-5.4 * acos(clamp(dot(r, sunIs), -1.0, 1.0))); // and around the sun it is very bright
+  if (rough < 0.2) up += uSunPower * halo * exp(-5.4 * acos(clamp(dot(r, sunIs), -1.0, 1.0))); // and around the sun it is very bright
   vec4 trees = rough < 0.2 ? treesAt(vec3(r.x, max(r.y, 0.004), r.z), 1.5 + rough * 14.0) : treesAt(vec3(r.x, 0.1 * flat1, r.z), 7.0);
   if (rough >= 0.2) trees *= (1.0 - smoothstep(0.27 - soft, 0.27 + soft, r.y)) / max(trees.a, 0.5);
   // The yard. On the side of the sun it is darker close to the car, which hides half of the sky there. On the other side lies the shade of the car, about as wide as the car is high. A dull surface mirrors much of what lies nearer
