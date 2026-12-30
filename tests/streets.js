@@ -51,4 +51,4 @@ const grid = JSON.parse(data('ground.json')), files = new Set(grid.files), packe
 export const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 const pack = (tx, tz) => ({ packed: takeTile(data(`t/${fileOf(tx, tz, files)}.bin`), tx, tz), tx, tz });
 
-export const cityTile = (tx, tz) => readTile({ ...pack(tx, tz), around: [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((z) => (x || z) && pack(tx + x, tz + z))).filter(Boolean) });
+export const cityTile = (tx, tz) => readTile({ ...pack(tx, tz), around: [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((z) => (x || z) && pack(tx + x, tz + z))).filter(Boolean) }, terrain);

@@ -31,7 +31,7 @@ function read(i, j) {
   return tiles.get(key);
 }
 
-const closed = [], through = new Set();
+const closed = [], through = new Set(), holes = [];
 test('near a station a footbridge reaches a hall, a platform, a building or another way, or it comes down', () => {
   const loose = new Set(), own = new Set(), fine = new Set(), same = (a, b) => Math.abs(a - b) < 1.5;
   const touches = (p, a, b, room) => { const { far, high } = beside(p, a, b); return far < room && same(high, p[2]); };
@@ -53,6 +53,13 @@ test('near a station a footbridge reaches a hall, a platform, a building or anot
         if (door && Math.abs(door.u - u) + way.half <= (door.wide ?? EXIT) / 2 + 0.12) through.add(`${Object.values(st.codes)[0]} ${door.u}`);
         else closed.push(`${st.name}: ${u.toFixed(1)}, ${v.toFixed(1)}, ${way.half * 2} m wide`);
       }
+      if (!approved && on(long, 0)) { // both corners of its end reach the platforms too, or one falls beside it
+        const [qx, qz] = way.p.at(way.p[0] === p ? 1 : -2), l = Math.hypot(p[0] - qx, p[1] - qz) || 1;
+        for (const side of [-way.half, way.half]) {
+          const cx = dx - ((p[1] - qz) / l) * side, cz = dz + ((p[0] - qx) / l) * side, cu = cx * st.tx + cz * st.tz, cv = cz * st.tx - cx * st.tz, far = Math.hypot(Math.max(0, Math.abs(cu) - long), Math.max(0, v0 - cv, cv - v1));
+          if (far > 0.35) holes.push(`${st.name}: ${p[0].toFixed(1)}, ${p[1].toFixed(1)}, ${far.toFixed(2)} m`);
+        }
+      }
       (on(hall.u1, hall.y) || on(long, 0) ? fine : approved ? own : loose).add(`${p[0].toFixed(1)},${p[1].toFixed(1)}`);
     }
   }
@@ -68,6 +75,8 @@ test('near a station a footbridge reaches a hall, a platform, a building or anot
   // Steps up to the end of the platform at Titiwangsa, as they are on the map.
   assert.deepEqual([...loose].filter((p) => !fine.has(p) && !own.has(p)), ['-1800.3,-1669.5']);
 });
+
+test('a footbridge that reaches the platforms leaves no hole beside its end', () => assert.deepEqual(holes, []));
 
 test('where a footbridge of the map reaches a raised hall there is a door, and behind every such door a bridge', () => {
   assert.deepEqual(closed, []);

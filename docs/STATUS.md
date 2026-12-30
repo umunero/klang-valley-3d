@@ -39,7 +39,7 @@ measured from satellites in 2023. Two versions were made at the same time ([83](
 since 28 December 2026, 15:12 ([108](https://github.com/umunero/klang-valley-3d/pull/108)). Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
 joined one. [handover/heights.md](handover/heights.md)
 
-**New: hospitals, schools, mosques and temples are no rows of shops any more** (29 December 2026, "Fix the wrong shops"; not in `main` yet, [146](https://github.com/umunero/klang-valley-3d/pull/146)). Of most buildings OpenStreetMap only knows that they are there, and the
+**New: hospitals, schools, mosques and temples are no rows of shops any more** (29 December 2026, "Fix the wrong shops"; in `main` and online since 23:50, [146](https://github.com/umunero/klang-valley-3d/pull/146)). Of most buildings OpenStreetMap only knows that they are there, and the
 game had guessed shop houses with made-up signs: 3,940 wrong ones, 618 of them within 600 m of a station, such as Hospital Kuala Lumpur, SMK Vivekananda and the Gurdwara at Pasar Seni. Now the ground on which a
 building stands and the name in it tell what it is. Police stations, public halls and libraries look right, too. Real shop houses with a clinic or a prayer room in them stay shops. Looked at before and after by
 day, by night, as weak devices see it and out of trains, with 11 new tests. Not checked: a real phone. [handover/wrong-shops.md](handover/wrong-shops.md)
@@ -55,10 +55,13 @@ Around 190 stations and landmarks the shoes were in the ground on 32,135 m², no
 
 **New: another walk for the avatar** (29 December 2026, "Fix the feet first"; in `main` and online since 20:51, [143](https://github.com/umunero/klang-valley-3d/pull/143)). The shoe that stood slid forward, about 45 cm with every step, and on stairs both shoes hovered over the steps for more than half of the time. Now a shoe that stands stays where it is until the body has gone over it,
 on level ground, at kerbs and on stairs. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
-**One fault of it is online:** before the first step down a stair he sinks as if he squatted, and at the ends of a stair the shoes slide a little. It is mended in [145](https://github.com/umunero/klang-valley-3d/pull/145), which waits for the owner.
+At first he sank as if he squatted before the first step down a stair, and at the ends of a stair the shoes slid a little. That is mended, in `main` and online since 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)).
 
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
+
+**Finished, not in `main` yet: no raised road and no footbridge ends in the open** (29 December 2026; [142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground on the map, and the traveller
+walked off them. Now a rail stands across, or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. [handover/ends.md](handover/ends.md)
 
 **New: every train has its own inside** (28 December 2026; "i saw the interior had issue"; in `main` and online since 29 December, 15:03, [117](https://github.com/umunero/klang-valley-3d/pull/117) with [135](https://github.com/umunero/klang-valley-3d/pull/135)). One could look through the trains at every way into the next car and beside the benches, poles stood in each other or ended in the air, and he walked
 through them. Now the trains of every line have the seats, poles, handles, ceilings and lamps of the real ones, after photos, and he walks around the poles. **Seven buses stand at the hub of Pasar Seni** ("Place the buses"), at the platforms of
@@ -204,7 +207,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 2,996 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 3,016 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.

@@ -38,7 +38,7 @@ export async function loadGame(root) {
     const key = `${tx}_${tz}`;
     if (!tiles.has(key)) {
       const f = fileOf(tx, tz, there);
-      tiles.set(key, f ? decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${f}.bin`), tx, tz))), tx, tz) : null);
+      tiles.set(key, f ? decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${f}.bin`), tx, tz))), tx, tz, terrain) : null);
     }
     return tiles.get(key);
   }
