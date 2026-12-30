@@ -545,6 +545,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const o = half + (lift > 0.5 ? 0.25 : 0.9);
         const lx = px + nx * o, lz = pz + nz * o;
         if (blocked(lx, lz, lift, e, 0.3) || under(lx, lz) || (lift < 0.5 && measured.some((site) => onCrossing(site, ox + lx, oz + lz)))) continue;
+        if (tile.unlit?.some(([x, z, r]) => Math.hypot(lx - x, lz - z) < r)) continue; // it does not stand there in reality
         lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-nz, -nx));
       }
     }
@@ -956,7 +957,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   }
 
   // A zebra crossing. The map leads it from the middle of one pavement to that of the other one, but its stripes lie only on the street, up to its edge. Before
-  // and behind that, and between the two halves of a street, the footpath goes on. Not at a yellow one: there the file of the station lays the ground.
+  // and behind that, and between the two halves of a street, the footpath goes on. Not where the file of the station lays the ground, see `yellow` and `stones` in shared/stations.js.
   function cross({ e, line, order }) {
     const { x, z, s, n, left, right, fold } = line, half = e.width / 2, long = s[n - 1], code = Math.min(e.cls, 15) | (Math.min(e.lanes, 7) << 4) | (e.flags & ONEWAY ? 128 : 0);
     const place = (d, o = 0) => { // so far along it, and so far beside its middle: below 0 to the left
@@ -983,7 +984,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (const [i, part] of parts.entries()) {
       const { to: end, kind } = part, found = i < parts.length - 1 ? [side(part, -half), side(part, half)] : [end, end], striped = kind === 1;
       const to = found.map((d, k) => d ?? Math.max(0, Math.min(long, 2 * end - (found[1 - k] ?? end)))); // as far on the other way as at the other side
-      if (striped || (!kind && !(e.flags & ONEWAY))) { // the footpath goes on below the edge of the street, which is higher
+      if (striped || (!kind && !e.laid)) { // the footpath goes on below the edge of the street, which is higher
         const a = from.map((d) => (striped ? d : Math.max(0, d - UNDER))), b = to.map((d) => (striped ? d : Math.min(long, d + UNDER))), w = [b[0] - a[0], b[1] - a[1]];
         const share = w[0] / (w[0] - w[1]), tip = [a[0] + (a[1] - a[0]) * share, half * (2 * share - 1)]; // where its two ends meet, if one of its sides is gone
         const chain = (k) => (w[k] > 0 ? [a[k], ...s.filter((d, j) => !fold[j] && d > a[k] + 0.05 && d < b[k] - 0.05), b[k]].map((d) => [d, k ? half : -half]) : [tip]);
@@ -1003,7 +1004,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
     for (const bend of meets.get(e)?.sharp ?? []) {
       const striped = what(s[bend.i]) === 1;
-      if (striped || !(e.flags & ONEWAY)) slice(line, half, bend, (i, px, pz) => ground(px, pz) + order + (striped ? ATOP : 0), code | ((striped ? SURFACE.zebra : SURFACE.path) << 8));
+      if (striped || !e.laid) slice(line, half, bend, (i, px, pz) => ground(px, pz) + order + (striped ? ATOP : 0), code | ((striped ? SURFACE.zebra : SURFACE.path) << 8));
     }
   }
 

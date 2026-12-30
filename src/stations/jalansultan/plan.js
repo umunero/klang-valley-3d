@@ -1,8 +1,7 @@
 // The numbers of Jalan Sultan, measured in photos: docs/places/jalansultan.md says how. A place on the ground is [x, z] in metres of the world.
 
 // The fronts on the line of the map, from left to right as one sees them. 3 is that of the houses 3 and 4 together, one file builds both. The houses 5, 6 and 7 look west, over the gap to the
-// crossing, and so do the white house behind them, here 11, and
-// the low one between, 13; all others look at the street. 12 is the fence that closes the gap.
+// crossing, and so do the white house behind them, here 11, and the low one between, 13; all others look at the street. 12 is the fence that closes the gap.
 export const FRONTS = {
   1: [[-1666.1, 1679.4], [-1642.1, 1682.8]], 2: [[-1636.8, 1683.7], [-1613.7, 1685.9]], 3: [[-1613.7, 1685.9], [-1596.2, 1687.6]],
   5: [[-1581.1, 1683], [-1580.4, 1691.9]], 6: [[-1575, 1679.7], [-1574.5, 1685.3]], 7: [[-1574.5, 1685.3], [-1573.9, 1692]], 8: [[-1568.1, 1693.1], [-1531, 1695.5]], 10: [[-1519.8, 1697.6], [-1513, 1696.8]],
@@ -31,4 +30,10 @@ export const rise = (n, ground) => { const [p, q] = FRONTS[n]; return level(n, g
 export function local([[ax, az], [bx, bz]], [x, z]) {
   const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
   return [(x - ax) * dx + (z - az) * dz, (z - az) * dx - (x - ax) * dz];
+}
+
+// The other way round: a place in the metres of a front as a place of the world.
+export function place([[ax, az], [bx, bz]], along, out) {
+  const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
+  return [ax + along * dx - out * dz, az + along * dz + out * dx];
 }

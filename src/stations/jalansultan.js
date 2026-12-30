@@ -21,11 +21,11 @@ const stand = (t, n, make) => facing(t, FRONTS[n], make, rise(n, t.ground));
 export default {
   id: 'jalansultan',
   x: -1593, z: 1690, r: 84,
-  // No trees and lamps of the city on the pavement before the houses.
-  bare: [[-1672, 1680, -1640, 1685, 8], [-1640, 1687, -1582, 1692, 10], [-1582, 1693, -1512, 1698, 8]],
+  // No trees of the city on the pavement before the houses and at the covered walkway. Its lamps are in SITES (`unlit`).
+  bare: [[-1672, 1680, -1640, 1685, 8], [-1640, 1687, -1582, 1692, 10], [-1582, 1693, -1512, 1698, 8], [-1636, 1699, -1616, 1702, 9]],
   // Letters that are painted on a wall have a see-through ground (a colour with 33 at its end), and dots clearer than `cut` are left out.
   cut: 0.6,
-  boards: { fan: FAN, ...LEAVES, ...corner.boards, ...tower.boards, ...pair.boards, ...hotel.boards, ...gap.boards, ...row.boards, ...yellow.boards },
+  boards: { fan: FAN, ...LEAVES, ...corner.boards, ...tower.boards, ...pair.boards, ...hotel.boards, ...gap.boards, ...row.boards, ...yellow.boards, ...street.boards },
   *far(t) {
     for (const [n, house] of Object.entries(HOUSES)) {
       stand(t, +n, (o) => house.far(o, +n));

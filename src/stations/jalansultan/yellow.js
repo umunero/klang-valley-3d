@@ -6,7 +6,7 @@ import { board } from '../parts.js';
 import { arc, arched, beside, ledge, moulding, opening, pane, plate, soft, stepped, strip } from '../kit/shapes.js';
 import { across, aircon, dice, pipe, sign, wire } from '../kit/things.js';
 
-const WALL = 0xd0aa5e, TRIM = 0xdcc17d, FRAME = 0x6f403a, PALE = 0xd9d4c8, BLUE = 0x3c93a6, DARK = 0x3b464c, TILE = 0x726d69, GUTTER = 0x85827c;
+const WALL = 0xcdb27c, TRIM = 0xdac99a, FRAME = 0x6f403a, PALE = 0xd9d4c8, BLUE = 0x3c93a6, DARK = 0x3b464c, TILE = 0x726d69, GUTTER = 0x85827c;
 const OUT = 0.3, LONG = 10.48; // metres: so far the walls stand before the body; so long its side is
 const LINTEL = 3.2, SHELF = 3.75, SILL = 4.45, RAIL = 5.7, TOP = 6.36, EAVES = 7.02, WIDE = 1.02; // the heights, and how wide a window is
 // The windows, by their left edges: colour of the round head, colour of the panes, how bright at night. x is counted from the corner on the front, and from the far end on the side.
@@ -54,10 +54,10 @@ function wall(s, windows, bands, piers) {
     if (!plain) ledge(b, [[x, 0], [x, 0.055], [x + 0.34, 0.055], [x + 0.34, 0]], stepped(6.42, [[0.06, 0.03], [0.09, 0.07], [0.05, 0.1]]), true);
   }
   // The shops: dark rooms between the piers, a picture of goods in some.
-  plaster(b, 0xdcc796, 1);
+  plaster(b, 0xd8c9a2, 1);
   for (const [l, r] of piers) { strip(b, l, r, -0.9, LINTEL, 0, 0.8, 1); if (!plain) { strip(b, l - 0.03, r + 0.03, LINTEL - 0.3, LINTEL - 0.16, 0.03, 1.05, 1.05); } }
   for (let i = 1; i < piers.length; i++) {
-    const l = piers[i - 1][1], r = piers[i][0], back = -OUT + 0.05;
+    const l = piers[i - 1][1], r = piers[i][0], back = 0.13 - OUT; // at its far end the side of the map stands 8 cm farther out than at the corner
     plaster(b, 0xbfa877, 1);
     soft(b, [[l, -0.9, back], [l, -0.9, 0], [l, LINTEL, 0], [l, LINTEL, back]], [0.5, 0.85, 0.75, 0.4]);
     soft(b, [[r, -0.9, 0], [r, -0.9, back], [r, LINTEL, back], [r, LINTEL, 0]], [0.85, 0.5, 0.4, 0.75]);
@@ -100,10 +100,10 @@ export function near(o) {
   pipe(b, [[-OUT - 0.6, EAVES + 0.02, -2.9], [-OUT - 0.1, 6.2, -3.35], [-OUT - 0.1, 4.1, -3.35], [-OUT - 0.24, 3.95, -3.35], [-OUT - 0.24, 3.5, -3.35], [-OUT - 0.08, 3.35, -3.35], [-OUT - 0.08, 0.1, -3.35]], 0.055, 7);
   // The cables that hang down at the corner, and along both walls over the ledge.
   b.use(0x3a3632, 0, { night: 0.14 });
-  for (let i = 0; i < 6; i++) wire(b, [chance(0.02, 0.4), chance(5.6, 6.4), OUT + 0.03], [chance(0.1, 1.9), chance(4.05, 4.4), OUT + 0.03], chance(0.15, 0.6), 0.012, 5);
-  for (let i = 0; i < 3; i++) wire(b, [-OUT - 0.03, chance(5.4, 6.3), chance(-0.5, 0.1)], [-OUT - 0.03, chance(4.05, 4.3), chance(-2.2, -0.8)], chance(0.2, 0.5), 0.012, 5);
-  for (let k = 0; k < 5; k++) wire(b, [k * 1.42, 4.08, OUT + 0.12], [(k + 1) * 1.42, 4.08, OUT + 0.12], 0.05, 0.016, 3);
-  for (let k = 0; k < 7; k++) wire(b, [-OUT - 0.12, 4.08, 0.2 - k * 1.45], [-OUT - 0.12, 4.08, 0.2 - (k + 1) * 1.45], 0.05, 0.016, 3);
+  for (let i = 0; i < 5; i++) wire(b, [chance(0.02, 0.4), chance(5.6, 6.4), OUT + 0.03], [chance(0.1, 1.9), chance(4.05, 4.4), OUT + 0.03], chance(0.15, 0.6), 0.007, 6);
+  for (let i = 0; i < 3; i++) wire(b, [-OUT - 0.03, chance(5.4, 6.3), chance(-0.5, 0.1)], [-OUT - 0.03, chance(4.05, 4.3), chance(-2.2, -0.8)], chance(0.2, 0.5), 0.007, 6);
+  for (let k = 0; k < 5; k++) wire(b, [k * 1.42, 4.08, OUT + 0.12], [(k + 1) * 1.42, 4.08, OUT + 0.12], 0.05, 0.011, 3);
+  for (let k = 0; k < 7; k++) wire(b, [-OUT - 0.12, 4.08, 0.2 - k * 1.45], [-OUT - 0.12, 4.08, 0.2 - (k + 1) * 1.45], 0.05, 0.011, 3);
   beside(o, [-OUT, -LONG], [-OUT, OUT], (s) => { aircon(s, 4.65, 4.12, { w: 0.74 }); aircon(s, 4.65, 4.12, { w: 0.74, near: true }); });
   // Boxes with fruit before the shop.
   for (let i = 0; i < 6; i++) {
@@ -153,35 +153,36 @@ export const boards = {
       g.fillStyle = '#eda94a'; g.beginPath(); g.arc(w / 2 - 7, 108, 17, 0, 7); g.fill();
     },
   },
-  // Crates with fruit in rows, a lamp over them.
+  // What one sees between the piers: a dark room, a lamp or two, goods in its lower half.
   fruitshop: {
     w: 224, h: 256,
     paint(g, w, h) {
-      back(g, w, h, '#4a4238');
-      const light = g.createLinearGradient(0, 0, 0, h);
-      light.addColorStop(0, 'rgba(255,226,170,0.35)'); light.addColorStop(1, 'rgba(255,226,170,0)');
-      g.fillStyle = light; g.fillRect(0, 0, w, h);
-      const colors = ['#8a8f3c', '#d9832c', '#c23b2c', '#e2b73c', '#6f9a45', '#8d3f56'];
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
-        const x = 6 + c * 54, y = 96 + r * 38;
-        g.fillStyle = '#7a5b3a'; g.fillRect(x, y + 14, 50, 20);
+      dim(g, w, h, [60, 160]);
+      const colors = ['#6f7430', '#a8652a', '#8f3226', '#a88a34', '#56763a', '#6d3546'];
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+        const x = 6 + c * 54, y = 128 + r * 38;
+        g.fillStyle = '#57432e'; g.fillRect(x, y + 14, 50, 20);
         g.fillStyle = colors[(r * 3 + c * 5) % 6];
         for (let i = 0; i < 10; i++) { g.beginPath(); g.arc(x + 6 + (i % 5) * 9.5, y + 13 - Math.floor(i / 5) * 7, 6, 0, 7); g.fill(); }
       }
-      g.fillStyle = '#d8d2c4'; for (let i = 0; i < 4; i++) g.fillRect(18 + i * 54, 58, 26, 15);
     },
   },
   crates: {
     w: 224, h: 256,
     paint(g, w, h) {
-      back(g, w, h, '#3c3732');
-      const chance = dice(3), light = g.createLinearGradient(0, 0, 0, h);
-      light.addColorStop(0, 'rgba(255,226,170,0.25)'); light.addColorStop(1, 'rgba(255,226,170,0)');
-      g.fillStyle = light; g.fillRect(0, 0, w, h);
-      // Clothes on a rail over boxes.
-      g.fillStyle = '#8b8f90'; g.fillRect(6, 66, w - 12, 4);
-      for (let i = 0; i < 17; i++) { const x = 8 + i * 12.3; g.fillStyle = ['#a93430', '#2f4f80', '#d6cfbf', '#3f6f54', '#c99a3a', '#5a3a5f'][(i * 5) % 6]; g.fillRect(x, 70, 11, chance(58, 82)); }
-      for (let i = 0; i < 5; i++) { g.fillStyle = ['#8a6a46', '#6f5a42', '#97754c'][i % 3]; g.fillRect(6 + i * 43, 178 + (i % 2) * 14, 40, 78); }
+      dim(g, w, h, [112]);
+      const chance = dice(3);
+      // Clothes on two rails, one behind the other, and boxes.
+      for (const [y, tone] of [[70, 0.5], [104, 1]]) {
+        g.fillStyle = '#4d5050'; g.fillRect(4, y, w - 8, 3);
+        for (let i = 0; i < 21; i++) { const x = 5 + i * 10.3; g.globalAlpha = tone; g.fillStyle = ['#7d2d2a', '#28405f', '#a39d90', '#34543f', '#93742f', '#463049', '#2b2a2c'][(i * 5) % 7]; const long = chance(48, 74); g.beginPath(); g.moveTo(x + 3, y + 3); g.lineTo(x + 7, y + 3); g.lineTo(x + 10, y + 14); g.lineTo(x + 9, y + long); g.lineTo(x + 1, y + long); g.lineTo(x, y + 14); g.fill(); }
+      }
+      g.globalAlpha = 1;
+      for (let i = 0; i < 5; i++) { g.fillStyle = ['#5c4932', '#4a3d2e', '#665036'][i % 3]; g.fillRect(6 + i * 43, 206 + (i % 2) * 12, 40, 50); }
     },
   },
 };
+function dim(g, w, h, lamps) {
+  back(g, w, h, '#26231f');
+  for (const x of lamps) { const light = g.createRadialGradient(x, 26, 3, x, 40, 120); light.addColorStop(0, 'rgba(255,232,186,0.8)'); light.addColorStop(0.12, 'rgba(255,214,150,0.3)'); light.addColorStop(1, 'rgba(255,214,150,0)'); g.fillStyle = light; g.fillRect(0, 0, w, h); }
+}
