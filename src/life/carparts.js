@@ -181,7 +181,7 @@ function doorways(spec, at0) {
   const { rows: marks, cabin } = spec, [begin, head, rear] = [marks.begin, marks.head, marks.rear].map(row);
   // The edges lie where the skin is drawn, or they stand out of the gaps
   const drawn = ([x, y]) => { const z = on([x, y])[2], own = skin.right(x, y, z); return [x, y, own !== null && Math.abs(own - z) < 0.03 ? own : z]; };
-  const [front, centre, last] = spec.doors.map((line) => dense(line, drawn)), behind = dense(spec.behind, drawn);
+  const [front, centre, last] = spec.doors.map((line) => dense(line, drawn)), behind = dense(spec.behind, drawn), post = spec.post ? dense(spec.post, drawn) : [];
   // eaves: the frames of the doors reach over the edge of the roof, see sagasides.js
   const top = spec.eaves?.(at0) ?? [rim.slice(begin, head + 1), rim.slice(head, rear + 1)], over = spec.eaves ? [...top[0].slice(0, -4), ...top[1].slice(3)] : rim.slice(begin, rear + 1);
   // Where the lining of the doors ends above, and how far it is from the middle of the car
@@ -189,11 +189,11 @@ function doorways(spec, at0) {
   const ends = spec.ends === undefined ? centre.length - 1 : centre.findIndex((p) => Math.abs(p[1] - spec.ends) < 1e-6), beside = centre.slice(0, ends + 1); // the gap beside a front door that ends higher
   const below = [front, centre].map((a, i) => spare(dense([a.at(-1), [beside, last][i].at(-1)].map((p) => p.slice(0, 2)), drawn, 0.15)));
   return {
-    front, centre, last, belt, wall, below, top, begin, head, rear, eaves: new Set(spec.eaves ? over.slice(1, -1) : []), folded: new Set(spec.eaves ? [...top[0].slice(1), ...top[1].slice(0, -1)] : []), ground: cabin.floor.at(-1)[1],
+    front, centre, last, post, belt, wall, below, top, begin, head, rear, eaves: new Set(spec.eaves ? over.slice(1, -1) : []), folded: new Set(spec.eaves ? [...top[0].slice(1), ...top[1].slice(0, -1)] : []), ground: cabin.floor.at(-1)[1],
     // Counter-clockwise from outside, x forward is to the right: from the upper front corner back along the roof, down and forward again
     rings: [
-      [...top[0], ...beside, ...backwards(below[0]).slice(1, -1), ...backwards(front)],
-      [...top[1], ...backwards(behind).slice(0, -1), ...last, ...backwards(below[1]).slice(1, -1), ...backwards(centre)],
+      [...top[0], ...backwards(post), ...beside, ...backwards(below[0]).slice(1, -1), ...backwards(front)],
+      [...top[1], ...backwards(behind).slice(0, -1), ...last, ...backwards(below[1]).slice(1, -1), ...backwards(centre), ...post],
     ].map((ring) => ring.filter((p, i) => Math.hypot(...sub(p, ring.at(i - 1))) > 2e-3)),
     around: (spec.coupe ? [...top[0], ...centre, ...backwards(below[0]).slice(1), ...backwards(front).slice(1)]
       : [...over, ...backwards(behind).slice(0, -1), ...last, ...backwards(below[1]).slice(1), ...backwards(centre.slice(ends)).slice(1), ...backwards(below[0]).slice(1), ...backwards(front).slice(1)])
@@ -340,7 +340,7 @@ export function movingShape({ id, dressed = true }) {
     if (f.what === 'flap') { joints.flap = f.more; put(f, BONE.flap); continue; }
     // The wheel arches go across the whole car. Between the front wheels is the engine.
     if (f.what === 'under' && m[0] > ways.front[0][0] && m[1] > 0.29 && f.pts.some((p) => p[2] > 0.43) && f.pts.some((p) => p[2] < -0.43)) {
-      for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put(half, BONE.body); }
+      for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put(own?.well ? { ...half, pts: half.pts.map(own.well) } : half, BONE.body); }
       continue;
     }
     // Between the rear wheels is the boot, if the car has one of its own that is deeper than the wheel arches
@@ -351,7 +351,7 @@ export function movingShape({ id, dressed = true }) {
     if (f.what === 'gate') { put(f, BONE.lid); continue; } // the inner side of the tailgate of a bed
     if (f.what === 'bonnet') { put(f, BONE.bonnet); continue; } // the edge of an opening that reaches up to it
     if (own && (f.what === 'raised' || f.what === 'back')) continue; // its boot goes on to the seats
-    if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { put(own && f.what === 'under' && Math.abs(m[2]) > 0.4 ? { ...f, pts: f.pts.map(own.arch) } : f, BONE.body); continue; }
+    if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { put(own && f.what === 'under' && Math.abs(m[2]) > 0.4 ? { ...f, pts: f.pts.map(m[0] < 0 ? own.arch : Math.abs(Math.abs(m[2]) - 0.42) < 1e-4 ? own.well : (p) => p) } : f, BONE.body); continue; }
     const i = base.indexOf(f), near = i < 0 ? beside(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
       if (spec.slide && bone >= BONE.door + 2) { put(f, bone); continue; } // the pane of a sliding door is fixed
@@ -397,7 +397,7 @@ export function movingShape({ id, dressed = true }) {
   doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out });
   const side = ([x, y]) => { const z = on([x, y])[2]; return [x, y, skin.right(x, y, z) ?? z]; };
   own?.cabin({ out, ways, parts, joints, eye: MODELS[id].eye, side, BONE, LOOSE });
-  if (own && dressed) own.dress({ out, spec, rows, skin, side, high: (x, z) => onLid(bonnet, x, z), BONE, LOOSE });
+  if (own && dressed) own.dress({ out, spec, rows, skin, side, look: body.true, high: (x, z) => onLid(bonnet, x, z), BONE, LOOSE });
   if (spec.slide) Object.assign(joints.doors[1], { slide: spec.slide });
   coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose, own });
   if (spec.opens.small) bottlesOf({ out, joints, bonnet });
@@ -504,7 +504,7 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
   });
   own?.tube({ out, inner, lower: around.map(low), BONE });
   // The pillar between the doors, from the roof down to the sill
-  const post = spec.coupe ? [] : [ways.top[1][0], ...centre], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));
+  const post = spec.coupe ? [] : [ways.top[1][0], ...backwards(ways.post), ...centre], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));
   if (own) own.post({ out, line: post, BONE });
   else for (let k = 1; k < post.length; k++) {
     const back = (p) => (low(p) ? [p[0], p[1], Math.min(p[2] - 0.02, wall(p[0]) + 0.004)] : [p[0], p[1], p[2] - 0.03]), [a, b, c, d] = [rear[k - 1], fore[k - 1], fore[k], rear[k]];
@@ -537,7 +537,7 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
 // ---------- bonnet and boot ----------
 
 function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose, own }) {
-  const { belt, wall } = ways, [[end, high]] = spec.cabin.floor, floor = Math.max(0.3, ways.ground - 0.02), arch = Math.max(...spec.arches[0].map((p) => p[1])) + 0.02;
+  const { belt, wall } = ways, [[end, high]] = spec.cabin.floor, floor = Math.max(0.3, ways.ground - 0.02), arch = spec.well ?? Math.max(...spec.arches[0].map((p) => p[1])) + 0.02;
   // The inner side of what opens, and its edges
   const inwards = (p) => body.way(p).map((v) => -v);
   // From a piece of the outline into the opening. The outline begins at the hinge, so its way round is known.

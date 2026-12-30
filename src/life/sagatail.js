@@ -22,7 +22,7 @@ const FOLD = -1.7, SHUT = LID.at(-1)[0];
 export const RIBBON = [...KNOWN.saga.ribbon.filter((r) => r[0] >= FOLD), ...LID.map(([x0, y0, x1, y1, xs, ys]) => [x0, y0, x1, y1, 0.622, 0.9, xs, ys, 0]), ...EDGE.map(([x, y], i) => [SHUT - 0.001 * (i + 1), y, SHUT, y, 0.655, 0.97, x, y, 0])];
 export const OPENS = { ...KNOWN.saga.opens, lid: [KNOWN.saga.opens.lid[0], [SHUT]] };
 // The lower edge of the wing, from its corner behind the bumper to the arch of the wheel
-export const HEM = [[-1.865, 0.6568], [-1.8585, 0.6385], [-1.849, 0.628], [-1.8354, 0.6247], [-1.7654, 0.6192], [-1.61, 0.6131], [-1.39, 0.6047]];
+export const REST = [-1.305, 0.6015], HEM = [[-1.865, 0.6568], [-1.8585, 0.6385], [-1.849, 0.628], [-1.8354, 0.6247], [-1.7654, 0.6192], [-1.61, 0.6131], [-1.39, 0.6047]];
 const rowAt = (x) => RIBBON.findIndex((r) => r[0] <= x), FIRST = rowAt(FOLD), LOWEST = rowAt(SHUT);
 // What the body leaves out: the corner of the wing, which gets more pieces, see corner(), and all below the lid
 export const isOpen = (r, c) => r > LOWEST || (r > FIRST && c > 3);
@@ -203,6 +203,7 @@ export function tail({ out, rows, side, BONE, LOOSE, paint }) {
   out.dim = paint;
   loft(twin, PAINT, roll([[0.7048, -0.0022], [0.7036, -0.0006], [0.7005, 0], [0.692, 0.0007], [0.683, 0.0006], [0.6757, 0.0002], [0.6742, -0.0006], [0.6735, -0.002]]), { closed: false, out: [-0.8, 0, 0.6] });
   dark(DEEP, roll([[0.6735, -0.002], [0.6728, -0.014]]), [0.8, 0.95], { out: [0, -1, 0] });
+  dark(DEEP, roll([[0.6732, -0.0135], [0.655, -0.0185]]).map((r) => r.slice(0, 6)), [0.95, 1], { out: [-0.8, 0, 0.6] }); // behind the gap to the bumper, between the lamps
   dark(DEEP, roll([[0.7048, -0.0022], [0.7044, -0.014]]).map((r) => r.slice(4)), [0.8, 0.95], { out: UP });
 
   // Black behind the lamps: from the gap below the lid down to the bumper
@@ -216,7 +217,7 @@ export function tail({ out, rows, side, BONE, LOOSE, paint }) {
   dark(DEEP, [under, inside(under)], [0.6, 0.95], { out: [0, -1, 0] });
   const fold = (y, h) => round(-2.0385, [-1.9195, 0.7232], 0.17, 0.021, [0.6285, 0.668], { turn: 6, side: 2 }).map((p) => placed(p, y, h));
   dark(SHADED, [fold(0.8418, -0.0045), fold(0.8395, -0.003), fold(0.832, -0.003)], [0.75, 0.5, 0.62], { out: [-0.8, 0, 0.6] });
-  const down = [...rows.slice(LOWEST).map((r) => r[6]), ...HEM.map(side), side([-1.305, 0.607])];
+  const down = [...rows.slice(LOWEST).map((r) => r[6]), ...HEM.map(side), side(REST)];
   dark(DEEP, [down, down.map((p) => add(p, [0.002, 0.001, -0.013]))], [0.6, 0.95], { out: [-0.4, -0.7, -0.1] });
   const over = BOW.slice(STEP + 3).map(([, , , , tx, tz, , top]) => [tx, top, tz + 0.002]);
   dark(DEEP, [over.map((p) => add(p, UP, 0.035)), over.map((p) => add(p, UP, -0.006))], [0.9, 1], { out: RIGHT });

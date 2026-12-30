@@ -116,12 +116,6 @@ export const cabinVertex = (ajar) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))
 export const cabinPaint = (skin, metallic) => /* glsl */ `
 {
   int k = int(vInfo.x + 0.5);
-  if (k == ${K.dark} && vPaint.r > 0.1) {
-    // The strips of rubber have round beads of a few millimetres. From further away a dot of the picture is wider than those: it would mirror the sky here and the road there, a row of dashes
-    float wide = smoothstep(0.002, 0.007, length(fwidth(${skin})));
-    coat *= 1.0 - 0.85 * wide;
-    diffuseColor.rgb += 0.014 * wide;
-  }
   if (k == ${K.left} || k == ${K.right}) burn.g *= 0.6; // amber: a bright light is washed out in the picture, and with more green it is yellow
   if (k == ${LACQUER}) {
     // Under the bonnet: paint with a deep shine, black or in the colour of the car. There too each place carries how little light gets to it.

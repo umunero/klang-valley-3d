@@ -8,7 +8,7 @@ import { bonesOf, restPose } from '../src/life/carmoves.js';
 import { BONE, LOOSE, movingShape } from '../src/life/carparts.js';
 import { close, dot, first, lit, parts } from './carlook.js';
 
-const PAINT = 20, HEAD = 21, TAIL = 22, AMBER = 25, PLATE = 26, RUBBER = 27, CHROME = 29, CLEAR = 37, FINS = 38; // surfaces by their numbers in carshapes.js
+const PAINT = 20, HEAD = 21, TAIL = 22, AMBER = 25, PLATE = 26, RUBBER = 42, CHROME = 29, CLEAR = 37, FINS = 38; // surfaces by their numbers in carshapes.js
 const shape = movingShape({ id: 'saga' }), all = parts(shape).triangles.filter((t) => t.part !== BONE.driver), of = (wanted) => ({ triangles: all.filter(wanted) }), car = of(() => true);
 // Straight at the car from one side: how high, and how far along. out: how far from the middle of the car the place is that was met
 const FROM = { front: (y, z) => [[4, y, z], [-1, 0, 0]], back: (y, z) => [[-4, y, z], [1, 0, 0]], side: (y, x) => [[x, y, 3], [0, 0, -1]] };
@@ -22,7 +22,7 @@ test('in front and behind, one thing lies above the other as in the photos', () 
   const STACKS = {
     front: [
       [0, [['the plate', 0.375, 0.474, PLATE, 2.1]]],
-      [0.3, [['the apron', 0.274, 0.326, PAINT, 1.911], ['the bumper', 0.416, 0.482, PAINT, 2.101], ['its strip', 0.485, 0.528, RUBBER, 2.119], ['the panel above the grille', 0.634, 0.723, PAINT, 1.994]]],
+      [0.3, [['the apron', 0.274, 0.326, PAINT, 1.911], ['the bumper', 0.415, 0.488, PAINT, 2.104], ['its strip', 0.49, 0.532, RUBBER, 2.119], ['the panel above the grille', 0.634, 0.723, PAINT, 1.994]]],
       [0.55, [['the indicator', 0.433, 0.477, AMBER, 2.069], ['the head lamp', 0.589, 0.708, HEAD, 1.964]]],
     ],
     back: [
@@ -52,6 +52,36 @@ test('windows, pillars and handles are where the photo from the side shows them'
   for (const [y, list] of ROWS) for (const [what, from, to, kind, part] of list) {
     for (const x of [from + 0.003, (from + to) / 2, to - 0.003]) { const at = look('side', y, x); assert.deepEqual([at?.kind, at?.part], [kind, part], `${what} at ${x.toFixed(3)}`); }
     for (const x of [from - 0.004, to + 0.004]) { const at = look('side', y, x); assert.ok(at?.kind !== kind || at.part !== part, `${what} goes on at ${x.toFixed(3)}`); }
+  }
+});
+
+test('along the sides runs a sharp fold, and above the belt they are bowed', () => {
+  const doors = of((t) => t.part === BONE.door), out = (x, y) => 3 - first(doors, [x, y, 3], [0, 0, -1]).away, turn = (y) => { const [, up, away] = lit(first(doors, [-0.13, y, 3], [0, 0, -1])); return Math.atan2(up, away) * 57.3; };
+  // Right in front of the gap between the doors: the height, and half the width
+  for (const [y, z] of [[0.35, 0.76], [0.4, 0.779], [0.5, 0.799], [0.575, 0.802], [0.615, 0.809], [0.66, 0.805], [0.75, 0.79], [0.83, 0.7665]]) close(out(-0.13, y), z, 0.003, `the front door at the height ${y}`);
+  assert.ok(turn(0.62) - turn(0.6) > 8, 'the light changes at the fold');
+  // The upright beside the window, and how far it stands out from the straight line between its ends
+  const post = [0.9, 1, 1.1, 1.2, 1.3].map((y) => out((0.872 - y) * 0.1375 - 0.1575, y));
+  [0.735, 0.691, 0.6475, 0.593, 0.531].forEach((z, i) => close(post[i], z, 0.004, `the pillar at the height ${0.9 + i / 10}`));
+  assert.ok(post[2] - (post[0] + post[4]) / 2 > 0.01, 'the pillar is straight');
+});
+
+test('over the front wheel the wing swells out softly, and nobody looks into the car past a wheel', () => {
+  // From the edge of the arch straight away from the wheel, 2 mm at a time
+  for (const [way, high, edge] of [[60, 0.638, 0.773], [90, 0.661, 0.793], [120, 0.652, 0.806]]) {
+    const [u, v] = [Math.cos(way / 57.3), Math.sin(way / 57.3)], list = [];
+    for (let r = 0.33; r < 0.53; r += 0.002) { const at = [1.29 + u * r, 0.289 + v * r, 3], hit = first(car, at, [0, 0, -1]); if (hit?.piece.corners[0].kind === PAINT) list.push([at[1], 3 - hit.away]); }
+    close(list[0][0], high, 0.003, `how high the arch ends at ${way} degrees`);
+    close(list[0][1], edge, 0.003, `how far out it ends at ${way} degrees`);
+    for (let i = 1; i < list.length; i++) assert.ok(Math.abs(list[i][1] - list[i - 1][1]) < 0.0025, `a step at ${way} degrees, ${list[i][0].toFixed(3)} high: ${list[i - 1][1].toFixed(4)} and ${list[i][1].toFixed(4)}`);
+  }
+  // Seats, linings and carpets have the numbers 43 to 49
+  for (const axle of shape.joints.axles) {
+    const near = of((t) => t.corners.some(({ at: [x, y, z] }) => z > 0.4 && y < 0.75 && Math.abs(x - axle) < 0.6));
+    for (const [a, b] of [[0, 0], [0.5, -0.1], [-0.5, -0.1], [0, 0.3]]) for (let way = -20; way < 200; way += 2) for (let r = 0.29; r < 0.385; r += 0.006) {
+      const [x, y] = [axle + Math.cos(way / 57.3) * r, 0.289 + Math.sin(way / 57.3) * r], hit = first(near, [x + a * 0.2, y + b * 0.2, 1], [-a, -b, -1]), kind = hit?.piece.corners[0].kind;
+      assert.ok(!(kind >= 43 && kind <= 49 && 1 - hit.away < 0.76), `the surface ${kind} is seen beside a wheel at ${x.toFixed(3)}, ${y.toFixed(3)}, from ${a}, ${b}`);
+    }
   }
 });
 

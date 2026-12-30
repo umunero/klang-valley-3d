@@ -165,7 +165,9 @@ export function card({ out, bone, i, ring, belt, wall, x0, tip }) {
   // The metal around the board, from the window in front to the window behind
   const n = ring.length, low = (k) => ring[(k + n) % n][1] <= belt(ring[(k + n) % n][0]), first = ring.findIndex((_, k) => low(k) && !low(k - 1)), run = [];
   for (let k = first; low(k); k++) run.push((k + n) % n);
-  const sheets = [0, 0.012, 0.045].map((d) => shrink(ring, d)), above = ([x, y]) => y - belt(x), corner = (k, j) => { const [a, b] = [above(ring[k]), above(ring[j])]; return sheets.map((s) => s[k].map((v, q) => mix(v, s[j][q], a / (a - b)))); };
+  // Beside a narrow corner of the edge several places share one further in
+  const within = (d) => { const kept = calm(ring, d), all = shrink(kept.map((k) => ring[k]), d), far = (k, j) => Math.min(Math.abs(k - j), n - Math.abs(k - j)); return ring.map((_, k) => all[kept.reduce((best, j, q) => (far(k, j) < far(k, kept[best]) ? q : best), 0)]); };
+  const sheets = [ring, within(0.012), within(0.045)], above = ([x, y]) => y - belt(x), corner = (k, j) => { const [a, b] = [above(ring[k]), above(ring[j])]; return sheets.map((s) => s[k].map((v, q) => mix(v, s[j][q], a / (a - b)))); };
   loft(twin, VINYL, [corner(run[0], (run[0] + n - 1) % n), ...run.map((k) => sheets.map((s) => s[k])), corner(run.at(-1), (run.at(-1) + 1) % n)].map((list) => list.map(([x, y]) => on(x, y, -0.0004))), { closed: false, out: LEFT });
   board(twin, on, belt, door, tip, x0, own);
   own(light);

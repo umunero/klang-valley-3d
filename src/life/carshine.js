@@ -24,6 +24,8 @@ vec3 carSky(vec3 r, float rough) {
   return mix(road, seen, smoothstep(-soft, soft, r.y)) * mix(0.35, 1.0, skyLeft);
 }
 `;
+// The same without houses, for a car that stands alone in an open place: on a large even door they would be a dark band with waves
+export const CAR_FIELD = CAR_SKY.replace(/float high = [^;]+;/, 'float high = 0.0;');
 
 // What carPaint() says about a point, for CAR_LIGHT below.
 const CAR_SHINE = /* glsl */ `
@@ -134,12 +136,12 @@ if (coat + mirror + flake > 0.001) {
   if (flake > 0.001) {
     // Metal flakes in the paint: they mirror all around in the colour of the car, bright where one looks straight at them and dark towards the edges.
     vec3 all = carSky(normalize(r + wn * 0.35), 0.6) * (0.4 + 1.1 * facingUs * facingUs);
-    float size = length(fwidth(skin)) * 900.0;
-    float spark = pow(hash(floor(skin * 900.0) + 40.0), 14.0) * (1.0 - smoothstep(0.6, 2.2, size))${fine ? ' * 0.3' : ''};
+    float size = length(fwidth(skin)) * ${fine ? '2200.0' : '900.0'};
+    float spark = pow(hash(floor(skin * ${fine ? '2200.0' : '900.0'}) + 40.0), 14.0) * (1.0 - smoothstep(0.6, 2.2, size))${fine ? ' * 0.3' : ''};
     glow += diffuseColor.rgb * flake * (all * (1.0 + spark * 1.6) + sun * (${fine ? '' : 'pow(hit, 7.0) * 0.3 + '}spark * pow(hit, 3.0) * 0.8));${fine ? `
     // In the sun they are brighter than white cloth where they mirror it, and that fades fast to all sides: so on the photos a grey car is nearly white above the strip of its doors and dark below it. A grey one loses its tint there
     float most = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), least = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-    glow += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.7 * least / max(most, 1e-4)) * flake * sun * 6.0 * exp(-3.2 * acos(min(hit, 1.0))) * max(dot(wn, uSun), 0.0);` : ''}
+    glow += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.7 * least / max(most, 1e-4)) * flake * (1.0 - mirror) * sun * 6.0 * exp(-3.2 * acos(min(hit, 1.0))) * max(dot(wn, uSun), 0.0);` : ''}
     diffuseColor.rgb *= 1.0 - ${fine ? '0.88' : '0.68'} * flake; // what shines like cloth
   }
   if (mirror > 0.001) {

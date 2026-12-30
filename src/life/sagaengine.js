@@ -79,7 +79,7 @@ function sides({ out, body, ring, floor, clear }) {
   for (const x of [0.99, 1.2, 1.42, 1.62]) { const [y, z] = at(x); bolt(twin, BRIGHT, [x, y - 0.0005, z], UP, 0.0055, 0.004); }
   // The front end of that sheet, then the wall behind the lamps
   // Its foot leans forward, out of the way of the black sheet around the wheel: or one sees it from outside, beside the tyre
-  const KNEE = 0.41, FOOT = 1.6195, end = [...row(PIT).slice(3, -1).filter(([, , z]) => z <= wide + 0.005), [PIT, KNEE, 0.4126]];
+  const KNEE = 0.41, FOOT = 1.63, end = [...row(PIT).slice(3, -1).filter(([, , z]) => z <= wide + 0.005), [PIT, KNEE, 0.4126]];
   for (let i = 1; i < end.length; i++) {
     const [a, b] = [end[i - 1], end[i]], [p, q] = [a, b].map(([, , z]) => [PIT, KNEE, z]);
     twin.look(SHEET, i === end.length - 1 ? [a, b, p] : [a, b, q, p], AHEAD);
@@ -87,7 +87,7 @@ function sides({ out, body, ring, floor, clear }) {
   }
   twin.look(SHEET, [[PIT, KNEE, 0.4126], [PIT, floor, 0.4126], [FOOT, floor, 0.4126]], [0, 0, -1]);
   const line = [PIT, 1.69, 1.755, 1.824, 1.862].map((x) => { const [y, z] = at(x); return [[x, y, z], [x, y - 0.03, z - 0.004], [x, y - 0.045, Math.min(z - 0.02, wide)], [x, KNEE, wide], [Math.max(x, FOOT), floor, wide]]; });
-  loft(twin, SHEET, line, { closed: false, out: LEFT });
+  loft(twin, SHEET, line, { closed: false, out: LEFT, of: (_, i) => (i > 2 ? BLACK : SHEET) }); // its foot is seen from the side, below the bumper
   // Black behind the grille and the lamps, or light paint would shine through them
   const front = [[1.862, at(1.862)[0], wide], ...ring.slice(13).map(([x, y, z]) => [x, y, Math.min(z, wide)])];
   for (let i = 1; i < front.length; i++) {

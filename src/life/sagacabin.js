@@ -76,11 +76,11 @@ function post({ out, line, BONE }) {
   const twin = new Twin(out, BONE.body), rows = [1.331, 1.3, 1.25, 1.19, 1.12, 1.05, 0.99, 0.94, 0.9, 0.87, 0.83, 0.77, 0.68, 0.58, 0.48, 0.39, 0.33, line.at(-1)[1]];
   const at = (y) => { let i = 1; while (i < line.length - 1 && line[i][1] > y) i++; const [a, b] = [line[i - 1], line[i]], t = (a[1] - y) / (a[1] - b[1]); return [mix(a[0], b[0], t), y, mix(a[2], b[2], t) - 0.03]; };
   // Places on it at each height: so far forward, and so deep from its painted face
-  const sheet = (mat, list, way, from = 0) => loft(twin, mat, rows.slice(from).map((y) => { const [x, , z] = at(y); return list(y, z).map(([dx, deep]) => [x + dx, y, z - deep]); }), { closed: false, out: way });
-  sheet(PAINT, () => [[-0.034, 0], [0.036, 0]], RIGHT, 1);
+  const sheet = (mat, list, way) => loft(twin, mat, rows.map((y) => { const [x, , z] = at(y); return list(y, z).map(([dx, deep]) => [x + dx, y, z - deep]); }), { closed: false, out: way });
+  sheet(PAINT, () => [[-0.034, 0], [0.036, 0]], RIGHT);
   for (const s of [-1, 1]) {
     const e = s < 0 ? -0.034 : 0.036;
-    sheet(PAINT, () => [[e, 0], [e, 0.013]], [s, 0, 0], 1);
+    sheet(PAINT, () => [[e, 0], [e, 0.013]], [s, 0, 0]);
     sheet(SEAL, () => [[e - s * 0.001, 0.0015], [e + s * 0.0045, 0.004], [e + s * 0.0068, 0.0105], [e + s * 0.006, 0.0175], [e + s * 0.002, 0.0225]], [s, 0, 0]);
   }
   const round = Array.from({ length: 5 }, (_, k) => (k / 4) * (Math.PI / 2)), r = 0.0135;
@@ -132,10 +132,10 @@ const HOUSING = { hex: 0x1d1f22, kind: K.trim };
 const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)); };
 
 function floor(pen, { wall, belt, sill }) {
-  // Carpet over the hump of the tunnel, up the slope where the feet stand, and on to the wall behind the dashboard
-  const line = [[-0.9, 0.3], [-0.74, 0.3], [-0.58, 0.3], [-0.42, 0.3], [-0.24, 0.3], [-0.05, 0.3], [0.15, 0.3], [0.34, 0.3], [0.5, 0.3], [0.57, 0.304], [0.63, 0.327], [0.7, 0.372], [0.77, 0.43], [0.812, 0.49], [0.822, 0.58], [0.824, 0.75]], half = [0, 0.045, 0.075, 0.092, 0.108, 0.122, 0.14, 0.18, 0.3, 0.44, 0.58, 0.672];
+  // Carpet over the hump of the tunnel, up the slope where the feet stand, and on to the wall behind the dashboard. Its rear end is narrow, between the houses of the rear wheels
+  const line = [[-0.9, 0.3], [-0.758, 0.3], [-0.752, 0.3], [-0.58, 0.3], [-0.42, 0.3], [-0.24, 0.3], [-0.05, 0.3], [0.15, 0.3], [0.34, 0.3], [0.5, 0.3], [0.57, 0.304], [0.63, 0.327], [0.7, 0.372], [0.77, 0.43], [0.812, 0.49], [0.822, 0.58], [0.824, 0.75]], half = [0, 0.045, 0.075, 0.092, 0.108, 0.122, 0.14, 0.18, 0.3, 0.44, 0.58, 0.672];
   const hump = (z, x) => 0.044 * (1 - soft(0.07, 0.145, z)) * (1 + 0.5 * soft(0.1, 0.7, x));
-  loft(pen, CARPET, line.map(([x, y]) => [...half.slice(1).reverse().map((z) => -z), ...half].map((z) => [x - (x > 0.6 ? hump(Math.abs(z), x) * 0.8 : 0), y + hump(Math.abs(z), x) * (1 - soft(0.7, 0.8, x)), z])), { closed: false, out: UP });
+  loft(pen, CARPET, line.map(([x, y]) => [...half.slice(1).reverse().map((z) => -z), ...half].map((z) => [x - (x > 0.6 ? hump(Math.abs(z), x) * 0.8 : 0), y + hump(Math.abs(z), x) * (1 - soft(0.7, 0.8, x)), x < -0.755 ? Math.max(-0.56, Math.min(0.56, z)) : z])), { closed: false, out: UP });
   for (const s of [-1, 1]) pebble(pen, MAT, plane([0.37, 0.3, s * 0.36], RIGHT, AHEAD), panel(-0.2, 0.2, -0.13, 0.18, 0.03, { across: 4, up: 3 }), [[0, 0], [0, 0.004], [0.002, 0.0062], [0.006, 0.0068], [0.01, 0.005], [0.02, 0.0048]]);
 
   pedals(pen);

@@ -97,9 +97,10 @@ export class Pen {
     return [v[0] * this.c - v[2] * this.s, v[1], v[0] * this.s + v[2] * this.c];
   }
 
-  // The uv of a surface that carries its own shade (one of SHADY, or it says so itself), if nobody gave it one. this.dim: how little light gets to a place that looks in a direction, 0 in the light to 1 where there is none.
+  // The uv of a surface that carries its own shade (one of SHADY, or it says so itself), if nobody gave it one. open: it always lies in the light. this.dim: how little light gets to a place that looks in a direction, 0 in the light to 1 where there is none.
   shaded(mat, pts, n, uv) {
-    if (uv || !this.dim || !carriesShade(mat)) return uv;
+    if (uv || !carriesShade(mat) || !(this.dim || mat.open)) return uv;
+    if (!this.dim) return pts.map((p) => [0, p[1]]);
     const way = n ?? normalOf(pts), own = Array.isArray(way[0]);
     return pts.map((p, i) => [this.dim(p, own ? way[i] : way), p[1]]);
   }
@@ -1494,7 +1495,7 @@ const bowOf = ({ bow }, x) => (bow instanceof Function ? bow(x) : bow);
 //   With a bed, see bedOf(), the lid is a tailgate that folds down, and its rows are told from below.
 //   vault: the windscreen is not flat from below to above but follows the rows of the ribbon in between.
 //   calm: in the middle distance the light on the sides follows the body, not the few big pieces, which would look like dents.
-//   whole: every dark line is as wide on one side of its gap as on the other, see Panels.turn().
+//   whole: every dark line is as wide on one side of its gap as on the other, see Panels.turn(). look([x, y]): which way its sides look there, if their light should follow that and not the flat pieces they are made of.
 const levelOf = ({ level, tilt }) => level ?? ((x, y) => y + tilt * x);
 function frameOf(spec, lod) {
   const level = levelOf(spec), { width, lean, pinch, rows: marks, flares = [], joints = [[], []] } = spec, kept = (list) => list.filter((p) => p.at(-1) >= lod), ribbon = kept(spec.ribbon);
@@ -1582,7 +1583,7 @@ function panelsOf(parts) {
     return;
   }
   // Doors, wings and the frames of the windows. Their lines get a point wherever the side folds.
-  const folds = (list) => list.map((v) => [height, v]), cuts = folds(spec.bends), split = (list) => list.map((v) => {
+  const folds = (list) => list.map((v) => (Array.isArray(v) ? v : [height, v])), post = (spec.post ?? []).map(on), cuts = folds(spec.bends), split = (list) => list.map((v) => {
     const [x, ...heights] = [v].flat();
     return [(p) => p[0], x, heights.map((y) => on([x, y]))];
   });
@@ -1593,7 +1594,7 @@ function panelsOf(parts) {
   }).map(on);
   const [front, middle, last] = spec.doors.map(bent), behind = spec.behind.map(on), sill = spec.sill.map(on), [w0, w1] = windows;
   const above = spec.ends === undefined ? middle.length - 1 : middle.findIndex((p) => Math.abs(p[1] - spec.ends) < 1e-6), beside = middle.slice(0, above + 1); // the part of the gap beside the front door
-  const last0 = w0.length - 1 - parts.step, roof = rim.slice(begin, head + 1), upper = [...roof, middle[0]], { framed, tip = 0, groove, flares } = spec;
+  const last0 = w0.length - 1 - parts.step, roof = rim.slice(begin, head + 1), bow = (s) => post.map((p, i) => [...p, s * 0.001 * (i + 1) * (post.length - i)]), upper = [...roof, ...backwards(bow(1)), middle[0]], { framed, tip = 0, groove, flares } = spec; // bow: see cut()
   // Around a wheel the paint is cut where the flare ends, and inside of that where it is highest. Only what lies outside gets the other cuts. feet: at these x the
   // sill below a door is cut upright before, because each line may cross a part only twice. A door has none.
   const flared = (i, list, feet = []) => {
@@ -1617,6 +1618,7 @@ function panelsOf(parts) {
     grooves.inside = (part) => [high, low].every((v) => part.every((p) => beside(v)(p) < 1e-3));
   }
   const doors = [[...front.slice(tip), ...feet[0], ...backwards(beside), ...w0.slice(last0), w0[0], ...(tip ? [] : [corner[0]])], [...middle, ...feet[1], ...backwards(last), w1.at(-1), w1[0]]];
+  const sides = body.faces.length;
   let long = 0; // where the pieces behind the front door begin
   doors.forEach((door, i) => { if (i) long = body.faces.length; body.side(PAINT, door, flared(i, [...grooves, ...(i ? cuts : cuts.slice(0, cuts.length - (spec.spare ?? 0)))]), grooves.inside); });
   const sail = (spec.sail ?? []).map(on), wing = [front[0], ...sail, ...front.slice(1), ...feet[0], ...middle.slice(above), ...sill, ...arches[0], ...backwards(joints[0]), ...rim.slice(0, begin)];
@@ -1636,11 +1638,16 @@ function panelsOf(parts) {
     for (const f of body.faces.slice(long)) f.round = true;
   }
   body.side(PAINT, [...(framed ? roof : upper), ...backwards(w0.slice(1, last0 + (framed ? 0 : 1))), corner[1], corner[0]]);
-  body.side(PAINT, framed ? [...rim.slice(head, rear + 1), ...backwards(w1.slice(1, w1.findIndex((p) => spot(p) === spot(behind.at(-1))) + 1))] : [middle[0], ...rim.slice(head, rear + 1), ...backwards(behind), ...backwards(w1)]);
+  body.side(PAINT, framed ? [...rim.slice(head, rear + 1), ...backwards(w1.slice(1, w1.findIndex((p) => spot(p) === spot(behind.at(-1))) + 1))] : [middle[0], ...bow(-1), ...rim.slice(head, rear + 1), ...backwards(behind), ...backwards(w1)]);
+  if (spec.look) {
+    // All sides are lit as the curve of the body itself, not as the flat pieces that follow it
+    body.true = spec.look;
+    for (const f of body.faces.slice(sides)) f.round = true;
+  }
   body.side(TRIM, corner);
   if (sail.length) body.side(TRIM, [front[0], ...sail, front[1]], folds(spec.wing));
   const lines = [
-    ...(spec.coupe ? [front, middle, [front.at(-1), ...feet[0], middle.at(-1)], upper] : [front, middle, last, [front.at(-1), ...feet[0], middle[above]], [middle.at(-1), ...feet[1], last.at(-1)], ...(spec.eaves ? [...spec.eaves(parts), [rim[head], middle[0]], [...behind, rim[rear]]] : framed ? [] : [upper, rim.slice(head, rear + 1), [...behind, rim[rear]]])]), // the doors
+    ...(spec.coupe ? [front, middle, [front.at(-1), ...feet[0], middle.at(-1)], upper] : [front, middle, last, [front.at(-1), ...feet[0], middle[above]], [middle.at(-1), ...feet[1], last.at(-1)], ...(spec.eaves ? [...spec.eaves(parts), [rim[head], ...backwards(post), middle[0]], [...behind, rim[rear]]] : framed ? [] : [upper, rim.slice(head, rear + 1), [...behind, rim[rear]]])]), // the doors
     ...spec.seams(parts),
   ];
   body.gaps = lines.flatMap((line) => line.slice(1).map((p, i) => [line[i], p]));
@@ -1805,6 +1812,12 @@ function bedOf(pen, { spec, lod, near, flat, on, high: high0, low, rows, row }) 
 //   windows, corner: the rings of the door windows, and the black corner that carries the mirror. panes: how far in front of the body the windows lie further away. They are cut so
 //   that they follow a side that is very round, or the paint would come through. rubber: how wide it is, around windscreen and
 //   rear window and at the doors. bar: the upright in the last window, if there is one. lined(place): is the lining needed there?
+// tight: how far both corners of windscreen and rear window are round, at the paint and at the glass, for a car whose windows are nearly square there. bowed() makes them so: half of an outline, whose fourth place from either end is a corner.
+export const bowed = (half, round) => half.flatMap((p, i) => {
+  if (i !== 3 && i !== half.length - 4) return [p];
+  const [a, b] = [half[i - 1], half[i + 1]].map((q) => add(p, unit(sub(q, p)), round));
+  return [a, curve(a, p, b, 0.25), curve(a, p, b, 0.5), curve(a, p, b, 0.75), b];
+});
 function windowsOf(pen, { spec, lod, near, on, rows, foot, top, high, low, windows, step, corner, body, black, glass }) {
   // A ring inside another one, so far away from it
   const inset = (ring, wide, deep) => {
@@ -1828,21 +1841,32 @@ function windowsOf(pen, { spec, lod, near, on, rows, foot, top, high, low, windo
     return;
   }
   // The rubber along a ring. count: so many of its points get one, the rest is the mirror image.
-  const rubber = (ring, count, wide) => {
-    const all = ring.length, inner = inset(ring, wide, 0.007), deep = ring.map((p) => add(p, body.way(p), -LINING));
+  const gum = spec.gum ?? TRIM, rubber = (ring, count, wide, inner = inset(ring, wide, 0.007)) => {
+    const all = ring.length, deep = ring.map((p) => add(p, body.way(p), -LINING));
     for (let i = 0; i < count; i++) {
       const j = (i + 1) % all;
-      black.add(TRIM, [ring[i], ring[j], inner[j], inner[i]]);
-      black.add(TRIM, [inner[i], inner[j], deep[j], deep[i]]);
+      black.add(gum, [ring[i], ring[j], inner[j], inner[i]]);
+      black.add(gum, [inner[i], inner[j], deep[j], deep[i]]);
     }
     return inner;
   };
   // Windscreen and rear window, with round corners cut out of the last pieces of the ribbon
   for (const [i0, i1] of spec.bordered ? [[foot, top]] : [[foot, top], [high, low]]) {
     const a = rows[i0], b = rows[i1], edge = backwards(rows.slice(i0 + 1, i1).map((r) => r[3])), arc = (from, tip, to) => [curve(from, tip, to, 1 / 3), curve(from, tip, to, 2 / 3)];
+    if (spec.tight) {
+      // Its corners are nearly square, and its edges are curved: the glass reaches out to every place on them
+      const all = (half) => [...half, ...backwards(half.slice(1, -1)).map(mirror)], square = [b[0], b[1], b[2], b[3], ...edge, a[3], a[2], a[1], a[0]], half = bowed(square, spec.tight[0]), n = half.length - 1;
+      body.add(PAINT, [b[3], ...backwards(half.slice(3, 8))]);
+      body.add(i0 === foot ? TRIM : PAINT, [a[3], ...backwards(half.slice(n - 7, n - 2))]); // below the windscreen all is black
+      body.meet();
+      const inner = rubber(all(half), n, spec.rubber[0], all(bowed(inset(all(square), spec.rubber[0], 0.007).slice(0, square.length), spec.tight[1])));
+      for (let i = 0; i < 7; i++) glass.add(GLASS, [inner[i], inner[i + 1], inner[n - 1 - i], inner[n - i]]);
+      glass.add(GLASS, inner.slice(7, n - 6));
+      continue;
+    }
     const arc0 = arc(b[2], b[3], edge[0]), arc1 = arc(edge.at(-1), a[3], a[2]);
     body.add(PAINT, [b[3], edge[0], ...backwards(arc0), b[2]]);
-    body.add(spec.dressed && i0 === foot ? TRIM : PAINT, [a[3], a[2], ...backwards(arc1), edge.at(-1)]); // below the windscreen of the dressed car all is black
+    body.add(PAINT, [a[3], a[2], ...backwards(arc1), edge.at(-1)]);
     body.meet();
     const half = [b[0], b[1], b[2], ...arc0, ...edge, ...arc1, a[2], a[1], a[0]], n = half.length - 1;
     const inner = rubber([...half, ...backwards(half.slice(1, -1)).map(mirror)], n, spec.rubber[0]);
@@ -1857,8 +1881,19 @@ function windowsOf(pen, { spec, lod, near, on, rows, foot, top, high, low, windo
     for (let r = 1; r < many; r++) glass.add(GLASS, [deep[r - 1][2], inner[4 + r], inner[5 + r], deep[r][2]]);
     for (const ring of [[deep[0][2], inner[2], inner[3], inner[4], inner[5]], [deep.at(-1)[2], inner[4 + many], inner[5 + many], inner[6 + many], inner[7 + many]]]) glass.add(GLASS, ring);
   }
-  for (const ring of windows) glass.add(GLASS, from(ring, rubber(ring, ring.length, spec.rubber[1])));
-  if (spec.bar) black.add(TRIM, spec.bar.map(([x, y, deep = 0]) => add(on([x, y]), [0, 0, -deep])));
+  for (const ring of windows) {
+    const pane = from(ring, rubber(ring, ring.length, spec.rubber[1]));
+    if (!spec.tight) { glass.add(GLASS, pane); continue; }
+    // A side window that is curved from below to above: one piece above the other
+    const ys = pane.map((p) => p[1]), low = Math.min(...ys), many = Math.ceil((Math.max(...ys) - low) / 0.06);
+    let rest = [pane];
+    for (let i = 1; i < many; i++) rest = [...rest.slice(0, -1), ...cut(rest.at(-1), (p) => p[1], low + (i * (Math.max(...ys) - low)) / many)];
+    for (const part of rest) glass.side(GLASS, part);
+  }
+  if (spec.bar) {
+    const [a, b, c, d] = spec.bar, many = spec.tight ? 6 : 1, place = (p, q, i) => p.map((v, k) => mix(v, q[k], i / many));
+    for (let i = 0; i < many; i++) black.add(TRIM, (many > 1 ? [place(a, d, i), place(b, c, i), place(b, c, i + 1), place(a, d, i + 1)] : spec.bar).map(([x, y, deep = 0]) => add(on([x, y]), [0, 0, -deep])));
+  }
   for (const { mat, pts, to } of body.faces) {
     if (mat === GLASS || !pts.every(spec.lined)) continue;
     const inner = pts.map((p) => add(p, body.way(p), -LINING)), dirs = pts.map((p) => body.way(p, to).map((v) => -v)), all = pts.map((_, i) => i);

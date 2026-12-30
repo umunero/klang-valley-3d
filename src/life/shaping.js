@@ -160,15 +160,15 @@ export function calm(ring, d) {
 // A skin over rings of places, all with the same number of them. It is smooth all over: each place has one direction and one light, whichever piece it belongs to.
 //   closed: false if the rings are open lines. out: where most of a sheet looks. Without it the skin looks away from the middle of its rings; a part that is folded inwards then looks inwards.
 //   inside: it is the wall of a hole, and looks to that middle.
-//   of(r, i): the surface of the piece that begins at place i of ring r, null for none. across(r, i): the second number of a place in its picture, else its height. laid(r, i): for cloth, where it lies on that, [across, along].
-export function loft(pen, mat, rings, { closed = true, out = null, inside = false, of = null, across = null, laid = null } = {}) {
+//   seen(r, i): which way a place looks, where it goes over into something else, or nothing. of(r, i): the surface of the piece that begins at place i of ring r, null for none. across(r, i): the second number of a place in its picture, else its height. laid(r, i): for cloth, where it lies on that, [across, along].
+export function loft(pen, mat, rings, { closed = true, out = null, inside = false, seen = null, of = null, across = null, laid = null } = {}) {
   const n = rings[0].length, last = rings.length - 1, light = pen.light ?? pen.dim;
   const raw = rings.map((ring, r) => ring.map((_, i) => cross(
     sub(ring[closed ? (i + 1) % n : Math.min(i + 1, n - 1)], ring[closed ? (i + n - 1) % n : Math.max(i - 1, 0)]),
     sub(rings[Math.min(r + 1, last)][i], rings[Math.max(r - 1, 0)][i]),
   )));
   const sum = rings.reduce((s, ring, r) => { const c = out ? null : mean(ring); return s + ring.reduce((q, p, i) => q + dot(raw[r][i], out ?? sub(p, c)), 0); }, 0), sign = sum < 0 !== inside ? -1 : 1;
-  const ways = raw.map((ring) => ring.map((v) => (Math.hypot(...v) > 1e-11 ? unit(v.map((q) => q * sign)) : null)));
+  const ways = raw.map((ring, r) => ring.map((v, i) => seen?.(r, i) ?? (Math.hypot(...v) > 1e-11 ? unit(v.map((q) => q * sign)) : null)));
   // Where a ring is drawn together into one place, that looks where its neighbours look on average.
   ways.forEach((ring, r) => {
     if (ring.every(Boolean)) return;

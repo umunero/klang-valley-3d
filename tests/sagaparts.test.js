@@ -19,6 +19,19 @@ test('every piece looks where its corners say', () => {
   assert.deepEqual(wrong.map((t) => `${t.what} at ${t.a}`), []);
 });
 
+test('tyres and windows show their front side to the outside', () => {
+  // Seen from behind they look nearly the same, but the sun does not reach them: a tyre lies in its own shade
+  const { axles, radius } = shape.joints, wrong = [], look = (what, list, from, way) => { const hit = first(list, from, way); if (!hit?.outside) wrong.push(`${what}: ${hit?.what} at ${from}`); };
+  for (let i = 0; i < 4; i++) {
+    const s = i % 2 ? -1 : 1, x = axles[i >> 1], wheel = of((t) => t.part === BONE.wheel + i);
+    for (let a = 0.1; a < 6.2; a += 0.7) for (const r of [0.165, 0.2, 0.25, 0.27]) look(`wheel ${i}`, wheel, [x + Math.cos(a) * r, radius + Math.sin(a) * r, 3 * s], [0, 0, -s]);
+    for (const y of [0.1, 0.2, 0.4, 0.5]) for (const to of [1, -1]) look(`the tread of wheel ${i}`, wheel, [x - 3 * to, y, 0.68 * s], [to, 0, 0]);
+  }
+  for (const s of [1, -1]) for (const [x, y] of [[0.4, 0.95], [0.1, 1], [0, 1.2], [-0.4, 0.95], [-0.5, 1.2], [-0.85, 1], [-0.95, 0.95]]) look('a side window', of((t) => t.corners[0].kind === 9), [x, y, 3 * s], [0, 0, -s]);
+  for (const [x, to] of [[3, -1], [-3, 1]]) for (const z of [-0.4, 0, 0.4]) look('a window at one end', of((t) => t.corners[0].kind === 9), [x, 1.1, z], [to, 0, 0]);
+  assert.deepEqual(wrong, []);
+});
+
 test('the light linings end hidden behind the paint and the seals of the doors', () => {
   // With an open door one looks at these rims. A lining that ends on the same line, or comes through, is a row of light dots there.
   const LIGHT = [0xa79f8e, 0x9f9f9d, 0xaeaeac], SEAL = 0x101113, PAINT = 20, wrong = new Map();
@@ -121,7 +134,7 @@ test('the outside is that of 1990: wheel covers with slots, a strip of rubber in
   // From the rear door to the front wing: the middle of the strip, seen from the side
   const shut = of((t) => t.part !== BONE.driver && t.corners.some(({ at }) => at[2] > 0.6));
   for (const x of [-0.7, -0.4, -0.2, -0.1, 0.3, 0.8, 0.9, 0.95]) {
-    const rubber = Array.from({ length: 61 }, (_, k) => 0.49 + k * 0.0015).filter((y) => first(shut, [x, y, 3], [0, 0, -1])?.what === 'black'), middle = (rubber[0] + rubber.at(-1)) / 2;
+    const rubber = Array.from({ length: 61 }, (_, k) => 0.49 + k * 0.0015).filter((y) => first(shut, [x, y, 3], [0, 0, -1])?.piece.corners[0].kind === BLACK), middle = (rubber[0] + rubber.at(-1)) / 2;
     close(middle, 0.5505 + ((x + 0.763) * (0.5216 - 0.5505)) / 1.743, 0.004, `the strip at ${x}`);
     close(rubber.at(-1) - rubber[0], 0.038, 0.005, `how high the strip is at ${x}`);
   }

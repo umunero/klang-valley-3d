@@ -5,8 +5,9 @@ import { CHROME, DEEP, K, MATT, PAINT, PLATE, add, at, cross, mix, mix3, sub, un
 import { Pair, Twin, UP, bar, edge, flat, lit, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
 
 export const RUBBER = { hex: 0x1b1d20, kind: K.trim };
-const RIDGE = { hex: 0x3b3e43, kind: K.trim };
-export const GUM = { hex: 0x33373e, kind: K.dark }, AMBER = { hex: 0xff9a1e, kind: K.right, twin: { hex: 0xff9a1e, kind: K.left } };
+// The rubber of the strips and around the windows is dull and nearly black. Where a strip looks up it is a little lighter and bluish, from the sky
+const soot = (hex) => ({ hex, kind: K.vinyl }), LIGHTER = soot(0x32363f), EDGES = soot(0x141517);
+export const GUM = soot(0x1c1d20), AMBER = { hex: 0xff9a1e, kind: K.right, twin: { hex: 0xff9a1e, kind: K.left } };
 
 // Where the bumper ends at the wheel, by height
 const wheel = (y) => 1.29 + 0.357 * Math.sqrt(1 - ((y - 0.289) / 0.45) ** 2);
@@ -24,7 +25,7 @@ const between = (a, b) => (j) => mix(a, b, BOW[j][4]);
 
 const FOLD = between(0.4135, 0.406), IN = between(0.0235, 0.0075), ROOT = between(0.0205, 0.005);
 const face = (y, back) => (j) => (j < FLOOR ? [plateX(y(j)) - 0.0065, y(j), BOW[j][1]] : place(j, y(j), back(j)));
-const fold = face(FOLD, IN), top = face(() => 0.487, () => 0);
+const fold = face(FOLD, IN), top = face(() => 0.4915, () => 0);
 // How far ahead its paint lies between them
 const paintAt = (y, z) => {
   const [a, b] = [fold, top].map((level) => { const j = BOW.findIndex((_, i) => i && level(i)[2] >= z), [p, q] = [level(j - 1), level(j)]; return mix3(p, q, (z - p[2]) / (q[2] - p[2])); });
@@ -50,8 +51,8 @@ export const FRONT = {
   bend: BOW.map(([x, z, ahead, aside, share, tx, tz, top]) => [x, z, ahead, tx, tz, share, top, aside, 2]),
   levels: [...LOWER, fold, top, (j) => place(j, 0.5285, ROOT(j)), crown(0.12, 0.34), crown(0.26, 0.6), crown(0.5, 0.86), 0.547].map((level) => [level, 0, 0, 2]),
 };
-// Its end at the wheel, from above to below: there the sheet of the wheel housing meets it
-export const TIP = [[1.617, 0.47, 0.764], ...[fold, ...[...LOWER].reverse()].map((level) => level(LAST))].map(([x, y, z]) => [x, y, z - 0.003]);
+// Its end at the wheel, from above to below: there the sheet of the wheel housing goes on behind it, so far that nobody looks between them from behind
+export const TIP = [[1.604, 0.546, 0.762], [1.634, 0.474, 0.764], ...[fold, ...[...LOWER].reverse()].map((level) => level(LAST)).map(([x, y, z]) => [x + 0.022, y, z])].map(([x, y, z]) => [x, y, z - 0.003]);
 
 // ---------- what lies on it ----------
 
@@ -62,7 +63,7 @@ const LIPS = [
 ];
 // The strip of rubber along the sides and around the rear bumper: two round beads, and a ridge between them. high: how high it is. It stands out so far. foot: how deep its edges go into the wall.
 export const strip = (high, out = 0.0108, foot = -0.006) => [[-0.5, foot], [-0.5, 0.35], [-0.47, 0.68], [-0.4, 0.92], [-0.27, 1], [-0.13, 0.96], [-0.075, 0.7], [-0.045, 0.9], [0.045, 0.9], [0.075, 0.7], [0.13, 0.96], [0.27, 1], [0.4, 0.92], [0.47, 0.68], [0.5, 0.35], [0.5, foot]].map(([v, h], i) => [v * high, h === foot ? foot : h * out]);
-export const ridge = (_, i) => (i === 7 ? RIDGE : i < 2 || i > 12 ? RUBBER : GUM); // its edges lie in the shade of the beads
+export const ridge = (_, i) => ((i > 4 && i < 9) || i === 12 || i === 13 ? LIGHTER : i < 2 || i > 13 ? EDGES : GUM);
 // Around a bumper from one wheel to the other. rows: [x, z, height], where the strip is widest, from the middle of the car to the wheel. form(place): its outline there. joint: so far from the middle two
 // parts of it meet, and a small ring of rubber covers that. ring: so far it stands out, wide: half its width. lean: how its ends slant at the wheels.
 export function around(pen, rows, form, end, joint, { stuff = GUM, of = null, ring = 0.0015, wide = 0.005, lean = 0.4 } = {}) {
@@ -89,9 +90,9 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
     const turnedBack = (i, l) => { const [, , ahead2, aside] = BOW[i]; return unit([lean[l] * ahead2, 1, lean[l] * aside]); };
     lit(gap, PAINT, [[j - 1, k - 1], [j, k - 1], [j, k], [j - 1, k]].map(([i, l]) => add(tops[l](i), [0.0002, 0.0009, 0])), [[j - 1, k - 1], [j, k - 1], [j, k], [j - 1, k]].map(([i, l]) => turnedBack(i, l)), Array(4).fill([9, 0.54]));
   }
-  const body = out.part(BONE.body), twin = new Twin(out, BONE.body), H = 0.506;
+  const body = out.part(BONE.body), twin = new Twin(out, BONE.body), H = 0.5105;
   out.dim = () => 0;
-  around(body, [[2.142, 0, H], [2.1372, 0.16, H], [2.1235, 0.3, H], [2.106, 0.407, H], [2.071, 0.6, H], [2.0595, 0.6415, H], [2.0405, 0.6795, H], [2.003, 0.711, H], [1.95, 0.7345, H], [1.87, 0.7545, H], [1.73, 0.7755, H], [1.614, 0.79, H]], () => LIPS, 1, 0.669);
+  around(body, [[2.142, 0, H], [2.1372, 0.16, H], [2.1235, 0.3, H], [2.106, 0.407, H], [2.071, 0.6, H], [2.0595, 0.6415, H], [2.0405, 0.6795, H], [2.003, 0.711, H], [1.95, 0.7345, H], [1.87, 0.7545, H], [1.73, 0.7755, H], [1.614, 0.79, H]], () => LIPS, 1, 0.669, { of: (_, i) => ((i > 5 && i < 8) || (i > 12 && i < 16) ? LIGHTER : GUM) });
   // The lower edge of the opening is bent over: a thin line that catches the light
   out.dim = paint;
   bar(twin, PAINT, [0, 0.08, 0.16, 0.266, 0.345, 0.3985].map((z) => [ahead(0.3238, z) - 0.0005, 0.3252, z]), 0.0019, { n: 6 });
