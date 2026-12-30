@@ -48,12 +48,12 @@ const UPWARDS = [0, 1, 0];
 export function seat(pen, s) {
   const z = s * SEAT_Z;
   poured(pen, FRONT, SEAT_X, z);
-  // The head rest stands on two posts, each with a dark cup below the pillow and a collar in the seat
+  // The head rest is pushed down: one sees little of its two posts, each with a dark cup below the pillow and a collar in the seat
   const up = [-0.1444, 0.9895, 0], foot = [SEAT_X - 0.2235, 0.929, 0];
   for (const w of [-0.052, 0.052]) {
     const at = (h) => add(add(foot, up, h), RIGHT, z + w);
     bar(pen, STEEL, [at(-0.01), at(0.03)], 0.0052, { n: 9 });
-    pebble(pen, DARK, plane(at(0.0145), RIGHT, [0.9895, 0.1444, 0]), panel(-0.021, 0.021, -0.022, 0.022, 0.007), [[0.0055, 0], [0.0015, 0.0012], [0, 0.0045], [0, 0.021]], { back: true });
+    pebble(pen, DARK, plane(at(0.0115), RIGHT, [0.9895, 0.1444, 0]), panel(-0.021, 0.021, -0.022, 0.022, 0.007), [[0.0055, 0], [0.0015, 0.0012], [0, 0.0045], [0, 0.021]], { back: true });
     turned(pen, DARK, at(-0.004), up, [[0, 0.0125], [0.005, 0.0118], [0.0068, 0.009], [0.007, 0.005]], 12, 0);
   }
   // The rails on which it slides

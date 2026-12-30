@@ -78,16 +78,17 @@ sheet("shell", hull[np.ix_(rows, cols)], looks(hull)[np.ix_(rows, cols)], VINYL)
 
 # ---------- the head rest ----------
 
-straight = leaning(np.array([-0.2195, 1.052]), np.array([-0.1444, 0.9895]), np.array([0.9895, 0.1444]))
-FORM = [(0.107, 0), (0.1055, 0.048), (0.096, 0.088), (0.069, 0.117), (0.025, 0.131), (-0.022, 0.1345), (-0.064, 0.129), (-0.089, 0.108), (-0.0985, 0.072), (-0.1, 0.03), (-0.1, 0)]
-meet = table((-0.12, -0.056), (-0.098, -0.05), (-0.088, -0.012), (-0.064, 0.016), (-0.025, 0.031), (0.014, 0.034), (0.055, 0.026), (0.082, 0.004), (0.1, -0.034), (0.12, -0.05))  # its cloth and its vinyl, in the same way
-pillow = Pad(FORM, high=lambda a, s: 0.0635 - 0.9 * np.maximum(0, np.abs(a) - 0.02) ** 2 - 0.35 * s * s, foot=lambda a, s: meet(a), roll=lambda a, s: 0.036 + 0 * a)
+# Measured through the windows in six photos from outside: 22 cm wide, flat above, and so low that it nearly lies on the back
+straight = leaning(np.array([-0.2148, 1.02]), np.array([-0.1444, 0.9895]), np.array([0.9895, 0.1444]))
+FORM = [(0.082, 0), (0.0815, 0.052), (0.079, 0.081), (0.0715, 0.0965), (0.056, 0.1035), (0.022, 0.1065), (-0.022, 0.1085), (-0.05, 0.108), (-0.068, 0.1015), (-0.078, 0.085), (-0.081, 0.055), (-0.081, 0)]
+meet = table((-0.1, -0.046), (-0.079, -0.041), (-0.071, -0.01), (-0.052, 0.011), (-0.02, 0.022), (0.011, 0.024), (0.042, 0.017), (0.063, 0), (0.077, -0.028), (0.095, -0.043))  # its cloth and its vinyl, in the same way
+pillow = Pad(FORM, high=lambda a, s: 0.0565 - 0.9 * np.maximum(0, np.abs(a) - 0.02) ** 2 - 0.35 * s * s, foot=lambda a, s: meet(a), roll=lambda a, s: 0.03 + 0 * a)
 head = fill(pillow, straight, flip=True, extra=0.004)
 rows, cols = pillow.keep(2.8, 2.8)
 n = looks(head, True)
 sheet("pillow", head[np.ix_(rows, cols)], n[np.ix_(rows, cols)], TWEED, True, pillow.flat[np.ix_(rows, cols)])
 piping("cord", *rim(head, n, rows, cols, closed=True), 0.0038, CORD, lift=0.0015, closed=True)
-rear = Pad(FORM, high=lambda a, s: -0.0585 + 0.3 * s * s, foot=lambda a, s: meet(a), roll=lambda a, s: 0.034 - 0.02 * soft(0.06, 0.1, np.abs(a)), cell=0.01)
+rear = Pad(FORM, high=lambda a, s: -0.0505 + 0.3 * s * s, foot=lambda a, s: meet(a), roll=lambda a, s: 0.028 - 0.015 * soft(0.046, 0.078, np.abs(a)), cell=0.009)
 cloth = fill(rear, straight, extra=0.004)
 rows, cols = rear.keep(2.5, 2.5)
 sheet("rear", cloth[np.ix_(rows, cols)], looks(cloth)[np.ix_(rows, cols)], VINYL)
