@@ -62,6 +62,8 @@ the city has cars again, **only on these 22 roads**. All other roads stay empty,
 
 For a moment there may be a third more. Where the jam is dense the cars end earlier: they come out of the road and go down into it at that distance. When a device cannot keep up, it first shows fewer of them (`lighten()` in
 [looks.js](../src/core/looks.js)). The numbers are `jam`, `jamKinds` and `jamFar` in [settings.js](../src/core/settings.js). With `jam: 0` nothing of it is loaded.
+Everywhere else the code of the cars and their programs for the graphics chip come with the last details of the start: when the chip meets a new program the picture stands still, and theirs
+take longest. Their shapes are made when one of these roads is near.
 
 **All of this is a guess:** how fast one drives on an empty road (90 km/h on a motorway, 45 on a small street), how many cars stand and how much room they leave at each step of the jam, how common each model is, and
 how many motorbikes there are. The number of lanes and their width come from the map, and there most widths are a guess, too.

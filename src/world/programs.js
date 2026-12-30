@@ -22,8 +22,8 @@ const pictures = () => new Promise((done) => {
   setTimeout(done, 400); // a hidden page gets no pictures
 });
 
-// Those that go through tune() in shade.js have a name there, and a number.
-const nameOf = (material) => /^([\w-]+) \d+$/.exec(material.customProgramCacheKey())?.[1] ?? material.type;
+// Those that go through tune() in shade.js have a name there, and a number. The small ones that three.js brings have none.
+const nameOf = (material) => /^([\w-]+) \d+$/.exec(material.customProgramCacheKey())?.[1];
 
 // The same thing with another surface.
 function dressed(thing, material) {
@@ -85,14 +85,14 @@ export class Programs {
   }
 
   // Surfaces that nobody sees right after the start. Until their programs are there, nothing is drawn with them: so neither the start nor
-  // any picture has to wait for them. Where programs are not made in the background, all come before the start.
+  // any picture has to wait for them. Where programs are not made in the background, all come before the start. What is named last comes first.
   later(...materials) {
     if (!this.behind) return;
     for (const material of materials) {
       material.visible = false;
       material.userData.later = true;
     }
-    this.others.push(...materials);
+    this.others.unshift(...materials);
   }
 
   // After the start it is their turn, and that of the steps for another quality.
@@ -161,14 +161,17 @@ export class Programs {
   }
 
   // Resolves when things of this material can be drawn without a stop. With false, if the graphics chip refuses its program: then they would be black.
-  // soon: before all others, because somebody waits for it.
+  // soon: before all others, because somebody waits for it. That also counts when it has been asked for already.
   make(material, soon = false) {
     let wait = this.made.get(material);
+    const place = wait && soon ? this.jobs.findIndex(({ surface }) => surface === material) : 0;
+    if (place > 0) this.jobs.unshift(...this.jobs.splice(place, 1));
     if (!wait) {
       const thing = material.userData.many ? new THREE.InstancedMesh(this.dot, material, 1) : new THREE.Mesh(this.dot, material);
       thing.frustumCulled = false;
       thing.layers.set(ALONE);
-      const first = () => {
+      const first = async () => {
+        if (nameOf(material)) await this.quiet(); // the small ones take no time
         if (this.others.includes(material)) material.visible = true;
         this.draw(thing);
       };
@@ -189,7 +192,7 @@ export class Programs {
     const wait = new Promise((done) => {
       const work = async () => {
         // Whatever goes wrong with one step, the next one comes: otherwise a surface could stay invisible.
-        for (const step of [job, () => this.greet(), () => then && this.quiet(), then]) {
+        for (const step of [job, () => this.greet(), then]) {
           try {
             await step?.();
           } catch (err) {
@@ -252,7 +255,7 @@ export class Programs {
 
   // The first use of a program.
   draw(thing) {
-    this.uses.push([nameOf(thing.material), performance.now()]);
+    this.uses.push([nameOf(thing.material) ?? thing.material.type, performance.now()]);
     const { renderer, scene } = this, { shadowMap } = renderer, { autoUpdate, needsUpdate } = shadowMap;
     shadowMap.autoUpdate = shadowMap.needsUpdate = false;
     scene.add(thing);

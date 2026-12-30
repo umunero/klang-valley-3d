@@ -99,31 +99,53 @@ test('a program that is gone again, or one that fails, keeps no surface invisibl
   assert.ok(leaf.visible, 'an error with another program does not keep it invisible');
 });
 
+test('the arrow that leads people is there before the trains', async () => {
+  kinds.clear();
+  const { programs, asked } = chip();
+  programs.later(surface('room'), surface('train'));
+  programs.later(surface('arrow'));
+  await programs.finish();
+  assert.deepEqual(asked, ['arrow', 'room', 'train']);
+});
+
+test('what somebody needs now comes before all others, also when it was asked for earlier', async () => {
+  kinds.clear();
+  const { programs, asked } = chip(), tower = surface('tower'), all = Array.from({ length: 12 }, (_, i) => programs.make(surface(`front ${i}`)));
+  all.push(programs.make(tower));
+  assert.equal(programs.make(tower, true), all.at(-1), 'it is not made twice');
+  await Promise.all(all);
+  assert.equal(asked.length, 13);
+  assert.ok(asked.indexOf('tower') < 5, `only what was on its way already came before it: ${asked.join(', ')}`);
+  programs.make(tower, true); // it is there already
+  assert.equal(programs.jobs.length, 0);
+});
+
 test('who walks around does not see the picture stand still: the first use of a program waits for a better moment, but not for ever', async () => {
   kinds.clear();
-  const { programs, drawn } = chip(), pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  const { programs, drawn } = chip(), pause = (ms) => new Promise((done) => setTimeout(done, ms)), painted = (name) => tune(surface(name), name, { color: `// ${name}` });
   let walks = true;
   Object.assign(programs, { calm: true, unseen: () => !walks });
-  const tower = programs.make(surface('tower'));
+  const tower = programs.make(painted('tower'));
+  await programs.make(surface('arrow')); // a small one that three.js brings: nobody notices it
   await pause(300);
-  assert.deepEqual(drawn, []);
+  assert.deepEqual(drawn, ['arrow']);
   walks = false;
   await tower;
-  assert.deepEqual(drawn, ['tower']);
+  assert.deepEqual(drawn, ['arrow', 'tower']);
   // Somebody who never stops
   walks = true;
   const from = performance.now();
-  await programs.make(surface('hill'));
+  await programs.make(painted('hill'));
   assert.ok(Math.abs(performance.now() - from - 3000) < 900, `${Math.round(performance.now() - from)} ms`);
   // A jump: the screen is dark, and what comes now is needed.
-  const train = surface('train'), late = programs.make(surface('mosque'));
+  const train = painted('train'), late = programs.make(painted('mosque'));
   programs.later(train);
   programs.finish();
   const jump = performance.now();
   await programs.hurry();
   await late;
   assert.ok(performance.now() - jump < 900, `${Math.round(performance.now() - jump)} ms`);
-  assert.deepEqual(drawn.slice().sort(), ['hill', 'mosque', 'tower', 'train']);
+  assert.deepEqual(drawn.slice().sort(), ['arrow', 'hill', 'mosque', 'tower', 'train']);
 });
 
 test('it is known which surfaces the graphics chip met between two moments', async () => {

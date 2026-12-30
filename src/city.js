@@ -630,7 +630,7 @@ export async function openCity(game, { lines, files, from, back, loading }) {
     ...(game.traffic ? [game.traffic] : []),
     game.sound,
   );
-  game.programs.later(...marker.materials); // nobody is led yet
+  game.programs.later(...marker.materials); // nobody is led yet. But who starts at once needs the arrow before any train: so it is named last
   await game.landmarks.loaded;
   game.fit();
   if (back) game.time = back.time;
@@ -646,8 +646,8 @@ export async function openCity(game, { lines, files, from, back, loading }) {
   note('first picture');
   game.run();
   game.ready = true;
-  // The other programs are made while the city can already be used. First the longest one, for the fronts of the houses: everybody sees those. After the trains and
-  // the rooms come the famous buildings in the distance: later the picture would stand still for each of them.
+  // The other programs are made while the city can already be used. First the longest one, for the fronts of the houses: everybody sees those. Those of the famous
+  // buildings in the distance come along: later the picture would stand still for each of them.
   game.completeAt = 0;
   programs.calm = true;
   // Who stands still, or sees the lesson, the map or the dark, does not mind a picture that stands still, too.

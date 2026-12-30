@@ -616,9 +616,9 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
 const RICH_VERTEX = `attribute vec4 aPaint, aInfo; attribute vec2 aUv;
 varying vec4 vPaint; flat varying vec4 vInfo; varying vec2 vM;`;
 
-// surfaces: the names in KIND of those that the things of this material have, besides plain ones and their own (20 to 99). With all of them the graphics chip
-// needs two to five times as long to make the program, and on some devices the picture stands still meanwhile. Without a list the program holds all, for things
-// that share it. tests/surfaces.test.js finds a surface that is missing in a list.
+// surfaces: the names in KIND of those that the things of this material have, besides plain ones and their own (20 to 99). With all of them the driver of the
+// graphics chip needs about twice as long to make the program (1.5 to 2.3 times on a laptop with two drivers), and the picture stands still meanwhile. Without a
+// list the program holds all, for things that share it. tests/surfaces.test.js finds a surface that is missing in a list.
 export function richMaterial(key, { surfaces = Object.keys(KIND), options = {}, vertexTop = '', vertex = '', normal = '', top = '', color = '', light = '', uniforms } = {}) {
   const marks = Object.keys(KIND).filter((name) => surfaces.includes(name)).map((name) => `#define HAS_${name.toUpperCase()}\n`).join('');
   return tune(lambert(options), `rich-${key}`, {
