@@ -842,12 +842,41 @@ roof of the gate, Coach's golden fields with the big screen, the two flat canopi
 - **WOLO** (north-east): foot of red-brown brick with pale stone bands and round arches, all behind large glass; a sharp black ledge at about
   13 m; above it a shining black glass tower; at the corner a strip of 3 screens on top of each other, each about 7 × 9 m.
 - **Redland** (south-west): see [8.4](#84-the-lane-and-redland). **Lot 10** (south-east): see [5](#5-lot-10-and-the-ground-before-it).
-- **Paint:** bars deep yellow `#E3B33A`, 0.6 m wide with gaps of 0.6 m, at all four sides and **one crossing goes diagonally**. Red box for
-  motorbikes with "ZON MOTOSIKAL". Islands with black and white kerbs. White round tubs with bushes.
-- Traffic lights with numbers that count down. In the game their lamps are dark.
+- **Paint:** bars deep yellow `#E3B33A`, 0.6 m wide with gaps of about 0.6 m, at all four sides, and **two crossings go diagonally**, McDonald's to
+  Lot 10 and WOLO to Redland. Red box for motorbikes with "ZON MOTOSIKAL". Islands with black and white kerbs. White round tubs with bushes. All of it was measured later: [12.1](#121-the-crossing-measured-on-29-december-2026).
+- Traffic lights with numbers that count down. Ours have no numbers.
 - **Older or small:** McDonald's in May 2024 had five wide steps, a low black stone box with a hedge, a red kerb with a yellow line. In August 2026 there was
   a building site with blue nets behind it. WOLO has a black frame, two floors high, with its name. At one corner the steps were painted red and yellow
   (August 2026, from above).
+
+### 12.1 The crossing, measured on 29 December 2026
+
+The owner stood on it and wrote: "look at real crossing road". Until then the stripes came from the footpaths of the map and the kerbs from its streets. Beside the photos this was wrong:
+
+| What | Real [M] | Ours before |
+| --- | --- | --- |
+| The strip north of the crossing | 2 to 2.6 m wide, ends 13 m before the middle | 4 to 5 m wide, a grey tongue 10 m further into the middle, over two crossings |
+| The strip south of it | a round end 4 m wide, where people wait | a slanted, bare end |
+| Kerbs at McDonald's and at WOLO | | 3 to 4.5 m beside their place |
+| The islands in front of Plaza Redland and WOLO | triangles with a kerb all around, behind them a lane that turns off | what the streets of the map left over |
+| The bars | on the four sides they lie along the street, on the diagonals square to the way of who crosses | all square to the way, up to 5 m beside their place |
+| How long they are | diagonals 2.2 to 2.5 m, north 3 m, the others 3.7 to 4.2 m | all 4.2 m |
+
+**The photos** are free for everybody (CC0): [X1](https://commons.wikimedia.org/wiki/File:Bukit_Bintang_crossing_20260825.JPG), 25 August 2026, from the roof of Lot 10, sharp and with the whole crossing on it; [X2](https://commons.wikimedia.org/wiki/File:View_from_Lot_10_-_Forest_in_the_City_to_Bukti_Bintang_junction_1.jpg) and [X3](https://commons.wikimedia.org/wiki/File:Bukit_Bintang_junction_in_2024_2.jpg), both of 4 October 2024, from the roof of
+Lot 10 and from the monorail station. They stay at Wikimedia Commons, nothing of them is in the repository. X1 counts where they differ. X2 and X3 show what is hidden there behind posts, people and the monorail.
+
+**How it was measured.** Where the camera of X1 stood and where it looked was worked out from the black boxes on both columns of the monorail ([7.2](#72-columns)) and three corners of McDonald's, those of X2 and X3 from
+about 20 points of the crossing that were found in X1. Then every dot of a photo was put where it lies on the ground of our city, and so each photo became a plan. The bars were found by their colour, and a straight line laid
+through each side. Against each other all parts are right to about 0.1 m, far from the middle to 0.5 m. The whole can be as far off as the columns are.
+
+- **Bars:** 0.6 m wide, one every 1.13 to 1.29 m. How many and how long: north 16 of 2.9 to 3 m (with a small bend), McDonald's to Lot 10 16 of 2.2 to 2.4 m, WOLO to Plaza Redland 25 of 2.5 m, south 8 and 5 of 4.1 m, west 10
+  and east 10 of 4 to 4.1 m, over the two lanes 4 of 3.7 m and 3 of 3.8 m. The outer bars have a red end, 0.85 m long and round, like French fries in ketchup: not where the diagonal ends at Lot 10, and not over the lanes.
+- **The grey field:** 3.6 × 2.3 m, in the diagonal from McDonald's to Lot 10, with a white figure that walks. North of it three lids in squares of concrete, 1.4 m wide.
+- **Lights and lamps:** ten posts of traffic lights, two with a curved arm of 5 to 6 m. Four black lamp posts, 11 m high, each with four arms.
+- **Seen and left out:** three small lights, 3.2 m high, at the lanes that turn off: (−31.6, 1206), (−25.9, 1199.9), (−48.9, 1263.1). Two low posts at (−26.6, 1200.4) and (−26.05, 1200.5). Yellow signs in the
+  shape of a diamond at (−41.1, 1256.7) and (−20.6, 1239.4). Orange and white barriers. Wires on the lamp posts. McDonald's terrace: steps, plants, a grey wall, three more bars in yellow and red. A place to park behind the hedge
+  of WOLO. Yellow stars and round marks in front of Plaza Redland. A red field on the pavement of Lot 10.
+- **When the real one is painted anew:** change the numbers in `shared/crossing.js`. `tests/crossings.test.js` says whether the kerbs, the bars and the ways still fit together.
 
 ## 13. Pintu D
 
@@ -1088,7 +1117,8 @@ Pictures of visitors: 3.1455718,101.7119535 (February 2020, lane behind the food
     station.jpg` (29 July 2017, night).
   - Lot 10: `Lot 10 and BBMRT entrance D structure (211030).jpg`, `Lot 10 Kuala Lumpur View.jpg` (2017), `Outside Lot 10 Kuala Lumpur 1.jpg` and `2.jpg` (2017),
     `Bukitbintang2.jpg` (about 2004).
-  - Crossing: `Bukit Bintang crossing 20260825.JPG` (25 August 2026, from the roof of Lot 10), `Bukit Bintang junction in 2024 1.jpg`.
+  - Crossing: `Bukit Bintang crossing 20260825.JPG` (25 August 2026, from the roof of Lot 10, **measured**), `View from Lot 10 - Forest in the City to Bukti Bintang junction 1.jpg` (**measured**),
+    `Bukit Bintang junction in 2024 1.jpg`, `… 2.jpg` (**measured**), all three of 4 October 2024.
   - Fahrenheit 88: `Fahrenheit 88.jpg` (2016, whole corner by day), `Fahrenheit88 (230507) 01.jpg`, `Fahrenheit 88 shopping mall night view … 01.jpg`
     (18 January 2026), `Starhill Gallery 20110503.jpg` (the dark tower complete), `Bukit Bintang in Kuala Lumpur, Malaysia - 02.jpg` (12 January 2026).
   - Starhill: `Starhill Gallery (211030).jpg`, `The Starhill (230127).jpg`.

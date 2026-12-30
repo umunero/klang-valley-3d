@@ -45,7 +45,8 @@ instead of 24, in the background.
 - **Rails of raised roads and junctions** end just where another road lies in their way, and go on where it ends (`split()`, `gate()` and `runs()`). In the way is a road that is at most a
   step lower (`STEP`, 40 cm) and not higher than the rail. Before, a rail stood across the other road, or it rose slowly from the floor over up to 60 m, and one could fall down there.
 - **Behind the middle of a junction** a road is in nobody's way: `blocked()` knows which ones end in one. Before, the rail between two junctions close together stopped.
-- **`src/world/plants.js`**: no tree and no grass around the middle of a junction, as far as half the width of its roads.
+- **`src/world/plants.js`**: no tree and no grass around the middle of a junction, as far as half the width of its roads. Nothing grows on streets and paths with a roof either. Both are taken away last, so all
+  other trees stay where they are.
 
 ## When you change something
 
@@ -64,7 +65,7 @@ instead of 24, in the background.
   1 m² (881, 2111; 539, -6329; -17433, 13445) showed no grass in the road on pictures of 28 December.
 - **The gaps beside raised roads** are closed since 30 December 2026, but for 12 places in the whole map: [road-rails.md](road-rails.md). What stays are steps inside of junctions, where the map gives the roads different heights: 739 of more than
   40 cm in the whole map, 11 of them more than 1.35 m. Where one is more than a metre high, a wall that one does not see stands along it.
-- **Between two one-way roads** the strip stays as the map has it, also where it is under a metre wide. In a junction it has no kerb.
+- **Between two one-way roads** the strip stays as the map has it, also where it is under a metre wide. Its kerb goes around its end, see [pavements.md](pavements.md).
 - **Raised roads that lie too close above each other on the map**, about 60 within 6 km: there a rail or the side of the higher one stands in the lower one.
 - **37 raised junctions keep a step of over 25 cm** within 6 km, for example at 3662, 2454 and 3217, -3500: there the map gives their roads different heights.
 - **Side streets without a pavement** have a kink of 10 to 30 cm in the edge at some junctions, for example at 4377, -2263 and -3430, -3067.

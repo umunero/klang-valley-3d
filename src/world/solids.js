@@ -309,7 +309,8 @@ export class Solids {
 
   // Moves a round thing out of the walls, and back from the water. Returns the new place and whether something was hit.
   // from: where it was before. Whatever pushes it, it does not get from there into the water, nor through a wall: where two are closer to each
-  // other than it is wide, each one pushes it through the other. There it stays where it was.
+  // other than it is wide, each one pushes it through the other. There it stays where it was. Only who was caught there from above, see
+  // Player.walk(), gets out, and only to where the floor goes on.
   // Walls go first: the water pushes only who touches none, a little less far than a wall would, and is never the last to push. So between
   // a house and the water nobody gets so close to the wall that they, or their next step, end up behind it.
   push(x, z, r, y0, y1, from = null) {
@@ -332,8 +333,20 @@ export class Solids {
       z += BODY.pz;
       hit = true;
     }
-    if (from && (x !== from.x || z !== from.z) && ((hit && this.through(from.x, from.z, x, z)) || (this.dry(from.x, from.z, x, z) < 1 && this.afoot(x, z, y0, y1)))) return { x: from.x, z: from.z, hit: true };
-    return { x, z, hit };
+    if (!from || (x === from.x && z === from.z)) return { x, z, hit };
+    const wall = hit && this.through(from.x, from.z, x, z) && !(from.caught && this.level(from.x, from.z, x, z, y0 - LEG));
+    return wall || (this.dry(from.x, from.z, x, z) < 1 && this.afoot(x, z, y0, y1)) ? { x: from.x, z: from.z, hit: true } : { x, z, hit };
+  }
+
+  // Does the floor go on from one place to another, without an edge that one could fall off? y: the height of the feet
+  level(x0, z0, x1, z1, y) {
+    return this.floor(x1, z1, y, 0.3) > this.floor(x0, z0, y, 0.3) - 0.7;
+  }
+
+  // Is something round between walls that are closer to each other than it is wide? Then it cannot be pushed free of them, or only through one of them
+  tight(x, z, r, y0, y1) {
+    const p = this.push(x, z, r, y0, y1);
+    return p.hit && (this.through(x, z, p.x, p.z) || this.push(p.x, p.z, r - 0.02, y0, y1).hit);
   }
 
   // Does the short way of the body from one place to another lead through a wall? After push(), which knows how tall it is

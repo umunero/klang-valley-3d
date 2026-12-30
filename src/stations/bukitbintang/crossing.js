@@ -1,8 +1,8 @@
 // The four corners of the crossing of Jalan Bukit Bintang and Jalan Sultan Ismail, except Lot 10 (lot10.js): McDonald's with its
-// giant screens, WOLO, Yayasan Selangor (now Redland), the red tower behind them, the red places for motorbikes, and the traffic lights.
+// giant screens, WOLO, Yayasan Selangor (now Redland), the red tower behind them, and the traffic lights.
 
 import { KIND } from '../../world/build.js';
-import { UP, flat, front, mix } from '../../world/fronts.js';
+import { flat, front, mix } from '../../world/fronts.js';
 import { nameOn, standing } from '../parts.js';
 import { cladding as clad, outside, round, screen } from './helpers.js';
 
@@ -13,24 +13,7 @@ export const PICTURES = {
   redlandParade: { text: 'Redland Parade', ink: '#ffffff', back: '#4aa3d8', w: 340, h: 56, weight: 600 },
 };
 
-// ---------- the crossing (its yellow stripes: shared/stations.js) ----------
-
-// Red ground in front of the stripes, where motorbikes wait: [middle, the way the traffic comes from, width].
-export const ZONES = [[[-37, 1258.9], [0.316, 0.949], 9.6], [[-13.6, 1219.9], [0.807, -0.59], 9.6]];
-
-export function zones(t) {
-  const { b, ground } = t;
-  const lay = (points, up) => flat(b, points.map(([x, z]) => [x, ground(x, z) + up, z]), UP);
-  for (const [[x, z], [dx, dz], wide] of ZONES) {
-    const p = (a, o) => [x + dx * a - dz * o, z + dz * a + dx * o], h = wide / 2;
-    b.use(0xb01f29, KIND.concrete, { night: 0.5 });
-    lay([p(-3.4, -h), p(-3.4, h), p(3.4, h), p(3.4, -h)], 0.07);
-    b.use(0xe8e8e4, KIND.plain, { night: 0.5 });
-    lay([p(-4.1, -h), p(-4.1, h), p(-3.7, h), p(-3.7, -h)], 0.075);
-    // Drivers read it as they come. They look against the way they come from.
-    t.signs.add([p(1.3, h * 0.94), p(1.3, -h * 0.94), p(-1.1, -h * 0.94), p(-1.1, h * 0.94)].map(([u, v]) => t.move(u, ground(u, v) + 0.085, v)), t.part('zone'));
-  }
-}
+// ---------- the houses. The crossing itself: shared/crossing.js ----------
 
 // The round house on the other side (McDonald's): two floors of gold-yellow glass, and above them one giant screen round the corner,
 // about three times as wide as high.
@@ -146,29 +129,49 @@ export function redTower(t, street) {
   for (let i = 1; i < ring.length; i++) { const [p, q] = [ring[i - 1], ring[i]]; flat(t.b, [[p[0], y + 113, p[1]], [q[0], y + 113, q[1]], top], [(p[0] + q[0]) / 2 + 96, 8, (p[1] + q[1]) / 2 - 1062]); }
 }
 
-// Traffic lights: a pole at the kerb with an arm over the road. [x, z, the way the cars go, length of the arm; under 0 it points to the left].
-// Their lamps change by the clock of the city, at night too: see KIND.signal in materials.js. The two on Jalan Sultan Ismail show green while
+// Traffic lights, where they stand in the photos: [x, z, the way the cars go, length of the arm]. The arm is curved, over the road to the right of the drivers. 0: a low
+// post without one. A fifth number: lamps for who comes this way hang on the same post.
+// Their lamps change by the clock of the city, at night too: see KIND.signal in materials.js. Those on Jalan Sultan Ismail show green while
 // those on Jalan Bukit Bintang show red, and the other way round, as at every crossing of the city (life/signals.js).
-export const LIGHTS = [[-41.6, 1265.2, -1.89, 5.2], [-26.4, 1262.1, -1.89, -5.2], [-2, 1219, 2.51, 5.2], [-12, 1207.1, 2.51, -5.2]];
+export const LIGHTS = [
+  [-49.6, 1231.25, -1.89, 5.1], [-49.5, 1236.4, 2.49, 0], // in front of McDonald's
+  [-43.9, 1250.75, 2.49, 6, -1.89], [-47.05, 1254.7, -1.89, 0], // on the island in front of Plaza Redland
+  [-31.5, 1242.2, 1.25, 0], [-39.8, 1218.8, -1.89, 0], // on the two strips
+  [-29.7, 1217.1, 1.25, 0], [-28, 1217.6, 2.49, 0], // on the island in front of WOLO
+  [-21.9, 1235.5, 1.25, 0], [-20.4, 1230.3, 2.49, 0], // in front of Lot 10
+];
 // 0 or 1: which of the two roads that cross here a light belongs to, by the way its cars go.
 export const roadOf = ([, , turn]) => (Math.abs(Math.cos(turn - LIGHTS[0][2])) > 0.7 ? 0 : 1);
 // Red on top, then amber and green: [colour, the number of the lamp].
 const LAMPS = [[0x18ee7c, 3], [0xffa010, 2], [0xff2a16, 1]];
 export function lights(t) {
-  for (const light of LIGHTS) standing(t, light[0], t.ground(light[0], light[1]), light[1], light[2], (o) => {
-    const arm = light[3], road = roadOf(light);
-    const { b } = o, m = t.plain ? 5 : 6;
-    b.use(0x2b2e31, KIND.paint, { night: 0.5 }).tube([0, -0.3, 0], [0, 6.1, 0], 0.11, 0.08, m, false); // one end is in the ground, the other over everybody
-    b.beam([0, 5.9, 0], [0, 6.2, arm], 0.11);
-    for (const [v, low] of [[0, 2.7], [arm, 5.5]]) {
-      b.use(0x1b1c1e, KIND.paint, { night: 0.4 }).box(-0.3, -0.1, low, low + 1.15, v - 0.2, v + 0.2);
-      LAMPS.forEach(([color, lamp], i) => {
-        b.use(color, KIND.signal, { night: 0.5, tint: (lamp + 3 * road) / 255 });
-        const h = low + 0.2 + i * 0.37;
-        flat(b, Array.from({ length: m }, (_, k) => { const a = (k / m) * 6.2832; return [-0.31, h + Math.sin(a) * 0.14, v + Math.cos(a) * 0.14]; }), [-1, 0, 0]);
-      });
-    }
-    o.wall(-0.12, 0, 0.12, 0, -0.5, 6);
-    o.wall(0, -0.12, 0, 0.12, -0.5, 6);
-  });
+  const m = t.plain ? 5 : 6;
+  // The three lamps, so far to the right of the post and so high above the street
+  const lamps = (b, road, v, low) => {
+    b.use(0x1b1c1e, KIND.paint, { night: 0.4 }).box(-0.3, -0.1, low, low + 1.15, v - 0.2, v + 0.2);
+    LAMPS.forEach(([color, lamp], i) => {
+      b.use(color, KIND.signal, { night: 0.5, tint: (lamp + 3 * road) / 255 });
+      const h = low + 0.2 + i * 0.37;
+      flat(b, Array.from({ length: m }, (_, k) => { const a = (k / m) * 6.2832; return [-0.31, h + Math.sin(a) * 0.14, v + Math.cos(a) * 0.14]; }), [-1, 0, 0]);
+    });
+  };
+  for (const light of LIGHTS) {
+    const [x, z, turn, arm, also] = light, y = t.ground(x, z);
+    standing(t, x, y, z, turn, (o) => {
+      const { b } = o, high = arm ? 4.6 : 3.8;
+      b.use(0x8e9498, KIND.steel, { night: 0.5 }).tube([0, -0.3, 0], [0, high, 0], 0.1, 0.08, m, !arm);
+      lamps(b, roadOf(light), 0, 2.6);
+      if (arm) {
+        b.use(0x8e9498, KIND.steel, { night: 0.5 });
+        [[0, high], [0.4, 5.6], [1.4, 6.2], [3, 6.4], [arm, 6.45]].reduce(([v, h], [w, k]) => {
+          b.tube([0, h, v], [0, k, w], 0.08, 0.07, m, false);
+          return [w, k];
+        });
+        lamps(b, roadOf(light), arm, 5.5);
+      }
+      o.wall(-0.12, 0, 0.12, 0, -0.5, 6);
+      o.wall(0, -0.12, 0, 0.12, -0.5, 6);
+    });
+    if (also) standing(t, x, y, z, also, ({ b }) => lamps(b, roadOf([x, z, also]), 0, 2.6));
+  }
 }

@@ -36,6 +36,7 @@ export class Player {
     this.high = 0; // metres above the ground, after a jump
     this.aloft = false; // on a high bridge, or in the air above it?
     this.held = false; // has the water below the bridge stopped the jump at its rail?
+    this.caught = false; // came down between walls that are closer to each other than the body is wide, such as those of a ticket gate?
     this.up = 0; // how far a pavement lifts the feet above the floor below it
     this.solids = null; // what they walk on just now, for their feet, see soles.js
     this.dt = undefined; // the step of the game at this picture, set by the game before it draws (without it the avatar takes the clock)
@@ -45,7 +46,7 @@ export class Player {
   }
 
   place(x, y, z, turn = this.turn) {
-    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, aloft: false, up: NaN, railX: undefined, railZ: undefined }); // up: not known yet
+    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, aloft: false, caught: false, up: NaN, railX: undefined, railZ: undefined }); // up: not known yet
     this.avatar?.reset();
   }
 
@@ -77,6 +78,8 @@ export class Player {
       // Above the water nobody jumps over the rail of a bridge: it counts from the floor on.
       const low = !this.ground && this.held ? this.y - this.high : this.y;
       const nx = this.x + (this.vx * dt) / steps, nz = this.z + (this.vz * dt) / steps;
+      // Who comes down inside a ticket gate has to get out of it again, through its side: push() stops only who walks into a place that is too narrow for them.
+      if (this.caught || (!this.ground && !this.held)) this.caught = solids.tight(this.x, this.z, RADIUS, low + 0.45, this.y + TALL);
       const p = solids.push(nx, nz, RADIUS, low + 0.45, this.y + TALL, this);
       const at = limit ? limit(p.x, p.z, this) : p;
       const f = solids.floor(at.x, at.z, this.y, this.ground ? 0.55 : 0.3);

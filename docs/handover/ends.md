@@ -69,6 +69,8 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
   2 m above the roofs of the huts. How high it really is is not known.
 - **Beside a street on the ground the rail is open** where a way is lower than 1.6 m, as at every ramp of the map, see `gate()`. At -5648, -3150 that is a notch of 70 cm.
 - **Raised roads for cars were open at 21 places** where people come on to them from a footpath. Since 30 December 2026 they are closed, and with them nearly all other gaps between raised roads: [road-rails.md](road-rails.md).
+- **Found with walks at random over the whole map** on 30 December 2026, and older as well: at -10898.3, 8245.1 the rail of a motorway had a gap, and one fell 5.8 m; it is closed now, too. At -1931.8, -374.6 a footbridge of the map goes through the roof
+  over the stairs of the station Sultan Ismail. So one gets on to that roof, and drops 2.7 m at its upper end.
 - **At a very sharp turn** the lower flight still goes through the floor of the upper way beside it. Some ways of the map cross each other too low to walk under: -4361, 18578; -1272, 1365; -11386, 250.
 - **At -1182, 5731** stairs lead down into the side of another ramp, and one can get stuck between the two. It was so before.
 - **The covered way at Abdullah Hukum** has no drawn side at the outside of two sharp bends, only something to bump into: -4263, 4334 and -4267, 4346.

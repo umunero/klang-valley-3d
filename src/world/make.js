@@ -113,6 +113,7 @@ export function* makeTile(tile, job, terrain) {
     out.lawn = lawns(tile, trees, plan.free);
     yield;
     out.lamps = roads.lamps;
+    out.glow = Float32Array.from((tile.crossings ?? []).flatMap(({ lamps }) => lamps.flatMap(([x, z]) => (x >= tile.ox && z >= tile.oz && x < tile.ox + TILE && z < tile.oz + TILE ? [x - tile.ox, z - tile.oz] : []))));
     out.lifts = roads.lifts;
     out.tops = roads.tops;
     out.graph = roads.graph;

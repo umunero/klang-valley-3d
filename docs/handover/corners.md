@@ -4,7 +4,7 @@ Where raised stairs met a footbridge at a bend, the stairs ended square and the 
 the doors of raised stations there was a slit of 30 cm. Who pressed into the corner there fell 6 to 8 m. Both are closed now, the corners in the whole city. The map files are the same as before: it is done when a tile
 is built.
 
-It is [pull request 151](https://github.com/umunero/klang-valley-3d/pull/151) and builds on the ends of raised ways: [ends.md](ends.md). What is left stands [there](ends.md#what-is-left), too.
+It is [pull request 151](https://github.com/umunero/klang-valley-3d/pull/151), joined with the newest `main` as [154](https://github.com/umunero/klang-valley-3d/pull/154), and builds on the ends of raised ways: [ends.md](ends.md). What is left stands [there](ends.md#what-is-left), too.
 
 ## What it brought
 
@@ -58,7 +58,8 @@ The price, in 144 tiles within 6 km: 1 % more triangles for the streets of a til
 
 - Who walks off an edge on to a lower flight of the same bridge is held by its rail as well. At full speed people flew over it.
 - Nobody slips through below a step that is too high for the feet.
-- Two walls that are closer to each other than the body is wide do not push somebody through one of them.
+- Two walls that are closer to each other than the body is wide do not push somebody through one of them. Only who came down from above between them, as after a jump on to a ticket gate, gets out through one, and only to where the floor goes on:
+  `caught` in `walk()`, `tight()` and `level()` in `solids.js`. The leader added that, see [below](#joined-and-tested-on-30-december-2026).
 
 ## When you change something
 
@@ -82,3 +83,35 @@ The price, in 144 tiles within 6 km: 1 % more triangles for the streets of a til
 - 45 views before and after, by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/corners-town.json --out=check-results/corners.jpg`, with `--hour=23` or `--level=lowest`. And 304 small views
   of the corners close to stations.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
+
+## Joined and tested on 30 December 2026
+
+"Join 151", the owner said. The leader brought it together with the newest `main`, that is with [147](https://github.com/umunero/klang-valley-3d/pull/147) to [150](https://github.com/umunero/klang-valley-3d/pull/150),
+[152](https://github.com/umunero/klang-valley-3d/pull/152) and [153](https://github.com/umunero/klang-valley-3d/pull/153). 152 changed the same file of the streets. Three places clashed, and at each both sides stayed.
+
+**One thing was wrong.** The new rule that nobody is pushed through a wall also held everybody who came down from above between two walls that are too close to each other: on a ticket gate, a bench, a low wall. They could not walk away any more,
+only jump. The avatar was let down on every low wall of all 175 stations, 57,000 places, and tried to walk away in twelve directions:
+
+| | `main` | 151 alone | joined |
+| --- | ---: | ---: | ---: |
+| Places where he does not get away by walking | 549 | 4,314 | **549** |
+
+The 549 are the same ones as before, nearly all of them between rows of narrow boxes 90 cm high. One more jump helps there.
+
+**Walks at random,** with the real walk, the same starts and the same random numbers for both:
+
+| | `main` | joined |
+| --- | ---: | ---: |
+| On footbridges and raised stairs of the whole map, 5,599 walks of 12 s, walking and running without jumps: he goes off one and falls more than 1.6 m | 635 | **2** |
+| In all stations, 5,600 walks of 20 s, now and then with a jump, which can lead over a rail: he comes down more than 1.35 m | 1,108 | 1,069 |
+| he gets through a wall | 236 | 110 |
+| he is stuck for good | 0 | 0 |
+
+The two that are left were there before: a gap in the rail of a motorway, closed since then ([road-rails.md](road-rails.md)), and the roof over the stairs of the station Sultan Ismail, see [what is left](ends.md#what-is-left). At seven more places he only goes down the high first step of stairs,
+which stands there, too.
+
+**Also checked:** all 3,063 tests, the build, all 175 stations: nothing new. 45 views before and after, by day, by night and as weak devices see them. All five Pintu of the MRT station Bukit Bintang down and up, walking on "medium"
+and running on "lowest": he always arrives, never dark, never stuck. All eleven rows of stripes of the new crossing there, both ways: he always arrives. Six real stairs at stations with the picture of the city: no fall.
+In the street before Lot 10 there is 0.1 % more to draw, on "medium" and on "lowest".
+
+**Seen, and left as it is:** on weak devices a slit of 3 cm in the rail at the very sharp turn at -28885, 13695, and at Hang Tuah a small notch at the foot of the pillar beside the door, where the bridge lies 15 cm higher than the hall.

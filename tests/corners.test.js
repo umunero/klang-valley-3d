@@ -246,6 +246,25 @@ test('nobody is pushed through a rail by the wall opposite', () => {
   }
 });
 
+test('who comes down from above inside a ticket gate gets out of it by walking', () => {
+  // 1.5 m long and 1 m high. Its two sides are closer to each other than the body is wide
+  for (const wide of [0.08, 0.26, 0.42]) for (const how of [{}, { run: true }, { run: true, dt: 0.05 }]) for (const z of [-0.06, 0, 0.06]) for (const side of [-1, 1]) {
+    if (Math.abs(z) > wide / 2) continue;
+    const box = [[5, -wide / 2, 6.5, -wide / 2], [5, wide / 2, 6.5, wide / 2], [5, -wide / 2, 5, wide / 2], [6.5, -wide / 2, 6.5, wide / 2]].map((w) => [...w, 5, 6]);
+    const { x, z: end } = go(made([[0, -3, 12, 3, 5]], box), 5, [[5.8, z], [5.8, side * 2.5]], 2, { ...how, up: 0.8 });
+    assert.ok(Math.abs(end) > wide / 2 + 0.3, `${wide} m between its sides: from ${z} he got to ${x.toFixed(2)}, ${end.toFixed(2)}`); // on the side that is nearer
+  }
+});
+
+test('who comes down on the wall at the edge of a bridge gets back on to the bridge, and not off it', () => {
+  const solids = made([[0, -3, 12, 3, 5]], [[0, 2.8, 12, 2.8, 4.5, 6.05], [0, 3, 12, 3, 4.5, 6.05]]); // 20 cm thick
+  for (const how of [{}, { run: true }, { run: true, dt: 0.05 }]) for (const z of [2.84, 2.9, 2.96]) for (const up of [0.3, 0.55]) {
+    const out = go(solids, 5, [[6, z], [6, 6]], 2, { ...how, up }), back = go(solids, 5, [[6, z], [6, 0]], 2, { ...how, up });
+    assert.ok(!out.fall && Math.abs(out.y - 5) < 0.01 && out.z < 3, `pressing outwards from ${z} he got to ${out.z.toFixed(2)}, ${out.y.toFixed(2)} up`);
+    assert.ok(back.z < 1, `on the way back from ${z} he got only to ${back.z.toFixed(2)}`);
+  }
+});
+
 test('nobody slips through below a step that is too high for the feet', () => {
   // The next floor is 60 cm higher, and only the ground lies below it
   const solids = made([[0, -2, 5, 2, 5], [5, -2, 10, 2, 5.6]], []);
