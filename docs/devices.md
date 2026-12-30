@@ -221,8 +221,57 @@ the small pictures. The other numbers are counted as before, so they can be comp
 
 An iPhone gave the reason. Its picture of the KLCC park had 53/34/0 in brackets, on a laptop it is 88/63/0 (brightness, contrast, share of black). The view turns there all the time, and a laptop gets
 54/34/0 to 56/39/0 when it has turned a third less. So on the phone most likely about 3 seconds had passed without a picture after it arrived. With the pictures held back for 3.2 s, the old check said
-nearly the same on a laptop as on the phone: 60 a second, 99 % even, longest wait 33 ms. Nobody has seen it on the phone itself. **Open:** one more run on an iPhone, with the new line. If the picture does
-stand still there, `drawn()` in `src/city.js` may have stopped waiting for the graphics chip too early (after 3.5 s).
+nearly the same on a laptop as on the phone: 60 a second, 99 % even, longest wait 33 ms. On the same day the owner ran the new check on the iPhone, and it does show a pause. How long it was is not
+known here.
+
+**What held the picture back.** When the graphics chip meets a program for the first time, its driver has to work, and the picture stands still. That happens although the browser has made the program in
+the background before. At the KLCC park it came four times in a row, just after the light went on: once for each famous building that one sees far away (Sultan Abdul Samad Building, National Mosque,
+Thean Hou, Batu Caves). A driver remembers the programs, so a laptop shows this only at the first visit.
+
+**What is different now:**
+
+- Each of these programs holds only the surfaces that its things have, so it takes less time, see `richMaterial()` in `src/world/materials.js`.
+- The famous buildings that one sees from a place come with the last details of the start, and in the dark of a jump. So do the programs of the cars in the jam.
+- Those that would be less than five dots high are left out: from the KLCC park a phone no longer draws Thean Hou, the stadium of Bukit Jalil and Sunway Pyramid, 5, 11 and 15 km away.
+- Whatever else is new waits up to 3 s for a moment in which nobody walks, or in which something covers the city: `quiet()` in `src/world/programs.js`. For somebody who never stops one
+  comes after the other, about every 0.8 s. The next programs are made meanwhile.
+- The check names what the chip met while the picture stood still: `KLCC park 1.2 s dark and 3.1 s still (new: rich-model-negara)`.
+
+Measured on the laptop, with the screen and the level of the iPhone, and all programs new for the driver. The slow driver is Vulkan, the usual one of Chrome on Windows is Direct3D.
+
+| Driver | | KLCC park: dark | Standing still after that | Bukit Bintang: dark | Standing still after that | All details after |
+| --- | --- | --- | --- | --- | --- | --- |
+| slow | before | 4.6 s | 3.9 s, in four pieces | 6.9 s | nothing | 16.0 s |
+| slow | now | 0.8 s | nothing | 5.5 s | nothing | 20.5 s |
+| usual | before | 0.9 s | 0.7 s | 3.6 s | 0.5 s | 19.7 s |
+| usual | now | 0.9 s | nothing | 3.1 s | 0.4 s | 17.8 s |
+
+The work is not gone, it comes at a better time: between the first look and the last details the picture now stands still for 4.2 to 6.6 s in all, before it was 2 s. Nobody touched anything in this test,
+and then every moment is a quiet one. The 0.4 s at Bukit Bintang are the glass of the platform doors in the MRT station, also in a quiet moment.
+
+**Mended on 31 December 2026, when it was joined.** At first whoever waited for a quiet moment held up all others behind. A device with two or four processors makes only one or two programs at a
+time, and there somebody who walked at once and never stopped got the arrow and the trains much too late. Now they wait in a line of their own, and the famous buildings far away no longer go before
+the fronts of the houses. The table above is from before that; the laptop has not run it again. This one was measured in the cloud, where the processor draws: every time is longer than on a real
+device, and only good to compare.
+
+| Seconds after the first picture, on "medium", for somebody who never stops | Before | At first | Now |
+| --- | --- | --- | --- |
+| Two processors: real fronts of the houses | 0.7 | 19.3 | 3.8 |
+| Two processors: the arrow that leads | 15.7 | 22.2 | 4.9 |
+| Two processors: trains with their glass | 13.3 | 43.3 | 15.0 |
+| Two processors: all details | 18.9 | 53.8 | 23.9 |
+| Eight processors: the arrow that leads | 4.0 | 2.1 | 1.2 |
+| Eight processors: trains with their glass | 3.6 | 9.5 | 12.2 |
+| Eight processors: all details | 5.2 | 14.8 | 20.8 |
+
+Nobody needs a train in these seconds: from the start in the park the nearest entrance of a station is 290 m away, and after a jump the missing programs come in the dark, as before. For somebody who
+stands still all details are there after the same time (18.5 s, at first 18.3 s), and the fronts of the houses come first again (0.8 s, at first 4.3 s). A jump is as quick as it was at first. A browser that
+cannot make programs in the background makes all of them before the start: that does not take longer than before (first picture after 7.5 s, before 7.7 s), and all famous buildings are there after 3 s, not after 14 s.
+
+Checked with both versions: nine places on "medium" and on "lowest", and 18 pictures inside the station Bukit Bintang. No surface looks different. The only thing that is missing is what 161 leaves out on purpose:
+from 260 m above the KLCC park one could see the red roof of the Thean Hou temple, 21 dots.
+
+**Open:** whether that is all on an iPhone. One more run of the check there tells it. If the picture still stands still and the text names nothing new, the cause is another one.
 
 ## Imitated devices
 

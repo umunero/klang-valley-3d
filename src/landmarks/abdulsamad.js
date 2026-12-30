@@ -1157,6 +1157,7 @@ if (k >= 20) {
 
 export default {
   id: 'abdulsamad',
+  surfaces: ['tile', 'concrete', 'steel', 'louver', 'glass', 'stone', 'gold'],
   near,
   far,
   solids,

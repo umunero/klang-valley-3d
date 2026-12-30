@@ -1,8 +1,12 @@
-# What is done and what is not (30 December 2026)
+# What is done and what is not (31 December 2026)
 
 ## Summary
 
 On 25 December 2026 several sessions on three devices built this version at the same time, and the leader joined it.
+
+**New: the picture no longer stands still at a new place** (30 December 2026, after a check on the owner's iPhone had shown a pause at the KLCC park; [161](https://github.com/umunero/klang-valley-3d/pull/161), joined by the leader on 31 December 2026 in [164](https://github.com/umunero/klang-valley-3d/pull/164), not yet in `main`).
+When the graphics chip meets something new, the picture stops for a moment. Now that comes with the last details of the start, in the dark of a jump, or while nobody walks, and for somebody who never stops one
+by one, with pauses between. On a laptop with a slow driver the picture stood still for 3.9 s at the KLCC park, now not at all. How it works, all numbers and what the leader mended: [devices.md](devices.md#at-a-new-place). Not known: an iPhone.
 
 **New: the MRT station Bukit Bintang, inside.** The owner knows the station and found that the old one was "all wrong". It was built anew after a film, a cross-section of the engineers
 and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
@@ -126,9 +130,9 @@ track, and near Putrajaya Sentral the KLIA Transit comes down evenly below two b
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
-[places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real). **The second street is built, too, and waits for the owner's yes ([162](https://github.com/umunero/klang-valley-3d/pull/162)):** Jalan Sultan, across from
+[places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real). **The second street is built, too** (in `main` and online since 31 December 2026, 0:28, [162](https://github.com/umunero/klang-valley-3d/pull/162)): Jalan Sultan, across from
 the same entrance, up to the gate of Petaling Street, after a drawing that the owner said yes to ("Build plan 1", 30 December 2026). Eight houses, a food front, the gate with golden tiles and its curved roof, crossings of small stones, lamps, lights, and the covered walkway at Entrance A. Looked at by day and by night, on the
-levels "medium" and "lowest", beside the photos. Not checked: a real phone, and how smoothly it runs. See [places/jalansultan.md](places/jalansultan.md); the drawing is in `main` ([159](https://github.com/umunero/klang-valley-3d/pull/159)).
+levels "medium" and "lowest", beside the photos. Not checked: a real phone, and how smoothly it runs. See [places/jalansultan.md](places/jalansultan.md).
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
@@ -246,7 +250,7 @@ levels "medium" and "lowest", beside the photos. Not checked: a real phone, and 
 
 ## How it was checked
 
-- `npm test`: 3,127 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 3,142 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 globalThis.document ??= { hidden: false };
 globalThis.requestAnimationFrame ??= (fn) => setTimeout(fn, 1);
 const { Programs } = await import('../src/world/programs.js');
-const { kinds } = await import('../src/world/shade.js');
+const { kinds, tune } = await import('../src/world/shade.js');
 
 // A chip that needs `slow` ms for every program. asked: the names of the surfaces in the order in which their programs were asked for.
 function chip({ behind = true, slow = 2 } = {}) {
@@ -97,4 +97,79 @@ test('a program that is gone again, or one that fails, keeps no surface invisibl
   await other.programs.finish();
   assert.equal(wrong.mock.callCount(), 1);
   assert.ok(leaf.visible, 'an error with another program does not keep it invisible');
+});
+
+test('the arrow that leads people is there before the trains', async () => {
+  kinds.clear();
+  const { programs, asked } = chip();
+  programs.later(surface('room'), surface('train'));
+  programs.later(surface('arrow'));
+  await programs.finish();
+  assert.deepEqual(asked, ['arrow', 'room', 'train']);
+});
+
+test('what somebody needs now comes before all others, also when it was asked for earlier', async () => {
+  kinds.clear();
+  const { programs, asked } = chip(), tower = surface('tower'), all = Array.from({ length: 12 }, (_, i) => programs.make(surface(`front ${i}`)));
+  all.push(programs.make(tower));
+  assert.equal(programs.make(tower, true), all.at(-1), 'it is not made twice');
+  await Promise.all(all);
+  assert.equal(asked.length, 13);
+  assert.ok(asked.indexOf('tower') < 5, `only what was on its way already came before it: ${asked.join(', ')}`);
+  programs.make(tower, true); // it is there already
+  assert.equal(programs.jobs.length, 0);
+});
+
+test('who walks around does not see the picture stand still: the first use of a program waits for a better moment, but not for ever', async () => {
+  kinds.clear();
+  const { programs, drawn } = chip(), pause = (ms) => new Promise((done) => setTimeout(done, ms)), painted = (name) => tune(surface(name), name, { color: `// ${name}` });
+  let walks = true, dark = false;
+  Object.assign(programs, { calm: true, unseen: () => dark || !walks });
+  const tower = programs.make(painted('tower'));
+  await programs.make(surface('arrow')); // a small one that three.js brings: nobody notices it
+  await pause(300);
+  assert.deepEqual(drawn, ['arrow']);
+  walks = false;
+  await tower;
+  assert.deepEqual(drawn, ['arrow', 'tower']);
+  // Somebody who never stops
+  walks = true;
+  const from = performance.now();
+  await programs.make(painted('hill'));
+  assert.ok(Math.abs(performance.now() - from - 3000) < 900, `${Math.round(performance.now() - from)} ms`);
+  // A jump, see places.js: what is missing at the new place does not even wait until the screen is dark, and all others go on then.
+  const train = painted('train'), late = programs.make(painted('mosque'));
+  programs.later(train);
+  programs.finish();
+  const jump = performance.now();
+  await programs.hurry();
+  assert.ok(drawn.includes('train') && performance.now() - jump < 900, `${Math.round(performance.now() - jump)} ms`);
+  dark = true;
+  await late;
+  assert.ok(performance.now() - jump < 900, `${Math.round(performance.now() - jump)} ms`);
+  assert.deepEqual(drawn.slice().sort(), ['arrow', 'hill', 'mosque', 'tower', 'train']);
+});
+
+test('nobody stands behind those that wait, however few programs are made side by side, and for somebody who never stops they come one by one', async () => {
+  kinds.clear();
+  const { programs, asked, drawn } = chip(), names = ['tower', 'hill', 'mosque', 'station'], at = [], from = performance.now(), past = () => performance.now() - from;
+  Object.assign(programs, { calm: true, unseen: () => false });
+  const all = names.map((name) => programs.make(tune(surface(name), name, { color: `// ${name}` })).then(() => at.push(past())));
+  await programs.make(surface('arrow'));
+  assert.ok(past() < 900, `the arrow after ${Math.round(past())} ms`);
+  assert.deepEqual([asked.length, drawn], [5, ['arrow']], 'all programs are made, but only the arrow was used');
+  await Promise.all(all);
+  assert.deepEqual(drawn.slice(1).sort(), names.sort());
+  at.forEach((ms, i) => assert.ok(ms >= 3000 + i * 750 && ms < 3900 + i * 1000, `number ${i + 1} after ${Math.round(ms)} ms`));
+});
+
+test('it is known which surfaces the graphics chip met between two moments', async () => {
+  kinds.clear();
+  const { programs } = chip(), street = tune(surface('street'), 'road', { color: '' }), from = performance.now();
+  await programs.make(street);
+  const between = performance.now();
+  await new Promise((done) => setTimeout(done, 5));
+  await programs.make(surface('plain'));
+  assert.deepEqual(programs.met(from, between), ['road']);
+  assert.deepEqual(programs.met(between, performance.now()), ['MeshBasicMaterial']);
 });

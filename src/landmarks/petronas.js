@@ -498,6 +498,7 @@ function walk(floor, c, P, F, n, inner) {
 
 export default {
   id: 'petronas',
+  surfaces: ['tile', 'steel', 'panel', 'glass', 'stone'],
 
   near(b) {
     for (const c of TOWERS) {

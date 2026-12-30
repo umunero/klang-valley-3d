@@ -16,6 +16,7 @@ import { CLOSED } from '../src/stations/bukitbintang/under.js';
 import { womenDoors } from '../src/stations/bukitbintang/women.js';
 import { Build, KIND } from '../src/world/build.js';
 import { flicker } from './flicker.js';
+import { holds, used } from './material.js';
 
 await import('./looks.js');
 const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
@@ -48,6 +49,26 @@ test('if the graphics chip refuses the program of one of these surfaces, there i
   assert.deepEqual(await look([0, 1, 2, 3]), [['usual', 'usual', 'usual'], 'glass']);
   const [rooms, pane] = await look([2]);
   assert.ok(rooms[0] === asked[0] && rooms[1] === asked[1] && rooms[2] === 'usual' && pane === asked[3]);
+});
+
+test('the program of each surface holds what its triangles have, and no more', () => {
+  const [{ material, geometry: { attributes: { aInfo }, index, groups } }, ...panes] = s.inner.own;
+  groups.forEach(({ start, count }, n) => {
+    assert.deepEqual(holds(material[n]), used(Array.from({ length: count }, (_, i) => [aInfo.getX(index.getX(start + i)), 0, 0, 0]).flat()), `surface ${n}`);
+  });
+  for (const pane of panes) assert.deepEqual(holds(pane.material), used(pane.geometry.attributes.aInfo.array));
+});
+
+test('and so the one for the doors of all platforms', () => {
+  const all = new Set(['steel']); // the usual doors, see leafShape() in stations.js
+  for (const draw of new Set(stations.list.map((q) => q.own?.file.room?.leaf).filter(Boolean))) {
+    for (const plain of [false, true]) {
+      const b = new Build();
+      draw({ b, g: new Build(), plain, moves() {}, stays() {} });
+      used(b.info).forEach((name) => all.add(name));
+    }
+  }
+  assert.deepEqual(holds(stations.leaf), [...all].sort());
 });
 
 test('the hall, the platforms and the steel round the escalators have a surface each, and each triangle has the right one', () => {

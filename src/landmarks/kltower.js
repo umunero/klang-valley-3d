@@ -710,6 +710,7 @@ function farTower(b, ground) {
 
 export default {
   id: 'kltower',
+  surfaces: ['tile', 'ribs', 'concrete', 'steel', 'louver', 'glass', 'paint', 'stone', 'gold'],
 
   near(b, { ground, glass }) {
     plinth(b, ground);

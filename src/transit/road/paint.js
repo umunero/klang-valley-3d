@@ -65,7 +65,7 @@ if (gloss > 0.2) {
   glow += uSunPower * sunLeft * (pow(hit, 90.0) * 0.45 + pow(hit, 9.0) * 0.025) * gloss;
 }`;
 
-export const solid = richMaterial('standing', { top: 'uniform vec3 uSunPower;', color: COLOUR, light: LIGHT });
+export const solid = richMaterial('standing', { surfaces: [], top: 'uniform vec3 uSunPower;', color: COLOUR, light: LIGHT });
 // The panes are in the list twice, see glazed() in shapes.js: first only those that look away from the viewer are drawn, then those that look at them.
 export const glass = glassMaterial('standing', { first: 'if (gl_FrontFacing == (vInfo.y < 0.5)) discard;\n' });
 for (const material of [solid, glass]) material.userData.later = true; // their programs are made when somebody comes near, see standing.js

@@ -912,6 +912,7 @@ function farStairs(b, gnd) {
 
 export default {
   id: 'negara',
+  surfaces: ['tile', 'steel', 'louver', 'glass', 'stone', 'gold'],
 
   near(b, { ground, glass }) {
     b.move = move;

@@ -929,4 +929,4 @@ const paint = /* glsl */ `
   if (kind != ${SCREEN}) glow += diffuseColor.rgb * vec3(0.34, 0.62, 1.25) * uNight * (0.12 + vInfo.y / 255.0 * 1.15);
 `;
 
-export default { id: 'bluemosque', near, far, solids, paint };
+export default { id: 'bluemosque', near, far, solids, paint, surfaces: ['steel', 'paint', 'gold'] };

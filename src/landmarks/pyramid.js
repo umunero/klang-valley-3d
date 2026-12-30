@@ -884,6 +884,7 @@ if (k >= 20) {
 
 export default {
   id: 'pyramid',
+  surfaces: ['steel', 'glass', 'stone', 'gold'],
   near,
   far,
   solids,
