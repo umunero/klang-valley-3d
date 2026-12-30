@@ -94,8 +94,8 @@ test('below the rear bumper one sees the whole end of the silencer, both mud fla
   // From where the photo from behind was taken. The floor of the body is higher there than that of the car in the city, which hid all this
   const eye = [-7.4, 1.05, 0], to = (p) => { const d = p.map((v, i) => v - eye[i]), far = Math.hypot(...d), hit = first(car, eye, d.map((v) => v / far)); return hit && { x: eye[0] + (d[0] / far) * hit.away, kind: hit.piece.corners[0].kind }; };
   for (const [what, p, from, till] of [
-    ['the end of the silencer, left', [-1.51, 0.3, 0.352], -1.56, -1.44], ['the end of the silencer, right', [-1.51, 0.3, 0.488], -1.56, -1.44], ['the end of the silencer, below', [-1.51, 0.275, 0.42], -1.56, -1.4],
-    ['the left mud flap', [-1.43, 0.33, -0.66], -1.46, -1.4], ['the right mud flap', [-1.43, 0.33, 0.6], -1.46, -1.4], ['the axle', [-1.14, 0.25, -0.2], -1.19, -1.1], ['the stub in the middle', [-1.14, 0.2, -0.031], -1.17, -1.11],
+    ['the end of the silencer, left', [-1.51, 0.3, 0.352], -1.56, -1.44], ['the end of the silencer, right', [-1.51, 0.33, 0.504], -1.56, -1.44], ['the end of the silencer, below', [-1.51, 0.275, 0.42], -1.56, -1.4],
+    ['the left mud flap', [-1.43, 0.29, -0.66], -1.46, -1.4], ['the right mud flap', [-1.43, 0.29, 0.62], -1.46, -1.4], ['the axle', [-1.14, 0.255, -0.4], -1.19, -1.1], ['the stub in the middle', [-1.14, 0.2, -0.031], -1.17, -1.11],
   ]) { const hit = to(p); assert.ok(hit?.kind === 42 && hit.x > from && hit.x < till, `${what}: surface ${hit?.kind} at x ${hit?.x.toFixed(3)}`); }
   // The bumper ends in a round corner before the wheel, not in a point: its lowest place lies 2 cm further back
   const low = (x) => { for (let y = 0.25; y < 0.5; y += 0.001) { const hit = first(car, [x, y, 3], [0, 0, -1]); if (hit?.piece.corners[0].kind === PAINT) return y; } return null; };
