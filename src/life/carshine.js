@@ -26,11 +26,14 @@ vec3 carSky(vec3 r, float rough) {
 `;
 // The same for a car that stands alone in an open place: no houses. What it has around are the trees in the picture uTrees (dev/trees.js), or nothing while that is empty. The picture is a round wall, away metres
 // from the car, seen from its middle at the height eye: once around from left to right, and from low to top metres upwards.
-export const TREE_WALL = { away: 60, low: -3, top: 15, eye: 1.2 };
+export const TREE_WALL = { away: 60, low: -3, top: 29, eye: 1.2 };
 const wall = (v) => TREE_WALL[v].toFixed(2);
 export const CAR_FIELD = /* glsl */ `
+#define TREES
 uniform vec3 uSunPower;
 uniform sampler2D uTrees;
+vec3 sunIs = vec3(0.0, 1.0, 0.0); // the way to the sun: uSun, which is only known further down
+float high = 0.9; // how far above the ground the place lies that mirrors
 vec3 skyLight(vec3 d);
 vec3 carSun(vec3 r, vec3 way) {
   float hit = max(dot(r, way), 0.0);
@@ -42,12 +45,16 @@ vec4 treesAt(vec3 d, float blur) {
   return textureLod(uTrees, vec2(atan(d.z, d.x) / 6.2831853 + 0.5, (up - ${wall('low')}) / ${(TREE_WALL.top - TREE_WALL.low).toFixed(2)}), blur);
 }
 vec3 carSky(vec3 r, float rough) {
-  float soft = 0.03 + rough * 0.3;
+  float soft = 0.03 + rough * 0.3, flat1 = max(length(r.xz), 1e-3), toSunside = dot(r.xz / flat1, normalize(sunIs.xz + 1e-5));
   vec3 up = skyLight(normalize(vec3(r.x, max(r.y, 0.03), r.z))), far = skyLight(normalize(vec3(r.x, 0.03, r.z)));
-  vec4 trees = rough < 0.2 ? treesAt(vec3(r.x, max(r.y, 0.004), r.z), 1.5 + rough * 14.0) : treesAt(vec3(r.x, 0.07 * length(r.xz), r.z), 7.0);
-  if (rough >= 0.2) trees *= (1.0 - smoothstep(0.13 - soft, 0.13 + soft, r.y)) / max(trees.a, 0.5);
-  // The yard: in the light far away, in the shade of the car itself right below.
-  vec3 road = (uSunPower * 0.03 * sunLeft + far * 0.17) * (1.0 - 0.7 * smoothstep(0.1, 0.9, -r.y)) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05;
+  up *= mix(vec3(1.0), vec3(0.62, 0.8, 1.0), smoothstep(0.0, 0.6, r.y)); // a clear morning: high up the sky is darker and bluer than over the city
+  if (rough < 0.2) up += uSunPower * 1.2 * exp(-5.4 * acos(clamp(dot(r, sunIs), -1.0, 1.0))); // and around the sun it is very bright
+  vec4 trees = rough < 0.2 ? treesAt(vec3(r.x, max(r.y, 0.004), r.z), 1.5 + rough * 14.0) : treesAt(vec3(r.x, 0.1 * flat1, r.z), 7.0);
+  if (rough >= 0.2) trees *= (1.0 - smoothstep(0.27 - soft, 0.27 + soft, r.y)) / max(trees.a, 0.5);
+  // The yard. On the side of the sun it is darker close to the car, which hides half of the sky there. On the other side lies the shade of the car, about as wide as the car is high.
+  float out1 = max(high, 0.05) * flat1 / max(-r.y, 0.01), lit = mix(1.0 - 0.7 * smoothstep(0.25, 0.95, -r.y), max(0.28, smoothstep(0.75, 1.35, out1 / (1.25 * max(-toSunside, 0.05)))), smoothstep(-0.1, -0.3, toSunside));
+  // Seen against the sun it is darker than with the sun behind one: its grains turn their dark sides to the eye.
+  vec3 road = uSunPower * vec3(0.142, 0.134, 0.138) * lit * mix(1.05, 0.55, smoothstep(-0.4, 0.8, toSunside)) + far * 0.13 * (1.0 - 0.6 * smoothstep(0.2, 0.9, -r.y)) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05;
   return mix(road, up * (1.0 - trees.a) + trees.rgb, smoothstep(-soft, soft, r.y)) * mix(0.35, 1.0, skyLeft);
 }
 `;
@@ -153,25 +160,25 @@ export const PLAIN_TOP = `uniform vec3 uSunPower;\n${CAR_SHINE}`;
 export const carLight = (skin, way, bowl, fine = false) => /* glsl */ `
 if (coat + mirror + flake > 0.001) {
   vec3 skin = ${skin};
-  float facingUs = clamp(-dot(dir, wn), 0.0, 1.0);
-  float edge = pow(1.0 - facingUs, 4.0);
+${fine ? '  high = skin.y;\n' : ''}  float facingUs = clamp(-dot(dir, wn), 0.0, 1.0);
+  float edge = pow(1.0 - facingUs, ${fine ? '3.5' : '4.0'});
   vec3 r = reflect(dir, wn);
   float hit = max(dot(r, uSun), 0.0);
   ${fine ? 'thin = smoothstep(0.3, 0.9, length(fwidth(wn)));\n  vec3 sun = uSunPower * sunLeft * (1.0 - 0.9 * thin);' : 'vec3 sun = uSunPower * sunLeft;'}
   if (flake > 0.001) {
     // Metal flakes in the paint: they mirror all around in the colour of the car, bright where one looks straight at them and dark towards the edges.
-    vec3 all = carSky(normalize(r + wn * 0.35), 0.6) * (0.4 + 1.1 * facingUs * facingUs);
+    vec3 all = ${fine ? 'carSky(normalize(r + wn * 0.25), 0.4) * 0.82' : 'carSky(normalize(r + wn * 0.35), 0.6) * (0.4 + 1.1 * facingUs * facingUs)'};
     float size = length(fwidth(skin)) * ${fine ? '2200.0' : '900.0'};
     float spark = pow(hash(floor(skin * ${fine ? '2200.0' : '900.0'}) + 40.0), 14.0) * (1.0 - smoothstep(0.6, 2.2, size))${fine ? ' * 0.3' : ''};
     glow += diffuseColor.rgb * flake * (all * (1.0 + spark * 1.6) + sun * (${fine ? '' : 'pow(hit, 7.0) * 0.3 + '}spark * pow(hit, 3.0) * 0.8));${fine ? `
     // In the sun they are brighter than white cloth where they mirror it, and that fades fast to all sides: so on the photos a grey car is nearly white above the strip of its doors and dark below it. A grey one loses its tint there
     float most = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), least = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-    glow += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.7 * least / max(most, 1e-4)) * flake * (1.0 - mirror) * sun * 6.0 * exp(-3.2 * acos(min(hit, 1.0))) * max(dot(wn, uSun), 0.0);` : ''}
+    glow += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.7 * least / max(most, 1e-4)) * flake * (1.0 - mirror) * sun * (1.9 * exp(-pow(acos(min(hit, 1.0)) / 0.95, 3.2)) + 3.0 * exp(-7.0 * acos(min(hit, 1.0)))) * max(dot(wn, uSun), 0.0);` : ''}
     diffuseColor.rgb *= 1.0 - ${fine ? '0.88' : '0.68'} * flake; // what shines like cloth
   }
   if (mirror > 0.001) {
     glow += diffuseColor.rgb * mirror * (carSky(r, 0.12) + sun * pow(hit, 60.0) * 1.5);
-    diffuseColor.rgb *= 1.0 - 0.75 * mirror;
+    diffuseColor.rgb *= 1.0 - ${fine ? 'mix(0.75, 1.12, smoothstep(0.5, 0.8, mirror))' : '0.75'} * mirror; // chrome has no light of its own
   }
   if (lens > 0.5) {
     vec2 way = ${way};
@@ -182,7 +189,7 @@ if (coat + mirror + flake > 0.001) {
   }
   // The coat keeps some of the light from the paint below.
   diffuseColor.rgb *= 1.0 - 0.2 * coat;
-  if (coat > 0.001) glow += coat * ((lens > 0.5 ? 0.05 : 0.1) + 0.9 * edge) * (carSky(r, 0.0) + ${fine ? '(1.0 - 0.9 * thin) * (lens > 0.5 ? 0.4 : 1.0) * ' : ''}carSun(r, uSun));
+  if (coat > 0.001) glow += coat * (${fine ? '0.05 + 0.95 * edge' : '(lens > 0.5 ? 0.05 : 0.1) + 0.9 * edge'}) * (carSky(r, 0.0) + ${fine ? '(1.0 - 0.9 * thin) * (lens > 0.5 ? 0.4 : 1.0) * ' : ''}carSun(r, uSun));
 }
 `;
 

@@ -8,7 +8,7 @@ import { BONE, BONES } from '../src/life/carparts.js';
 // open: what has to be open for it. m: the car in MODELS, j: its joints from movingShape().
 
 export const PLACES = {
-  corner: () => ({ turn: 0.62, up: 0.2 }),
+  corner: () => ({ turn: 0.62, up: 0.07 }),
   front: () => ({ turn: 0, up: 0.05 }),
   side: () => ({ turn: Math.PI / 2, up: 0.05 }),
   back: () => ({ turn: Math.PI, up: 0.05 }),
@@ -30,7 +30,7 @@ export const PLACES = {
   cabin: (m) => ({ turn: Math.PI - 0.35, up: 0.3, at: [-0.35, m.height * 0.75, 0], see: 1.9 }),
   bed: (m) => ({ turn: Math.PI - 0.5, up: 0.75, at: [-m.length / 2 + 0.9, 0.6, 0], see: 2.6 }),
   engine: (m, { small }) => ({ turn: 0.45, up: small ? 0.35 : 0.62, at: [m.length / 2 - (small ? 0.15 : 0.6), m.height * 0.5, 0], see: 1.7, open: 'bonnet' }),
-  apart: () => ({ turn: 0.72, up: 0.16 }), // taken apart: see yard.js, there the whole is bigger
+  apart: () => ({ turn: 0.72, up: 0.13 }), // taken apart: see yard.js, there the whole is bigger
   pieces: () => ({ turn: 0.72, up: 0.36 }), // the engine taken apart
   boot: (m, { bed }) => ({ turn: Math.PI - 0.25, up: bed ? 0.7 : 0.4, at: [-m.length / 2 + 0.35, m.height * 0.5, 0], see: 2.1, open: 'lid' }),
 };
