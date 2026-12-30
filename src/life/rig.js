@@ -59,6 +59,7 @@ const LONG = L1 + L2 - 0.002; // a leg is never quite straight
 const LEG = 0.9, ANKLE = 0.085, HIP = 0.092; // from the hip joint and from the ankle to the floor, and from the middle to a hip joint
 const STILL = 0.894; // so high the hips are over the feet of somebody who stands
 const UP = 16; // how quickly the hips come up again after a long step
+const ROOM = 0.24; // an ankle never comes nearer to the hip
 const TOES = 0.7, HEELS = -1.25; // so far the toes bend up when the heel leaves the ground, and so far that goes when a leg is too short
 const SEAT = 0.4, UNDER = 0.1; // the seats of the trains are 0.43 m high and give way a little; so much of the body is below the hip joint
 const THIGH = 1.5; // how far the thighs of somebody who sits go forward, in radians, if the legs are long enough for the feet to stand on the floor
@@ -142,6 +143,7 @@ export class Rig {
     this.slope = 0; // so how steep it is
     this.mx = this.mz = 0; // how fast the body goes over the ground, softly
     this.last = NaN; // where the legs were in their cycle
+    this.stands = this.front = 0; // for how much of its cycle a foot stands, and how much of that lies ahead of the body
     this.fast = 0; // how much of their run is as fast as they can
     this.rough = 0; // there are steps under the feet (0 to 1)
     this.drop = this.dropV = 0; // so much lower are the hips because a foot is far away, and how fast that changes
@@ -173,8 +175,11 @@ export class Rig {
 
   // The legs: where the feet are, how high the hips go over them, and the angles that this makes. Gives how much higher the body is than when it stands with straight legs.
   legs(dt, p, g, r, air, sit, squat, apart, hipZ, roll, yaw) {
-    const { go, feet: f, away, soles, size } = this, step = p.step ?? 0, v = (p.speed ?? 0) / size, slope = this.slope, turn = p.turn ?? 0;
-    const fast = (this.fast = r * smooth(5, 9.5, v)), cycle = 2 / (p.rate || rate(v, r, slope)), way = v * cycle, stands = share(v, r, slope, way), front = ahead(r, slope);
+    const { go, feet: f, away, soles, size } = this, step = p.step ?? 0, v = (p.speed ?? 0) / size, slope = p.solids && p.ground ? soles.slope : this.slope, turn = p.turn ?? 0;
+    const fast = (this.fast = r * smooth(5, 9.5, v)), cycle = 2 / (p.rate || rate(v, r, slope)), way = v * cycle;
+    // Whoever turns brakes and has another slope before them, all at once: the legs change their rhythm softly then.
+    const by = p.solids && p.ground && !soles.fresh && soles.turned > 0.01 ? 1 - Math.exp((-12 * dt) / soles.turned) : 1;
+    const stands = (this.stands += (share(v, r, slope, way) - this.stands) * by), front = (this.front += (ahead(r, slope) - this.front) * by);
     for (let i = 0; i < 2; i++) go.q[i] = phase(step, i);
     // As long as nothing is known of the ground: where the feet of somebody are who goes straight on
     const wide = lerp(WIDE - 0.026 * this.wide, lerp(NARROW, 0.052, r), g) + 0.036 * apart, out = lerp(OUT * (1 - this.wide), 0.07, g);
@@ -221,7 +226,7 @@ export class Rig {
       go.grip = own ? p.grip : 10;
       go.turn = own && (p.toX || p.toZ) ? turnTo(turn, Math.atan2(p.toZ, p.toX)) : 0;
       soles.walk(dt, p, go);
-      base = soles.body - ((p.up || 0) - (p.soft || 0)) / size;
+      base = soles.body;
       for (let i = 0, k = 0; i < 2; i++, k += 8) {
         const { now, air: s, big, lean } = soles.feet[i], q = go.q[i], dx = now.x - p.x, dz = now.z - p.z;
         const x = (dx * go.c + dz * go.s) / size, y = (now.y - p.y) / size, z = (dz * go.c - dx * go.s) / size, face = turnTo(turn, now.face);
@@ -271,7 +276,7 @@ export class Rig {
       this.hip(i, hipZ);
       const s = f[i * 8 + 7], far = (soles.feet[i].far = s ? 0 : down - this.most(i, HEELS));
       if (!s) need = Math.max(need, far);
-      else if (p.solids && s > 0.35) need = Math.max(need, (down - this.lands(i, standing(0, r, fast, slope) * g)) * smooth(0.35, 1, s));
+      else if (p.solids && s > 0.35) need = Math.max(need, (down - base - this.lands(i, standing(0, r, fast, slope) * g)) * smooth(0.35, 1, s));
     }
     need *= (1 - air) * (1 - sit);
     if (this.last !== this.last || !p.solids) this.drop = need;
@@ -299,11 +304,24 @@ export class Rig {
         f[k + 4] = lo;
         f[k + 5] = clamp(-lo, 0, TOES);
       }
-      if (soles.feet[i].air === 0) soles.feet[i].lean = f[k + 4];
       this.ankle(i, f[k + 4], f[k + 5]);
+      // Does it stand so high that the leg has no room above it, its heel stays down.
+      if (!f[k + 7] && f[k + 4] < 0 && this.ey > down + this.jy - ROOM) {
+        let lo = f[k + 4], hi = 0;
+        for (let n = 0; n < 7; n++) {
+          const mid = (lo + hi) / 2;
+          this.ankle(i, mid, clamp(-mid, 0, TOES));
+          if (this.ey > down + this.jy - ROOM) lo = mid;
+          else hi = mid;
+        }
+        f[k + 4] = hi;
+        f[k + 5] = clamp(-hi, 0, TOES);
+        this.ankle(i, hi, f[k + 5]);
+      }
+      if (soles.feet[i].air === 0) soles.feet[i].lean = f[k + 4];
       // Somebody who sits has the feet on the floor before the seat. In the air one knee is up and one leg behind.
       const x = lerp(lerp(this.ex, this.seat, sit), i ? -0.316 : 0.106, air), y = lerp(lerp(this.ey, ANKLE, sit) - down, LEG - (i ? 0.712 : 0.687), air), z = lerp(lerp(this.ez, side * 0.11, sit), side * 0.11, air);
-      this.leg(i, x, Math.min(y, this.jy - 0.24), z, lerp(f[k + 3], side * 0.05, Math.max(air, sit)), lerp(lerp(f[k + 4] + f[k + 6], 0, sit), -0.3, air), lerp(f[k + 5], 0, Math.max(air, sit)));
+      this.leg(i, x, Math.min(y, this.jy - ROOM), z, lerp(f[k + 3], side * 0.05, Math.max(air, sit)), lerp(lerp(f[k + 4] + f[k + 6], 0, sit), -0.3, air), lerp(f[k + 5], 0, Math.max(air, sit)));
     }
     this.last = step;
     for (let i = 0; i < 2; i++) this.under(i, p, air, sit);

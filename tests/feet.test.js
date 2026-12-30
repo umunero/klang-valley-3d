@@ -141,11 +141,11 @@ test('where the lowest steps of a stair lie under the land, the shoes stand on t
   }
 });
 
-// A stair of 14 m, or a ramp (high: 0), with level ground before and behind it, and somebody who walks on it. slope: of the floor, high: of a step.
+// A stair of 14 m, or a ramp (high: 0), with level ground before and behind it, and somebody who walks on it. slope: of the floor, high: of a step, wide: to each side.
 const LONG = 14, FROM = 6, FRAME = 1 / 60;
-function stair(slope, high) {
+function stair(slope, high, wide = 3) {
   const b = new Build(), rise = LONG * slope, n = high ? Math.round(rise / high) : 0, floors = [];
-  if (n) b.steps(FROM, FROM + LONG, 0, rise, -3, 3, high);
+  if (n) b.steps(FROM, FROM + LONG, 0, rise, -wide, wide, high);
   for (const [x0, y0, x1, y1] of [[-70, 0, FROM, 0], [FROM, 0, FROM + LONG, rise], [FROM + LONG, rise, 40, rise]]) floors.push(x0, -30, y0, x1, -30, y1, x1, 30, y1, x0, -30, y0, x1, 30, y1, x0, 30, y0);
   const mine = new Solids({ terrain: { at: () => -50 }, tiles: new Map(), near: [] });
   mine.add(10, 0, 90, [], floors, [], [], [], [], whole(underfoot(b, 0, 0, 0, { floors })).steps);
@@ -237,17 +237,17 @@ const level = stair(0, 0), steps = stair(0.63, 0.17), WAYS = [
   ['walking', level, east(0.5), { from: -60 }], ['running', level, east(1), { from: -60 }], ['as fast as he can', level, east(1, true), { from: -66 }],
   ['walking, stopping', level, (t) => ({ y: t % 2.3 < 1.2 ? 0 : 0.5 }), { from: -60 }], ['running, stopping', level, (t) => ({ y: t % 2.3 < 1.2 ? 0 : 1 }), { from: -60 }],
   ['walking, turning', level, (t) => ({ y: 0.5, yaw: Math.floor(t / 0.83) * 1.9 }), { from: -20 }], ['running in a circle', level, (t) => ({ y: 1, yaw: t * 2.4 }), { from: -20 }],
-  ['up a ramp', stair(0.12, 0), east(0.5), { from: 1 }], ['up a stair', steps, east(0.5), { from: 1, seconds: 14 }], ['down a stair', steps, west(0.5), { from: 24, turn: Math.PI, seconds: 14 }], ['along a stair', steps, (t) => ({ y: 0.5, yaw: t % 3 < 1.5 ? 0.4 : -2.7 }), { from: 12, turn: 1.2 }],
+  ['up a ramp', stair(0.12, 0), east(0.5), { from: 1 }], ['up a stair', steps, east(0.5), { from: 1, seconds: 14 }], ['down a stair', steps, west(0.5), { from: 24, turn: Math.PI, seconds: 14 }], ['stopping on a stair', steps, (t) => ({ y: t % 2.1 < 1 ? 0 : 0.5 }), { from: 4, seconds: 14 }],
 ];
+
+// How far the shoes that stand move from picture to picture. They roll over the heel, the ball or the tip: one of these stays where it is.
+const slid = (all) => all.slice(1).flatMap(({ stands, shoes }, k) => [0, 1].filter((i) => stands[i] && all[k].stands[i]).map((i) => Math.min(...PLACES.map((_, n) => Math.hypot(...[0, 1, 2].map((r) => shoes[i][n][r] - all[k].shoes[i][n][r]))))));
+// How much the hips change their speed from picture to picture, in the world: so much further they are than they would be without that.
+const jumps = (all) => all.slice(2).map(({ y, hips }, k) => Math.abs(y + hips - 2 * (all[k + 1].y + all[k + 1].hips) + all[k].y + all[k].hips));
 
 test('a shoe that stands does not slide', (t) => {
   for (const [what, ground, input, more] of WAYS) {
-    const all = play(ground, input, more), slides = [];
-    for (let k = 1; k < all.length; k++) for (let i = 0; i < 2; i++) {
-      // It rolls over the heel, the ball or the tip: one of them stays where it is.
-      if (all[k].stands[i] && all[k - 1].stands[i]) slides.push(Math.min(...PLACES.map((_, n) => Math.hypot(...[0, 1, 2].map((r) => all[k].shoes[i][n][r] - all[k - 1].shoes[i][n][r])))));
-    }
-    slides.sort((a, b) => a - b);
+    const all = play(ground, input, more), slides = slid(all).sort((a, b) => a - b);
     const most = slides.at(-1), nearly = slides[Math.floor(slides.length * 0.97)], none = all.filter(({ stands }) => !stands[0] && !stands[1]).length / all.length;
     t.diagnostic(`${what}: ${(mean(slides) * 1000).toFixed(2)} mm a picture, 97 of 100 under ${(nearly * 1000).toFixed(1)} mm, at most ${cm(most)}; no shoe on the ground ${(none * 100).toFixed(0)} % of the time`);
     assert.ok(mean(slides) < 0.0006 && nearly < 0.006 && most < 0.04, `${what}: ${cm(nearly)}, at most ${cm(most)}`);
@@ -258,9 +258,32 @@ test('a shoe that stands does not slide', (t) => {
 
 test('and the body does not jerk', (t) => {
   for (const [what, ground, input, more] of WAYS) {
-    const all = play(ground, input, more), jerks = all.slice(2).map(({ hips }, k) => Math.abs(hips - 2 * all[k + 1].hips + all[k].hips)), most = Math.max(...jerks), usual = Math.sqrt(mean(jerks.map((v) => v * v)));
+    const jerks = jumps(play(ground, input, more)), most = Math.max(...jerks), usual = Math.sqrt(mean(jerks.map((v) => v * v)));
     t.diagnostic(`${what}: the hips ${cm(usual)}, at most ${cm(most)}`);
     assert.ok(usual < 0.007 && most < 0.05, `${what}: ${cm(usual)}, at most ${cm(most)}`);
+  }
+});
+
+// The legs know a stair before the body is on it. Until 29 December 2026 they did not: the hips sank by up to 34 cm before the first step down, and the shoes slid.
+test('where a stair begins and where it ends, the hips stay up and go on softly, and no shoe slides', (t) => {
+  for (const up of [true, false]) for (const [how, y, low, soft] of [['walking', 0.5, 0.56, 0.7], ['running', 1, 0.5, 1.4]]) for (const [where, x] of [['foot', FROM], ['head', FROM + LONG]]) {
+    const far = y < 1 ? 3.2 : 5.5, runs = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => play(steps, (up ? east : west)(y), { from: x + (up ? -1 : 1) * (far + i * (y < 1 ? 0.17 : 0.34)), turn: up ? 0 : Math.PI, seconds: y < 1 ? 4.2 : 3 }));
+    const near = runs.map((all) => all.filter((q, k) => k > 40 && Math.abs(q.x - x) < 1.4)), hips = Math.min(...near.flat().map((q) => q.hips)), jump = mean(near.map((all) => Math.max(...jumps(all)))) / FRAME, slides = Math.max(...near.flatMap(slid));
+    const deep = Math.max(...near.flat().flatMap(({ shoes }) => shoes.map((f) => -Math.min(0, ...f.map(over(steps.seen)))))), what = `${how} ${up ? 'up' : 'down'}, at its ${where}`;
+    t.diagnostic(`${what}: the hips never under ${cm(hips)}, their speed jumps by ${cm(jump)} a second; a shoe slides ${cm(slides)}, and is ${cm(deep)} in a step, at most`);
+    assert.ok(hips > low && jump < soft && slides < 0.015 && deep < 0.08, what);
+  }
+});
+
+test('whoever turns on a stair, in any direction, does not squat, slide or step into it', (t) => {
+  const wide = stair(0.63, 0.17, 25);
+  for (const [how, y] of [['walking', 0.5], ['running', 1]]) {
+    // At first in one of 12 directions, and every 1.3 s round, or by a right angle
+    const all = Array.from({ length: 24 }, (_, i) => play(wide, (s) => ({ y, yaw: -(i * 0.5236 + Math.floor(s / 1.3) * (i < 12 ? Math.PI : Math.PI / 2)) - Math.PI / 2 }), { from: 12 + (i % 5) * 0.061, turn: i * 0.5236, seconds: 5.4 }).slice(30));
+    const part = (list, p) => list.sort((a, b) => a - b)[Math.floor((list.length - 1) * p)], hips = all.flat().map((q) => q.hips), lowest = Math.min(...hips), low = part(hips, 0.01), slides = all.flatMap(slid), usual = mean(slides), nearly = part(slides, 0.97), jump = part(all.flatMap(jumps), 0.999);
+    const deep = all.flat().flatMap(({ shoes }) => shoes.map((f) => -Math.min(0, ...f.map(over(wide.seen))))), often = deep.filter((v) => v > 0.03).length / deep.length;
+    t.diagnostic(`${how}: the hips never under ${cm(lowest)}, 99 of 100 over ${cm(low)}, they jump by ${cm(jump)}; a shoe slides ${(usual * 1000).toFixed(2)} mm a picture, 97 of 100 under ${cm(nearly)}; more than 3 cm in a step in ${(often * 100).toFixed(1)} % of the pictures`);
+    assert.ok(lowest > 0.38 && low > 0.55 && jump < 0.06 && usual < 0.0006 && nearly < 0.0055 && often < 0.018, how);
   }
 });
 
