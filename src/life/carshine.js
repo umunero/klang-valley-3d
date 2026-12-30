@@ -121,19 +121,21 @@ export const PLAIN_TOP = `uniform vec3 uSunPower;\n${CAR_SHINE}`;
 
 // Goes into the light of richMaterial(). skin: GLSL for the place on the car in metres, which moves with it. way: the cosine and sine of the direction of the car.
 // bowl: the reflector of a head lamp, see lampInside(); vM is its size then.
-export const carLight = (skin, way, bowl) => /* glsl */ `
+// fine: the car is looked at from near by. On an edge that is thinner than a dot of the picture one dot would mirror the sky and the next one the road, a row of dashes: there all of them get the same
+// soft light. Needs a number thin above it, and a carSky() that knows it.
+export const carLight = (skin, way, bowl, fine = false) => /* glsl */ `
 if (coat + mirror + flake > 0.001) {
   vec3 skin = ${skin};
   float facingUs = clamp(-dot(dir, wn), 0.0, 1.0);
   float edge = pow(1.0 - facingUs, 4.0);
   vec3 r = reflect(dir, wn);
   float hit = max(dot(r, uSun), 0.0);
-  vec3 sun = uSunPower * sunLeft;
+  ${fine ? 'thin = smoothstep(0.3, 0.9, length(fwidth(wn)));\n  vec3 sun = uSunPower * sunLeft * (1.0 - 0.9 * thin);' : 'vec3 sun = uSunPower * sunLeft;'}
   if (flake > 0.001) {
     // Metal flakes in the paint: they mirror all around in the colour of the car, bright where one looks straight at them and dark towards the edges.
     vec3 all = carSky(normalize(r + wn * 0.35), 0.6) * (0.4 + 1.1 * facingUs * facingUs);
     float size = length(fwidth(skin)) * 900.0;
-    float spark = pow(hash(floor(skin * 900.0) + 40.0), 14.0) * (1.0 - smoothstep(0.6, 2.2, size));
+    float spark = pow(hash(floor(skin * 900.0) + 40.0), 14.0) * (1.0 - smoothstep(0.6, 2.2, size))${fine ? ' * 0.3' : ''};
     glow += diffuseColor.rgb * flake * (all * (1.0 + spark * 1.6) + sun * (pow(hit, 7.0) * 0.3 + spark * pow(hit, 3.0) * 0.8));
     diffuseColor.rgb *= 1.0 - 0.68 * flake;
   }
@@ -150,7 +152,7 @@ if (coat + mirror + flake > 0.001) {
   }
   // The coat keeps some of the light from the paint below.
   diffuseColor.rgb *= 1.0 - 0.2 * coat;
-  if (coat > 0.001) glow += coat * ((lens > 0.5 ? 0.05 : 0.1) + 0.9 * edge) * (carSky(r, 0.0) + carSun(r, uSun));
+  if (coat > 0.001) glow += coat * ((lens > 0.5 ? 0.05 : 0.1) + 0.9 * edge) * (carSky(r, 0.0) + ${fine ? '(1.0 - 0.9 * thin) * (lens > 0.5 ? 0.4 : 1.0) * ' : ''}carSun(r, uSun));
 }
 `;
 

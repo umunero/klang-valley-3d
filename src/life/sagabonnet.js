@@ -42,7 +42,7 @@ const lines = (coarse) => (x) => {
   const [, , , ridge, across] = along(PROFILE, x), foot = ridge + across, end = at(BEND, x);
   return coarse ? [ridge * 0.5, ridge, foot] : [ridge * 0.2, ridge * 0.4, ridge * 0.6, ridge * 0.8, ...[-FOLD, HARD - FOLD, 1 + FOLD - HARD, 1 + FOLD].map((u) => ridge + across * u), mix(foot, end, 0.3), mix(foot, end, 0.6)];
 };
-const DEEP = [1, 0.7, 0.42, 0.18]; // the round front edge, by shares of its depth
+const DEEP = [1, 0.75, 0.52, 0.32, 0.15]; // the round front edge, by shares of its depth
 
 // clip(piece, along): the part of a piece where along(point) is more than 0. base(x, z): how high the flat pieces of the body are there
 export function bonnetOf({ clip, base }) {
@@ -54,7 +54,8 @@ export function bonnetOf({ clip, base }) {
     const nose = at(NOSE, z), u = 1 - (nose - x) / ROUND;
     if (u <= 0) return [x, sheet(x, z)];
     const x0 = nose - ROUND, y0 = sheet(x0, z), y3 = at(LOW, z), a = ROUND * 0.55, v = 1 - u, curve = (p0, p1, p2, p3) => v * v * v * p0 + 3 * v * v * u * p1 + 3 * v * u * u * p2 + u * u * u * p3;
-    return [curve(x0, x0 + a, nose + 0.0065, nose), curve(y0, y0 + ((y0 - sheet(x0 - 0.004, z)) / 0.004) * a, y3 + 0.012, y3)];
+    const out = 1 - soft((z - 0.39) / 0.26); // in the middle a lip hangs over the panel, towards the lamps it runs out
+    return [curve(x0, x0 + a, nose + mix(0.0065, 0.0604, out), nose), curve(y0, y0 + ((y0 - sheet(x0 - 0.004, z)) / 0.004) * a, y3 + mix(0.012, -0.014, out), y3)];
   };
   // How far it moves there, and less and less beyond that line
   const shift = (x, side) => {

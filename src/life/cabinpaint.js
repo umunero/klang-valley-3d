@@ -46,10 +46,14 @@ vec3 herring(vec2 p, float px) {
 `;
 // In place of carSky() of carshine.js, which gets the name openSky(): the engine mirrors the open bonnet above it, not the sky behind that. at, way: GLSL for the place on the car and the cosine and sine of its direction.
 // uHood: where the bonnet turns, and the way in which it points.
-export const HOOD_TOP = 'uniform vec4 uHood, uTint;\nbool underHood = false;\nvec3 carSky(vec3 r, float rough);\n';
+export const HOOD_TOP = 'uniform vec4 uHood, uTint;\nbool underHood = false;\nfloat thin = 0.0;\nvec3 carSky(vec3 r, float rough);\n';
 export const hoodSky = (at, way) => /* glsl */ `
 vec3 carSky(vec3 r, float rough) {
   vec3 seen = openSky(r, rough);
+  if (thin > 0.0) seen = mix(seen, 0.5 * (openSky(normalize(vec3(r.x, 0.6, r.z)), 0.6) + openSky(normalize(vec3(r.x, -0.25, r.z)), 0.6)), thin); // see carLight()
+  // Over the Klang Valley the sky is pale on most days. With the blue one above the yard a silver car would be a blue car
+  float pale = dot(seen, vec3(0.3, 0.5, 0.2));
+  seen = mix(seen, vec3(pale), 0.62 * smoothstep(0.0, 0.35, (seen.b - seen.r) / (seen.b + 1e-4)));
   if (!underHood || uHood.w < 0.0) return seen; // shut, or taken away
   vec2 d = vec2(r.x * ${way}.x + r.z * ${way}.y, r.y), h = uHood.xy - ${at}.xy;
   float z = r.z * ${way}.x - r.x * ${way}.y, turn = d.x * uHood.w - d.y * uHood.z;

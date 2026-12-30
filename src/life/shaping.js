@@ -1,7 +1,7 @@
 // Tools to build things with round shapes in code: what is turned, bent, padded or poured into a mould. For sagaparts.js and sagacabin.js; the city never loads them.
 // Places are [x, y, z] in metres, forward is +x, up is +y, the right side is +z. A pen is a Pen of carshapes.js.
 
-import { Pen, add, carriesShade, cross, dot, eased, sub, unit } from './carshapes.js';
+import { Pen, add, carriesShade, cross, dot, eased, spread, sub, unit } from './carshapes.js';
 
 export const TURN = Math.PI * 2, UP = [0, 1, 0], RIGHT = [0, 0, 1], LEFT = [0, 0, -1], AHEAD = [1, 0, 0];
 
@@ -18,6 +18,16 @@ export class Twin extends Pen {
     const flip = ([x, y, z]) => [x, y, -z];
     this.out.part(this.right).face(mat, pts, n, uv);
     this.out.part(this.left).face(mat, pts.map(flip).reverse(), n && (Array.isArray(n[0]) ? n.map(flip).reverse() : flip(n)), uv && [...uv].reverse());
+    return this;
+  }
+}
+
+// Like a Twin, but what has another surface on the left side gets that there
+export class Pair extends Twin {
+  face(mat, pts, n = null, uv = null) {
+    const flip = ([x, y, z]) => [x, y, -z];
+    this.out.part(this.right).face(mat, pts, n, uv);
+    this.out.part(this.left).face(mat.twin ?? mat, pts.map(flip).reverse(), n && (Array.isArray(n[0]) ? n.map(flip).reverse() : flip(n)), uv && [...uv].reverse());
     return this;
   }
 }
@@ -252,4 +262,22 @@ export function write(pen, mat, on, far, u, v, size, text, wide = size * 0.13) {
     const lines = Array.isArray(SIGNS[sign][0][0]) ? SIGNS[sign] : [SIGNS[sign]];
     for (const line of lines) stroke(pen, mat, on, far, line.map(([a, b]) => [u + (i - (all.length - 1) / 2) * step + (a - 2) * k, v + (b - 3) * k]), wide);
   });
+}
+
+// Something that runs along the car: at each place its middle, the way up and the way out. form: its outline [up, out] from below to above, or a function of the number of the place.
+//   of: the surface of the piece that begins at a place of that outline. ends: so far on it goes flat into the wall. lean: how much further its upper edge reaches at the first and at the last place, on one metre.
+export function moulding(pen, mat, places, form, { of = null, ends = [0.002, 0.002], lean = [0, 0] } = {}) {
+  const many = places.length, along = (i) => unit(sub(places[Math.min(many - 1, i + 1)].o, places[Math.max(0, i - 1)].o)), shape = (i) => (form instanceof Function ? form(i) : form);
+  const ring = (i, on = 0, foot = false) => { const { o, up, out } = places[i], w = along(i), tilt = i === 0 ? lean[0] : i === many - 1 ? lean[1] : 0, list = shape(i), low = Math.min(...list.map(([, h]) => h)); return list.map(([v, h]) => add(add(add(o, up, v), out, foot ? low : h), w, on + v * tilt)); };
+  const rings = places.map((_, i) => ring(i));
+  if (ends[0]) rings.unshift(ring(0, -ends[0], true));
+  if (ends[1]) rings.push(ring(many - 1, ends[1], true));
+  const way = places.reduce((sum, { out }) => add(sum, out), [0, 0, 0]);
+  loft(pen, mat, rings, { closed: false, out: way, of });
+}
+
+// One flat piece with a light of its own at each corner. The corners may go either way round: it looks where its light says
+export function lit(pen, mat, pts, ways, uv = null) {
+  const right = dot(spread(pts), ways[0]) > 0, turn = (list) => (right || !list ? list : [...list].reverse());
+  pen.face(mat, turn(pts), turn(ways), turn(uv));
 }

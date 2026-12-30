@@ -69,7 +69,7 @@ export class Pen {
     this.g = glass;
     this.b.more = [0, 0, 0, 0];
     this.g.more = [0, 0, 0, 0];
-    this.bowls = []; // the reflectors of the head lamps: x, y, z, half the width, half the height, how far their cover reaches as a share of that, and whether it is clear
+    this.bowls = []; // the reflectors of the head lamps: x, y, z, half the width, half the height, how far their cover reaches as a share of that, and whether it is clear (2 and more: see sagalamps.js)
     this.place();
     this.part(PART.body);
   }
@@ -127,7 +127,7 @@ export class Pen {
       if (bowl) {
         const [x, y, z, w, h, , clear] = bowl;
         b.more = [...this.move([x, y, z * side]), this.keeps ? a[3] : 0]; // keeps: the parts of carparts.js, where a lamp can be taken out
-        uv = pts.map(() => [w + (clear ? 1 : 0), h]);
+        uv = pts.map(() => [w + Number(clear ?? 0), h]);
       }
     }
     let normal = n;
@@ -1648,7 +1648,7 @@ function panelsOf(parts) {
 //   body (x, z). If they are not the same everywhere: how much the lower heights are those at the wheel, how high the upper edge is, and how far
 //   the edge looks aside.
 //   levels: a height, or how far below the upper edge, and how far the bumper steps back there, ahead and aside. Two numbers in place of one: at the end of the
-//   car and at the wheel. wheel(y): where it ends at the wheel. hole: the air intake or the place of the number plate, deep: so far it goes in
+//   car and at the wheel. A function in their place tells for each place of bend where the level lies. wheel(y): where it ends at the wheel. hole: the air intake or the place of the number plate, deep: so far it goes in
 //   near by, own: near by its paint is whole, and the car cuts its opening itself, see mouth(). lamp: an indicator, own: the same for that, see socket().
 //   joined: its upper edge is the first or last row of the ribbon and runs on over the joint to the wheel arch. So bend has as many points as both, and one more.
 //   zip: the corners of that edge lie elsewhere than those of the line below it. Near by each of them meets the nearest one on the other line, not the one with the same number: pieces that run
@@ -1658,17 +1658,19 @@ function panelsOf(parts) {
 //   crease: the level where a step ends that runs along the whole bumper. Its paint has a light of its own, so its two edges stay sharp all the way.
 //   lip: near by the lowest strip is black. It looks down, and as paint its edge caught the sky: a row of light dots.
 //   groove: near by a dark line runs along this level, as along the gap of a door. The strip of paint right below it looks down: it has no shine, or it is a row of light dots.
+//   black: the strip right below this level is black.
 function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arches, joints, body }) {
   const dark = (pts, out) => {
     const real = pts.filter((p, k) => spot(p) !== spot(pts[(k + 1) % pts.length]));
     if (real.length > 2) pen.look(TRIM, real, out);
   };
   const across = (line, out) => line.slice(1).forEach((p, k) => dark([line[k], p, mirror(p), mirror(line[k])], out([line[k][0], line[k][1], 0])));
-  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, zip, ledge, fade, crease, lip, groove, bend, levels }, i) => {
+  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, zip, ledge, fade, crease, lip, groove, black, bend, levels }, i) => {
     const step = fade ? (p) => (Math.abs(p[2]) < ledge - 0.02 ? 'ledge' : Math.abs(p[2]) < ledge + 0.02 ? 'end' : '') : 'ledge', next = fade && kept(bend)[1 + kept(bend).findIndex((p) => p[1] === ledge)]?.[1];
     const seam = joined && [...rows.at(i ? -1 : 0), ...joints[i], arches[i].at(-1)];
     const edge = bend.map(([x, z]) => [x, z]).sort((p, q) => p[0] - q[0]), points = kept(bend), all = kept(levels);
     const rise = all.map(([h, less, narrow], k) => points.map((point, j) => {
+      if (h instanceof Function) return h(j);
       const [x, z, front, tx, tz, share = 0, upper = all.at(-1)[0], aside = 1 - front] = point.slice(0, -1);
       if (k === all.length - 1) return seam ? seam[j] : [tx, upper, tz];
       const both = (v, t = share) => (Array.isArray(v) ? mix(v[0], v[1], t) : v); // at the end of the car and at the wheel
@@ -1695,6 +1697,7 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
       if (lod < 2 && hole && y0 >= hole.low && y1 <= hole.high && z <= hole.z) return near && hole.own ? PAINT : near && hole.deep ? null : hole.mat;
       if (near && lip && r === 1) return TRIM;
       if (near && groove && all[r][0] === groove) return SHADED;
+      if (black && all[r][0] === black) return TRIM;
       return lod < 2 && lamp && !(near && lamp.own) && y1 === lamp.y && z === lamp.z ? BLINK : PAINT;
     };
     const folded = (r, c) => {
@@ -2383,15 +2386,16 @@ function sagaOutside(pen, { spec: { dressed }, lod, near, on, ribbon, rows, fron
   };
   // The head lamps go a little round the corner, then come the clear ones. Beside the open grille of the dressed car a black frame closes the nose; the glass begins on it
   if (near) {
+    // Those of the dressed car are drawn in sagalamps.js. Here only the skin of its nose is closed behind them
     if (dressed) {
-      const [low, high] = [rows[front - 1], rows[front]].map((r) => [0.349, r[2][2]].map((z) => mix3(r[1], r[2], (z - r[1][2]) / (r[2][2] - r[1][2]))));
-      black.add(TRIM, [low[0], low[1], high[1], high[0]]);
-      pen.ends.push([low[0], low[1], high[1]], [low[0], high[1], high[0]]);
+      const [low, high] = [rows[front - 1], rows[front]].map((r) => [mix3(r[1], r[2], (0.349 - r[1][2]) / (r[2][2] - r[1][2])), r[2], r[3]]);
+      for (const i of [1, 2]) pen.ends.push([low[i - 1], low[i], high[i]], [low[i - 1], high[i], high[i - 1]]);
+    } else {
+      lens([[0.65, 0.607], [0.65, 0.717], ...rounded(0.392, 0.65, 0.607, 0.717, 0.014).slice(6)], 0.005);
+      glass(4, 0, 1, 0.156, 0.02);
+      glass(5, 0.15, 1, 0.85, 0.85);
+      glass(6, 0, 0.8, 0.85, 0.85);
     }
-    lens(dressed ? [[0.65, 0.6045], [0.65, 0.7195], ...rounded(0.3775, 0.65, 0.6045, 0.7195, 0.006).slice(6)] : [[0.65, 0.607], [0.65, 0.717], ...rounded(0.392, 0.65, 0.607, 0.717, 0.014).slice(6)], 0.005);
-    glass(4, dressed ? 0.17 : 0, 1, ...(dressed ? [0.85, 0.85] : [0.156, 0.02]));
-    glass(5, dressed ? 0 : 0.15, 1, 0.85, 0.85);
-    glass(6, 0, 0.8, 0.85, 0.85);
   } else {
     glass(2, 0, 1, 0.95, 0.05);
     glass(3, 0, 1, 0.85, 0.85);
@@ -2447,8 +2451,15 @@ function sagaFront(pen, body, black, nose, dressed) {
   const skin = (z, y) => skinX(pen, SAGA, 1, z, y), panel = (z, y) => mix(sagaPanel(0, y)[0], sagaPanel(0.36, y)[0], z / 0.36), edge = ([a, b, c]) => [[-0.1, a[1]], [b[2], b[1]], [0.356, mix(b[1], c[1], (0.356 - b[2]) / (c[2] - b[2]))]];
   if (!dressed) body.open(1, [...edge(nose[0]), ...backwards(edge(nose[1]))], () => {}); // the panel hides the nose of the body, and through its slots one looks further in. The ledge below it stays.
   if (!dressed) for (const ring of [[[0.031, 0.6315], [0.352, 0.6315], [0.352, 0.6525], [0.041, 0.6525]], [[0.017, 0.605], [0.351, 0.605], [0.351, 0.625], [0.026, 0.625]]]) mouth(pen, black, panel, ring, { back: () => 1.975, roll: [0.0025, 0.004] });
-  mouth(pen, body, skin, dressed ? [[-0.1, 0.331], [0.399, 0.331], [0.4095, 0.335], [0.4142, 0.345], [0.415, 0.418], [-0.1, 0.418]] : [[-0.1, 0.355], [0.362, 0.355], [0.371, 0.364], [0.401, 0.418], [0.396, 0.425], [-0.1, 0.425]], { back: () => 1.94, folds: [0.22], bars: [[0.392, THICK]] });
-  if (!dressed) socket(pen, body, BLINK, block(0.459, 0.606, 0.4405, 0.482));
+  // That of the dressed car lies in the panel below the bumper, and its indicators in a hollow with a round edge, see sagabumper.js
+  if (dressed) {
+    mouth(pen, body, skin, [[-0.1, 0.3245], [0.3995, 0.3245], [0.4062, 0.3258], [0.4116, 0.3295], [0.4152, 0.335], [0.4165, 0.3415], [0.4165, 0.4065], [-0.1, 0.4065]], { back: () => 1.9, folds: [0.22], bars: [[0.352, SLIM]] });
+    nook(pen, body, skin, rounded(0.4545, 0.6195, 0.429, 0.4835, 0.012), { deep: 0.011, folds: [0.5, 0.61], roll: [0.0045, 0.005] });
+  } else {
+    mouth(pen, body, skin, [[-0.1, 0.355], [0.362, 0.355], [0.371, 0.364], [0.401, 0.418], [0.396, 0.425], [-0.1, 0.425]], { back: () => 1.94, folds: [0.22], bars: [[0.392, THICK]] });
+    socket(pen, body, BLINK, block(0.459, 0.606, 0.4405, 0.482));
+  }
+  if (dressed) return; // its badge is in sagaskin.js
   // The badge: a rhombus of chrome with a blue field
   relief(pen, CHROME, [[0, 0.595, 0.001], [0.0445, 0.682, 0.001], [0, 0.719, 0.001], [0, 0.608, 0.009], [0.0375, 0.6815, 0.009], [0, 0.712, 0.009]].map((p) => sagaPanel(...p)), [[0, 3, 4, 1], [1, 4, 5, 2], [3, 5, 4]]);
   relief(pen, BADGE, [[0, 0.658, 0.01], [0.029, 0.668, 0.01], [0.034, 0.6835, 0.01], [0, 0.7095, 0.01]].map((p) => sagaPanel(...p)), [[0, 3, 2, 1]]);
