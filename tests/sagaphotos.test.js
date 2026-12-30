@@ -149,3 +149,11 @@ test('it stands on its wheels as in the photos: lower than its table says, with 
   assert.equal(low.size, 4);
   for (const [part, h] of low) assert.ok(h < -0.015 && h > -0.04, `wheel ${part - BONE.wheel}: ${h}`); // the road hides so much of it
 });
+
+test('the round edge of the rear wing runs into the side of the car without a groove', () => {
+  for (const s of [1, -1]) for (const x of [-1.74, -1.8, -1.86, -1.9]) {
+    let before = 1;
+    // Down over the edge the paint turns to the side, step by step, and never beyond the way the side looks
+    for (let y = 0.984; y > 0.93; y -= 0.003) { const [, up] = lit(first(car, [x, y, 2 * s], [0, 0, -s])); assert.ok(up < before + 0.03 && up > 0.4, `${x}, ${y.toFixed(3)}, ${s}: ${before.toFixed(2)}, then ${up.toFixed(2)}`); before = up; }
+  }
+});

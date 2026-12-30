@@ -31,7 +31,7 @@ export const isOpen = (r, c) => r > LOWEST || (r > FIRST && c > 3);
 export const lidLines = ({ rows, rim, front, begin }) => { const high = rowAt(-1.492); return [rim.slice(front, begin + 1), rows[front], rows[high].slice(0, 4), rows.slice(high, LOWEST + 1).map((r) => r[3])]; };
 
 // The corner of the wing beside the lid: seen from above it is nearly flat behind, then it turns within a few centimetres. tight: how far the line goes into the corner
-const ACROSS = 9;
+const ACROSS = 9, LEANS = [[0.842, 0.28], [0.86, 0.34], [0.879, 0.46], [0.92, 0.5], [0.962, 0.51]]; // at a height: so much the side comes in for every metre it goes up
 export function corner(rows) {
   const bend = (a, c, b, tight) => {
     const fine = Array.from({ length: 121 }, (_, i) => { const t = i / 120, [p, q, r] = [(1 - t) ** 2, 2 * tight * t * (1 - t), t * t], all = p + q + r; return a.map((v, k) => (v * p + c[k] * q + b[k] * r) / all); });
@@ -44,7 +44,9 @@ export function corner(rows) {
     // The first row goes on from the body in front of it, so its places lie on the lines of that
     if (!i) return Array.from({ length: ACROSS + 1 }, (_, k) => { const t = k / (ACROSS / 3), c = Math.min(2, Math.floor(t)); return k % 3 ? mix3(r[3 + c], r[4 + c], t - c) : r[3 + t]; });
     const [a, b] = [r[3], r[6]], deep = (i - 1) / (LOWEST - FIRST - 1);
-    return bend(a, [mix(a[0], b[0], mix(0.1, 0.06, deep)), mix(a[1], b[1], 0.2), b[2]], b, mix(1.5, 3.6, Math.sqrt(deep)));
+    // It ends in the plane of the side, which leans in: ended upright, there would be a groove between both, a dark streak in the paint
+    const x = mix(a[0], b[0], mix(0.1, 0.06, deep)), y = mix(a[1], b[1], 0.2);
+    return bend(a, [x, y, b[2] - at(LEANS, b[1]) * (y - b[1]) - 0.05 * (b[0] - x)], b, mix(1.5, 3.6, Math.sqrt(deep)));
   });
 }
 
