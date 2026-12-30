@@ -1125,11 +1125,15 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const t = (solid - h[i - 1]) / (h[i] - h[i - 1]) + d / l, k = parts.findIndex((part) => part[0] > t);
         if (t > 0 && k >= 0) parts.splice(k, 0, [t, parts[k][1]]);
       }
+      const sinks = (t) => { // does the land come up to one of the edges of a level point there?
+        const [px, pz, ph] = at(t);
+        return [0, 1].some((k) => { const [w, nx, nz] = edge(t, k); return ground(px + nx * w, pz + nz * w) > ground(px, pz) + ph - 0.03; });
+      };
       let sides = 0;
       for (const [k, [t, what]] of parts.entries()) {
         sides = what;
-        // Close to the ground there is no rail, so a footpath needs no opening. A point more would lie level there, and where the land leans to the side it would come through the road
-        const high = at(t)[2], spare = drive && high > 0.02 && high < OVER && ![what, parts[k + 1]?.[1] ?? 0].some((sides) => sides % 4 === 2 || sides >> 2 === 2);
+        // Close to the ground a rail stops nobody, so a footpath needs no opening. A point more lies level from side to side: where the land leans so much that it would come through the road, it gets none
+        const high = at(t)[2], spare = drive && high > 0.02 && high < OVER && ![what, parts[k + 1]?.[1] ?? 0].some((sides) => sides % 4 === 2 || sides >> 2 === 2) && sinks(t);
         if ((1 - t) * l < 0.01 || (spare && h[i] < h[i - 1])) break;
         if (t * l < 0.01 || spare) continue;
         const [p, q] = [edge(t, 0), edge(t, 1)];
