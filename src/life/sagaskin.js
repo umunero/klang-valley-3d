@@ -3,6 +3,7 @@
 // Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
 import { BLINK, CHROME, DEEP, FINS, K, KNOWN, MATT, PAINT, PLATE, SHADED, TRIM, TYRE, add, at, backwards, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
+import { nozzles } from './sagabonnet.js';
 import { AHEAD, RIGHT, TURN, Twin, UP, bar, edge, flat, loft, panel, pebble, plane, rect, spline, turned } from './shaping.js';
 
 const RUBBER = { hex: 0x1b1d20, kind: K.trim }, RIDGE = { hex: 0x3b3e43, kind: K.trim }, SILVER = { hex: 0xb9bdc3, kind: K.steel }, BARE = { hex: 0x8d9194, kind: K.metal };
@@ -33,6 +34,8 @@ const arches = [
 // The second line along the side runs just where the round arch of the rear wheel is highest: the rear wing does without it. Its lower edge follows the body at one more place instead,
 // above the bumper. In the city the wing is 5 mm too flat there, and a black strip hides that.
 const hind = KNOWN.saga.bends.filter((v) => v !== 0.568), hem = [[-1.39, 0.6078]];
+// How the car of the photos stands, measured in eight of them at once: with its nose a little down, and lower than a wheel is high, because a tyre is flat where it touches the road
+export const STANCE = { low: 0.0386, nose: 0.0092, flat: 0.027 };
 export const SHAPE = { dressed: true, bumpers, skin, seams, arches, hind, hem, bowls: [[1.97, 0.662, 0.5145, 0.1365, 0.0575, 1]] };
 
 // ---------- wheels ----------
@@ -362,7 +365,7 @@ function tail(out, { rows, skin: { right }, BONE, paint }) {
 
 // ---------- all of it ----------
 
-export function dress({ out, spec, rows, skin: places, side, BONE }) {
+export function dress({ out, spec, rows, skin: places, side, high, BONE }) {
   const before = out.dim, paint = () => 9; // for paint: far from any gap
   const all = { out, rows, side, skin: places, BONE, paint };
   wheels(out, spec, BONE);
@@ -372,6 +375,7 @@ export function dress({ out, spec, rows, skin: places, side, BONE }) {
   around(out.part(BONE.body), [[2.142, 0, 0.5146], [2.1372, 0.16, 0.5146], [2.1235, 0.3, 0.5146], [2.106, 0.407, 0.5144], [2.071, 0.6, 0.5135], [2.0595, 0.6405, 0.513], [2.0405, 0.6775, 0.5123], [2.003, 0.7075, 0.511], [1.95, 0.729, 0.5088], [1.87, 0.7475, 0.5062], [1.73, 0.7645, 0.5025], [1.619, 0.7775, 0.5]], () => 0.0398, 1, 0.6716);
   around(out.part(BONE.body), [[-2.142, 0, 0.6126], [-2.1385, 0.2, 0.6126], [-2.132, 0.45, 0.6124], [-2.119, 0.64, 0.6112], [-2.108, 0.6775, 0.6102], [-2.086, 0.7095, 0.6085], [-2.05, 0.7345, 0.606], [-1.99, 0.7515, 0.6005], [-1.87, 0.767, 0.5905], [-1.7, 0.7735, 0.5775], [-1.52, 0.7795, 0.5685], [-1.372, 0.782, 0.562]], ([x]) => at([[-2.1, 0.0355], [-1.4, 0.0335]], x), -1, 0.668);
   front(out, all);
+  nozzles(new Twin(out, BONE.bonnet), high);
   trims(out, all);
   below(out, all);
   housings(out, all);

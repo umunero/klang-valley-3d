@@ -170,7 +170,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     const c = Math.cos(turn), s = Math.sin(turn);
     if (eye.inside) {
       const e = car.model.eye, a = turn - eye.turn;
-      camera.position.set(x + e.x * c - e.z * s, e.y + pose.lift, z + e.x * s + e.z * c);
+      camera.position.set(x + e.x * c - e.z * s, e.y + pose.lift - car.joints.stance.low, z + e.x * s + e.z * c);
       camera.fov = INSIDE;
       camera.lookAt(camera.position.x + Math.cos(a) * Math.cos(eye.up), camera.position.y - Math.sin(eye.up), camera.position.z + Math.sin(a) * Math.cos(eye.up));
     } else {

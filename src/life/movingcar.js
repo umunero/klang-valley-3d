@@ -30,6 +30,8 @@ const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const AJAR = `(aMore.w > ${BONE.door}.0 - 0.5 && aMore.w < ${BONE.door + 3}.5 ? clamp((1.0 - uBones[int(aMore.w + 0.5)][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
 const NORMAL = 'objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
+// The inner side of a bonnet or boot lid that is shut is not drawn: nobody sees it, and where one looks along its ribs they came through the paint above them as single dark dots.
+const HIDDEN = `if (uBare < 0.02 && (partOf() == ${BONE.bonnet} || partOf() == ${BONE.lid}) && carries(int(aInfo.x + 0.5)) && dot(uBones[partOf()][0].xyz, uBones[0][0].xyz) > 0.9999) transformed = vec3(0.0);`;
 
 export class MovingCar {
   constructor(parent, { solid, glass, joints }, { color, plate = 1234, shadows = false, plain = false } = {}) {
@@ -45,7 +47,7 @@ export class MovingCar {
       uniforms, vertexTop: `${TOP}${CARRIES}${CLOTH_TOP}${MORE} uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
       vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
-        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${cabinVertex(AJAR)} ${SHOWN} ${PLACE}`,
+        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${cabinVertex(AJAR)} ${SHOWN} ${PLACE} ${HIDDEN}`,
       top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace('vec3 carSky(', 'vec3 openSky(') + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)'),
       light: cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, 0.0)') + (plain ? plainLight('vSkin.xyz', 'vBowl') : carLight('vSkin.xyz', 'vWay', 'vBowl')),
     });

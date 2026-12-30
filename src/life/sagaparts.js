@@ -3,16 +3,17 @@
 //
 // They follow photos of a restored one from 1990, see docs/handover/saga.md. All of it is made to fit into the room that the body leaves.
 
-import { SHADED, SOOT, sub, unit } from './carshapes.js';
+import { SHADED, SOOT, mix, soft, sub, unit } from './carshapes.js';
 import { hardOf } from './cabinpaint.js';
+import { bonnetOf } from './sagabonnet.js';
 import { HINGE, SHEET, boot, lid } from './sagaboot.js';
 import { SAGA_CABIN } from './sagacabin.js';
 import { bay, engine, walls } from './sagaengine.js';
 import { light } from './sagalight.js';
-import { SHAPE, dress } from './sagaskin.js';
+import { SHAPE, STANCE, dress } from './sagaskin.js';
 import { Twin } from './shaping.js';
 
-const under = () => 0.32; // how little light gets to the inner side of the bonnet
+const under = ([x]) => mix(0.4, 0.72, soft(0.9, 1.7, x)); // how much light gets to the inner side of the bonnet: open it looks to the front and at the road, and less gets to its rear end
 
 // ---------- seen with a door open ----------
 
@@ -49,4 +50,4 @@ function lids({ out, high, cells, BONE }) {
 // The arches of the rear wheels go 0.42 m to the middle of the car. In front of the axle they end sooner, there is the back seat
 const arch = (p) => (p[0] < -0.4 && p[0] > -0.965 && p[1] > 0.3 && Math.abs(Math.abs(p[2]) - 0.42) < 1e-4 ? [p[0], p[1], Math.sign(p[2]) * 0.575] : p);
 
-export const SAGA_PARTS = { ...SAGA_CABIN, arch, dim: light, bay, metal: SHADED, ends, walls, engine, lids, hinge: HINGE, sheet: SHEET, boot: (all) => boot({ ...all, fawn: SAGA_CABIN.lining }), shape: SHAPE, dress, seal: (i) => (i > 4 ? SHADED : undefined) }; // around the bay only the bulkhead has a strip of rubber
+export const SAGA_PARTS = { ...SAGA_CABIN, arch, dim: light, bay, metal: SHADED, ends, walls, engine, lids, hinge: HINGE, sheet: SHEET, boot: (all) => boot({ ...all, fawn: SAGA_CABIN.lining }), shape: SHAPE, stance: STANCE, bonnet: bonnetOf, wide: 1, dress, seal: (i) => (i > 4 ? SHADED : undefined) }; // around the bay only the bulkhead has a strip of rubber

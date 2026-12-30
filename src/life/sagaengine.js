@@ -3,7 +3,7 @@
 // Built after the photos of a restored car, see docs/handover/saga.md: what is where, how big it is beside the rest, and which colour it has. Nobody measured it.
 // The engine stands across the car, its belts on the left, the gearbox on the right. Each thing that a hand could take out is a part of its own (LOOSE in carparts.js), so that the page can take it apart.
 
-import { K, add, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
+import { K, add, clamp01, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { LACQUER, RAW } from './cabinpaint.js';
 import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, bar, block, bolt, dots, flat, hose, loft, panel, pebble, plane, rect, slab, spline, turned } from './shaping.js';
 
@@ -155,6 +155,12 @@ function crossbar({ out, body, X, high }) {
   }
   for (const u of [-0.24, -0.14, -0.06, 0.08, 0.14]) flat(pen, NIGHT, top, 0.0034, dots(u, 0, 0.0035, 7));
 
+  // The bracket of the rod: a dark strap over the front edge of the bar, held by one yellow screw
+  const y = high + 0.0008, strap = [[1.7865, y, 0.004], [1.7885, y, 0.0115], [1.7935, y, 0.0168], [1.8015, y, 0.0197], [1.812, y, 0.0206], [1.831, y, 0.0197], [1.8405, y - 0.001, 0.019], [1.847, y - 0.0065, 0.0182], [1.8515, y - 0.0145, 0.0175], [1.8555, y - 0.0265, 0.0168]];
+  loft(pen, cast(0x47443f), strap.map(([x, h, wide], i) => { const [a, b] = [strap[Math.max(0, i - 1)], strap[Math.min(strap.length - 1, i + 1)]], w = unit([b[0] - a[0], b[1] - a[1], 0]), up = [-w[1], w[0], 0]; return [[-1, -0.002], [-1, 0.0018], [-0.9, 0.003], [-0.5, 0.003], [-0.38, 0.0044], [0.38, 0.0044], [0.5, 0.003], [0.9, 0.003], [1, 0.0018], [1, -0.002]].map(([u, far]) => add([x, h, ROD + u * wide], up, i ? far : Math.min(far, 0.0012))); }), { closed: false, out: UP });
+  turned(pen, GOLD, [1.808, y + 0.0042, ROD], UP, [[0, 0.0098], [0.0012, 0.0096], [0.0014, 0.0062], [0.0034, 0.0058], [0.0042, 0.004]], 14);
+  for (const a of [0.5, 2.07]) pen.look(NIGHT, [[-0.0034, -0.0006], [0.0034, -0.0006], [0.0034, 0.0006], [-0.0034, 0.0006]].map(([p, q]) => [1.808 + Math.cos(a) * p - Math.sin(a) * q, y + 0.0086, ROD + Math.sin(a) * p + Math.cos(a) * q]), UP);
+
   // In front of the middle the plate with the lock, on a strut
   const lock = over(1.879, high - 0.014, 0.055);
   rise(pen, SHEET, lock, [0.082, 0.038], [[0, 0, -0.018, 0.009], [0, 0, 0, 0.009], [0.002, 0.002, 0.003, 0.008], [0.005, 0.005, 0.0038, 0.006]], { n: 2 });
@@ -169,6 +175,15 @@ function crossbar({ out, body, X, high }) {
   // The housings of the lamps from behind
   rise(twin, BLACK, over(1.874, high - 0.05, 0.502), [0.09, 0.028], [[0, 0, -0.2, 0.01], [0, 0, 0, 0.01], [0.002, 0.002, 0.004, 0.009], [0.006, 0.006, 0.005, 0.006]], { n: 2 });
   for (const z of [0.44, 0.505, 0.57]) twin.box(WHITE, 1.892, 1.904, high - 0.047, high - 0.0425, z - 0.006, z + 0.006, 'xXYzZ');
+}
+
+// The rod that holds the bonnet. It stands upright in its bracket, and further up it is bent back to the bonnet. Down it lies along the bar, with its bend to the back and a little up.
+const ROD = -0.4, KNEE = [1.827, 1.29]; // how far to the left it stands, and where its bend is then
+function bentRod(pen, foot, length, turn) {
+  const [a, b] = [KNEE[0] - foot[0], KNEE[1] - foot[1]], [c, s] = [Math.cos(turn), Math.sin(turn)], knee = [a * c + b * s, b * c - a * s, 0], tip = [length, 0, 0], [from, to] = [mix3([0, 0, 0], knee, 0.78), mix3(knee, tip, 0.22)];
+  const round = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return mix3(mix3(from, knee, t), mix3(knee, to, t), t); });
+  bar(pen, cast(0x8d6f36), [[0, 0, 0], ...round, tip].map((p) => add(foot, p)), 0.0043, { ends: true });
+  return { lie: Math.PI / 2, roll: -2 };
 }
 
 // ---------- cables and thin pipes that stay with the body ----------
@@ -701,5 +716,5 @@ export function engine({ out, rod, BONE, LOOSE }) {
   block(out.part(body), BRIGHT, [1.856, 1.884], [0.36, 0.52], [-0.345, -0.05], 0.004, { top: 0.002 });
   rise(out.part(body), BRIGHT, over(1.87, 0.52, -0.1975), [0.13, 0.009], [[0, 0, 0, 0.002], [0, 0, 0.01, 0.002], [0.001, 0.001, 0.012, 0.002]], { n: 1 });
   for (const [part, make] of Object.entries({ block: engineBlock, pistons, clutch, camshaft, head: cylinderHead, cover: valveCover, belt: toothedBelt, timing: beltCover, mount: mounting, exhaust, intake, pan: airPan, paper: airPaper, lid: airLid, duct: airDuct, ignition, gearbox, dynamo, radiator, fan, hoses, battery, tank: waterTank, brake, steering })) make(out.part(LOOSE[part]));
-  rod([1.803, high + 0.006, -0.405], cast(0x8d6f36));
+  rod([1.8545, high - 0.012, ROD], null, { tip: 1.82, bent: bentRod });
 }

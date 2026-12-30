@@ -39,16 +39,17 @@ const copy = (out, from, to) => { for (let i = 0; i < 16; i++) out[to * 16 + i] 
 
 // joints: from movingShape(). out: a list for BONES matrices.
 export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
-  const { radius, axles, track } = joints;
+  const { radius, axles, track, stance } = joints;
   one(out);
-  shift(out, 0, 0, pose.lift, 0);
+  shift(out, 0, 0, pose.lift - stance.low, 0);
   turn(out, 0, 0, 0.55, 0, 1, 0, 0, pose.lean);
-  turn(out, 0, 0, 0.55, 0, 0, 0, 1, -pose.dip);
+  turn(out, 0, 0, 0.55, 0, 0, 0, 1, -pose.dip - stance.nose);
   for (let i = 1; i < BONES; i++) copy(out, 0, i);
 
   for (let i = 0; i < 4; i++) {
     const o = (BONE.wheel + i) * 16, x = axles[i >> 1], z = track[i >> 1] * (i % 2 ? -1 : 1);
     one(out, o);
+    if (stance.flat) shift(out, o, 0, -stance.flat, 0); // the road is in front of the lowest part of the tyre, so it looks flat there
     if (i < 2) turn(out, o, x, radius, z, 0, 1, 0, -pose.steer);
     turn(out, o, x, radius, z, 0, 0, 1, -pose.roll);
   }
@@ -79,9 +80,10 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
   if (lid.side) turn(out, BONE.lid * 16, lid.x, 0, lid.z, 0, 1, 0, lid.max * pose.lid);
   else turn(out, BONE.lid * 16, lid.x, lid.y, 0, 0, 0, 1, -lid.max * pose.lid);
   // The rod stands up when the bonnet is nearly open. Before that it lies across the car.
-  const { foot, up, lie } = joints.prop, t = Math.max(0, Math.min(1, (pose.bonnet - 0.55) / 0.45)), p = BONE.prop * 16;
+  const { foot, up, lie, roll = 0 } = joints.prop, t = Math.max(0, Math.min(1, (pose.bonnet - 0.55) / 0.45)), p = BONE.prop * 16;
   turn(out, p, foot[0], foot[1], foot[2], 0, 1, 0, -(1 - t) * lie);
   turn(out, p, foot[0], foot[1], foot[2], 0, 0, 1, up * t);
+  if (roll) turn(out, p, foot[0], foot[1], foot[2], 1, 0, 0, roll * (1 - t)); // a bent rod also turns around its own line
   for (let i = 0; i < 2; i++) {
     const [x, y, z] = joints.wipers[i], [ax, ay] = joints.screen;
     turn(out, (BONE.wiper + i) * 16, x, y, z, ax, ay, 0, SWEEP * pose.wipe);

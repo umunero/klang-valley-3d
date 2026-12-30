@@ -221,8 +221,8 @@ test('with the bonnet open the painted edge below it is free: nothing of the ope
 });
 
 test('only what lies on the bonnet opens with it: the front below stays, with its panel and its badge', () => {
-  // Surfaces by their numbers in carshapes.js: paint and the lining below it. The Saga has bare painted metal there instead of a lining. The Myvi has more on its bonnet: a wing of chrome and the upper half of the slim grille.
-  const lining = { saga: '39 painted' }, more = { myvi: ['29', '30', '39', '39 painted'] };
+  // Surfaces by their numbers in carshapes.js: paint and the lining below it. The Saga has bare painted metal there instead of a lining. The Myvi has more on its bonnet: a wing of chrome and the upper half of the slim grille. On that of the Saga are the two black nozzles for the windscreen.
+  const lining = { saga: '39 painted' }, more = { myvi: ['29', '30', '39', '39 painted'], saga: ['30'] };
   for (const id of IDS) {
     const { solid } = shapes[id], { info, idx } = solid, found = new Set([...idx].filter((i) => boneOf(solid, i) === BONE.bonnet).map((i) => `${info[i * 4]}${info[i * 4 + 3] ? ' painted' : ''}`));
     assert.deepEqual([...found].sort(), ['20 painted', lining[id] ?? '31', ...(more[id] ?? [])].sort(), id);

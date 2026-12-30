@@ -21,6 +21,8 @@ export const LOOSE = Object.fromEntries(['block', 'head', 'cover', 'belt', 'timi
   'seatRight', 'seatLeft', 'bench', 'dash', 'console', 'windscreen', 'rearWindow', 'lamps', 'tailLamps', 'pistons', 'camshaft', 'clutch'].map((name, i) => [name, BONES + i]));
 export const ALL = BONES + Object.keys(LOOSE).length;
 export const canMove = (id) => !!KNOWN[id]?.opens;
+// How a car stands on its wheels, if that is known better than from its table: so much lower, with its nose so much down (radians), and its tyres so flat where they stand (metres).
+const LEVEL = { low: 0, nose: 0, flat: 0 };
 
 const SEAL = { ...TRIM, hex: 0x101113 };
 const BLACK = { ...INSIDE, hex: 0x1b1c1e };
@@ -49,8 +51,16 @@ class Notes extends Pen {
 }
 
 // Draws the finished car. A place on a cloth has three numbers in place of two: how little light gets to it, and where it lies across and along the cloth. The first one goes to those of its part, which has no use for them there.
+// bends: cuts and bends all that opens with the bonnet, see sagabonnet.js
 class Fine extends Pen {
   face(mat, pts, n = null, uv = null) {
+    const { bends } = this;
+    if (bends && this.now[3] === BONE.bonnet) {
+      this.bends = null;
+      for (const f of bends({ mat, pts, n, uv: this.shaded(mat, pts, n, uv) })) this.face(f.mat, f.pts, f.n, f.uv);
+      this.bends = bends;
+      return this;
+    }
     if (uv?.[0].length !== 3) return super.face(mat, pts, n, uv);
     super.face(mat, pts, n, uv.map(([, u, v]) => [u, v]));
     const { extra } = this.b, from = extra.length - pts.length * 4;
@@ -224,7 +234,7 @@ export function movingShape({ id, dressed = true }) {
   // From above also the windscreen and its black border, which have no name. In front only what is there, or one would find the tail of the car through an opening.
   const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), fins: skinOf(notes.list.filter((f) => f.mat === FINS), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(spec, at0), bonnet = cover(spec.opens.bonnet, at0), lid = cover(spec.opens.lid, at0);
-  const out = new Fine(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track };
+  const out = new Fine(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track, stance: (dressed && own?.stance) || LEVEL };
   out.keeps = true;
   out.bowls = spec.bowls; // so that the covers of the lamps find their reflectors, see Pen.face()
   // What can be taken out of the body, though it does not move on its own: the windows in front and behind, and the lamps
@@ -248,6 +258,8 @@ export function movingShape({ id, dressed = true }) {
     return door < 0 ? BONE.body : BONE.door + door * 2 + (m[2] < 0 ? 1 : 0);
   };
   const base = notes.list.filter((f) => f.what === 'body' || f.mat === GLASS), homes = base.map(whose);
+  const bent = dressed && own?.bonnet?.({ clip, base: skinOf(base.filter((f, i) => homes[i] === BONE.bonnet && f.mat === PAINT), 1) });
+  if (bent) { out.bends = bent.pieces; bonnet.high = bent.high; }
   const pieces = base.flatMap(({ pts }, i) => pts.slice(2).map((p, k) => [homes[i], [pts[0], pts[k + 1], p]]));
   const home = (p) => pieces.reduce((best, [bone, t]) => {
     if (Math.min(Math.abs(t[0][0] - p[0]), Math.abs(t[1][0] - p[0]), Math.abs(t[2][0] - p[0])) > best[0] + 0.7) return best;
@@ -368,11 +380,11 @@ export function movingShape({ id, dressed = true }) {
   doorsOf({ spec, ways, both, block, joints, on, skin, own, out });
   const side = ([x, y]) => { const z = on([x, y])[2]; return [x, y, skin.right(x, y, z) ?? z]; };
   own?.cabin({ out, ways, parts, joints, eye: MODELS[id].eye, side, BONE, LOOSE });
-  if (own && dressed) own.dress({ out, spec, rows, skin, side, BONE });
+  if (own && dressed) own.dress({ out, spec, rows, skin, side, high: (x, z) => onLid(bonnet, x, z), BONE });
   if (spec.slide) Object.assign(joints.doors[1], { slide: spec.slide });
   coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose, own });
   if (spec.opens.small) bottlesOf({ out, joints, bonnet });
-  else if (own) own.engine({ out, rod: (foot, mat) => propOf({ out, joints, bonnet }, foot, mat), BONE, LOOSE });
+  else if (own) own.engine({ out, rod: (...all) => propOf({ out, joints, bonnet }, ...all), BONE, LOOSE });
   else engineOf({ spec, ways, out, joints, bonnet, skin });
   flapOf({ spec, out, joints, on });
 
@@ -581,7 +593,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
 
   // Where they turn: a little below the hinge edge
   const hinge = (part, way) => { const p = add(part.hinge[0], body.way(part.hinge[0]), -0.02), q = part.hinge.at(-1); return { x: way > 0 ? Math.min(p[0], q[0]) : Math.max(p[0], q[0]), y: Math.min(p[1], part.hinge[3][1]) }; };
-  joints.bonnet = { ...hinge(bonnet, 1), max: spec.opens.small ?? 0.87 };
+  joints.bonnet = { ...hinge(bonnet, 1), max: spec.opens.small ?? own?.wide ?? 0.87 };
   joints.bay = { x: bayAt, floor, arch };
 
   if (joints.bed) {
@@ -752,14 +764,15 @@ function bottlesOf({ out, joints, bonnet }) {
 }
 
 // The rod that holds the bonnet. Down it lies along the radiator; its tip finds the bonnet where that is when it is all the way open, see carmoves.js
-function propOf({ out, joints, bonnet }, foot, mat = CHROME) {
-  const { x, y, max } = joints.bonnet, reach = mix(x, foot[0], 0.62), hit = [reach - x, onLid(bonnet, reach, foot[2]) - 0.022 - y], c = Math.cos(max), s = Math.sin(max);
-  const up = [x + hit[0] * c - hit[1] * s, y + hit[0] * s + hit[1] * c, foot[2]], length = Math.hypot(...sub(up, foot));
+// tip: how far to the front that is, on the shut bonnet. bent(pen, foot, length, turn): draws one that is not straight, and says how it lies when it is down.
+function propOf({ out, joints, bonnet }, foot, mat = CHROME, { tip = null, bent = null } = {}) {
+  const { x, y, max } = joints.bonnet, reach = tip ?? mix(x, foot[0], 0.62), hit = [reach - x, (bonnet.high?.(reach, foot[2]) ?? onLid(bonnet, reach, foot[2])) - 0.022 - y], c = Math.cos(max), s = Math.sin(max);
+  const up = [x + hit[0] * c - hit[1] * s, y + hit[0] * s + hit[1] * c, foot[2]], length = Math.hypot(...sub(up, foot)), turn = Math.atan2(up[1] - foot[1], up[0] - foot[0]);
   // Shut it lies across the car, and when it is too long for that, slantwise to the back. Else it would come out through the lamp.
-  const room = 2 * Math.abs(foot[2]);
-  joints.prop = { foot, up: Math.atan2(up[1] - foot[1], up[0] - foot[0]), lie: length > room ? Math.PI - Math.asin(room / length) : Math.PI / 2 };
+  const room = 2 * Math.abs(foot[2]), pen = out.part(BONE.prop);
   // It is drawn standing, forward is its own x
-  out.part(BONE.prop).tube(mat, foot, add(foot, [length, 0, 0]), 0.0045, 0.0045, 6);
+  if (!bent) pen.tube(mat, foot, add(foot, [length, 0, 0]), 0.0045, 0.0045, 6);
+  joints.prop = { foot, up: turn, lie: length > room ? Math.PI - Math.asin(room / length) : Math.PI / 2, ...bent?.(pen, foot, length, turn) };
 }
 
 // Behind the flap: a dark hollow and the cap of the tank.
