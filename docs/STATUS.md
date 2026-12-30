@@ -4,7 +4,7 @@
 
 On 25 December 2026 several sessions on three devices built this version at the same time, and the leader joined it.
 
-**New: the picture no longer stands still at a new place** (30 December 2026, after a check on the owner's iPhone had shown a pause at the KLCC park; [161](https://github.com/umunero/klang-valley-3d/pull/161), joined by the leader on 31 December 2026, not yet in `main`).
+**New: the picture no longer stands still at a new place** (30 December 2026, after a check on the owner's iPhone had shown a pause at the KLCC park; [161](https://github.com/umunero/klang-valley-3d/pull/161), joined by the leader on 31 December 2026 in [164](https://github.com/umunero/klang-valley-3d/pull/164), not yet in `main`).
 When the graphics chip meets something new, the picture stops for a moment. Now that comes with the last details of the start, in the dark of a jump, or while nobody walks, and for somebody who never stops one
 by one, with pauses between. On a laptop with a slow driver the picture stood still for 3.9 s at the KLCC park, now not at all. How it works, all numbers and what the leader mended: [devices.md](devices.md#at-a-new-place). Not known: an iPhone.
 
