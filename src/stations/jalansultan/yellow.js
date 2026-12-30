@@ -31,7 +31,7 @@ export function far(o) {
   b.face([[w, -0.9, OUT], [w, -0.9, 0], [w, EAVES, 0], [w, EAVES, OUT]]);
   // A board of a fruit shop over the right half of the front, a green sign that hangs across, both with a durian.
   sign(o, 'fruit', 3.75, 6.75, 3.3, 4.32, { z: OUT + 0.06, thick: 0.1, frame: 0x2b2d2f, rim: 0.02 });
-  across(o, 'durian', 3.3, 2.95, 4.1, OUT + 0.1, OUT + 1, { thick: 0.09, frame: 0x55732f });
+  across(o, 'durian', 3.3, 2.95, 4.1, OUT + 0.17, OUT + 1.07, { thick: 0.09, frame: 0x55732f });
   for (const [x0, z0, x1, z1] of [[-OUT, OUT, w, OUT], [-OUT, -LONG, -OUT, OUT], [w, OUT, w, 0]]) o.wall(x0, z0, x1, z1, -1, 4);
 }
 
@@ -82,6 +82,7 @@ function roof(o) {
   b.use(0x57514b, KIND.ribs, { night: 0.2 });
   soft(b, [[-OUT, EAVES - 0.03, OUT], [w, EAVES - 0.03, OUT], [w, y0 - 0.06, f], [l, y0 - 0.06, f]], [0.5, 0.5, 0.9, 0.9]);
   soft(b, [[-OUT, EAVES - 0.03, back + far], [-OUT, EAVES - 0.03, OUT], [l, y0 - 0.06, f], [l, y0 - 0.06, back]], [0.5, 0.5, 0.9, 0.9]);
+  soft(b, [[w, EAVES - 0.03, back + far], [-OUT, EAVES - 0.03, back + far], [l, y0 - 0.06, back], [w, y0 - 0.06, back]], [0.5, 0.5, 0.9, 0.9]);
   b.use(GUTTER, KIND.paint, { night: 0.16 });
   ledge(b, [[l, back], [l, f], [w, f]], [[-0.1, y0 - 0.17, 0.6], [0.07, y0 - 0.17, 0.75], [0.09, y0 + 0.02, 1], [0.03, y0 + 0.02, 1.05], [0.03, y0 - 0.02, 0.6]]);
 }

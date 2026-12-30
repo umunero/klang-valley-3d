@@ -65,7 +65,7 @@ function dark(o) {
   plaster(b, 0x2c2e33, 0.2, 0.08);
   niche(b, ...open, -3.8, Z, 0.75);
   plaster(b, DARK, 0.35, 0.1);
-  b.box(6.2, w + Z, FOOT, DECK, Z, Z + 0.07, plain ? 'Z' : 'xXYZ');
+  b.box(6.2, w + Z, FOOT, DECK - 0.015, Z, Z + 0.07, plain ? 'Z' : 'xXYZ');
   // The edge of the open floor, and two tanks on it.
   b.use(0x575b62, KIND.concrete, { night: 0.1 }).box(0, w, DECK - 0.45, DECK, Z, 0.2, 'xXyYZ');
   b.use(0xa62f2b, KIND.paint, { night: 0.12 });
@@ -105,7 +105,7 @@ function dark(o) {
       c.use(0x3b4248, KIND.room, { night: 0.07, tint: (k * 7 + i * 3) % 5 === 0 ? 0.55 : 0 });
       strip(c, x, x + 0.95, y - 1.35, y - 0.2, Z + 0.014);
       c.use(GLOSS, 0, { night: 0.08 });
-      if (plain) { c.box(x - 0.15, x + 1.1, y - 0.15, y + 0.25, Z, 0.5, 'YZ'); continue; }
+      if (plain) { c.box(x - 0.15, x + 1.1, y - 0.15, y + 0.25, Z, 0.5, 'yZ'); continue; }
       strip(c, x + 0.45, x + 0.5, y - 1.35, y - 0.2, Z + 0.024);
       // The hood: a slanting plate with two cheeks.
       const p = [x - 0.15, x + 1.1], up = [y + 0.3, Z], out = [y - 0.12, 0.6];

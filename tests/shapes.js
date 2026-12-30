@@ -114,10 +114,10 @@ export function bodies(file, site) {
   return { all, houses };
 }
 
-// Looks around from places in the street. What one meets first has to be the front of something: backs are not drawn, there one sees through the house. fronts: by the name of the house,
+// Looks around from places in the street. What one meets first has to be the front of something: backs are not drawn, there one sees through the house. Leaves have holes anyway. fronts: by the name of the house,
 // deep: so many metres behind its front the parts of a house in the file reach. Gives the holes that are as wide as a hand in all directions.
 export function holes(file, { city, fronts, eyes, plain, deep = 13, step = Math.PI / 60 }) {
-  const long = Object.fromEntries(Object.entries(fronts).map(([n, [a, b]]) => [n, Math.hypot(b[0] - a[0], b[1] - a[1])])), meets = raysOf([...city, ...faces(file, plain).filter((t) => !t.board)]), found = new Set();
+  const long = Object.fromEntries(Object.entries(fronts).map(([n, [a, b]]) => [n, Math.hypot(b[0] - a[0], b[1] - a[1])])), meets = raysOf([...city, ...faces(file, plain).filter((t) => !(t.board in LEAVES))]), found = new Set();
   // The back that one sees first in this direction, if there is one: [how far, in which house, how far along it].
   const hole = (eye, dir) => {
     const [first] = meets(eye, dir);

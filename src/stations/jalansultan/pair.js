@@ -44,8 +44,8 @@ export function far(o) {
   round(o, 'cup', 0.34, 3.86, 0.56, 0.23);
   board(o, 'arch', [[10.92, 3.32, 0.24], [11.98, 3.32, 0.24], [11.98, 4.74, 0.24], [10.92, 4.74, 0.24]]);
   // The flower box before the first windows.
-  b.use(0x9d6442, KIND.paint, { night: 0.18 }).box(5.15, 11.3, 4.5, 4.92, 0.14, 0.44, 'xXyYZ');
-  bed(o, 'shrub', 5.15, 11.3, 0.3, 0.14, 0.66, plain ? 1.1 : 0.72, { foot: () => 4.9, seed: 4 });
+  b.use(0x9d6442, KIND.paint, { night: 0.18 }).box(5.15, 10.42, 4.5, 4.92, 0.14, 0.44, 'xXyYZ');
+  bed(o, 'shrub', 5.15, 10.42, 0.3, 0.14, 0.66, plain ? 1.1 : 0.72, { foot: () => 4.9, seed: 4 });
 }
 
 // A round sign: a picture whose corners are clear.
@@ -166,7 +166,7 @@ function walkway(o) {
   side(SPLIT, true, white, [door(DEEP + ARCH[0], DEEP + ARCH[1])], 0.45);
   side(SPLIT + 0.45, false, yellow, [door(-ARCH[1], -ARCH[0])], 0);
   side(LAST, true, yellow, [door(0.12, DEEP - 0.9)], 0.1);
-  board(o, 'mural', [[LAST + 0.09, -0.3, z + 0.1], [LAST + 0.09, -0.3, -0.88], [LAST + 0.09, 2.54, -0.88], [LAST + 0.09, 2.54, z + 0.1]], true);
+  board(o, 'mural', [[LAST + 0.09, -0.3, z + 0.1], [LAST + 0.09, -0.3, -0.905], [LAST + 0.09, 2.54, -0.905], [LAST + 0.09, 2.54, z + 0.1]], true);
   // The back of house 3: white, a wide door of glass with a warm light behind it, one narrow window.
   b.use(...white);
   strip(b, 0.3, SPLIT, -0.9, CEILING, z, 0.95, 0.65);

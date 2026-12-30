@@ -28,7 +28,7 @@ function food(o) {
   board(o, 'poster', [[6.85, 0.1, 0.02], [7.65, 0.1, 0.02], [7.65, 1.75, 0.02], [6.85, 1.75, 0.02]]);
   // The flat roof with its edge, and the plain side to the car park.
   b.use(0x918c83, KIND.concrete, { night: 0.08 });
-  b.face([[0, ROOF, 0], [w, ROOF, 0], [STREET[0], ROOF, -6.4], [0, ROOF, BACK]]);
+  b.face([[0, ROOF, 0], [w, ROOF, 0], [w + ((STREET[0] - w) * 6.4) / -STREET[1], ROOF, -6.4], [0, ROOF, BACK]]);
   b.box(-0.06, w + 0.04, ROOF - 0.24, ROOF + 0.12, -0.2, 0.05, 'xXyYzZ');
   beside(o, [0, BACK], [0, 0], (s) => {
     s.b.use(0xcac2b1, KIND.plaster, { night: 0.2, tint: 0.9 });
@@ -43,11 +43,12 @@ function food(o) {
   strip(b, 8.95, 0.02, 4.62, 6.85, 0.055, 0.8, 0.8);
   if (!plain) for (const x of [0.6, 3.2, 5.8, 8.4]) b.beam([x, ROOF, -1.1], [x, 6.7, 0.02], 0.06).beam([x, ROOF, 0], [x, 6.8, 0], 0.06);
   board(o, 'face', [[3.5, 6.22, 0.34], [5.7, 6.22, 0.34], [5.7, 7.92, 0.34], [3.5, 7.92, 0.34]]);
+  b.use(0x3a3b3d, 0, { night: 0.1 }).face(Array.from({ length: 10 }, (_, i) => [4.6 + Math.sin(i * 0.628) * 0.84, 7.03 + Math.cos(i * 0.628) * 0.73, 0.33])); // its back
   // The awnings: a cream fringe that goes round the corner, a dark green one below it, a small board with dishes.
   awning(b, 1.9, w, 3.74, 4.12, 0.55, CREAM, { hem: 0.24, every: 0.42, plain });
   awning(b, 0.75, 6.45, 2.95, 3.6, 1, GREEN, { hem: 0.12, wavy: false, every: 1.4, plain });
   b.use(CREAM, KIND.cloth, { night: 0.22 });
-  b.face([[w, 3.74, 0.55], [w + 0.55, 3.74, 0.55], [w, 4.12, 0]]).face([[w + 0.55, 3.74, 0.55], [w + 0.55, 3.74, 0], [w, 4.12, 0]]);
+  for (const [p, q] of [[[w, 0.55], [w + 0.55, 0.55]], [[w + 0.55, 0.55], [w + 0.55, 0]]]) b.face([[p[0], 3.74, p[1]], [q[0], 3.74, q[1]], [w, 4.12, 0]]).face([[q[0], 3.73, q[1]], [p[0], 3.73, p[1]], [w, 4.11, 0]]);
   sign(o, 'dishes', 2.9, 5.7, 1.98, 2.74, { z: 0.95, thick: 0.04, frame: 0xd8d4ca, rim: 0.01, night: 0.4 });
   o.wall(0, 0, STALL[0], 0, -1, 4);
   o.wall(STALL[1], 0, w, 0, -1, 4);
@@ -77,13 +78,13 @@ function street(s) {
   awning(b, 0, 6.9, 3.74, 4.12, 0.55, CREAM, { hem: 0.24, every: 0.42, plain });
   // The laughing face on a post, a round orange sign that hangs across, two flags on slanting poles.
   board(s, 'face', [[2.1, 5.6, 0.1], [3.7, 5.6, 0.1], [3.7, 6.85, 0.1], [2.1, 6.85, 0.1]]);
-  b.use(0x8f9192, KIND.steel, { night: 0.15 }).beam([2.9, ROOF, 0.02], [2.9, 6.5, 0.02], 0.07);
+  b.use(0x8f9192, KIND.steel, { night: 0.15 }).beam([2.9, ROOF, -0.14], [2.9, 6.5, -0.14], 0.06);
   const [x, y, r, z] = [0.75, 2.95, 0.5, 0.72];
   board(s, 'orange', [[x - 0.03, y - r, z - r], [x - 0.03, y - r, z + r], [x - 0.03, y + r, z + r], [x - 0.03, y + r, z - r]]);
   board(s, 'orange', [[x + 0.03, y - r, z + r], [x + 0.03, y - r, z - r], [x + 0.03, y + r, z - r], [x + 0.03, y + r, z + r]]);
   for (const f of [7.5, 10.4]) {
     b.use(0xb9b7b0, KIND.steel, { night: 0.15 }).beam([f, 3.3, 0.05], [f + 0.25, 4.6, 1.05], 0.035);
-    const cloth = [[f + 0.1, 3.75, 0.42], [f + 0.02, 2.95, 0.6], [f + 0.2, 3.5, 1.2], [f + 0.24, 4.5, 0.98]];
+    const cloth = [[f + 0.12, 3.72, 0.42], [f + 0.04, 2.92, 0.6], [f + 0.22, 3.47, 1.2], [f + 0.27, 4.46, 0.98]]; // just below its pole
     board(s, 'jalur', [cloth[1], cloth[2], cloth[3], cloth[0]], true);
     board(s, 'jalur', [cloth[2], cloth[1], cloth[0], cloth[3]], true);
   }
@@ -97,8 +98,8 @@ function fence(o) {
   strip(b, ...planks, -0.6, H, 0);
   strip(b, planks[1], planks[0], -0.6, H, -0.05);
   b.use(0x463628, 0, { night: 0.15 }).box(...planks, H, H + 0.05, -0.07, 0.02, 'xXyYzZ');
-  board(o, 'scribbles', [[hoard[0], -0.35, 0.07], [hoard[1], -0.35, 0.07], [hoard[1], H + 0.05, 0.07], [hoard[0], H + 0.05, 0.07]], true);
-  b.use(0x2c3a35, KIND.paint, { night: 0.15 }).box(...hoard, -0.6, H + 0.05, -0.06, 0.06, 'xXYz');
+  board(o, 'scribbles', [[hoard[0], 0.09, 0.07], [hoard[1], 0.09, 0.07], [hoard[1], H + 0.065, 0.07], [hoard[0], H + 0.065, 0.07]], true);
+  b.use(0x2c3a35, KIND.paint, { night: 0.15 }).box(...hoard, -0.6, H + 0.065, -0.06, 0.06, 'xXYz');
   post(b, w - 0.18, 0, -0.6, H + 0.25, 0.07, 0x5d5a55);
   if (!plain) for (const x of [0.12, 2.1, 4.1, 6.1]) post(b, x, -0.1, -0.6, H + 0.1, 0.05, 0x55504a);
   // The barrier: a foot, four fat ribs, a bar over them.

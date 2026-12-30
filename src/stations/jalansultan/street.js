@@ -26,8 +26,8 @@ export function* far(t) {
     sides(o, 0, 24, is(-BACK.corner), EDGE);
     // The walkway, a step higher.
     b.use(0xb9a98c, KIND.tile, { night: 0.4 });
-    lay(o, 0.37, 24.24, is(-BACK.corner), is(0.1), UP + STEP, { scale: 1.6 });
-    sides(o, 0.37, 24.24, is(-BACK.corner), is(0.1), UP + STEP);
+    lay(o, 0.37, 24.22, is(-BACK.corner), is(0.1), UP + STEP, { scale: 1.6 });
+    sides(o, 0.37, 24.22, is(-BACK.corner), is(0.1), UP + STEP);
   });
   yield;
   facing(t, PAIR, (o) => {
@@ -47,6 +47,12 @@ export function* far(t) {
     sides(o, from, to, back, is(0.02), UP + STEP);
   });
   yield;
+  // Before the food front: a step of concrete, 0.33 m wide. The way to the car park begins there.
+  facing(t, FRONTS[5], (o) => {
+    b.use(kerb, KIND.concrete, { night: 0.3 });
+    lay(o, 0, o.wide, is(0), is(0.33), UP);
+    sides(o, 0, o.wide, is(0), is(0.33));
+  });
   // Along the side of house 5 and before house 8, also into its open shops.
   facing(t, FRONTS[8], (o) => {
     const [from, to] = ALONG.row, inner = (x) => (x < 0 ? 0.0325 * x : -BACK.row);
@@ -108,8 +114,8 @@ function setts(t, [x0, z0], [x1, z1], white, seed) {
 }
 
 // Yellow boxes where nobody may stop, before the gate and at Jalan Tun H.S. Lee: their corners. And a yellow line at the kerb before house 1.
-export const BOXES = [[[-1529.2, 1699.6], [-1517.6, 1699.65], [-1517.2, 1707.6], [-1528.6, 1707.8]], [[-1673.9, 1682.2], [-1675.1, 1689.9], [-1684.2, 1689.2], [-1682.9, 1681.5]]];
-export const LINE = [place(FRONTS[1], -1, EDGE(-1) + 0.63), place(FRONTS[1], 22.5, EDGE(22.5) + 0.63)];
+export const BOXES = [[[-1529.2, 1699.6], [-1517.6, 1699.65], [-1517.2, 1707.45], [-1528.6, 1707.65]], [[-1673.9, 1682.2], [-1675.2, 1689.7], [-1684.1, 1689.05], [-1682.8, 1681.55]]];
+export const LINE = [place(FRONTS[1], -0.45, EDGE(-0.45) + 0.63), place(FRONTS[1], 22.5, EDGE(22.5) + 0.63)]; // it begins beside the crossing
 const marks = (t) => onRoad(t, -1600, 1695, ({ b, line }) => {
   b.use(0xaa9355, KIND.concrete, { night: 0.45 }); // worn, paler than on other roads
   line(...LINE, 0.11);
@@ -121,14 +127,16 @@ const marks = (t) => onRoad(t, -1600, 1695, ({ b, line }) => {
 export const KERBS = [[[-1596.6, 1692.52], [-1585.35, 1693.87]], [[-1579.7, 1694.52], [-1576.75, 1694.84], [-1570.26, 1695.47], [-1562.52, 1696.2]], [[-1598.4, 1701.13], [-1606.52, 1700.16], [-1606.58, 1703.3]]];
 const TOP = 0.165; // metres over the ground: 1 cm over the stones of the city
 function painted(t, line) {
-  const [x, z] = line[0];
+  const [x, z] = line[0], n = line.length - 1, ways = Array.from({ length: n }, (_, i) => { const [p, q] = [line[i], line[i + 1]], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l, l]; }); // away from the road, and how long
+  // At a corner both sides meet in the middle between their directions.
+  const away = line.map((_, i) => { const [a, c] = ways[Math.max(0, i - 1)], [d, e] = ways[Math.min(n - 1, i)], k = 1 + a * d + c * e; return [(a + d) / k, (c + e) / k]; });
   let dark = true;
   standing(t, x, 0, z, 0, ({ b }) => {
-    for (let i = 1; i < line.length; i++) {
-      const [p, q] = [line[i - 1], line[i]], l = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / l, dz = (q[1] - p[1]) / l, n = Math.max(1, Math.round(l / 0.6));
+    for (let i = 0; i < n; i++) {
+      const m = Math.max(1, Math.round(ways[i][2] / 0.6)), [p, q] = [line[i], line[i + 1]];
       // o: metres away from the road.
-      const at = (k, o, up) => { const s = (l * k) / n, u = p[0] + dx * s + dz * o, v = p[1] + dz * s - dx * o; return [u - x, t.ground(u, v) + up, v - z]; };
-      for (let k = 0; k < n; k++, dark = !dark) {
+      const at = (k, o, up) => { const s = k / m, [dx, dz] = k === 0 ? away[i] : k === m ? away[i + 1] : ways[i], u = p[0] + (q[0] - p[0]) * s + dx * o, v = p[1] + (q[1] - p[1]) * s + dz * o; return [u - x, t.ground(u, v) + up, v - z]; };
+      for (let k = 0; k < m; k++, dark = !dark) {
         b.use(dark ? 0x2c2c2b : WHITE, KIND.concrete, { night: 0.4 });
         b.face([at(k, -0.012, TOP), at(k + 1, -0.012, TOP), at(k + 1, 0.3, TOP), at(k, 0.3, TOP)]);
         b.face([at(k, -0.012, -0.02), at(k + 1, -0.012, -0.02), at(k + 1, -0.012, TOP), at(k, -0.012, TOP)]);
@@ -141,7 +149,7 @@ function painted(t, line) {
 
 // Square posts of black steel, 1 m high: around the corner of house 1 and at the corner of Jalan Panggong.
 export const BOLLARDS = [
-  [-1670.95, 1675.3], [-1671.5, 1677.3], [-1671.75, 1678.65], [-1671.6, 1680.2], [-1670.2, 1680.95], [-1668.7, 1681.2], [-1667.3, 1681.4],
+  [-1670.95, 1675.3], [-1671.5, 1677.3], [-1671.75, 1678.65], [-1671.6, 1680.2], [-1670.2, 1680.95], [-1668.8, 1681.2], [-1667.6, 1681.35],
   [-1595.2, 1702.3], [-1597.3, 1702.05], [-1599.4, 1701.8], [-1601.5, 1701.55], [-1603.6, 1701.3], [-1605.6, 1701.15], [-1605.7, 1702.9],
 ];
 function bollard(o) {

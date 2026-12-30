@@ -3,6 +3,7 @@
 
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
+import { UP } from '../kit/ground.js';
 import { arched, beside, moulding, opening, pane, plate, soft, stepped, strip, tiles } from '../kit/shapes.js';
 import { across, aircon, awning, dice, pipe, sign, turned, wire, words } from '../kit/things.js';
 import { BACK } from './plan.js';
@@ -10,8 +11,9 @@ import { BACK } from './plan.js';
 const PINK = 0xdab3a9, TRIM = 0xe9d5cc, INK = 0x2b2d31, AWNING = 0x3b8582, CREAM = 0xe9e5dc, SAGE = 0x9fac9a;
 const BLACK = 3.4, BAKERY = 30.4, FOOT = -1.4; // where the black part ends, where the bakery begins, how deep the walls go
 const TOP = 7.7, LEDGE = 3.86; // the cornice and the ledge below the windows
-const BAY = 3.42, POST = 0.34, BAYS = 8; // the shops of the pink part
-export const foot = (x) => -0.4 + 0.0282 * x; // how high the street lies before the house, x metres along it
+const BAY = 3.42, POST = 0.34, DEPTH = 0.34, BAYS = 8; // the shops of the pink part, the posts between them
+const foot = (x) => -0.4 + 0.0282 * x; // how high the pavement lies before the house in the photos, x metres along it: the heights of the shops are counted from there
+const ground = (o, x) => o.low(x, -0.6) + UP; // and how high our pavement lies
 const lintel = (x) => 2.42 + 0.55 * foot(x); // the lower edge of the wall over the shops
 const DEEP = -BACK.row + 0.04;
 const FACES = [[4.9, 12.3], [12.4, 19.8], [19.9, 27.5]], FACE = [8.4, 11.15]; // the billboards
@@ -33,7 +35,7 @@ function black(o) {
   b.use(INK, KIND.panel, { night: 0.18 });
   plate(b, opening(0, BLACK, FOOT, 7.4), plain ? [] : [opening(0.45, 2.95, y0 + 0.05, y0 + 2.75)], { deep: 0.3 });
   beside(o, [0, -6], [0, 0], (s) => { s.b.use(INK, KIND.panel, { night: 0.12 }); strip(s.b, 0, s.wide, 3, 7.4, 0); });
-  b.use(0x3f4349, KIND.paint, { night: 0.14 }).box(0, BLACK, 7.4, 7.52, -0.24, 0.06, 'xXyYzZ');
+  b.use(0x3f4349, KIND.paint, { night: 0.14 }).box(0, BLACK - 0.01, 7.4, 7.52, -0.24, 0.06, 'xXyYzZ');
   pane(o, { x0: 0.55, x1: 2.85, y0: 4.55, y1: 6.45, z: plain ? 0.014 : 0.03, side: 0.06, frame: 0x4a4e54, glass: 0x39434b, bars: [[0.33, 0.67], []], bar: 0.05, room: 0.35, deep: 0.005 });
   board(o, 'door', [[0.45, y0 + 0.05, plain ? 0.014 : -0.29], [2.95, y0 + 0.05, plain ? 0.014 : -0.29], [2.95, y0 + 2.75, plain ? 0.014 : -0.29], [0.45, y0 + 2.75, plain ? 0.014 : -0.29]]);
   sign(o, 'black', 0.3, 3.1, 2.75, 3.5, { thick: 0.1, frame: 0x1a1b1d, rim: 0.02 });
@@ -73,7 +75,7 @@ function shops(o) {
   for (let i = 0; i < BAYS; i++) {
     const x0 = start(i), x1 = Math.min(BAKERY, start(i + 1)), y0 = foot((x0 + x1) / 2), y1 = lintel((x0 + x1) / 2), l = x0 + POST, r = x1;
     plaster(b, PINK, 0.8, 0.24);
-    b.box(x0, x0 + POST, FOOT, y1, -0.34, 0, plain ? 'XZ' : 'xXzZ');
+    b.box(x0, x0 + POST, FOOT, y1, -DEPTH, 0, plain ? (i === 4 ? 'xXZ' : 'XZ') : 'xXzZ'); // left of the fifth one is the shutter, which stands back
     if (r - l < 0.6) continue;
     // One of them has a shutter that is down.
     if (i === 3) {
@@ -85,10 +87,10 @@ function shops(o) {
     if (plain) { board(o, STALLS[i], [[l, y0, -0.05], [r, y0, -0.05], [r, y1, -0.05], [l, y1, -0.05]]); continue; }
     const z = DEEP + 0.03, color = [0x7f7568, 0x8b7d6b, 0x6f756f, 0x776d69][i % 4];
     b.use(color, KIND.plaster, { night: 0.28, tint: 0.3 });
-    soft(b, [[l, FOOT, z], [l, FOOT, -0.34], [l, y1, -0.34], [l, y1, z]], [0.55, 0.85, 0.75, 0.45]);
-    soft(b, [[r, FOOT, 0], [r, FOOT, z], [r, y1, z], [r, y1, 0]], [0.85, 0.55, 0.45, 0.75]);
+    soft(b, [[l, FOOT, -DEPTH], [l, FOOT, z], [l, y1, z], [l, y1, -DEPTH]], [0.85, 0.55, 0.45, 0.75]);
+    soft(b, [[r, FOOT, z], [r, FOOT, -DEPTH], [r, y1, -DEPTH], [r, y1, z]], [0.55, 0.85, 0.75, 0.45]);
     soft(b, [[l, y1, z], [r, y1, z], [r, y1, 0], [l, y1, 0]], [0.45, 0.45, 0.7, 0.7]);
-    board(o, STALLS[i], [[l, y0 + 0.03, z], [r, y0 + 0.03, z], [r, y1, z], [l, y1, z]]);
+    board(o, STALLS[i], [[l, ground(o, l) + 0.02, z], [r, ground(o, r) + 0.02, z], [r, y1, z], [l, y1, z]]);
     o.wall(l, z, r, z, FOOT, 4);
     // A counter, or a table with goods that stands half in the street.
     b.use([0x7a5a3c, 0x8f938f, 0x6b4636, 0x5b6a70][i % 4], KIND.paint, { night: 0.3 }).box(l + 0.25, l + 1.75, FOOT, y0 + 0.86, -0.75, -0.2, 'xXYZ');
@@ -119,23 +121,23 @@ function bakery(o) {
   b.use(0x8f9a8a, KIND.plaster, { night: 0.22, tint: 0.3 });
   moulding(b, [hole[1], ...hole.slice(2), hole[0]].map(([x, y]) => [x, y]).reverse(), plain ? [[0, 0, 0.7], [0.03, 0.09], [0.13, 0.09], [0.13, 0]] : [[0, 0.04, 0.6], [0, 0.1, 0.95], [0.1, 0.11, 1.05], [0.13, 0.06, 0.8], [0.13, 0, 0.7]]);
   b.use(0xefebe2, KIND.plaster, { night: 0.22, tint: 0.4 });
-  ledge(b, x0 - 0.05, w + 0.05, plain ? [[0, 7.2, 0.6], [0.3, 7.34, 1], [0.3, 7.6], [0, TOP]] : [[0, 7.1, 0.55], [0.08, 7.14, 0.8], [0.08, 7.22, 0.7], [0.18, 7.32, 0.85], [0.34, 7.37, 0.62], [0.34, 7.6, 1.02], [0.3, TOP, 1.05], [0, TOP, 1]]);
+  ledge(b, x0 - 0.05, w + 0.05, plain ? [[0, 7.2, 0.6], [0.31, 7.34, 1], [0.31, 7.6], [0, TOP + 0.01]] : [[0, 7.1, 0.55], [0.08, 7.14, 0.8], [0.08, 7.22, 0.7], [0.18, 7.32, 0.85], [0.34, 7.37, 0.62], [0.34, 7.6, 1.02], [0.3, TOP + 0.01, 1.05], [0, TOP + 0.01, 1]]);
   // Letters in white boxes: each has a dark rim, so that one reads them on the white wall.
   board(o, 'something', [[x0 + 0.85, 6.3, 0.09], [w - 0.75, 6.3, 0.09], [w - 0.75, 7.02, 0.09], [x0 + 0.85, 7.02, 0.09]]);
   board(o, 'bakery', [[x0 + 1.55, 5.48, 0.09], [w - 1.5, 5.48, 0.09], [w - 1.5, 6.2, 0.09], [x0 + 1.55, 6.2, 0.09]]);
   // A flat steel canopy over dark shops: a stall with a red board on the left, a door on the right.
   b.use(0x5d554d, KIND.panel, { night: 0.25 }).box(x0 - 0.02, w + 0.1, top - 0.28, top + 0.08, 0, 1.05, 'xXyYZ');
   plaster(b, 0x8d9a8a, 0.6, 0.24);
-  for (const [l, r] of [[x0, x0 + 0.3], [x0 + 3.35, x0 + 3.65], [w - 0.32, w]]) { b.box(l, r, FOOT, top, -0.3, 0, plain ? 'xXZ' : 'xXzZ'); o.wall(l, 0, r, 0, FOOT, 4); }
+  for (const [l, r] of [[x0, x0 + 0.3], [x0 + 3.35, x0 + 3.65], [w - 0.32, w]]) { b.box(l, r, FOOT, top, -DEPTH, 0, plain ? 'xXZ' : 'xXzZ'); o.wall(l, 0, r, 0, FOOT, 4); }
   for (const [l, r, name] of [[x0 + 0.3, x0 + 3.35, 'counter'], [x0 + 3.65, w - 0.32, 'cakes']]) {
     const z = plain ? -0.05 : DEEP + 0.03;
     if (!plain) {
       b.use(0x5c4e42, KIND.plaster, { night: 0.27, tint: 0.2 });
-      soft(b, [[l, FOOT, z], [l, FOOT, -0.3], [l, top, -0.3], [l, top, z]], [0.6, 0.9, 0.8, 0.5]);
-      soft(b, [[r, FOOT, -0.3], [r, FOOT, z], [r, top, z], [r, top, -0.3]], [0.9, 0.6, 0.5, 0.8]);
+      soft(b, [[l, FOOT, -DEPTH], [l, FOOT, z], [l, top, z], [l, top, -DEPTH]], [0.9, 0.6, 0.5, 0.8]);
+      soft(b, [[r, FOOT, z], [r, FOOT, -DEPTH], [r, top, -DEPTH], [r, top, z]], [0.6, 0.9, 0.8, 0.5]);
       soft(b, [[l, top, z], [r, top, z], [r, top, 0], [l, top, 0]], [0.5, 0.5, 0.75, 0.75]);
     }
-    board(o, name, [[l, y0 + 0.05, z], [r, y0 + 0.05, z], [r, top, z], [l, top, z]]);
+    board(o, name, [[l, ground(o, l) + 0.02, z], [r, ground(o, r) + 0.02, z], [r, top, z], [l, top, z]]);
     o.wall(l, z, r, z, FOOT, 4);
   }
   sign(o, 'red', x0 + 0.35, x0 + 3.3, 2.42, 2.96, { z: 0.06, thick: 0.08, frame: 0x5a1c17, rim: 0.02 });
@@ -159,6 +161,7 @@ function roofs(o) {
   const y = 7.45;
   b.face([[0, 7.4, -0.2], [BLACK, 7.4, -0.2], [BLACK, 7.4, -6], [0, 7.4, -6]]).face([[BLACK, y, 0], [w, y, 0], [w, y, -6.2], [BLACK, y, -6.2]]);
   strip(b, w, BLACK, y, TOP, -0.01, 0.6, 0.85);
+  b.box(BLACK, w, 7.05, y, -6.2, -5, 'yz'); // it stands out over the body of the city at the back
   tiles(b, BLACK + 0.2, BAKERY - 0.4, -0.5, 7.5, -3, 8.55, 0x95604c);
   tiles(b, BLACK + 0.2, BAKERY - 0.4, -5.5, 7.5, -3, 8.55, 0x95604c);
   b.use(0x8d5f4e, KIND.plaster, { night: 0.1, tint: 0.5 });
@@ -196,8 +199,8 @@ export function near(o) {
   b.use(0xa03127, KIND.paint, { night: 0.35 }).box(6.6, 7.7, 6.6, 6.95, 0.02, 0.08, 'xXyYZ');
   // Goods before the shops: crates and stools.
   for (let i = 0; i < 9; i++) {
-    const bay = [0, 1, 2, 4, 5, 6, 7][i % 7], x = start(bay) + 2.1 + chance(0, 0.55), z = chance(-0.55, -0.25), y = foot(x);
-    b.use([0xb63a2c, 0x2f6fa5, 0xd9a53a, 0x4c8b5c][i % 4], KIND.paint, { night: 0.28 }).box(x, x + 0.42, y, y + chance(0.25, 0.5), z - 0.32, z, 'xXYZz');
+    const bay = [0, 1, 2, 4, 5, 6, 7][i % 7], x = start(bay) + (i < 7 ? 2.1 : 2.75) + chance(0, 0.5), z = chance(-0.55, -0.25), y = ground(o, x);
+    b.use([0xb63a2c, 0x2f6fa5, 0xd9a53a, 0x4c8b5c][i % 4], KIND.paint, { night: 0.28 }).box(x, x + 0.42, y - 0.1, y + chance(0.25, 0.5), z - 0.32, z, 'xXYZz');
   }
   // Two lamps and a hanging sign at the bakery, red lanterns as in the photo.
   b.use(0xfff0cf, 0, { glow: 0.55 });

@@ -15,7 +15,7 @@ const BAND = [0.85, 1.05], LAST = BEAMS.length - 1, ATTIC = 41.3, SIGN = 43.7, T
 const WALL = -0.85, SLIM = -0.48, PIER = 1.25, NOTCH = 0.55; // metres from the line of the map: the brick, the front of the uprights; how wide the piers at the corners are; how far the right one is from house 3
 const PANE = 0.78, SIDE = 0.42; // one pane of a window, and how far a window is from the uprights
 const REAR = local(FRONTS[2], OUTLINE[2][0]), EAST = local(FRONTS[2], OUTLINE[2][9]); // where its west and its east side end
-const COURT = -BACK.pair + 0.05; // the back of the walkway
+const COURT = -BACK.pair + 0.05, INNER = 0.9; // the back of the walkway, and its left end behind the west side
 
 // The windows of the bays of a floor: how many panes at the left end of the bay, and how many at its right end.
 const WEST = [[0, 3], [0, 2], [0, 2], [1, 1], [1, 0]], STREET = [[0, 2], [0, 2], [0, 2], [2, 0], [2, 0]];
@@ -52,7 +52,7 @@ function small({ b, plain }, x, y, z = WALL) {
 function piers(o, x0, x1) {
   const { b, plain } = o, w = o.wide, e = x1 + PIER, w0 = (x1 - x0) / 5;
   plaster(b, PINK, 0.7, 0.18);
-  b.box(0, x0, -0.9, TOP, -PIER, 0, 'xXZ').box(x1, e, -0.9, TOP, -1.2, 0, 'xXZ');
+  b.box(0, x0, -0.9, TOP, -PIER, 0, 'xXzZ').box(x1, e, -0.9, TOP, -1.2, 0, 'xXZ');
   for (let i = 1; i < 5; i++) b.box(x0 + w0 * i - 0.45, x0 + w0 * i + 0.45, -0.9, BEAMS[0], -0.9, -0.02, 'xXZ');
   // A strip of plaster beside the right pier, and the wall behind it up to the house next door.
   strip(b, x1 - 0.7, x1, BEAMS[0] + HIGH, BEAMS[LAST], WALL + 0.012, 1, 0.9);
@@ -60,7 +60,7 @@ function piers(o, x0, x1) {
   // The beams go round both corners: on the left one flush with the pier, on the right they stand out to the side.
   plaster(b, CREAM, 0.4, 0.12);
   for (const [k, y] of BEAMS.entries()) {
-    const lo = y - (plain ? 0 : 0.34), hi = y + HIGH + (plain ? 0 : 0.24);
+    const lo = y - (plain ? 0.006 : 0.346), hi = y + HIGH + (plain ? 0.006 : 0.246); // a hair more than between the piers
     b.box(-0.015, x0, lo, hi, -PIER, 0.015, 'xyYZ').box(x1, e, lo, hi, -1, 0.015, 'yYZ');
     if (k) b.box(e, w, lo, hi, -1.2, -0.06, 'XyYZ');
   }
@@ -133,12 +133,13 @@ function bays(o, x0, x1, windows, first, letters) {
 function court(o, r) {
   const { b, plain } = o, w = o.wide, y = BEAMS[0], n = 5, step = w / n;
   plaster(b, 0xb9a79d, 0.4, 0.3);
-  soft(b, [[0, y, COURT], [w, y, COURT], [w, y, WALL], [0, y, WALL]], [0.55, 0.55, 0.9, 0.9]);
-  strip(b, 0, w, -0.9, y, COURT, 0.8, 0.5);
-  soft(b, [[w, -0.9, COURT], [w, -0.9, -1.2], [w, y + 0.6, -1.2], [w, y + 0.6, COURT]].reverse(), [0.6, 0.8, 0.9, 0.6]);
+  soft(b, [[INNER, y, COURT], [w, y, COURT], [w, y, WALL], [INNER, y, WALL]], [0.55, 0.55, 0.9, 0.9]);
+  strip(b, INNER, w, -0.9, y, COURT, 0.8, 0.5);
+  soft(b, [[INNER, -0.9, -PIER], [INNER, -0.9, COURT], [INNER, y, COURT], [INNER, y, -PIER]], [0.8, 0.6, 0.5, 0.75]);
+  soft(b, [[w, -0.9, COURT], [w, -0.9, -1.2], [w, y + 0.6, -1.2], [w, y + 0.6, COURT]], [0.6, 0.8, 0.9, 0.6]);
   strip(b, r + PIER, w, -0.9, 6.4, -1.2);
   for (let i = 0; i < n; i++) {
-    const l = step * i + 0.35, e = step * (i + 1) - 0.35, door = i === 2;
+    const l = Math.max(INNER + 0.2, step * i + 0.35), e = step * (i + 1) - 0.35, door = i === 2;
     b.use(door ? 0x2b3339 : SHUTTER, door ? KIND.room : KIND.louver, { night: 0.3 });
     strip(b, l, e, -0.9, 3.3, COURT + 0.02, 0.85, 0.65);
     b.use(0x8f8279, KIND.paint, { night: 0.3 }).box(l - 0.08, e + 0.08, 3.3, 3.75, COURT, COURT + 0.14, 'yZ');
@@ -149,7 +150,7 @@ function court(o, r) {
   }
   b.use(0xfff0d0, 0, { glow: 0.5 });
   for (let i = 0; i < n; i++) b.box(step * (i + 0.5) - 0.18, step * (i + 0.5) + 0.18, y - 0.07, y, -1.75, -1.4, 'xXyzZ');
-  o.wall(0, COURT, w, COURT, -1, 6);
+  o.wall(INNER, COURT, w, COURT, -1, 6);
 }
 
 // The sides that look over the roofs of the old houses: plain plaster, thin ledges, a few small windows.

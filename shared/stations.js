@@ -561,6 +561,11 @@ export const SITES = [
     town: [-1600, 1692, 90],
     // The ground that the file lays: before house 1 and in its walkway, before the houses 2 to 4, before the fence, along the side of house 5, before house 8 and in its open shops, and
     // between Entrance A of the MRT station and Jalan Panggong.
+    // Petaling Street is paved from house to house, from gate to gate; the map has a way of 5 m there. And the yard between the food front and the low house behind it.
+    paved: [
+      [[-1520.7, 1698], [-1526, 1645.3], [-1532.5, 1604.1], [-1535.5, 1587.2], [-1538.4, 1562.4], [-1540.4, 1543.3], [-1547.5, 1489.2], [-1554.5, 1443.9], [-1559.8, 1430], [-1570.2, 1434], [-1565.5, 1446.1], [-1558.5, 1490.8], [-1551.6, 1544.7], [-1549.6, 1563.6], [-1546.5, 1588.8], [-1543.5, 1605.9], [-1537.2, 1646.7], [-1531.9, 1699.2]],
+      [[-1581.9, 1667], [-1577.9, 1667], [-1577.1, 1680], [-1575, 1682.6], [-1581.2, 1683.1]],
+    ],
     floors: [
       [[-1666.1, 1679.6], [-1666.5, 1682.1], [-1642.75, 1685.4], [-1642.35, 1682.9]], [[-1642.4, 1682.7], [-1642, 1680.4], [-1665.2, 1677.1], [-1665.8, 1679.4]],
       [[-1636.8, 1683.7], [-1637, 1686.1], [-1610.6, 1690.35], [-1596.6, 1692], [-1596.2, 1687.6]], [[-1613.4, 1685.9], [-1596.2, 1687.6], [-1595.95, 1684.9], [-1613.15, 1683.2]],

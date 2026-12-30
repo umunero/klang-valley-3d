@@ -39,7 +39,7 @@ export function far(o) {
   // The pillars of the walkway: a plain shaft, darker at its foot, and a thick block below the beam.
   for (const x of PILLARS) {
     b.use(OLIVE, KIND.plaster, { night: 0.24, tint: 0.8 });
-    column(b, x, x + THICK, THICK, -0.6, BEAM + 0.01, [stepped(2.84, plain ? [[0.45, 0.12]] : [[0.05, 0.05], [0.4, 0.13]])]);
+    column(b, x, x + THICK, THICK, -0.6, BEAM, [stepped(2.84, plain ? [[0.45, 0.12]] : [[0.05, 0.05], [0.4, 0.13]])]);
     strip(b, x + THICK, x, -0.6, BEAM, -THICK, 0.75, 0.55);
     post(o, x, x + THICK, 0, -THICK);
   }
@@ -60,13 +60,13 @@ function post(o, x0, x1, z0, z1) {
 function window(o, x, wide, y, room = 0) {
   const { b, plain } = o;
   pane(o, { x0: x, x1: x + wide, y0: SILL, y1: HEAD, z: plain ? 0.012 : -0.06, side: 0.055, frame: FRAME, glass: GLASS, bars: [[0.5], []], bar: 0.07, room, deep: 0.03 });
-  b.use(0xc9ab8d, 0, { night: 0.18 }).box(x - 0.08, x + wide + 0.08, SILL - 0.11, SILL, 0, 0.09, 'xXyYZ');
+  b.use(0xc9ab8d, 0, { night: 0.18 }).box(x - 0.08, x + wide + 0.08, SILL - 0.11, SILL - 0.006, 0, 0.09, 'xXyYZ');
   b.use(STAINED, KIND.concrete, { night: 0.15 }).box(x - 0.3, x + wide + 0.3, y, y + 0.13, 0, 0.46);
   if (plain) return;
   for (const at of [x - 0.16, x + wide + 0.02]) {
     // The bracket: a quarter of a circle below the hood.
     const side = [[0, y - 0.32], [0.08, y - 0.3], [0.2, y - 0.18], [0.34, y - 0.06], [0.4, y], [0, y]];
-    for (const [q, back] of [[at, false], [at + 0.14, true]]) { const ring = side.map(([z, h]) => [q, h, z]); b.face(back ? ring : ring.reverse()); }
+    for (const [q, right] of [[at, false], [at + 0.14, true]]) { const ring = side.map(([z, h]) => [q, h, z]); b.face(right ? ring.reverse() : ring); }
     for (let i = 1; i < 5; i++) b.face([[at, side[i - 1][1], side[i - 1][0]], [at + 0.14, side[i - 1][1], side[i - 1][0]], [at + 0.14, side[i][1], side[i][0]], [at, side[i][1], side[i][0]]]);
   }
 }
@@ -82,7 +82,8 @@ function walkway(o) {
   // The walls between the shops, a hand before the glass, and the wall that ends the walkway at the shop of the corner.
   b.use(0xcdbfa8, KIND.plaster, { night: 0.27, tint: 0.5 });
   for (const [, x] of SHOPS.slice(0, 3)) b.box(x - 0.14, x + 0.14, -0.6, CEILING, z, z + 0.16, 'xXZ');
-  soft(b, [[0.36, -0.6, -0.4], [0.36, -0.6, z], [0.36, CEILING, z], [0.36, CEILING, -0.4]], [0.95, 0.75, 0.45, 0.6]);
+  soft(b, [[0.36, -0.6, -0.05], [0.36, -0.6, z], [0.36, CEILING, z], [0.36, CEILING, -0.05]], [0.95, 0.75, 0.45, 0.6]);
+  soft(b, [[w - 0.01, -0.6, z], [w - 0.01, -0.6, -THICK], [w - 0.01, CEILING, -THICK], [w - 0.01, CEILING, z]], [0.75, 0.95, 0.6, 0.45]);
   // A shop with a glass front on a low white wall, black glass with big white letters, the camera shop with its yellow banners, a shop full of small things.
   for (const [i, [x0, x1]] of SHOPS.entries()) {
     const l = x0 + (i ? 0.14 : 0.01), r = i === 3 ? w : x1 - 0.14, name = ['fridges', 'black', 'cameras', 'shelves'][i];
@@ -109,9 +110,10 @@ const ARCH = Array.from({ length: 13 }, (_, i) => { const a = (Math.PI * i) / 12
 function cutCorner(o) {
   beside(o, NOOK, [0, 0], (s) => {
     const { b, wide: w, plain } = s, holes = [[0.74, 1.8], [2.88, 3.94]], arch = plain ? ARCH.filter((_, i) => i % 3 === 0) : ARCH;
-    const ring = [[0, LEDGE], [w, LEDGE], [w, 9.62], [4.02, 9.62], [4.02, 9.86], ...arch, [0.7, 9.86], [0.7, 9.58], [0, 9.58]];
+    const ring = [[0.4, LEDGE], [w, LEDGE], [w, 9.62], [4.02, 9.62], [4.02, 9.86], ...arch, [0.7, 9.86], [0.7, 9.58], [0.4, 9.58]]; // it begins beside the left pillar
     b.use(WALL, KIND.plaster, { night: 0.2, tint: 0.75 });
     plate(b, ring, holes.map(([x0, x1]) => opening(x0, x1, SILL, HEAD)), { deep: 0.12 });
+    strip(b, 0, 0.4, 9.25, 9.58, 0);
     // The back and the top of that wall.
     b.use(STAINED, KIND.concrete, { night: 0.12 });
     const edge = ring.slice(2);
@@ -121,13 +123,13 @@ function cutCorner(o) {
     // Three round blocks with holes for air over each window.
     for (const [x0] of holes) board(s, 'air', [[x0 + 0.12, 6.86, 0.008], [x0 + 0.94, 6.86, 0.008], [x0 + 0.94, 7.12, 0.008], [x0 + 0.12, 7.12, 0.008]]);
     // The board of the guest house, and that of the shop with a strip of cloth below it.
-    b.use(0xd9d4c8, 0, { night: 0.3 }).box(0.36, 4.24, 7.7, 9.3, 0.02, 0.1, 'xXyYZ');
-    board(s, 'birdnest', [[0.42, 7.76, 0.11], [4.18, 7.76, 0.11], [4.18, 9.24, 0.11], [0.42, 9.24, 0.11]]);
+    b.use(0xd9d4c8, 0, { night: 0.3 }).box(0.42, 4.08, 7.56, 9.02, 0.02, 0.1, 'xXyYZ');
+    board(s, 'birdnest', [[0.47, 7.61, 0.11], [4.03, 7.61, 0.11], [4.03, 8.97, 0.11], [0.47, 8.97, 0.11]]);
     b.use(0xdcdcd6, KIND.paint, { night: 0.6 }).box(0.06, w + 0.1, 3.3, 4.36, 0.04, 0.42, 'xXyYZ');
     board(s, 'seven', [[0.08, 3.32, 0.43], [w + 0.08, 3.32, 0.43], [w + 0.08, 4.34, 0.43], [0.08, 4.34, 0.43]]);
     b.use(0xdd6c28, KIND.cloth, { night: 0.45 }).box(0.1, w - 0.1, 2.74, 3.24, 0.3, 0.32, 'xXyYzZ');
     b.use(WALL, KIND.plaster, { night: 0.2, tint: 0.6 });
-    strip(b, 0, w, BEAM, LEDGE, 0, 0.7, 0.8);
+    strip(b, 0.4, w, BEAM, LEDGE, 0, 0.7, 0.8);
     aircon(s, 1.96, 4.66, { w: 0.78 });
     // The left pillar of the corner.
     b.use(OLIVE, KIND.plaster, { night: 0.24, tint: 0.8 });
@@ -139,10 +141,10 @@ function cutCorner(o) {
     strip(b, 0.42, 1.05, 0, 2.9, -0.93);
     b.use(0xefece4, 0, { night: 0.5 });
     plate(b, opening(1.05, 2.3, 0, 2.95), [opening(1.2, 2.15, 0.02, 2.55, 0.46, plain ? 4 : 8)], { z: -0.92 });
-    board(s, 'inside', [[1.05, 0.2, -0.93], [2.3, 0.2, -0.93], [2.3, 2.9, -0.93], [1.05, 2.9, -0.93]]);
-    board(s, 'door', [[2.34, 0.2, -0.93], [w - 0.22, 0.2, -0.93], [w - 0.22, 2.75, -0.93], [2.34, 2.75, -0.93]]);
+    const land = s.low(w / 2, 0), step = land + 0.43;
+    board(s, 'inside', [[1.05, step, -0.93], [2.3, step, -0.93], [2.3, 2.9, -0.93], [1.05, 2.9, -0.93]]);
+    board(s, 'door', [[2.34, step, -0.93], [w - 0.36, step, -0.93], [w - 0.36, 2.75, -0.93], [2.34, 2.75, -0.93]]);
     b.use(0xb0a896, KIND.tile, { night: 0.3 });
-    const land = s.low(w / 2, 0);
     b.box(0.4, w - 0.3, land - 0.2, land + 0.42, -0.95, -0.02, 'YZ').box(0.4, w - 0.3, land - 0.2, land + 0.27, -0.02, 0.32, 'xXYZ');
     s.wall(0.4, -0.9, w - 0.2, -0.9, -1, 4);
     post(s, -0.06, 0.4, 0, -0.3);
@@ -152,9 +154,9 @@ function cutCorner(o) {
   beside(o, [-m[0] * k, -m[1] * k], [m[0] * k, m[1] * k], (s) => {
     const { b } = s, line = [[0, -0.3], [0, 0.1], [0.74, 0.1], [0.74, -0.3]], rings = s.plain ? [stepped(2.84, [[0.46, 0.12]]), stepped(9.0, [[0.56, 0.12]])] : [stepped(2.84, [[0.05, 0.05], [0.41, 0.12]]), stepped(8.96, [[0.08, 0.05], [0.14, 0.1], [0.3, 0.06], [0.14, 0.13]])];
     b.use(OLIVE, KIND.plaster, { night: 0.24, tint: 0.9 });
-    ledge(b, line, [[0, -0.6, 0.72], [0, 0.1, 1], [0, 9.6, 0.95]]);
+    ledge(b, line, [[0, -0.6, 0.72], [0, 0.1, 1], [0, 9.64, 0.95]]);
     for (const ring of rings) ledge(b, line, ring, true);
-    b.use(STAINED, KIND.concrete, { night: 0.12 }).face([[-0.13, 9.62, 0.23], [0.87, 9.62, 0.23], [0.87, 9.62, -0.4], [-0.13, 9.62, -0.4]]);
+    b.use(STAINED, KIND.concrete, { night: 0.12 }).face([[-0.13, 9.64, 0.23], [0.87, 9.64, 0.23], [0.87, 9.64, -0.4], [-0.13, 9.64, -0.4]]);
     post(s, 0, 0.74, 0.1, -0.5);
   });
 }
@@ -192,6 +194,7 @@ function ends(o) {
     strip(b, 0, w, LEDGE, 10.25, 0.05);
     b.use(0xb3a894, KIND.plaster, { night: 0.18, tint: 1 });
     strip(b, 0.6, w, -1, LEDGE, 0.05, 0.8, 1);
+    strip(b, 0, 0.6, BEAM, LEDGE, 0.05, 0.9, 1);
     b.use(STAINED, KIND.concrete, { night: 0.12 }).face([[0, 10.25, 0.05], [w, 10.25, 0.05], [w, 10.25, -0.2], [0, 10.25, -0.2]]);
     // Two closed windows.
     b.use(0x5b4a3e, KIND.louver, { night: 0.12 });
@@ -235,7 +238,7 @@ export function near(o) {
   }
   // White rain pipes, one from the parapet to the street.
   b.use(0xe4ded2, 0, { night: 0.18 });
-  pipe(b, [[16.32, 9.98, -0.15], [16.32, 9.98, 0.1], [16.32, -0.2, 0.1]], 0.055, 7);
+  pipe(b, [[16.32, 9.98, -0.15], [16.32, 9.98, 0.12], [16.32, -0.2, 0.12]], 0.055, 7);
   pipe(b, [[1.0, 9.4, 0.06], [1.0, 7.9, 0.06], [0.62, 7.82, 0.06], [0.62, 4.1, 0.06]], 0.05, 7);
   b.use(0x5a3528, 0, { night: 0.15 });
   pipe(b, [[17.5, 5.6, 0.05], [17.5, 4.86, 0.05], [w - 0.1, 4.98, 0.05]], 0.03, 5);
