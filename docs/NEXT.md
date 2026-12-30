@@ -79,7 +79,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 11:38.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 12:33.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -102,13 +102,13 @@ and the switch for notifications that stay (126), small faults of the notificati
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
 ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144),
 [hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146), [raised roads and footbridges that no longer end in the open](handover/ends.md) (142, with 147 and 148),
-[the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150), and [the way straight from the street into the MRT station Bukit Bintang](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall) (149, with 153).
+[the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150), [the way straight from the street into the MRT station Bukit Bintang](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall) (149, with 153),
+and [the crossing in front of McDonald's at Bukit Bintang like the real one](handover/bukitbintang.md#121-the-crossing-measured-on-29-december-2026), with [no kerbs across zebra crossings any more](handover/pavements.md#where-people-cross-later-on-29-december-2026) (152).
 
-**Finished, and waiting for the owner,** both of other sessions; the leader has only read what they say, and not tried them yet:
+**Finished, and waiting for the owner:**
 
-- [151](https://github.com/umunero/klang-valley-3d/pull/151): nobody falls off the corners of footbridges any more, nor beside four doors of stations. It clashes with `main` in two files of notes only.
-- [152](https://github.com/umunero/klang-valley-3d/pull/152): the crossing in front of McDonald's at Bukit Bintang like the real one, and no kerbs on zebra crossings any more. Since 149 is in
-  `main` it clashes with that in `shared/stations.js`, `src/stations/bukitbintang.js`, `src/stations/bukitbintang/street.js` and `tests/stations.test.js`, and with 151 in `src/world/roads.js`. So it has to be joined first.
+- [151](https://github.com/umunero/klang-valley-3d/pull/151): nobody falls off the corners of footbridges any more, nor beside four doors of stations. The leader joined it with the newest `main`, that is with 152, and tested it ("Join 151", 30 December 2026). One thing was
+  mended: with 151 alone, whoever jumped on to a ticket gate could not walk out of it any more, only jump. All of it is on the branch `main-q0kjph`: [what was tested](handover/corners.md#joined-and-tested-on-30-december-2026).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -924,8 +924,8 @@ down to the ground, or it goes on to the wall of the house in front of it, in th
 ### Corners of footbridges: done
 
 **Where raised stairs met a footbridge at a bend, the outside of the corner was open:** neither floor nor rail, and who walked straight on fell off. And beside the doors of Abdullah Hukum, Hang Tuah and the KL Monorail station
-Bukit Bintang one could press through a slit of 30 cm. Now floor and rail go around every corner, in the whole city, and the doors are closed at the side: [handover/corners.md](handover/corners.md). Not in `main`
-yet, it waits for the owner: [151](https://github.com/umunero/klang-valley-3d/pull/151). The three stations got small rails, plates and panels.
+Bukit Bintang one could press through a slit of 30 cm. Now floor and rail go around every corner, in the whole city, and the doors are closed at the side: [handover/corners.md](handover/corners.md). Joined with the newest `main` and tested,
+but not in `main` yet, it waits for the owner: [151](https://github.com/umunero/klang-valley-3d/pull/151). The three stations got small rails, plates and panels.
 
 **Still open,** each with its place in [handover/ends.md](handover/ends.md#what-is-left):
 

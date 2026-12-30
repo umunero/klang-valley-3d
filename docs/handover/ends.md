@@ -75,6 +75,8 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
   - *Between two raised roads that part.* -1150, 970.8; -3230.1, 2888; -3270.9, 3681.5; -5258.3, -3501.1; -4721.6, 25513.7; -2669.4, 27315.1.
   - *Where narrower stairs or a narrower path go on from the end or the side of the road.* Beside them there is no rail: `part` is only for footpaths. 817.5, 1896.2; -2176.8, 359.5; -4059, 18242.8; -10849.5, 16268.4;
     -10893.2, 16250.1.
+- **Found with walks at random over the whole map** on 30 December 2026, and older as well: at -10898.3, 8245.1 the rail of a motorway has a gap, and one falls 5.8 m. At -1931.8, -374.6 a footbridge of the map goes through the roof
+  over the stairs of the station Sultan Ismail. So one gets on to that roof, and drops 2.7 m at its upper end.
 - **At a very sharp turn** the lower flight still goes through the floor of the upper way beside it. Some ways of the map cross each other too low to walk under: -4361, 18578; -1272, 1365; -11386, 250.
 - **At -1182, 5731** stairs lead down into the side of another ramp, and one can get stuck between the two. It was so before.
 - **The covered way at Abdullah Hukum** has no drawn side at the outside of two sharp bends, only something to bump into: -4263, 4334 and -4267, 4346.
