@@ -9,6 +9,41 @@ export function judge(gaps) {
   return { rate: (1000 * n) / list.reduce((a, g) => a + g, 0), even: list.filter((g) => g < usual * 1.4 + 2).length / n, longest: list[n - 1] };
 }
 
+// The pictures at one place, from the moment one can see it. The first moments do not count as uneven: the
+// graphics chip may still be busy with all that is new there. But whoever comes there sees the picture stand
+// still meanwhile, so the longest of these waits is kept, too.
+export class Pictures {
+  still = 0; // ms
+
+  gaps = []; // ms between the pictures that count, for judge()
+
+  counts = false;
+
+  // from: since when one can see the place.
+  constructor(from) {
+    this.last = from;
+  }
+
+  // now: when the next picture came. settled: the first moments are over.
+  add(now, settled = false) {
+    const gap = now - this.last;
+    if (this.counts) this.gaps.push(gap);
+    else this.still = Math.max(this.still, gap);
+    this.last = now;
+    this.counts = settled;
+  }
+}
+
+const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
+
+// How one arrived at the places, in words. dark: ms until one could see a place, still: see Pictures. The
+// map of the light version has neither.
+export const arrivals = (parts) => parts.filter((p) => p.dark).map((p) => `${p.name} ${seconds(p.dark)} dark and ${seconds(p.still)} still`).join(', ');
+
+// Only where the picture stood still so long that one sees it, or ''. A shorter wait is hidden by the dark,
+// which takes 0.35 s to go away.
+export const stoodStill = (parts, least = 500) => parts.filter((p) => p.still >= least).map((p) => `${p.name} ${seconds(p.still)}`).join(', ');
+
 // Is there something to see in a picture? data: its dots, four numbers each; only some of them are looked at.
 // Outside by day nothing is black. So a black part means that the device could not draw something there.
 export function seen(data, step = 68) {
