@@ -107,7 +107,7 @@ gate could not walk out of it any more, only jump. Not checked: a real phone, an
 Now they are closed there, and the ways on to the roads are still open. In the whole city one could fall off a raised road at 1,114 places, now at 12, none of them within 4 km of the centre. Not checked: a real phone, and how smooth it is.
 [handover/road-rails.md](handover/road-rails.md)
 
-**Finished, not in `main` yet: open ways, and no sky below the rails** (30 December 2026; "Ways and sky strips"; [160](https://github.com/umunero/klang-valley-3d/pull/160)). On 26 footpaths and stairs and on 38 raised roads something still stood in the way of who walks along them. Now one gets
+**New: open ways, and no sky below the rails** ("Ways and sky strips"; in `main` and online since 30 December 2026, 19:09, [160](https://github.com/umunero/klang-valley-3d/pull/160)). On 26 footpaths and stairs and on 38 raised roads something still stood in the way of who walks along them. Now one gets
 through, on 12 of the footpaths only upwards. Below the rails of 1,139 raised junctions one saw a strip of sky, now one does not. Nobody falls at a new place. Not checked: a real phone, and how smooth it is. [handover/road-rails.md](handover/road-rails.md#open-ways-and-no-sky-below-the-rails)
 
 **New: whole tunnels, and trains that stay on their rails** ("Fix the tunnels"; in `main` and online since 30 December 2026, 16:29, [157](https://github.com/umunero/klang-valley-3d/pull/157)). Behind KL Sentral the train to KLIA T2 drove through a wall and through 40 m of black nothing: now it changes the
