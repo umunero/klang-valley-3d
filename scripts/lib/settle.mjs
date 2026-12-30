@@ -36,6 +36,16 @@ export const BENDS = [
   // On both sides of Ampang Park. South of it the upper track dips below the Kelana Jaya Line.
   { line: 'PY', d: 1, points: [[742, -109], [745, -198, 17], [742, -258, 17.3], [738, -287, 18.2], [734, -316, 19.3], [729, -346, 20.2], [725, -365]] },
   { line: 'PY', d: 1, points: [[699, -483], [687, -520, 19.2], [666, -576, 17.5], [645, -632]] },
+  // Three places where the tracks came up out of the ground long before the tunnel of the map ends, so that streets lay on the rails like planks. Now a train
+  // fits under them. Behind KL Sentral, under Jalan Stesen Sentral 5: the tunnel ends where the map has its mouth.
+  { line: 'KT', d: 0, points: [[-2972.4, 2750.4], [-3078.5, 2815.3, 30.2], [-3120.7, 2850.6, 29], [-3157.2, 2884.7, 28.45], [-3188.2, 2917.3, 29.5], [-3220.5, 2955.4, 31.7], [-3252.7, 2993.8, 34], [-3275, 3020.2]] },
+  { line: 'KT', d: 1, points: [[-3275.7, 3014.1], [-3256.4, 2991.2, 34.2], [-3224.3, 2952.9, 31.9], [-3192, 2914.8, 29.6], [-3160.9, 2882.3, 28.45], [-3124.1, 2848.5, 29], [-3081.9, 2813.1, 30.2], [-2978.3, 2744.1]] },
+  // North of Sri Rampai, where Jalan 1/27A crosses the open cutting (COVERS in shared/overtracks.js).
+  { line: 'KJ', d: 0, points: [[2844.6, -4604.2], [2836.4, -4641.3, 77.85], [2825, -4679.6, 79.55], [2812.5, -4717.6, 81], [2796.9, -4765.1]] },
+  { line: 'KJ', d: 1, points: [[2782, -4823.2], [2800.4, -4766.8, 81.85], [2814.4, -4724.1, 81.05], [2828.5, -4681.3, 79.5], [2840, -4643, 77.85], [2849.2, -4601]] },
+  // West of Stadium Shah Alam, under the service roads at the stadium. Up to the mouth of the map it would be too steep, the track has to climb to its viaduct.
+  { line: 'SA', d: 0, points: [[-18427, 8708.6], [-18476.9, 8712.3, 30.65], [-18516.8, 8715.2, 29.65], [-18576.6, 8719.6, 26.95], [-18656.4, 8725.4, 23.2], [-18745.5, 8737.8, 18.95], [-18801.6, 8748.1, 16.3], [-18844, 8755.2, 14.7], [-18883.4, 8762, 13.95], [-18932.4, 8772.2]] },
+  { line: 'SA', d: 1, points: [[-18934, 8763], [-18885.1, 8752.6, 13.95], [-18845.5, 8746.8, 14.7], [-18803, 8739.9, 16.3], [-18747.2, 8728.5, 18.95], [-18657.7, 8719.9, 23.2], [-18577.9, 8714.4, 26.95], [-18518, 8710.3, 29.65], [-18478.1, 8707.4, 30.6], [-18428.2, 8703.8]] },
 ];
 
 const LEVEL = 60; // so far from the middle the tracks are level and straight: the longest train and a bit more

@@ -90,12 +90,12 @@ test('trains can climb the new stretches, and nobody feels a kink', () => {
 
 test('the platforms lie where they were: a bend begins behind the end of a platform', () => {
   for (const { line, d, points } of BENDS) for (const [x, z] of points) {
-    for (const st of halls) if (st.codes[line]) assert.ok(Math.abs((x - st.x) * st.tx + (z - st.z) * st.tz) > 55 || Math.hypot(x - st.x, z - st.z) > 100, `${line} ${d}: ${x}, ${z} is at ${st.name}`);
+    for (const st of network.stations) if (st.codes[line]) assert.ok(Math.abs((x - st.x) * st.tx + (z - st.z) * st.tz) > st.platform / 2 + 7 || Math.hypot(x - st.x, z - st.z) > 100, `${line} ${d}: ${x}, ${z} is at ${st.name}`);
   }
-  for (const st of halls) for (const q of st.stops) {
+  for (const st of network.stations.filter((s) => s.kind === 'under' || s.sunken)) for (const q of st.stops) {
     if (!BENDS.some((b) => st.codes[b.line])) continue;
-    const path = network.lines[q.l].paths[q.d], h = path.at(q.s, [])[1];
-    for (const u of [-54, 54]) assert.ok(Math.abs(path.at(q.s + u, [])[1] - h) < 0.05 || q.edge, `${st.name}, direction ${q.d}`);
+    const path = network.lines[q.l].paths[q.d], h = path.at(q.s, [])[1], end = st.platform / 2 + 6;
+    for (const u of [-end, end]) assert.ok(Math.abs(path.at(q.s + u, [])[1] - h) < 0.05 || q.edge, `${st.name}, direction ${q.d}, ${u} m: ${(path.at(q.s + u, [])[1] - h).toFixed(2)}`);
   }
 });
 

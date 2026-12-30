@@ -211,9 +211,13 @@ const LEVEL = { at: [-3477, -3570.2], from: 9, to: 12 };
 const BARE = [
   [-4056.5, -5276.3], [-4082.3, -5306.7], [-4069.9, -5295.9], // Kampung Batu
   [-13424.1, 5070.6], [471.5, 3254.3], [-2006.6, -981.4], [-4498.6, 25054.1], [-2188.8, 2920], [-732.2, 188],
+  [-18676.6, 8724.2], // Stadium Shah Alam: the track comes out of the ground here
 ];
 // Columns under what now lies lower: [x, z, metres].
-const LOWER = [[-1845.1, 1707.8, 1.8]]; // Pasar Seni
+const LOWER = [
+  [-1845.1, 1707.8, 1.8], // Pasar Seni
+  [-18477.1, 8709.8, 0.3], [-18517, 8712.7, 1.6], [-18556.9, 8715.6, 2.9], [-18596.8, 8718.4, 3.1], [-18636.7, 8721.2, 3], // the way up from the tunnel at Stadium Shah Alam, see BENDS in scripts/lib/settle.mjs
+];
 
 const lengthOf = (p) => {
   let sum = 0;
