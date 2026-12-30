@@ -185,6 +185,8 @@ What stays:
 - When he turns on a stair, the shoe that stands can move by up to 5 cm in one picture, and a shoe can be deep in a step for a fifth of a second: up to 17 cm walking, and up to 38 cm when he runs down and turns right round. With 143 it was 8 cm, and 52 and 47 cm.
 - For a moment the edge of a shoe can still be in a step: at most 4 cm walking and running on stairs and escalators (more than 3 cm in about 1 of 100 pictures), 6 cm at their ends, and up to 9 cm as fast as he can.
 - At the foot of a real stair he still dips by about 10 cm now and then, in 2 of 42 starts. On the made-up stair of the tests he does not. Why is not known yet.
+- The leader looked at it once more, in the running city (30 December 2026): down all 164 raised stairs from -3000 to 3000 in both directions, walking and running, his hips are never wrong for more than half a second in 278 ways. With the walk
+  of 143 and 145 it was 27 of 74 ways down 40 of these stairs. The leader's own checks of that walk had only looked whether he sinks, not whether he stays up. On the online page he walks on the steps, too, on "medium" and on "lowest".
 - The high step at the head of many raised stairs of the map is in the streets, not in the walk: at 161 of those 361 stairs it is more than 45 cm. He goes down it with one deep bend of the knees. It belongs to the corners of footbridges,
   [job 16](../NEXT.md#16-faults-in-the-streets-of-the-whole-city).
 - When he comes to a wall or a rail, a shoe is in it for about half a second, up to 30 cm deep. When he goes on pushing, it is not.

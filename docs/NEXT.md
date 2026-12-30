@@ -97,11 +97,13 @@ and the switch for notifications that stay (126), small faults of the notificati
 [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136),
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
-ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144), and
-[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146).
+ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144),
+[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146), and [raised roads and footbridges that no longer end in the open](handover/ends.md) (142, with 147 and 148).
 
-**Finished, and waiting for the owner:** raised roads and footbridges that no longer end in the open. Two sessions have joined [142](https://github.com/umunero/klang-valley-3d/pull/142) with the newest `main` ("Join 142", 29 December 2026): the leader in
-[147](https://github.com/umunero/klang-valley-3d/pull/147), [what was looked at](handover/ends.md#checked), and its own session in 142 itself, with a little more for weak devices. [148](https://github.com/umunero/klang-valley-3d/pull/148) holds both, and [the mended walk on raised stairs](#the-walk-mended): only that one has to be merged.
+**Finished, and waiting for the owner,** both of other sessions; the leader has only read what they say, and not tried them yet:
+
+- [149](https://github.com/umunero/klang-valley-3d/pull/149): at the MRT station Bukit Bintang one walks straight from the street into the hall, and nothing goes dark. It clashes with `main` in `docs/STATUS.md` only.
+- [150](https://github.com/umunero/klang-valley-3d/pull/150): the Saga of 1990 on the page to check the cars, and a mode that takes cars apart. In the city nothing changes.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -895,7 +897,7 @@ touches the ground. He is as quick as before. How it works, what was measured an
 been left out of the tests. It is mended, with two new tests, in `main` and online since 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)): [the numbers](handover/avatar.md#his-walk-29-december-2026).
 
 **A second fault came online with 143:** when he walked down raised stairs of the map, he stayed up in the air at about every third of them, up to 11 m high. It was found while 142 was joined with the newest `main`; 142 has nothing to do with it. Mended on 30 December 2026,
-with three new tests: [what was wrong](handover/avatar.md#his-walk-29-december-2026). The mend comes into `main` together with this note ([148](https://github.com/umunero/klang-valley-3d/pull/148)).
+with three new tests: [what was wrong](handover/avatar.md#his-walk-29-december-2026). In `main` and online since 09:44 ([148](https://github.com/umunero/klang-valley-3d/pull/148)).
 
 ### The foot of ramps and footbridges: done
 
@@ -905,7 +907,7 @@ in the whole city: [handover/ramps.md](handover/ramps.md). In `main` and online 
 ### Raised ways that ended in the open: done
 
 **Some raised roads and footbridges stopped above the ground,** because the map knows no more there. The traveller walked off them, and from the side one saw a road that stops in the air. Now a rail stands there, or the way comes
-down to the ground, or it goes on to the wall of the house in front of it, in the whole city: [handover/ends.md](handover/ends.md) ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)).
+down to the ground, or it goes on to the wall of the house in front of it, in the whole city: [handover/ends.md](handover/ends.md). In `main` and online since 30 December 2026, 09:40 ([142](https://github.com/umunero/klang-valley-3d/pull/142) with [147](https://github.com/umunero/klang-valley-3d/pull/147)).
 
 ### Corners of footbridges: open
 
