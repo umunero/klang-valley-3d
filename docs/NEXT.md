@@ -26,7 +26,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
-| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
+| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)), the second one is drawn ([159](https://github.com/umunero/klang-valley-3d/pull/159)) and waits for the owner's yes |
 | [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)), the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) and the raised ways that ended in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended, and so are the [corners of footbridges](#corners-of-footbridges-done) ([151](https://github.com/umunero/klang-valley-3d/pull/151), [154](https://github.com/umunero/klang-valley-3d/pull/154)) and the [rails of raised roads for cars](#rails-of-raised-roads-for-cars-done) ([155](https://github.com/umunero/klang-valley-3d/pull/155)); open: a photo of the Blue Mosque in Shah Alam |
 | [17. Faults in and before the tunnels](#17-faults-in-and-before-the-tunnels) | nothing special | medium | the six faults are mended ([157](https://github.com/umunero/klang-valley-3d/pull/157)); nothing lies in the way of a train any more ([158](https://github.com/umunero/klang-valley-3d/pull/158)); open: smaller things |
 
@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 17:56.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 18:54.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -109,7 +109,7 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155), [a check that tells how long the picture stands still on arriving](devices.md#at-a-new-place) (156),
 [whole tunnels, with trains that stay on their rails](handover/tunnels.md#the-six-faults-of-30-december) (157), and [no road, stair, lamp or tree in the way of a train any more](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train) (158).
 
-**Finished, and waiting for the owner:** no pull request at the moment. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** pull request [159](https://github.com/umunero/klang-valley-3d/pull/159), [the drawing of Jalan Sultan](places/jalansultan.md): only notes and a picture, no code. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
