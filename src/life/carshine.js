@@ -33,6 +33,7 @@ export const CAR_FIELD = /* glsl */ `
 uniform vec3 uSunPower;
 uniform sampler2D uTrees;
 vec3 sunIs = vec3(0.0, 1.0, 0.0); // the way to the sun: uSun, which is only known further down
+float high = 0.9; // how far above the ground the place lies that mirrors
 vec3 skyLight(vec3 d);
 vec3 carSun(vec3 r, vec3 way) {
   float hit = max(dot(r, way), 0.0);
@@ -50,8 +51,8 @@ vec3 carSky(vec3 r, float rough) {
   if (rough < 0.2) up += uSunPower * 1.2 * exp(-5.4 * acos(clamp(dot(r, sunIs), -1.0, 1.0))); // and around the sun it is very bright
   vec4 trees = rough < 0.2 ? treesAt(vec3(r.x, max(r.y, 0.004), r.z), 1.5 + rough * 14.0) : treesAt(vec3(r.x, 0.1 * flat1, r.z), 7.0);
   if (rough >= 0.2) trees *= (1.0 - smoothstep(0.27 - soft, 0.27 + soft, r.y)) / max(trees.a, 0.5);
-  // The yard. On the side away from the sun the shade of the car lies on it, about as wide as the car is high; right below nothing gets there.
-  float out1 = 0.55 * flat1 / max(-r.y, 0.01), lit = mix(1.0, smoothstep(0.75, 1.35, out1 / (1.25 * max(-toSunside, 0.05))), smoothstep(-0.1, -0.3, toSunside)) * (1.0 - 0.9 * smoothstep(0.93, 0.995, -r.y));
+  // The yard. On the side of the sun it is darker close to the car, which hides half of the sky there. On the other side lies the shade of the car, about as wide as the car is high.
+  float out1 = max(high, 0.05) * flat1 / max(-r.y, 0.01), lit = mix(1.0 - 0.7 * smoothstep(0.25, 0.95, -r.y), max(0.28, smoothstep(0.75, 1.35, out1 / (1.25 * max(-toSunside, 0.05)))), smoothstep(-0.1, -0.3, toSunside));
   // Seen against the sun it is darker than with the sun behind one: its grains turn their dark sides to the eye.
   vec3 road = uSunPower * vec3(0.142, 0.134, 0.138) * lit * mix(1.05, 0.55, smoothstep(-0.4, 0.8, toSunside)) + far * 0.13 * (1.0 - 0.6 * smoothstep(0.2, 0.9, -r.y)) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05;
   return mix(road, up * (1.0 - trees.a) + trees.rgb, smoothstep(-soft, soft, r.y)) * mix(0.35, 1.0, skyLeft);
@@ -159,7 +160,7 @@ export const PLAIN_TOP = `uniform vec3 uSunPower;\n${CAR_SHINE}`;
 export const carLight = (skin, way, bowl, fine = false) => /* glsl */ `
 if (coat + mirror + flake > 0.001) {
   vec3 skin = ${skin};
-  float facingUs = clamp(-dot(dir, wn), 0.0, 1.0);
+${fine ? '  high = skin.y;\n' : ''}  float facingUs = clamp(-dot(dir, wn), 0.0, 1.0);
   float edge = pow(1.0 - facingUs, ${fine ? '3.5' : '4.0'});
   vec3 r = reflect(dir, wn);
   float hit = max(dot(r, uSun), 0.0);
@@ -177,7 +178,7 @@ if (coat + mirror + flake > 0.001) {
   }
   if (mirror > 0.001) {
     glow += diffuseColor.rgb * mirror * (carSky(r, 0.12) + sun * pow(hit, 60.0) * 1.5);
-    diffuseColor.rgb *= 1.0 - 0.75 * mirror;
+    diffuseColor.rgb *= 1.0 - ${fine ? 'mix(0.75, 1.12, smoothstep(0.5, 0.8, mirror))' : '0.75'} * mirror; // chrome has no light of its own
   }
   if (lens > 0.5) {
     vec2 way = ${way};
