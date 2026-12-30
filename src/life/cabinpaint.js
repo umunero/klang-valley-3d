@@ -2,7 +2,7 @@
 // Only movingcar.js draws them. The cars in the city have the simple surfaces of carshapes.js.
 //
 // Each place carries how little light gets to it (the first number of its uv, 0 in the light to 1 where there is none), worked out in sagacabin.js. Here it takes away the light of the sky only:
-// where the sun shines in through a window it is as bright as outside, and its shadow is the real one. What shines mirrors the windows, not the sun: that would be a sharp dot, also in the shade.
+// where the sun shines in through a window it is as bright as outside, and its shadow is the real one. What shines mirrors the windows, and the sun only where that gets to.
 
 import { K, MODELS, SAGA_MIRRORS, sub, unit } from './carshapes.js';
 
