@@ -49,6 +49,7 @@ export function built(code, change = () => {}, file = null, options = {}) {
   stations.need(s);
   return Object.assign(s, { all: stations, world, solids: world.solids });
 }
+built.network = () => ({ ...JSON.parse(others), ...rails }); // what a Network is made of
 
 // The corners of all boards of one kind, four for each, as [along the platform, up, across].
 export function hung(s, material) {

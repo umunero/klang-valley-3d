@@ -6,7 +6,7 @@ import { clamp, sum } from '../core/math.js';
 import { resting } from '../core/settle.js';
 import { TILE, ringInTiles } from '../../shared/geo.js';
 import { topAt } from '../../shared/overtracks.js';
-import { stationLayout, toWorld } from '../../shared/station.js';
+import { stationLayout, toWorld, tubesAt } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { CAST } from '../world/citylight.js';
 import { richMaterial } from '../world/materials.js';
@@ -15,10 +15,9 @@ import { fixed } from '../world/shortway.js';
 import { intoSquares } from '../world/sorting.js';
 import { squared, watch } from '../world/squares.js';
 import { coverOf, within, withPoints } from './cover.js';
+import { BED, DECK, beforeTwin, ringOf } from './tube.js';
 
-const DECK = -0.35; // top of the concrete, below the top of the rails
 const OPEN = 2.15; // from the middle of a track to its parapet
-export const BED = 1.7; // the same in a tube, whose round wall begins there. A wider bed comes out through it and is seen from other tunnels
 const PIECE = 36; // points per piece
 const WALL = [2.55, 3.45]; // from the middle of a track to the wall beside it in a cutting, its inside and its outside
 const BANK = 0.95; // so high it stands over the ground
@@ -36,14 +35,6 @@ const C = {
   red: [196, 38, 32, 0], white: [236, 234, 228, 0], lid: [157, 154, 146, KIND.concrete],
 };
 const LID = -1.6, UNDER = -2.0; // the top of the slab under the beams of a monorail station, as the ring round its hall has it, and its bottom
-
-// The tube round a track: how far to the right and how high over the rails its wall is at an angle. nb: how far to the right another track lies
-// beside this one, 0 for none. Where the two are nearer than their tubes are wide, each has a wall of its own just before
-// the middle.
-export function tubeWall(angle, nb = 0) {
-  return [beforeTwin(Math.cos(angle) * 2.75, nb, 0.1), Math.max(DECK - 0.05, 1.95 + Math.sin(angle) * 2.805)];
-}
-const beforeTwin = (v, nb, room) => (nb > 0 ? Math.min(v, nb / 2 - room) : nb < 0 ? Math.max(v, nb / 2 + room) : v);
 
 // Where the other track is from point i to the next: how far to the right at both, and on which side. Zeros if it is too far away to share the bed.
 function twin(t, i) {
@@ -179,9 +170,9 @@ export class Tracks {
     this.pieces = [];
     this.at = { x: Infinity, z: Infinity }; // where the pieces were last looked at from
     // Tunnels leave room for the halls of stations, up to the walls at their ends. Half-sunken stations bring their own walls.
-    const place = ({ x, z, tx, tz, ys }, long) => ({ x, z, tx, tz, ys, long });
-    this.halls = network.stations.filter((s) => s.kind === 'under').map((s) => place(s, s.platform / 2 + 8));
-    this.cuts = network.stations.filter((s) => s.sunken).map((s) => ({ ...place(s, stationLayout(s).long + 1.5), st: s }));
+    const place = (st, long) => ({ x: st.x, z: st.z, tx: st.tx, tz: st.tz, ys: st.ys, long, st });
+    this.halls = network.stations.filter((s) => s.kind === 'under').map((s) => place(s, tubesAt(s)));
+    this.cuts = network.stations.filter((s) => s.sunken).map((s) => place(s, stationLayout(s).long + 1.5));
     const lines = network.tracks.map((t) => {
       const line = { l: t.l, d: t.d, x: sum(t.x), y: sum(t.y), z: sum(t.z), nb: sum(t.nb, 10) }, { x, y, z } = line, n = x.length;
       const s = (line.s = new Float64Array(n)), dx = (line.dx = new Float32Array(n)), dz = (line.dz = new Float32Array(n)), ground = (line.ground = new Float32Array(n)), depth = new Float32Array(n);
@@ -243,7 +234,7 @@ export class Tracks {
       list.push(way);
       for (const p of way) walls.push([p, [hall.tx, hall.tz]]);
     };
-    if (tunnels.length) for (const hall of this.halls) between(halls, hall, within(line, hall));
+    if (tunnels.length) for (const hall of this.halls) if (hall.st.stops.some((q) => q.l === line.l)) between(halls, hall, within(line, hall)); // not one beside it
     if (stations.length) for (const cut of this.cuts) between([], cut, within(line, cut));
     const t = withPoints(line, [...walls, ...[...tunnels, ...roofs].flatMap(([a, b]) => [[a], [b]])]), { s, y, ground } = t, n = s.length, last = n - 1;
     t.kind = new Uint8Array(n); // 0 raised, 1 cutting, 2 tunnel. From one point to the next the higher number counts, so the point at a mouth has a 1
@@ -362,7 +353,7 @@ export class Tracks {
       const g = kind === 2 ? deep : open;
       const [n0, n1, side] = twin(t, i), nb = [n0, n1];
       const tube = kind === 2 && part !== HALL;
-      const edge = (k, s) => (tube ? BED : side === s ? Math.abs(nb[k]) / 2 : kind === 1 ? 2.7 : OPEN);
+      const edge = (k, s) => (tube ? BED : side === s ? Math.abs(nb[k]) / 2 : kind === 1 ? 2.7 : kind === 2 ? 2.4 : OPEN); // in a hall up to its wall
       const L = [-edge(0, -1), -edge(1, -1)], R = [edge(0, 1), edge(1, 1)];
       const stones = (t.l === 1 || t.l === 2 || t.l === 6) && kind !== 2 && t.y[i] - t.ground[i] < 2.6;
       band(g, i, at(i, L[0], DECK), at(i, R[0], DECK), at(j, L[1], DECK), at(j, R[1], DECK), stones ? C.stones : C.deck);
@@ -547,8 +538,8 @@ export class Tracks {
     const edge = (s, own) => s * (Math.sign(other) === s ? Math.abs(other) / 2 : own);
     if (kind === 2) {
       if (t.part[k] === HALL) return;
-      const ring = (q) => at(0, ...tubeWall(q * 0.504 - 0.95, t.nb[i]));
-      for (let q = 0; q < 11; q++) g.quad(at(0, 0, 1.95), ring(q), ring((q + 1) % 11), ring((q + 1) % 11), C.tube);
+      const ring = ringOf(t.nb[i]).map((p) => at(0, ...p));
+      for (let q = 0; q < 11; q++) g.quad(at(0, 0, 1.95), ring[q], ring[(q + 1) % 11], ring[(q + 1) % 11], C.tube);
       return;
     }
     const low = t.y[i] - t.ground[i] < 2.6;
@@ -578,15 +569,11 @@ export class Tracks {
   }
 
   tube(g, t, i, j, at, band, outside) {
-    const n = 10, ring = (k, a) => at(k, ...tubeWall(a, t.nb[k])), side = (k, v, y) => at(k, beforeTwin(v, t.nb[k], 0.2), y);
-    for (let q = 0; q < n; q++) {
-      const a = -0.95 + (q / n) * (Math.PI + 1.9), b = -0.95 + ((q + 1) / n) * (Math.PI + 1.9);
-      const color = outside ? C.dark : q % 2 ? C.tube : [98, 100, 102, KIND.concrete];
-      band(g, i, ring(i, a), ring(i, b), ring(j, a), ring(j, b), color);
-    }
+    const [here, next] = [i, j].map((k) => ringOf(t.nb[k]).map((p) => at(k, ...p))), side = (k, v, y) => at(k, beforeTwin(v, t.nb[k], 0.2), y);
+    for (let q = 0; q < 10; q++) band(g, i, here[q], here[q + 1], next[q], next[q + 1], outside ? C.dark : q % 2 ? C.tube : [98, 100, 102, KIND.concrete]);
     if (outside) {
       // Its track is not drawn for people outside. Without a floor they would see the sky through it, in a bend also below the foot of its wall.
-      const [l0, r0, l1, r1] = [i, j].flatMap((k) => [Math.PI + 0.95, -0.95].map((a) => ring(k, a))), under = (p) => [p[0], p[1] - 0.09, p[2]];
+      const [r0, l0, r1, l1] = [here[0], here[10], next[0], next[10]], under = (p) => [p[0], p[1] - 0.09, p[2]];
       band(g, i, under(l0), under(r0), under(l1), under(r1), C.dark);
       band(g, i, l0, under(l0), l1, under(l1), C.dark);
       band(g, i, under(r0), r0, under(r1), r1, C.dark);
@@ -603,15 +590,18 @@ export class Tracks {
   // Where the part of a tunnel ends that people outside can see: it is dark there, or they would see daylight at the end of every tunnel.
   plug(g, t, i, at) {
     const back = t.kind[i - 4] !== 2 ? i + 1 : i, middle = at(back, 0, 1.95);
-    const ring = (q) => at(back, ...tubeWall(-0.95 + ((q % 11) / 10) * (Math.PI + 1.9), t.nb[back])).map((c, k) => middle[k] + (c - middle[k]) * 1.06); // a little bigger than the tube, or one sees a line of light at its foot
-    for (let q = 0; q < 11; q++) g.quad(middle, ...(back > i ? [ring(q), ring(q + 1), ring(q + 1)] : [ring(q + 1), ring(q), ring(q)]), C.dark);
+    const ring = ringOf(t.nb[back]).map((p) => at(back, ...p).map((c, k) => middle[k] + (c - middle[k]) * 1.06)); // a little bigger than the tube, or one sees a line of light at its foot
+    for (let q = 0; q < 11; q++) {
+      const [a, b] = [ring[q], ring[(q + 1) % 11]];
+      g.quad(middle, ...(back > i ? [a, b, b] : [b, a, a]), C.dark);
+    }
   }
 
   // The wall round the mouth of a tunnel. It stands where the tube begins, between the walls of the cutting. Where the cutting has a roof up to there it only closes what
   // is open between the two.
   portal(g, t, i, at, land, walls) {
     const into = t.kind[i] !== 2 ? 1 : -1, k = into > 0 ? i : i + 1, before = into > 0 ? i - 1 : i + 1;
-    const ring = Array.from({ length: 11 }, (_, q) => tubeWall(-0.95 + (q / 10) * (Math.PI + 1.9), t.nb[k]));
+    const ring = ringOf(t.nb[k]);
     if (t.part[before] !== STREET) this.across(g, t, k, into, ring, land, walls, { least: 5.6 });
     else this.across(g, t, k, into, ring, land, walls, { wide: WALL[0], flat: this.slab(t, k, this.roofAt(t, before)).under });
   }

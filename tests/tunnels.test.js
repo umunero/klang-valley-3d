@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { BENDS, read, settle } from '../scripts/lib/settle.mjs';
-import { BED, tubeWall } from '../src/transit/track.js';
+import { BED, tubeWall } from '../src/transit/tube.js';
 import { Network, Path } from '../src/transit/network.js';
 
 const data = read(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url))), network = new Network(data);
