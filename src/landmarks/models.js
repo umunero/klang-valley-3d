@@ -17,7 +17,7 @@ export class Models {
   make({ id, detail, x, y, z }) {
     const model = MODELS[id];
     const ground = (u, v) => this.terrain.at(x + u, z + v) - y;
-    if (detail === 'solids') return { ...solidParts(model, x, y, z, ground), color: model.paint ?? '', top: model.paintTop ?? '' };
+    if (detail === 'solids') return { ...solidParts(model, x, y, z, ground), color: model.paint ?? '', top: model.paintTop ?? '', surfaces: model.surfaces };
     const solid = new Build(), glass = new Build();
     (model[detail] ?? model.near).call(model, solid, { ground, glass });
     // The ground it lays around itself, and the steps of its stairs

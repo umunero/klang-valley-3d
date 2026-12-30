@@ -624,6 +624,7 @@ function needle(b, sides, detail) {
 
 export default {
   id: 'merdeka118',
+  surfaces: ['tile', 'ribs', 'concrete', 'steel', 'panel', 'louver', 'glass', 'cloth', 'paint', 'stone'],
 
   near(b, { ground }) {
     const tris = skin(b);

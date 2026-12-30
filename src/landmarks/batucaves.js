@@ -1638,6 +1638,7 @@ const paint = /* glsl */ `
 
 export default {
   id: 'batucaves',
+  surfaces: ['ribs', 'concrete', 'steel', 'paint', 'stone', 'gold'],
   near(b, { ground }) {
     b.move = world;
     const land = landOf(ground);

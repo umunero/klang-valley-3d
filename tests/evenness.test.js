@@ -44,13 +44,14 @@ test('the words fit the numbers', () => {
 test('the longest wait on arriving is kept apart from the pictures that count', () => {
   const p = new Pictures(1000);
   for (const [now, settled] of [[1016], [1033], [3500, true], [3517, true], [4017, true]]) p.add(now, settled);
-  assert.equal(p.still, 2467); // it began before they counted
+  assert.deepEqual([p.since, p.still], [1033, 2467]); // it began before they counted
   assert.deepEqual(p.gaps, [17, 500]);
 });
 
 test('says how one arrived', () => {
-  const parts = [{ name: 'KLCC park', dark: 4210, still: 3101 }, { name: 'Bukit Bintang', dark: 2960, still: 74 }];
+  const parts = [{ name: 'KLCC park', dark: 4210, still: 3101 }, { name: 'Bukit Bintang', dark: 2960, still: 74, met: [] }];
   assert.equal(arrivals(parts), 'KLCC park 4.2 s dark and 3.1 s still, Bukit Bintang 3.0 s dark and 0.1 s still');
+  assert.equal(arrivals([{ ...parts[0], met: ['rich-fleet', 'glass-fleet'] }]), 'KLCC park 4.2 s dark and 3.1 s still (new: rich-fleet, glass-fleet)');
   assert.equal(stoodStill(parts), 'KLCC park 3.1 s');
   assert.equal(stoodStill(parts.slice(1)), '');
   // The light version has only the map, and nobody arrives anywhere.

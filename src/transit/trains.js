@@ -108,7 +108,7 @@ export async function trainShapes(network, shop) {
 
 // The surfaces of trains, made before there is a train, see trackSurfaces() in track.js.
 export const trainSurfaces = () => ({
-  solid: richMaterial('car', { vertexTop: TOP, vertex: PLACE + PAINT, normal: NORMAL, top: 'varying vec3 vLamp;',
+  solid: richMaterial('car', { surfaces: ['steel', 'louver', 'glass', 'cloth', 'paint', 'screen'], vertexTop: TOP, vertex: PLACE + PAINT, normal: NORMAL, top: 'varying vec3 vLamp;',
     color: `if (vLamp.x > 0.5) {
       // Trains far away: doors and windows are only painted.
       float x = vM.x / 2.8;

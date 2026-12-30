@@ -85,6 +85,8 @@ export class Places {
       await wait(8);
     }
     await surfaces;
+    // And the famous buildings that one sees from here: when the graphics chip meets something new, the picture stands still.
+    await game.landmarks.come(game, until - performance.now(), true);
     await game.drawn();
     if (mine !== this.count) return;
     game.blind = false;

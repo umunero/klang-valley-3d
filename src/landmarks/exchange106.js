@@ -597,6 +597,7 @@ function sign(b, p, q) {
 
 export default {
   id: 'exchange106',
+  surfaces: ['tile', 'ribs', 'concrete', 'steel', 'panel', 'louver', 'glass', 'cloth', 'paint', 'stone'],
 
   near(b, { glass }) {
     b.move = glass.move = move;
