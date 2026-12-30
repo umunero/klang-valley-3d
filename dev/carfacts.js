@@ -22,13 +22,13 @@ export const CARS = {
     guess: [
       ['The boot: its floor, the lower part of its walls and the board behind the seats', 'boot'], ['The black felt in the boot and the mats in its lid: on the photos they are there, but maybe the workshop put them in', 'boot'],
       ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The roof lining is light grey. On the photos it is black, that is new', 'inside'],
-      ['The brakes behind the wheels, and what hangs below the car', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
+      ['The driver is made up: nobody of the photos', 'cabin'], ['The brakes behind the wheels, and what hangs below the car', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
     ],
     meant: [
       'This is the car of 1990. The Saga that drives in the city is the one of 1985, and it stays simple.',
       'Left out, because the workshop added it: belts on the rear bench, mats with letters, a radio in the glove box, the black roof lining.',
       'The mirrors on the doors are not those of the photos: these come from another car.',
-      'It is 18 mm narrower than the books say: the strip on its doors lies lower than in 1985, and there the body is less wide.',
+      'It stands 4 cm lower than the books say, with its nose a little down: so it stands on the photos.',
       'Only this Saga is built, not the hatchback and not the Iswara.',
     ],
     colors: ['White', 'Blue', 'Bronze', 'Blue-green'], more: [['Grey, like the car on the photos', 0x706a68]], first: 4,

@@ -257,7 +257,7 @@ function ribs(out, { rows, side, BONE, paint }) {
     });
     places.forEach((q, i) => { const [a, b] = [places[Math.max(0, i - 1)], places[Math.min(places.length - 1, i + 1)]], w = unit([b.o[0] - a.o[0], 0, b.o[2] - a.o[2]]); q.up = UP; q.out = first + i ? [w[2], 0, -w[0]] : AHEAD; });
     moulding(pen, PAINT, places, (i) => { const { s, half } = places[i], r = mix(0.0022, 0.0018, s), foot = mix(-0.02, -0.008, s); return [[-half, foot], [-half, -r], [-half + r * 0.3, -r * 0.3], [-half + r, 0], [half - r, 0], [half - r * 0.3, -r * 0.3], [half, -r], [half, foot]]; }, { ends: [first ? 0.001 : 0, 0.001], lean: [0, 0.5] });
-    if (!first) { out.dim = null; moulding(pen, TRIM, places, (i) => [-0.012, 0.001].map((v) => [v - places[i].half, -0.0022]), { ends: [0, 0], lean: [0, 0.5] }); out.dim = paint; } // the dark gap above the bumper
+    if (!first) { out.dim = null; moulding(pen, TRIM, places, (i) => [[0.5415 - places[i].o[1], 0.001], [0.001 - places[i].half, -0.0012]], { ends: [0, 0], lean: [0, 0.5] }); out.dim = paint; } // the dark gap above the bumper. Its foot comes forward, over the grey sheet at the corner
   }
   // Between them one sees grey sheet metal on the wing, darkest below a bar. Below the edge of the wing it is black
   const line = (k, i, d) => (x) => high(BARS[k][3], i, x) + d, EDGE = [[1.555, 0.602], [1.6, 0.6005], [1.71, 0.598], [1.75, 0.5958], [1.8, 0.595], [1.86, 0.5935], [1.9, 0.5905], [1.92, 0.5895]], DIM = 0.12;

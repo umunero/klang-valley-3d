@@ -71,6 +71,9 @@ What is known and what is guessed: [handover/saga.md](handover/saga.md#the-insid
 **New, only on the page to check the cars: the Saga of 1990** (29 December 2026; "do it properly", "The engine part try follow"; in `main` since 30 December 2026, 10:00, [150](https://github.com/umunero/klang-valley-3d/pull/150)). It follows the photos of one restored car, [seen at paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/): outside, inside, engine and boot.
 Every car on that page can be taken apart, and the engine of the Saga into 25 parts. The Saga in the city is the one of 1985, as before: the new one has 241,008 triangles. Not tried on a real phone. [handover/saga.md](handover/saga.md#the-car-of-1990-on-the-check-page)
 
+**New, on a branch, not in `main` yet: that Saga checked once more** (30 December 2026; "Check Saga first"). All of it was laid beside eight photos again. Its bonnet, bumpers, lamps, sides, wheel arches, height and driver are new, and faults that no picture had shown are repaired, first of all tyres that were built inside out.
+The paint of all 15 cars on that page has more light and dark. The cars in the city are the same as before, to the last triangle. What was wrong and what is still a little beside the photos: [handover/saga.md](handover/saga.md#checked-once-more)
+
 **New: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; in `main` and online since 16:48, [82](https://github.com/umunero/klang-valley-3d/pull/82) with [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
 the floor of another tunnel hung in the air, at 51 places. Now it does nowhere. And where a tunnel begins one saw the sky through the ground: now a wall with a round opening stands there, at all 26 mouths.
 [handover/tunnels.md](handover/tunnels.md)

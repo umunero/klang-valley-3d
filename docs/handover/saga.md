@@ -80,11 +80,11 @@ These are the places of the car in the city. The car of 1990 begins with the sam
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 254,652 triangles, 6,358 of them are its driver. The limit is 260,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 259,698 triangles, about 6,700 of them are its driver. The limit is 260,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
-| Outside | A bonnet that is raised in the middle, a boot lid with a round edge, lamps in front and behind with real depth, round wheel arches, bumpers with a black strip and its joints, the strip along the doors, door frames of one piece, handles of chrome, covers on the wheels with 33 slots, the grille with its frame of wire, small lamps on the wings, gutters, the aerial on the front edge of the roof. Below: mud flaps, exhaust, axle |
+| Outside | A bonnet that is raised in the middle, a boot lid with a round edge, lamps in front and behind with real depth, a round lip around each front wheel, a fold along the sides, bumpers with a black strip and its joints, the strip along the doors, door frames of one piece, handles of chrome, covers on the wheels with 33 slots, the grille with its frame of wire, three ribs from the head lamps to the front wheels with a small lamp between them, gutters, the aerial on the front edge of the roof. Below: mud flaps, exhaust, axle |
 | Driver | A man of 1.66 m in a polo shirt, from Blender: `models/saga-driver.py`. His hands are at the wheel, his feet at the pedals, and he wears the belt. Without him the belt hangs at its pillar |
 | Engine | The 1.5 litre one with its carburettor: round air filter with its pipe, black cover of the valves, leads, belts, hoses, radiator with its fan, battery, bottles, tubes. Each thing stands where the photo shows it |
 | Inside | Brown dashboard with round corners, four dials, heater, radio, vents; the wheel with two spokes; the box between the seats with the gear lever and the switches of the windows; doors with padded cloth; brown belts; a slim mirror |
@@ -103,13 +103,22 @@ For each photo a program found where the camera stood, this time for **all eight
 | The front bumper was one round bar, the lamps were flat | The bumper has its edges, its strip with beads and its opening with the radiator. The lamps have a glass with ribs, a silver frame, a bowl and a bulb |
 | The boot lid had a sharp edge, the rear lamps were painted | A round edge. The lamps lie in black frames, with ribs, reflectors and a dark bowl behind the clear part. Between them the plate field lies 4 cm deep |
 | Around the doors ran one line that no Saga has | The frame of the window is one piece with the door, as pressed. Handles of chrome lie in their frames, the mirrors sit on black plates |
+| **The sides were too flat.** The light line above the black strip was only painted light | It is a sharp fold with a hollow below it, and the lower half of the doors is up to 1.7 cm further out. Above the belt the pillars and windows are bowed, up to 2 cm further out below the roof |
+| The black strip along the doors lay 1 cm too low and was too light. The one of the front bumper ran down to the rear by 1.4 cm | Measured anew, nearly black. The one in front is level |
+| **The arch of the front wheel** was 2 cm too low and had a flat edge | Measured anew. The paint bulges out like a round lip, 3 cm at its edge. The wing above it is narrower, with a round shoulder |
+| The windows had round corners, the gap behind the rear door had two bends | Nearly square corners, with a bright line at the edge of the rubber. The gap is one round line |
+| **Between the head lamp and the front wheel** lay thin bars on black | Three ribs on grey paint, up to the edge of the arch. In front one sees grey metal in the shade between them. The small lamp sits 12 mm higher. The top of the bumper is level now, 4 mm lower in front and 6 mm higher at the side |
+| The indicators in front stood out of the bumper on thick rubber and were yellow | They lie in their hollows: deep orange, with ribs and a dark rim. The tubes of the radiator behind the grille stand upright |
+| **Tyres, brake drums and rims were built inside out.** They lay in their own shadow, so the tyres were too dark | Turned round. A test looks at it |
+| Past the tyres one saw the rear bench, the carpet of the boot and the engine | The wheel houses are closed. A test looks into all four |
+| With open doors the pillar between them showed its black lining | It follows the curve of the doors |
 | The head rests were too high and too narrow, the red buttons of the belts too bright | Measured anew |
 | **The driver was made of boxes** and had no lower legs | A person, see above |
-| **The paint had too little light and dark.** On the photo the door above its strip is 18 times as bright as below it, here it was 3 times | The metal in the paint throws the sun back as strongly as there. The yard is as grey as asphalt, no longer light like sand: it lit the car from below. This holds for all 15 cars on the page |
+| **The paint had too little light and dark.** On the photo the door above its strip is 18 times as bright as below it, here it was 3 times | Now it is 9 to 10 times. The metal in the paint throws more sun back. The yard is as grey as asphalt, no longer light like sand: it lit the car from below. Paint and chrome no longer mirror houses that are not there. The flakes are finer: from very near they were squares. This holds for all 15 cars on the page |
 | Black strips were rows of light dashes from some metres away, indicators were yellow | Even and dark, amber |
 | **A front tyre came through the wing** when one braked hard in a bend. That was new, because the car stands lower. The Rusa had it before | Stops hold the body up (`room` in `CarMotion`), and a test drives all 15 cars like that |
 
-`tests/sagaphotos.test.js` holds what was compared: what lies above what in front and behind, where the windows and the handles are, how round the edges are.
+`tests/sagaphotos.test.js` holds what was compared: what lies above what in front, behind and beside the small lamp, where the windows and the handles are, the fold, the pillars, the lip around the front wheel, how round the edges are.
 
 ### Taken apart
 
@@ -157,11 +166,20 @@ are laid beside each other. That is the check: an outline that is right lies on 
 
 **One photo alone can lie.** On the photo from the side the bonnet seemed 2 cm too high: the camera was wrong, not the car. With all eight photos at once it was the other way round, the bonnet was too flat.
 
+What helped most after that:
+
+- **Outlines from the front and from behind.** They show curves that no photo from the side shows: how far the doors bulge, how the pillars are bowed.
+- **A line that one sees in the light may be a fold.** Look along the car at the gap between the doors: the gap draws the curve of the side.
+- **How wide a bulge is** one sees with lines of equal distance laid over the photo.
+- **Lay the photo flat.** A small program takes a strip of the car's own surface and asks for every millimetre of it where it lies on the photo. Photo and model are then two flat strips, one above the other, and heights can be read to a millimetre or two. So the ribs beside the front wheel were measured.
+- **List what is first seen from its back.** A program looked at the car from many sides and wrote down every piece whose back came first. That found the wheels that were inside out and the slits beside them.
+
 ### Learned on the way
 
 - **What makes a thing look like a box** is not that it has few triangles. It is an edge without a radius, a light that is the same everywhere, and a seam that is painted. So: round every edge that a finger could touch, work out the light for each corner, and give
   a seam a groove.
 - **A round edge must not go further in than its smallest corner is round**, or it folds over itself.
+- **A piece that is wound the wrong way** is drawn all the same, but it lies in its own shadow. When something is too dark without a reason, look at that first.
 - **What lies on a surface** needs 0.4 to 1 mm of room below it. **What is sunk** needs a real hole in the surface.
 - **Neighbours share the same corners.** If one of them has a point where the other has none, single light dots shine through.
 - **A thin strip of car paint, and a thin shiny bead of rubber, are rows of light dots** from two metres away. The paint becomes `SHADED`, the rubber matt like felt.
@@ -176,9 +194,11 @@ are laid beside each other. That is the check: an outline that is right lies on 
 
 ### Weak spots that are known
 
-- The strip along the doors and the small lamp on the wing are 1 to 2 cm beside the photos, all else that was measured less than 1.5 cm.
-- The rear edge of the bonnet is a thin line about 3 cm in front of the gap of the door. The upper corners of the windscreen and of the rear window are a little too pointed.
-- The car is 1.617 m wide, the books say 1.635 m: the strip on the doors lies 9 cm lower than on the car of 1985, where the body is less wide. The body is the same.
+- What was measured is less than 1.5 cm beside the photos. The roof is about 8 mm lower than on the photo from the side.
+- The gap between the rear wing and the bumper is 8 mm wide, on the photo 2 to 3 mm.
+- The edge of the bonnet between its top and its side is crisper on the photo. Its rear edge is a thin line about 3 cm in front of the gap of the door.
+- In the sun the grey ground between the ribs beside the front wheel is lighter than on the photo.
+- The car is 1.625 m wide over its strips, the books say 1.635 m.
 - Never seen on a real phone, and not with a real graphics chip.
 
 ## The inside, the engine and the boot

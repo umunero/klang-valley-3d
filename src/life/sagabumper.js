@@ -1,7 +1,7 @@
 // The front bumper of the Proton Saga of 1990 on the page that shows one car, and the panel of sheet metal below it. Only that page loads this.
 // Measured in five photos of one restored car, see docs/handover/saga.md. Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
-import { CHROME, DEEP, K, MATT, PAINT, PLATE, SHADED, add, at, cross, dot, mix, mix3, sub, unit } from './carshapes.js';
+import { CHROME, DEEP, K, MATT, PAINT, PLATE, SHADED, add, at, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { Pair, Twin, UP, arcs, bar, edge, flat, lit, loft, moulding, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
 export const RUBBER = { hex: 0x1b1d20, kind: K.trim };
@@ -94,11 +94,11 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
     const [a, b] = [LOWER[k - 1], LOWER[k]].map((level) => { const [p, q, r] = [6, 7, 8].map(level), on = unit(sub(r, p)), up = unit(cross(on, UP)), way = up[0] < 0 ? up.map((v) => -v) : up; return [-0.0011, 0.0011].map((w) => add(add(q, on, w), way, 0.0009)); });
     gap.look(DEEP, [a[0], a[1], b[1], b[0]], [0.9, -0.2, 0.4], Array(4).fill([0.86, 0]));
   }
-  // In its top behind the round edge one sees the dark front of the car, not the sky
+  // In its top behind the round edge one sees the dark front of the car, not the sky. At the corner that fades out
   const tops = [crown(0.26, 0.6), crown(0.5, 0.86), (j) => [BOW[j][5], BOW[j][7], BOW[j][6]]], dims = [0.25, 0.5, 0.62];
   for (let j = 1; j < 10; j++) for (let k = 1; k < 3; k++) {
     const four = [[j - 1, k - 1], [j, k - 1], [j, k], [j - 1, k]];
-    gap.look(SHADED, four.map(([i, l]) => add(tops[l](i), [0.0002, 0.0009, 0])), UP, four.map(([, l]) => [dims[l], 0]));
+    gap.look(SHADED, four.map(([i, l]) => add(tops[l](i), [0.0002, 0.0009, 0])), UP, four.map(([i, l]) => [dims[l] * (1 - soft(6, 9, i)), 0]));
   }
   const body = out.part(BONE.body), twin = new Twin(out, BONE.body), H = 0.5105;
   out.dim = () => 0;

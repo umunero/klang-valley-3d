@@ -75,6 +75,14 @@ Also of 29 December 2026, for the [Saga of 1990](saga.md#the-car-of-1990-on-the-
 - **The light inside** is worked out once, for every corner of the shape, from the windows and from what stands in the way: `src/life/sagalight.js`. Where the sun really shines in, the shade from the shadow map lies on top.
 - **The cloths** are drawn by the graphics chip from sums, there is no picture. From far away they fade into their middle colour, or they would flicker.
 
+## On the page to check the cars
+
+New on 30 December 2026, for all 15 cars there, not in the city (`fine` in `carLight`, set in `src/life/movingcar.js`):
+
+- **The flakes throw more sun back.** Measured on a photo of the [Saga of 1990](saga.md#checked-once-more): light above a fold and dark below it, not grey on both sides.
+- **The flakes are finer,** 0.45 mm instead of 1.1 mm. One goes nearer to a car there, and from 30 cm they were squares.
+- **No houses in the mirror,** only the sky and the ground: the yard is empty.
+
 ## Not known
 
 - **Which real colours were metallic is a guess.** White, one red of the Kancil and the colours of taxis and lorries are plain, the rest is metallic. No list of the makers was found.
