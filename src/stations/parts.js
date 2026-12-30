@@ -49,16 +49,19 @@ function plate(b, ring, x0, x1) {
 // x0, x1: from the mouth to the back. w: half the width. h0, h1: height in front and behind. slant: how much higher the right side is.
 // name: the board above the stairs. frame: colour of the doorway. down: the board behind the stairs. bare: a side without glass.
 // rim: colour of the metal round the mouth; edge: a colour for a lit strip along the top of it, if there is one. tint: the colour of the glass.
-export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high, rim = GREY, edge, tint = GLASS }) {
+// inside: where the stairs go on down to the hall in one piece. It draws all that lies between the glass walls itself, from the steps before the door and the level
+// floor to the white wall, see hall/heads.js. portal: there the doorway stands then.
+export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high, rim = GREY, edge, tint = GLASS, inside = null, portal }) {
   const { b, g, plain } = t;
-  const top = (x, z) => mix(h0, h1, (x - x0) / (x1 - x0)) + (slant * z) / w, lean = 0.22, ends = -3.3, tail = 4.5;
+  const top = (x, z) => mix(h0, h1, (x - x0) / (x1 - x0)) + (slant * z) / w, lean = 0.22, [ends, tail] = inside ? [x1, x1] : [-3.3, 4.5];
   const rise = (x) => high(x, 0), step = plain ? 3.4 : 1.7;
   const row = (from, to) => {
     const n = Math.max(1, Math.round((to - from) / step));
     return Array.from({ length: n + 1 }, (_, i) => mix(from, to, i / n));
   };
+  inside?.();
   // The floor in front of the stairs follows the ground.
-  const porch = row(x0, ends - 0.6);
+  const porch = inside ? [] : row(x0, ends - 0.6);
   for (let i = 1; i < porch.length; i++) {
     const [p, q] = [porch[i - 1], porch[i]], y0 = rise(p) + 0.05, y1 = i === porch.length - 1 ? 0.035 : rise(q) + 0.05;
     b.use(0x55565a, KIND.tile, { night: 0.7 }).face([[p, y0, w], [q, y1, w], [q, y1, -w], [p, y0, -w]]);
@@ -92,8 +95,10 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
   for (const z of plain ? [0] : [-w * 0.55, w * 0.55]) b.beam([x0 + 0.8, y(x0 + 0.8, z) - 0.12, z], [x1 - 0.4, y(x1 - 0.4, z) - 0.12, z], 0.1, 0.05);
   // Behind the stairs a white wall that says where they lead, and the closed end of glass.
   const low = rise(x1) - 0.4, back = Math.min(2.7, y(tail, 0) - 0.5);
-  b.use(0xe9ebea, KIND.panel, { night: 0.6, lit: 0.1 }).box(tail, tail + 0.14, 0.4, back, -w + 0.05, w - 0.05, 'xXY');
-  boardAcross(t, down, tail - 0.012, back - 1.06, 0, 2.6, 0.72, -1);
+  if (!inside) {
+    b.use(0xe9ebea, KIND.panel, { night: 0.6, lit: 0.1 }).box(tail, tail + 0.14, 0.4, back, -w + 0.05, w - 0.05, 'xXY');
+    boardAcross(t, down, tail - 0.012, back - 1.06, 0, 2.6, 0.72, -1);
+  }
   if (x1 > tail + 0.2) b.use(0x3a3b3f, KIND.stone, { night: 0.5 }).face([[tail, 0.4, w], [x1, 0.4, w], [x1, 0.4, -w], [tail, 0.4, -w]]);
   b.use(GRANITE, KIND.tile, { night: 0.35 }).box(x1 - 0.16, x1, low, 0.42, -w, w, 'xXY');
   g.use(tint, KIND.glass, { glow: 0.07 }).face([[x1, 0.42, w], [x1, 0.42, -w], [x1, y(x1, -W), -W], [x1, y(x1, W), W]]);
@@ -107,9 +112,9 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
   if (edge) b.use(edge, 0, { glow: 0.9 }).beam([x0 - 0.47, a + 0.35, -w - 0.95], [x0 - 0.47, c + 0.75, w + 1.0], 0.06, 0.06);
   for (const k of [-1, 1]) t.wall(x0 - 0.45, k * (w - 0.1), x0 - 0.45, k * (w + 0.62), -1, 4);
   // Above the stairs a wide doorway with the name.
-  const f = ends + 0.1, lintel = Math.min(3.75, y(f, 0) - 0.35);
+  const f = inside ? portal : ends + 0.1, [post, foot] = inside ? [0.25, 0] : [0.5, 0.9], lintel = Math.min(3.75, y(f, 0) - 0.35);
   b.use(frame, KIND.paint, { night: 0.7, lit: 0.06 });
-  for (const k of [-1, 1]) b.box(f, f + 0.3, 0.9, 2.6, k * (w - 0.5), k * w, 'xXzZ');
+  for (const k of [-1, 1]) b.box(f, f + 0.3, foot, 2.6, k * (w - post), k * w, 'xXzZ');
   b.box(f, f + 0.3, 2.6, lintel, -w, w, 'xXyYzZ');
   boardAcross(t, name, f - 0.012, 2.68, 0, Math.min(3.4, w * 1.7), Math.min(3.4, w * 1.7) / 5.6, -1);
 }

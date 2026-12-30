@@ -3,8 +3,11 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { exitsOf } from '../shared/stations.js';
 import { doorsOf } from '../src/transit/network.js';
-import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MAP, OPENINGS, OVER, PLATFORM, RAILS, RED, SHAFT, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { BLACK, BOX, CEILINGS, CLIMBS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MAP, OPENINGS, OVER, PLATFORM, RAILS, RED, SHAFT, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { entranceOf } from '../src/stations/hall/climb.js';
+import { built, terrain } from './built.js';
 
 const HEAD = 2.2; // so much room somebody needs over their feet
 const SLAB = 0.8; // so thick a floor is with the ceiling below it
@@ -144,9 +147,24 @@ test('the walls of the hall do not cross, and everything in it lies inside', () 
   assert.ok(inside([(SHOP.u0 + SHOP.u1) / 2, SHOP.v], HALL));
   assert.ok(within(LIFT.v1, RED, RED) && inside([(LIFT.u0 + LIFT.u1) / 2, LIFT.v1 + 0.5], HALL), 'the door of the lift opens into the hall');
   assert.deepEqual(EXITS.map((e) => e.name), ['A', 'C', 'C', 'D', 'E', 'F']); // Pintu C has two ways up: its escalators, and stairs of their own
-  for (const { name, dir: [a, c], up, down, stairs } of EXITS) {
-    for (const p of [up, down, stairs].filter(Boolean)) assert.ok(inside([p[0] - a * 0.5, p[1] - c * 0.5], HALL), `Pintu ${name} begins in the hall`);
+  for (const { name, at: [u, v], dir: [a, c], half } of EXITS) {
     assert.ok(Math.abs(Math.hypot(a, c) - 1) < 0.01);
+    // Its mouth lies in the wall of the hall, and one goes out of the hall there. That of Pintu D is in a white box that stands in the hall.
+    const there = (s, q) => { const p = [u + a * s - c * q, v + c * s + a * q]; return inside(p, HALL) && !(name === 'D' && inside(p, BOX)); };
+    for (const q of [-half + 0.3, 0, half - 0.3]) assert.deepEqual([there(-0.5, q), there(0.5, q)], [true, false], `Pintu ${name}, ${q} beside its middle`);
+  }
+});
+
+test('every way up from the hall ends right in the glass house of its Pintu, at the height of the street there', () => {
+  const { st } = built('KG18A'), exits = exitsOf(st);
+  for (const way of CLIMBS) {
+    const e = exits.find((q) => q.name === way.name), is = entranceOf(st, way), title = `Pintu ${way.name}, ${way.lanes.join(' and ')}`;
+    // shared/stations.js has them once more, because the tools for the map and the planner know no plan of a station.
+    assert.ok(Math.hypot(e.x - is.x, e.z - is.z) < 0.02 && Math.abs(e.a - is.a) < 0.0004, `${title}: ${JSON.stringify(is)} in the plan, ${JSON.stringify(e)} in the list`);
+    if (way.door === undefined) continue;
+    // The floor of the house lies as high as the ground before its door. At D steps lead up to it.
+    const [u, v] = way.goal, x = e.x + Math.cos(e.a) * u - Math.sin(e.a) * v, z = e.z + Math.sin(e.a) * u + Math.cos(e.a) * v, up = st.ys[0] + way.street - terrain.at(x, z);
+    assert.ok(Math.abs(up - (way.porch?.up ?? 0)) < 0.35, `${title}: the floor is ${up.toFixed(2)} m above the street`);
   }
 });
 

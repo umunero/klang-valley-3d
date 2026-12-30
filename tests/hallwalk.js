@@ -26,7 +26,7 @@ export function city(...files) {
   const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
   const planner = new Planner(network);
   // Just enough of a city to build stations in.
-  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, underground: false, chores: {
+  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), under: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, underground: false, chores: {
     add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
   world.solids = new Solids(world);
   const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });
@@ -65,9 +65,11 @@ export function city(...files) {
 
   // From the street down the stairs of an exit.
   async function goIn(game, s, i) {
-    const e = s.exits[i], { player, travel } = game;
+    const e = s.exits[i], { player, travel } = game, down = e.stairs ?? e, near = ({ x, z }) => Math.hypot(x - player.x, z - player.z) < 0.4, how = `into ${s.name} by ${e.name}`;
     player.place(e.sx, e.y, e.sz);
-    await walk(game, () => ({ x: e.x + Math.cos(e.a) * 4, z: e.z + Math.sin(e.a) * 4 }), () => !!travel.room, `into ${s.name} by ${e.name}`, 15);
+    // Where the stairs go on down to the hall in one piece (`stairs`), first to their head.
+    if (e.stairs) for (const p of [...(e.way ?? []), e.stairs]) await walk(game, () => p, () => near(p), how, 15);
+    await walk(game, () => ({ x: down.x + Math.cos(e.a) * 4, z: down.z + Math.sin(e.a) * 4 }), () => !!travel.room, how, 15);
   }
 
   return { terrain, network, planner, world, stations, by, named, start, walk, goIn };
