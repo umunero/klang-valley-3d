@@ -524,10 +524,10 @@ export const SITES = [
     // was measured in photos of 2018 to about 2025. It comes after `panggong`, whose places it goes on from.
     id: 'jalansultan', codes: [],
     // House 1, the tower beside it, the old part of the houses 3 and 4 behind their low fronts, both hotel towers, the low row 8 and the yellow corner house 10. Then three
-    // that one sees over the gap: the white house, the one before it, which must be lower than 10 m, and a pale block.
+    // that one sees over the gap: the white house, the low pale one before it, and a pale block.
     tall: [
       [-1657.5, 1677.2, 2, 9.8], [-1623.3, 1662.3, 2, 46.3], [-1603.6, 1669.1, 2, 9.75], [-1597.7, 1669.1, 2, 9.85], [-1558.4, 1681.1, 2, 25.2], [-1557.9, 1687.3, 2, 24],
-      [-1552.8, 1692.1, 2, 7.2], [-1517, 1692, 2, 6.9], [-1560.8, 1669.5, 2, 25.4], [-1558.4, 1675.2, 2, 9.5], [-1559.6, 1663.2, 2, 16],
+      [-1552.8, 1692.1, 2, 7.2], [-1517, 1692, 2, 6.9], [-1560.8, 1669.5, 2, 25.4], [-1558.4, 1675.2, 2, 7.65], [-1559.6, 1663.2, 2, 16],
     ],
     // House 3 has an outline of its own, whose corner at the street is that of the tower as well. So it goes, and the one beside it takes its place.
     hide: [[-1609.2, 1669.2, 2]],

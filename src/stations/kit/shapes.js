@@ -227,6 +227,17 @@ export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass =
   strip(b, a0, a1, l, h, z - deep, 1, 0.8);
 }
 
+// A window with a round head: its frame, glass behind it, bars as for pane(). They end at the round.
+export function arched(o, { x0, x1, y0, y1, rise = (x1 - x0) / 2, z = -0.08, side = 0.06, frame, glass = 0x2b3a44, bars = [[], []], bar = 0.035, light = 0.12, deep = 0.03, room = 0 }) {
+  const { b, plain } = o, n = plain ? 4 : 8, a0 = x0 + side, a1 = x1 - side, l = y0 + side, h = y1 - side, w = (a1 - a0) / 2, mid = (x0 + x1) / 2, up = Math.min(w, rise - side * 0.5), r = (w * w + up * up) / (2 * up), hole = opening(a0, a1, l, h, up, n);
+  b.use(frame, 0, { night: 0.18 });
+  plate(b, opening(x0, x1, y0, y1, rise, n), [hole], { z, deep: plain ? 0 : deep });
+  for (const f of bars[0]) { const x = a0 + (a1 - a0) * f; strip(b, x - bar / 2, x + bar / 2, l, h - r + Math.sqrt(Math.max(0, r * r - (x - mid) ** 2)) - 0.01, z - 0.012); }
+  for (const f of bars[1]) { const y = l + (h - l) * f, wide = y <= h - up ? w : Math.sqrt(Math.max(0, r * r - (y - h + r) ** 2)); strip(b, mid - wide, mid + wide, y - bar / 2, y + bar / 2, z - 0.01); }
+  b.use(glass, KIND.room, { night: light, tint: room });
+  plate(b, plain ? opening(a0 - 0.01, a1 + 0.01, l - 0.01, h + 0.01, up, n) : hole, [], { z: z - deep });
+}
+
 // A sloping roof of clay tiles from the eaves at z0, y0 up to the ridge at z1, y1 (z1 lies behind, so it is less). The rows of tiles run down it.
 export function tiles(b, x0, x1, z0, y0, z1, y1, color, night = 0.1) {
   const long = Math.hypot(z1 - z0, y1 - y0), [l, r] = z1 < z0 ? [x0, x1] : [x1, x0]; // a slope to the back looks the other way

@@ -6,9 +6,14 @@ import { FAN, LEAVES } from './kit/things.js';
 import { FRONTS, rise } from './jalansultan/plan.js';
 import * as corner from './jalansultan/corner.js';
 import * as tower from './jalansultan/tower.js';
+import * as pair from './jalansultan/pair.js';
+import * as hotel from './jalansultan/hotel.js';
+import * as gap from './jalansultan/gap.js';
+import * as row from './jalansultan/row.js';
+import * as yellow from './jalansultan/yellow.js';
 import * as street from './jalansultan/street.js';
 
-const HOUSES = { 1: corner, 2: tower };
+const HOUSES = { 1: corner, 2: tower, 3: pair, 5: gap, 6: hotel, 7: hotel, 8: row, 10: yellow, 11: hotel, 12: gap, 13: hotel };
 
 // The front of a house as its frame.
 const stand = (t, n, make) => facing(t, FRONTS[n], make, rise(n, t.ground));
@@ -20,7 +25,7 @@ export default {
   bare: [[-1672, 1680, -1640, 1685, 8], [-1640, 1687, -1582, 1692, 10], [-1582, 1693, -1512, 1698, 8]],
   // Letters that are painted on a wall have a see-through ground (a colour with 33 at its end), and dots clearer than `cut` are left out.
   cut: 0.6,
-  boards: { fan: FAN, ...LEAVES, ...corner.boards, ...tower.boards },
+  boards: { fan: FAN, ...LEAVES, ...corner.boards, ...tower.boards, ...pair.boards, ...hotel.boards, ...gap.boards, ...row.boards, ...yellow.boards },
   *far(t) {
     for (const [n, house] of Object.entries(HOUSES)) {
       stand(t, +n, (o) => house.far(o, +n));
