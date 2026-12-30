@@ -3,7 +3,7 @@
 **29 December.** From the front window of a train the floor of another tunnel hung in the air ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64)). [Pull request 82](https://github.com/umunero/klang-valley-3d/pull/82) laid the
 tracks apart. When it was joined with the newest `main` ("Join 82", [pull request 138](https://github.com/umunero/klang-valley-3d/pull/138)), the ends of the tunnels were looked at as well: there one saw the sky through the ground.
 
-**30 December, "Fix the tunnels"** ([pull request 157](https://github.com/umunero/klang-valley-3d/pull/157)). Six old faults were still open. They are mended, and so is what was found beside them: streets with the walls of a cutting across them, trains that drove through low walls at the ends of the lines, columns on the rails, slits between two tracks.
+**30 December, "Fix the tunnels"** ([pull request 157](https://github.com/umunero/klang-valley-3d/pull/157), in `main` and online since 16:29). Six old faults were still open. They are mended, and so is what was found beside them: streets with the walls of a cutting across them, trains that drove through low walls at the ends of the lines, columns on the rails, slits between two tracks.
 
 ## What it brought
 
@@ -83,6 +83,7 @@ The stations and their platforms are where they were. **How deep the tunnels rea
 - **What it costs:** the tracks of the whole network have 2.26 million triangles instead of 2.18, of which only the near ones are there. The ground of a full tile of the map takes 16 ms longer in the background helper, its streets 10 to 20 ms. At
   the start the tracks take 90 ms instead of 33, but in pieces of at most 22 ms, so that the page answers in between. The code is 13 kB bigger when packed. In the street before Lot 10 there are at most
   87,274 triangles on "lowest" (before 86,288, so 1 % more: the ground of the cuttings near by) and 325,518 on "medium" (before 325,524).
+- **The online page after the merge,** on "medium" and on "lowest": KL Sentral, Pasar Seni and Ampang Park from the front window, Pasar Seni and Hang Tuah from above. All as it should be, no error.
 
 **Not checked:** a real phone, and how smooth it is on a graphics chip.
 
