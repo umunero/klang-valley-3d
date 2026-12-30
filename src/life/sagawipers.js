@@ -70,7 +70,7 @@ export function wipers({ out, joints, BONE }) {
     rail(pen, PLASTIC, [[-0.021, 27.6, 5.6, 5.4], [-0.012, 28.2, 6.2, 7.2], [0, 28.6, 6.3, 7.9], [0.012, 28.2, 6.2, 7.2], [0.021, 27.6, 5.6, 5.4]].map(([d, high, w, h]) => [add(on(AT, high / 1000), long, d), w / 1000, h / 1000, 0.002]), up);
     for (const s of [-1, 1]) turned(pen, BLACK, on(AT, PIN, 0.006 * s), across.map((v) => v * s), [[0, 0.0034], [0.001, 0.0032], [0.0017, 0.002], [0.0018, 0]], 10, 0);
     const line = Array.from({ length: 9 }, (_, k) => k / 8), strip = line.map((t) => SECTION.map(([u, v]) => on(t, v, u)));
-    loft(pen, RUBBER, [line.slice(0, 1).flatMap(() => SECTION.map(() => on(0, 0.006))), ...strip, SECTION.map(() => on(1, 0.006))], { of: (_, k) => (k === 0 || k > 7 ? LIP : RUBBER) });
+    loft(pen, RUBBER, [SECTION.map(() => on(0, 0.006)), ...strip, SECTION.map(() => on(1, 0.006))], { of: (_, k) => (k === 0 || k > 7 ? LIP : RUBBER) });
     rail(pen, RUBBER, [[on(0.983, 0.0074), 0.0034, 0.0029, 0.001], [on(0.998, 0.0074), 0.0034, 0.0029, 0.001]], up);
     return { sweep, across, pin, lift, rock };
   });
