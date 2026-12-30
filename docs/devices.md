@@ -234,7 +234,7 @@ Thean Hou, Batu Caves). A driver remembers the programs, so a laptop shows this 
 - The famous buildings that one sees from a place come with the last details of the start, and in the dark of a jump. So do the programs of the cars in the jam.
 - Those that would be less than five dots high are left out: from the KLCC park a phone no longer draws Thean Hou, the stadium of Bukit Jalil and Sunway Pyramid, 5, 11 and 15 km away.
 - Whatever else is new waits up to 3 s for a moment in which nobody walks, or in which something covers the city: `quiet()` in `src/world/programs.js`. For somebody who never stops one
-  comes after the other, about every 0.8 s. The next programs are made meanwhile.
+  comes after the other, about every 0.8 s. The next programs are made meanwhile. At a jump nobody waits, from its first moment until the light goes on.
 - The check names what the chip met while the picture stood still: `KLCC park 1.2 s dark and 3.1 s still (new: rich-model-negara)`.
 
 Measured on the laptop, with the screen and the level of the iPhone, and all programs new for the driver. The slow driver is Vulkan, the usual one of Chrome on Windows is Direct3D.

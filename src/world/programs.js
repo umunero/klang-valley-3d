@@ -13,6 +13,7 @@ const ALONE = 31; // drawing layer for the first use of a program
 const MANY = 28; // about so many are needed for the first picture. At the beginning not all are asked for yet
 const PATIENCE = 3000; // ms that the first use of a program waits for a good moment, see quiet()
 const APART = 750; // ms from one of them to the next for somebody who never stops
+const DUSK = 500; // ms after the beginning of a jump the screen is dark for sure, see places.js. So long nobody waits for a good moment
 const OTHER = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
 
 // Resolves after a few pictures. Some drivers do nothing else while they make a program: without this the city would stand still until all are made.
@@ -65,6 +66,7 @@ export class Programs {
     this.calm = false; // somebody plays: some pictures between one program and the next
     this.unseen = null; // would nobody see it if the picture stood still for a moment? See city.js
     this.turn = null; // resolves when nobody waits any more before the next one, see quiet()
+    this.dusk = 0; // until then the screen gets dark, because somebody jumps, see hurry()
     this.used = new Set(); // programs that have been used once
     this.uses = []; // the names of the surfaces and when each was used first, see met()
     this.made = new Map(); // material -> resolves when it can be drawn
@@ -102,8 +104,10 @@ export class Programs {
     return Promise.all([...this.shadows(true), ...this.others.map((material) => this.make(material)), ...this.spare.map((ask) => ask())]);
   }
 
-  // Somebody jumps to another place, where these surfaces may be all around. Meanwhile nobody sees a picture.
+  // Somebody jumps to another place, where these surfaces may be all around. Meanwhile nobody sees a picture. So all that wait in quiet() come at once, too, also
+  // when nothing is missing here. That calm is false does not tell them: it may be true again before they look.
   async hurry() {
+    this.dusk = performance.now() + DUSK;
     const missing = this.others.filter((material) => !material.visible);
     if (!missing.length) return;
     this.calm = false;
@@ -250,12 +254,13 @@ export class Programs {
 
   // At the first use of a program its driver gets to work, and the picture stands still: for 0.1 to 0.8 s, with a driver that works slowly for more than 2 s. Who
   // walks around sees that. So it waits for a moment in which nobody does, but not for long. One comes after the other, and meanwhile the next programs are made:
-  // where only one can be made at a time, the arrow and the trains would otherwise stand behind all that wait. use: uses it. Resolves after that.
+  // where only one can be made at a time, the arrow and the trains would otherwise stand behind all that wait. A jump is a good moment from its beginning on, but only
+  // until it is dark. Then unseen() knows it, and who still stands in the line when the light goes on waits again. use: uses it. Resolves after that.
   quiet(use) {
     const since = performance.now(), before = this.turn, turn = (async () => {
       await before;
       const until = Math.max(since + PATIENCE, performance.now() + APART);
-      while (this.calm && this.unseen && !this.unseen() && performance.now() < until) await new Promise((done) => setTimeout(done, 60));
+      while (this.calm && performance.now() > this.dusk && this.unseen && !this.unseen() && performance.now() < until) await new Promise((done) => setTimeout(done, 60));
       use();
     })();
     this.turn = turn.catch(() => {}).then(() => (this.calm ? pictures() : rest()));

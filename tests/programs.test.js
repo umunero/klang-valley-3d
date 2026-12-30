@@ -8,8 +8,17 @@ globalThis.requestAnimationFrame ??= (fn) => setTimeout(fn, 1);
 const { Programs } = await import('../src/world/programs.js');
 const { kinds, tune } = await import('../src/world/shade.js');
 
+// How many programs are made side by side depends on the processors: one with 2 of them, four with 8 or more. What has to hold on every device is tried with all these
+// numbers, whatever this computer has.
+const CORES = [2, 4, 6, 8], madeFor = {};
+for (const cores of CORES) {
+  Object.defineProperty(navigator, 'hardwareConcurrency', { value: cores, configurable: true });
+  madeFor[cores] = (await import(`../src/world/programs.js?cores=${cores}`)).Programs;
+}
+const everywhere = (name, fn) => test(name, { concurrency: CORES.length }, (t) => Promise.all(CORES.map((cores) => t.test(`${cores} processors`, () => fn(cores)))));
+
 // A chip that needs `slow` ms for every program. asked: the names of the surfaces in the order in which their programs were asked for.
-function chip({ behind = true, slow = 2 } = {}) {
+function chip({ behind = true, slow = 2, cores } = {}) {
   const asked = [], drawn = [], ready = new Map();
   const renderer = {
     extensions: { has: () => behind }, info: { programs: [] }, debug: {}, shadowMap: {},
@@ -27,12 +36,14 @@ function chip({ behind = true, slow = 2 } = {}) {
     render: (scene) => scene.traverse((o) => o.isMesh && o.material.visible && drawn.push(o.material.name)),
     getContext: () => ({ getProgramParameter: () => true, flush() {} }),
   };
-  const programs = new Programs({ renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), picture: { scene: null, steps: () => [] }, light: { shadows: false }, sky: { clouds: { steps: () => [] } } });
+  const programs = new (madeFor[cores] ?? Programs)({ renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), picture: { scene: null, steps: () => [] }, light: { shadows: false }, sky: { clouds: { steps: () => [] } } });
   programs.steps = () => {};
   return { programs, asked, drawn, renderer };
 }
 
 const surface = (name) => Object.assign(new THREE.MeshBasicMaterial(), { name });
+const painted = (name) => tune(surface(name), name, { color: `// ${name}` }); // one that is not small
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 test('surfaces that nobody sees at the start do not hold it up, and nothing is drawn with them until their programs are there', async () => {
   kinds.clear();
@@ -120,11 +131,10 @@ test('what somebody needs now comes before all others, also when it was asked fo
   assert.equal(programs.jobs.length, 0);
 });
 
-test('who walks around does not see the picture stand still: the first use of a program waits for a better moment, but not for ever', async () => {
-  kinds.clear();
-  const { programs, drawn } = chip(), pause = (ms) => new Promise((done) => setTimeout(done, ms)), painted = (name) => tune(surface(name), name, { color: `// ${name}` });
-  let walks = true, dark = false;
-  Object.assign(programs, { calm: true, unseen: () => dark || !walks });
+everywhere('who walks around does not see the picture stand still: the first use of a program waits for a better moment, but not for ever', async (cores) => {
+  const { programs, drawn } = chip({ cores });
+  let walks = true;
+  Object.assign(programs, { calm: true, unseen: () => !walks });
   const tower = programs.make(painted('tower'));
   await programs.make(surface('arrow')); // a small one that three.js brings: nobody notices it
   await pause(300);
@@ -137,17 +147,35 @@ test('who walks around does not see the picture stand still: the first use of a 
   const from = performance.now();
   await programs.make(painted('hill'));
   assert.ok(Math.abs(performance.now() - from - 3000) < 900, `${Math.round(performance.now() - from)} ms`);
-  // A jump, see places.js: what is missing at the new place does not even wait until the screen is dark, and all others go on then.
+  // A jump: the screen gets dark, and what comes now is needed.
   const train = painted('train'), late = programs.make(painted('mosque'));
   programs.later(train);
   programs.finish();
   const jump = performance.now();
   await programs.hurry();
-  assert.ok(drawn.includes('train') && performance.now() - jump < 900, `${Math.round(performance.now() - jump)} ms`);
-  dark = true;
   await late;
   assert.ok(performance.now() - jump < 900, `${Math.round(performance.now() - jump)} ms`);
   assert.deepEqual(drawn.slice().sort(), ['arrow', 'hill', 'mosque', 'tower', 'train']);
+});
+
+everywhere('who waits for a better moment when somebody jumps comes at once, also when nothing is missing at the new place', async (cores) => {
+  const { programs, drawn } = chip({ cores }), names = ['tower', 'hill', 'mosque'];
+  Object.assign(programs, { calm: true, unseen: () => false }); // somebody walks, and nobody says yet that the screen is dark
+  const all = names.map((name) => programs.make(painted(name)));
+  await pause(400);
+  assert.deepEqual(drawn, [], 'they wait');
+  const jump = performance.now();
+  await programs.hurry();
+  await Promise.all(all);
+  assert.ok(performance.now() - jump < 900, `${Math.round(performance.now() - jump)} ms`);
+  assert.deepEqual(drawn, names);
+  // At the new place somebody walks again, and the picture must not stand still there either.
+  await pause(600);
+  const station = programs.make(painted('station'));
+  await pause(400);
+  assert.deepEqual(drawn, names, 'it waits again');
+  programs.calm = false;
+  await station;
 });
 
 test('nobody stands behind those that wait, however few programs are made side by side, and for somebody who never stops they come one by one', async () => {
