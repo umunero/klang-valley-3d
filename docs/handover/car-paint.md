@@ -66,9 +66,10 @@ Also of 29 December 2026, for the [Saga of 1990](saga.md#the-car-of-1990-on-the-
 | Surface | What it looks like |
 |---|---|
 | `C.strap` | the webbing of a belt, with its two hems |
-| `C.cloth`, `C.tweed` | the two cloths of the seats. Their threads follow the cloth around every edge: each corner has two more numbers, where it lay on the flat cloth |
+| `C.cloth`, `C.tweed` | the two cloths of the seats, one twill with a thread every 0.9 mm (`wool()`). Their threads follow the cloth around every edge: each corner has two more numbers, where it lay on the flat cloth |
 | `C.felt` | felt, carpet and matt rubber: a fine grain and no shine at all |
-| `C.hide`, `C.skin`, `C.hard` | padded vinyl, the creased vinyl behind the seats, hard plastic. They mirror the windows of the cabin, not the sun |
+| `C.hide`, `C.skin`, `C.hard` | padded vinyl, the creased vinyl behind the seats, hard plastic. They mirror the windows of the cabin, not the sun: vinyl as wide soft spots (`windows()`), only black plastic sharply (`cabinSeen()`) |
+| `C.lining` | the black lining under the roof |
 | `C.view` | the mirror inside: it shows what is behind the car, and the cabin around it |
 | `LACQUER`, `RAW` | paint with a shine that is dark where little light gets, and rough metal from a mould |
 
@@ -81,7 +82,12 @@ New on 30 December 2026, for all 15 cars there, not in the city (`fine` in `carL
 
 - **The flakes throw more sun back.** Measured on a photo of the [Saga of 1990](saga.md#checked-once-more): light above a fold and dark below it, not grey on both sides.
 - **The flakes are finer,** 0.45 mm instead of 1.1 mm. One goes nearer to a car there, and from 30 cm they were squares.
-- **No houses in the mirror,** only the sky and the ground: the yard is empty.
+- **No houses in the mirror,** but the trees around the yard, the sky and the ground. The trees are drawn once into one long picture (`dev/trees.js`), and paint, glass and chrome read it (`CAR_FIELD` in `src/life/carshine.js`).
+- **The bonnet mirrors the windscreen** behind it, the boot lid the rear window, not the sky behind them (`hoodSky` in `src/life/cabinpaint.js`). `joints.windows` of a car says where they are.
+- **The glass is as on photos of cars.** Those are taken through a filter that takes the glare off the windscreen and leaves the side windows their blue (`clear()` in `src/life/movingcar.js`). The far panes are drawn before the near ones, or there are stripes.
+- **The light around the sun has a colour of its own in the glass** (`halo`). With the one of the deep blue sky far away from it the side windows had pink patches.
+- **From outside the cabin is darker** than for somebody who sits in it (`fromOutside()`), but not with an open door and not at night. Below the car it is dark (`underCar()`).
+- **The sun stands on the side from which one looks,** 0.4 radians to the left behind the back. The yard turns with the car on it.
 
 ## Not known
 

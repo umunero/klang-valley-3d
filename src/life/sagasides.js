@@ -53,10 +53,15 @@ const wing = [...BENDS, ...[0.018, 0.009].map((d) => [([x, y]) => -under(x, y), 
 const PILLAR = [0.875, 0.93, 0.985, 1.04, 1.095, 1.15, 1.205, 1.26];
 // Which way the side looks. The paint is made of flat pieces from bend to bend, and its light goes evenly from one bend to the next. A place between two bends gets the light that those pieces have there
 const steep = (list) => [SILL, ...BENDS, ...PILLAR, 1.315, 1.36].map((v) => [v, (at(list, v + 0.005) - at(list, v - 0.005)) / 0.01]), [FOLDED, EVEN] = [LEAN, PLAIN].map(steep);
+const asked = new Map(); // every corner is asked for by all the pieces around it
 const look = ([x, y]) => {
+  const place = `${x} ${y}`, known = asked.get(place);
+  if (known) return known;
   const D = 0.005, v = level(x, y), t = tilted(x, y), g = gone(x), slope = (f) => (f(D) - f(-D)) / (2 * D), out = (a) => at(WIDTH, a) * share(a, y) * mix(at(LEAN, level(a, y)), at(PLAIN, tilted(a, y)), gone(a));
   const up = slope((d) => share(x, y + d)) * mix(at(LEAN, v), at(PLAIN, t), g) + share(x, y) * mix(at(FOLDED, v) * slope((d) => level(x, y + d)), at(EVEN, t), g);
-  return unit([-slope((d) => out(x + d)), -up * at(WIDTH, x), 1]);
+  const way = unit([-slope((d) => out(x + d)), -up * at(WIDTH, x), 1]);
+  asked.set(place, way);
+  return way;
 };
 
 // ---------- where the doors end ----------

@@ -32,6 +32,7 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
 | `dev/carfacts.js` | what is known about each car: sizes, sources, guesses, colours, photos. A new car needs an entry there |
 | `dev/places.js` | from where to look at each place, and how to fit a car into the picture |
 | `dev/yard.js` | the yard in 3D: light, ground, camera, hands |
+| `dev/trees.js` | the trees around it, drawn once into one long picture. Paint and glass mirror them |
 | `dev/garageworker.js` | builds the shapes in the background, so that the page answers meanwhile |
 | `dev/carmarks.js` | the marks |
 | `tests/carfacts.test.js`, `tests/carmarks.test.js` | their tests |
@@ -41,13 +42,13 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
 - **Four doors**, each with its lining, arm rest, handle and crank. They swing out, go a little too far and come back. Let go they fall shut, and the car trembles.
 - **Four windows** go down into the doors. A rear window stops where the wheel arch leaves no room, and the small pane behind its upright is fixed, as in the real cars.
 - **Bonnet** with its rod, below it the engine, battery, radiator, air filter and bottles. **Boot lid or tailgate**, below it the boot with the red case for the warning triangle. The [Saga](saga.md#the-car-of-1990-on-the-check-page) has an engine, a boot and an inside of its own.
-- **Mirrors** fold, the **petrol flap** opens, the **wipers** always finish their way back.
+- **Mirrors** fold, the **petrol flap** opens, the **wipers** always finish their way back. Those of the Saga follow the bow of its windscreen (`joints.wiping`), and the cranks of its rear doors turn while the window moves (`uCrank`).
 - **Driving:** wheels roll and steer, the steering wheel turns, the body leans in bends and dips when it brakes. Brake lamps and indicators follow. Before it drives, everything is shut. Stops hold the body up when all this comes together (`room` in `CarMotion`), or a front tyre comes through the wing: a test drives all 15 cars like that.
 
 ## Weak devices
 
 - It is a **fourth shape** of a car, only for a car that really moves. The three shapes for the traffic are the same as before, to the last triangle, so the city costs nothing more.
-- At most 10,000 triangles with the glass, only the Saga may have 260,000 (`OWN` in `tests/movingcar.test.js`): the page shows one car at a time. All parts move in the graphics chip, by one list of 23 places, and one of 59 for a car that is taken apart: a car is one piece to draw, and one more for its glass.
+- At most 10,000 triangles with the glass, only the Saga may have 330,000 (`OWN` in `tests/movingcar.test.js`): the page shows one car at a time. All parts move in the graphics chip, by one list of 25 places, and one of 63 for a car that is taken apart: a car is one piece to draw, and one more for its glass.
 - `plain: true` gives the simple shine for weak devices, as in the traffic.
 - **It is not in the city yet.** The cars in the jams ([roads.md](../roads.md#the-cars-in-the-3d-city)) have only the three simple shapes, and nothing of this is loaded there.
 

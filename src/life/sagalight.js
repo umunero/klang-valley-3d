@@ -34,28 +34,37 @@ const THINGS = [
   // Between the seats: the tray, the flat top, the box behind it, and the tunnel
   [0.57, 0.655, 0.3, 0.415, -0.09, 0.09, 0.05], [-0.01, 0.53, 0.3, 0.366, -0.083, 0.083, 0.05], [-0.245, -0.045, 0.3, 0.34, -0.083, 0.083, 0.05], [-0.68, -0.25, 0.3, 0.33, -0.075, 0.075, 0.05],
 ];
-const RAYS = LOOKS.map((d, i) => ({ d, out: OUTSIDE[i], over: LEANS.map(([c, s]) => [1 / (d[0] * c + d[1] * s), 1 / (d[1] * c - d[0] * s), 1 / d[2]]), walls: WALLS.map((w) => [w, w[0] * d[0] + w[1] * d[1] + w[2] * d[2]]).filter(([, to]) => to > 1e-5) }));
+// 40,000 corners ask for their light while the page starts, so all that depends only on the look is ready before, in flat lists. Of each box: along x, y and z of its frame the near side, the far side and how fast one gets there, then how much light it throws back, and its frame
+const RAYS = LOOKS.map((d, i) => {
+  const over = LEANS.map(([c, s]) => [1 / (d[0] * c + d[1] * s), 1 / (d[1] * c - d[0] * s), 1 / d[2]]);
+  const boxes = THINGS.flatMap((b) => { const frame = b[7] ?? 0; return [...over[frame].flatMap((k, n) => (k < 0 ? [b[2 * n + 1], b[2 * n], k] : [b[2 * n], b[2 * n + 1], k])), b[6], frame]; });
+  return { d, out: OUTSIDE[i], boxes: Float64Array.from(boxes), walls: WALLS.map((w) => [w, w[0] * d[0] + w[1] * d[1] + w[2] * d[2]]).filter(([, to]) => to > 1e-5) };
+}), EACH = 11, LAST = THINGS.length * EACH, FROM = new Float64Array(2 * LEANS.length);
 export function light([x, y, z], [nx, ny, nz]) {
   const ox = x + nx * 0.006, oy = y + ny * 0.006, oz = z + nz * 0.006;
-  const from0 = LEANS.map(([c, s]) => [ox * c + oy * s, oy * c - ox * s]);
+  for (let f = 0; f < LEANS.length; f++) { const c = LEANS[f][0], s = LEANS[f][1]; FROM[2 * f] = ox * c + oy * s; FROM[2 * f + 1] = oy * c - ox * s; }
   let got = 0, all = 0;
-  for (const { d, out, over, walls } of RAYS) {
-    const share = d[0] * nx + d[1] * ny + d[2] * nz;
+  for (let r = 0; r < MANY; r++) {
+    const { d, out, boxes, walls } = RAYS[r], share = d[0] * nx + d[1] * ny + d[2] * nz;
     if (share < 0.02) continue;
     all += share * out;
     let far = Infinity, wall = null, own = -1;
-    for (const [w, to] of walls) {
-      const t = Math.max(0, (w[3] - w[0] * ox - w[1] * oy - w[2] * oz) / to);
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i][0], t = Math.max(0, (w[3] - w[0] * ox - w[1] * oy - w[2] * oz) / walls[i][1]);
       if (t < far) { far = t; wall = w; }
     }
-    for (const b of THINGS) {
-      const frame = b[7] ?? 0, [px, py] = from0[frame], [kx, ky, kz] = over[frame], ax = (b[0] - px) * kx, bx = (b[1] - px) * kx;
-      let from = Math.min(ax, bx), to = Math.max(ax, bx);
-      if (to < 0 || from > far) continue;
-      const ay = (b[2] - py) * ky, by = (b[3] - py) * ky, az = (b[4] - oz) * kz, bz = (b[5] - oz) * kz;
-      from = Math.max(from, Math.min(ay, by), Math.min(az, bz));
-      to = Math.min(to, Math.max(ay, by), Math.max(az, bz));
-      if (from > 0 && from < to && from < far) { far = from; own = b[6]; }
+    for (let i = 0; i < LAST; i += EACH) {
+      const f = 2 * boxes[i + 10], px = FROM[f], kx = boxes[i + 2];
+      let from = (boxes[i] - px) * kx, to = (boxes[i + 1] - px) * kx;
+      if (to < 0 || from >= far) continue;
+      const py = FROM[f + 1], ky = boxes[i + 5], y0 = (boxes[i + 3] - py) * ky, y1 = (boxes[i + 4] - py) * ky;
+      if (y0 > from) from = y0;
+      if (y1 < to) to = y1;
+      if (from >= to || from >= far) continue;
+      const kz = boxes[i + 8], z0 = (boxes[i + 6] - oz) * kz, z1 = (boxes[i + 7] - oz) * kz;
+      if (z0 > from) from = z0;
+      if (z1 < to) to = z1;
+      if (from > 0 && from < to && from < far) { far = from; own = boxes[i + 9]; }
     }
     if (own >= 0) got += share * own;
     else { const open = wall[5] ? wall[5](ox + d[0] * far, oy + d[1] * far, oz + d[2] * far) : 0; got += share * (wall[4] + (out - wall[4]) * open); }

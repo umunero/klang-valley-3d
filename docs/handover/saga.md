@@ -80,14 +80,14 @@ These are the places of the car in the city. The car of 1990 begins with the sam
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 259,698 triangles, about 6,700 of them are its driver. The limit is 260,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 314,945 triangles, about 6,700 of them are its driver. The limit is 330,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
-| Outside | A bonnet that is raised in the middle, a boot lid with a round edge, lamps in front and behind with real depth, a round lip around each front wheel, a fold along the sides, bumpers with a black strip and its joints, the strip along the doors, door frames of one piece, handles of chrome, covers on the wheels with 33 slots, the grille with its frame of wire, three ribs from the head lamps to the front wheels with a small lamp between them, gutters, the aerial on the front edge of the roof. Below: mud flaps, exhaust, axle |
+| Outside | A bonnet that is raised in the middle, a boot lid with a round edge, lamps in front and behind with real depth, a round lip around each front wheel, a fold along the sides, bumpers with a black strip and its joints, the strip along the doors, door frames of one piece, handles of chrome, covers on the wheels with 33 slots, the grille with its frame of wire, three ribs from the head lamps to the front wheels with a small lamp between them, gutters, the aerial on the front edge of the roof, square mirrors in the colour of the car, long wipers. Below: mud flaps, exhaust, axles, oil pan |
 | Driver | A man of 1.66 m in a polo shirt, from Blender: `models/saga-driver.py`. His hands are at the wheel, his feet at the pedals, and he wears the belt. Without him the belt hangs at its pillar |
 | Engine | The 1.5 litre one with its carburettor: round air filter with its pipe, black cover of the valves, leads, belts, hoses, radiator with its fan, battery, bottles, tubes. Each thing stands where the photo shows it |
-| Inside | Brown dashboard with round corners, four dials, heater, radio, vents; the wheel with two spokes; the box between the seats with the gear lever and the switches of the windows; doors with padded cloth; brown belts; a slim mirror |
+| Inside | Brown dashboard with round corners, four dials, heater, radio, vents; the wheel with two spokes; the box between the seats with the gear lever and the switches of the front windows; doors with padded cloth, the rear ones with a crank for the window; brown belts, also on the rear bench; a black roof with visors, grips and a lamp; a slim mirror |
 | Seats | Two cloths with seams and piping. The soft parts come from Blender: `models/saga-seat.py` and `models/saga-bench.py` |
 | Boot | The lid is two sheets. The inner one has four sunk fields, ribs with 30 long holes, black mats, rubber stops, the lock with its cable. Two bent arms carry it, a coil spring helps on the left. Around the opening lies a thick round rubber |
 
@@ -120,6 +120,37 @@ For each photo a program found where the camera stood, this time for **all eight
 
 `tests/sagaphotos.test.js` holds what was compared: what lies above what in front, behind and beside the small lamp, where the windows and the handles are, the fold, the pillars, the lip around the front wheel, how round the edges are.
 
+### Checked a second time
+
+30 December 2026, "Check the Saga first". Meanwhile the owner wrote: "roof also had issue ya", "inner roof", "back seat door, should had hand roll window" and "wiper size also had issue". This time the **light** was measured as well: the same fields on the photo and on our picture from the same place, how bright each of them is.
+
+| What was wrong | What it is now |
+| --- | --- |
+| **The roof** was up to 8 mm too low, its rear edge 3 cm too far back, and it had few points | Measured anew, with a net of its own (`sagatop.js`). Both end windows lie in black rubber. A thin matt line of light runs along its front and its rear edge only. The wide pillar behind is a flat panel with a tight fold beside the glass, and behind the rear door lies a dark channel |
+| **The inner roof** was light grey | Lining, covers of the pillars, sun visors and grips are black, the lamp has a white glass. The lining ends 8 mm below the paint |
+| **The rear doors had no crank** | Each has one, and it turns 3.5 times while the window goes down. The front windows have motors, with two switches between the seats |
+| **The wipers** were thin sticks with a short arm | Blades of 49 cm, arms of 34 and 38 cm. They lie low on the glass, as on the photo. The glass is bowed: on its way the arm goes up and down with it and the blade turns on its pin |
+| The mirrors on the doors were round and those of the car in the city | Square boxes, 166 × 117 mm, in the colour of the car on a black foot, turned to the driver by 17 and 26 degrees. They fold |
+| **The rear lamps glowed** although they were off | No light of their own any more. Every field was laid flat from the photos and measured. The yellow spot in the amber part is daylight on its reflector. The white part is the reversing lamp: it is lit while the car goes back |
+| The front lamps were a light grey field | The bowl is worked out like a mirror: it shows the sky, a dark cap stands before the bulb, the ribs are uneven. As bright as on two photos, to a tenth. Only the indicators are a little too bright from straight ahead |
+| **The engine stood 4 to 19 cm too far back,** and half of its cast pieces were black | The camera of that photo was worked out anew. Engine, air filter, springs, radiator, battery and bottles stand at their places, to about a centimetre. The black pieces had carried their place instead of their shade. New: ribs, clamps, leads and hoses that all begin and end at something, the bulkhead with its plates, the bar in front, spots of welding |
+| Below the car lay the flat floor of the car in the city. It hid the silencer and the mud flaps | The whole silencer, the rear axle, the pipe, both mud flaps. Below the front: a beam, two gold bolts, the double pipe, the oil pan, the arms of the wheels, each at a place that was seen in two photos |
+| **Stripes in the glass,** and grey and pink patches in the side windows | The panes were drawn in the wrong order, now the far ones come first. The light around the sun had got the colour of the sky far away from it. How blue and how clear each pane is was measured on the photos |
+| The bonnet mirrored the sky behind the windscreen | It mirrors the windscreen, and the boot lid the rear window. This holds for all 15 cars on the page |
+| The cloths were a sum of dots | One twill with a thread every 0.9 mm, as measured on the photo laid flat: the dark one changes its side every 16 threads, with thin pale, brown and blue lines. From further away it becomes rows, then an even cloth |
+| Vinyl mirrored the windows as sharply as plastic, and the cabin was too bright in the sun | Vinyl shows them as wide soft spots, only black plastic sharply. Through shut windows less light comes in now |
+| The rear bench had no belts, the wheel no cover | Three belts with their buckles on the bench, a blue plate on the wheel (without a name) |
+| Tyres and wheel covers had little detail | Three grooves and fine cuts in the tread, bright silver covers with a wide ring. The rubber is even and dark |
+| **A dark groove ran along the rear wing** beside the boot lid | The round edge ended upright, but the side leans in there. Now it ends in the plane of the side, and a test looks at it |
+| The yard was a grey field without anything around it | Trees stand around it, made in code (`dev/trees.js`). Paint, glass and chrome mirror them. The sun stands on the side from which one looks. This holds for all 15 cars |
+
+**How near it is now.** Of 45 fields on five photos 25 are as bright as on the photo to a third, the front lamps to a tenth, windscreen, rear window and the windows seen from the side to a fifth. Further off are narrow fields at an edge, windows seen at a slant (up to 1.5 times too bright or too dark),
+the lower part of the doors on one photo from behind (2.6 times too bright) and the rear bumper seen from straight behind (half as bright).
+
+**No setting of the glass fits all photos.** They were taken through a filter that takes away a part of the mirrored light, and it was turned in another way each time: on one the bonnet is dark and the windscreen clear, on the other one it is the other way round.
+
+`tests/sagaouterroof.test.js`, `sagainner`, `sagawipers`, `sagamirrors`, `sagalamps`, `sagafront`, `sagacloth` and `sagaengine` hold what was measured.
+
 ### Taken apart
 
 The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" for this one, in 25 parts. A slider says how far, a tap on a part or its number names it and paints it yellow. Which parts there are stands in `LOOSE` in `src/life/carparts.js`, where each one goes in `src/life/apart.js`.
@@ -128,7 +159,8 @@ The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" fo
 
 | On the photos | Here |
 | --- | --- |
-| Black roof lining, belts on the rear bench with the panels of a later Iswara, mirrors of a Mitsubishi Lancer Fiore, a new radio in the glove box, mats with letters | left out |
+| Black roof lining, belts on the rear bench with the panels of a later Iswara, square mirrors of a Mitsubishi Lancer Fiore in the colour of the car | they are here since the second check: the owner compares with these photos |
+| A new radio in the glove box, mats with letters, a third brake lamp | left out |
 | Red clamp on the battery, gold bolts, tank for the oil of the steering, new radiator and bottles | they are here: the owner wanted the engine like on the photo |
 | Names on the car, the wheel, the dials, the radio and the plates | left out, like on all cars |
 
@@ -137,9 +169,13 @@ The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" fo
 - **The front seats:** the lower end of their backs, with its seams, and the cover and handle at the hinge.
 - **The box between the seats:** its rear end. **The doors:** the rear end of the posts below the arm rests.
 - **The boot:** its floor, the lower part of its walls, the board behind the bench, and the pins around which the arms turn. How far the lid opens (64 degrees) and its arms were measured.
-- **The roof lining** is light grey.
-- **Below the car, the brakes behind the wheels, and the inside of the engine** (pistons, camshaft, clutch) are how such a car is built, made without a photo.
-- **The mirrors on the doors** are those of the car in the city.
+- **The inside of the engine** (pistons, camshaft, clutch), the brakes, and what lies below the car further in than one sees from in front and from behind are how such a car is built, made without a photo.
+- **What the things below the front are for:** their places are measured, their names are not known for sure.
+- **Under the bonnet:** heights and undersides (there is one photo, from above), what lies behind the engine, the lower ends of the pipes, some colours of the leads.
+- **The cranks:** their length, their knob, 3.5 turns, and which way round.
+- **The wipers and mirrors:** how far the arms turn (70 degrees), how deep the right axle sits, the back of the foot of a mirror.
+- **The inner roof:** the shape of the grips and of the lamp. No seams are drawn.
+- **The rear lamps:** the small fields in the front lamps and how uneven their ribs are.
 - **The driver:** nobody of the photos. Only how he sits was looked at.
 - **Not known:** whether the black felt in the boot and the mats in its lid were there from the start. Readers of the article say that handles, mirrors and the bars of the grille were not painted when the car was new, and that a third brake lamp came only in 1991. That was not checked. The third brake lamp is left out here.
 
@@ -150,11 +186,13 @@ All in `src/life/`. Nothing else than `carparts.js` loads `sagaparts.js`, a test
 | File | What |
 | --- | --- |
 | `sagaparts.js` | puts all together, and the ribs below the bonnet |
-| `sagaskin.js` | the outside: how the car stands, the wheels, the grille and what hangs below. It loads the next five |
+| `sagaskin.js` | the outside: how the car stands, the grille, the wheel houses. It loads the next eight |
 | `sagabonnet.js`, `sagabumper.js`, `sagalamps.js`, `sagasides.js`, `sagatail.js` | the bonnet, the front bumper, the front lamps, the frames, strips and handles of the doors, and all at the back |
-| `sagaengine.js` | the engine and the room around it |
+| `sagatop.js`, `sagawheels.js`, `sagabelow.js` | the roof with the frames of both end windows, the wheels, and what one sees below the car |
+| `outsidepaint.js` | rubber and the silver of the wheel covers |
+| `sagaengine.js` | the engine. It loads `sagabay.js` (the room around it), `sagatanks.js` (radiator, battery, bottles, brake), `sagaleads.js` (hoses, leads, pipes) and `sagametal.js` (what all this is made of, screws and clamps) |
 | `sagaboot.js` | the boot and its lid from the inside |
-| `sagacabin.js` | floor, pillars, belts, pedals. It loads `sagaroof.js` (the inner roof), `sagamirrors.js`, `sagawipers.js`, `sagadash.js`, `sagaconsole.js`, `sagadoors.js`, `sagaseats.js` and `sagadriver.js` |
+| `sagacabin.js` | floor, pillars, belts, pedals. It loads `sagaroof.js` (the inner roof), `sagamirrors.js`, `sagawipers.js`, `sagadash.js`, `sagaconsole.js`, `sagadoors.js`, `sagacranks.js`, `sagabelts.js` (those of the rear bench), `sagaseats.js` and `sagadriver.js` |
 | `sagalight.js` | how much light gets to each place inside. It knows the seats, the dashboard and the console as boxes: whoever moves one moves its box too |
 | `cabinpaint.js` | the surfaces: webbing, cloth, felt, vinyl, hard plastic, lacquer, raw metal, skin with its face, and what the mirror inside shows. See [car-paint.md](car-paint.md#cloth-felt-and-lacquer) |
 | `shaping.js` | tools for round shapes. They know nothing of the Saga, so the next car can use them |
@@ -176,6 +214,12 @@ What helped most after that:
 
 ### Learned on the way
 
+- **What is mirrored makes a car real.** A yard without trees gives paint without pictures in it, and that looks like plastic.
+- **Measure the light, too.** The eye gets used to a picture, a number for each field does not.
+- **Look where the time goes.** Half of what it took to build this car was one small sum, the light inside (`sagalight.js`), asked for 40,000 times. With flat lists it is eleven times as fast, to the last digit the same.
+- **Turn the car while you look.** The windows were right on every photo, and pink when one stood a step further to the side.
+- **A round edge has to end in the plane of what comes next.** If it turns further, there is a groove, and paint shows it as a dark streak.
+- **A place that is seen in two photos** has a depth. Two lines of sight that miss each other by 7 mm or less were taken as one place.
 - **What makes a thing look like a box** is not that it has few triangles. It is an edge without a radius, a light that is the same everywhere, and a seam that is painted. So: round every edge that a finger could touch, work out the light for each corner, and give
   a seam a groove.
 - **A round edge must not go further in than its smallest corner is round**, or it folds over itself.
@@ -194,12 +238,18 @@ What helped most after that:
 
 ### Weak spots that are known
 
-- What was measured is less than 1.5 cm beside the photos. The roof is about 8 mm lower than on the photo from the side.
+- What was measured is less than 1.5 cm beside the photos.
 - The gap between the rear wing and the bumper is 8 mm wide, on the photo 2 to 3 mm.
 - The edge of the bonnet between its top and its side is crisper on the photo. Its rear edge is a thin line about 3 cm in front of the gap of the door.
 - In the sun the grey ground between the ribs beside the front wheel is lighter than on the photo.
+- **Roof:** the line between the doors has small steps from near by, faint dashes lie about 5 cm inside its edges, the foot of the aerial is a little shorter than on the photo.
+- **Wipers and mirrors:** the tips of the blades are a few millimetres off, two black caps of the axles can be seen, a painted strip of about 3 cm beside the glass of the mirror is narrower on the photo.
+- **Lamps:** the dark cap in the front lamp has a clearer outline than on the photo, the fine grid in the indicators breaks into dashes from some distances.
+- **Engine room:** the gearbox is lighter than on the photo, battery and water tank are darker, both bottles on the right stand 1 to 3 cm further in. With the bonnet half open it was not looked at.
+- **Inside:** vinyl, wheel and webbing shine less than on the photos, the lower backs of the seats are too dark. Not built: the mat over the tunnel and the lap part of the left belt. With a rear door open the end of the shelf behind the bench shows beside its cloth.
+- **Below:** the room behind the rear bumper is darker than on the photo, the beam below the radiator lighter. Small rods in the opening of the front bumper are not built.
 - The car is 1.625 m wide over its strips, the books say 1.635 m.
-- Never seen on a real phone, and not with a real graphics chip. Drawn by the processor (640 × 400) a picture of it takes 205 ms, before this check 172 ms. A picture of the Viva takes 64 ms, as before.
+- Never seen on a real phone, and not with a real graphics chip. Drawn by the processor (640 × 400) a picture of it takes 259 ms, before the second check 205 ms. One of the Viva takes 85 ms instead of 64: trees, glass and light cost that. The page shows this car 4.9 s after its start, before 3.5 s.
 
 ## The inside, the engine and the boot
 
