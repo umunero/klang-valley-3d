@@ -20,6 +20,7 @@ import { Streets, ownOf } from '../stations/index.js';
 import { pieces } from '../stations/hall/outline.js';
 import { siteOf } from '../../shared/stations.js';
 import * as jamek from './jamekrooms.js';
+import { InView } from './inview.js';
 import { Late } from './late.js';
 import * as walks from './walks/rooms.js';
 import { doorsOf } from './network.js';
@@ -37,6 +38,7 @@ const AHEAD = 16; // so far in front of the stairs to the street no tree stands 
 const ON = 1.7; // metres from the middle of a footbridge that belong to it
 const BEFORE = 7; // the same at the stations that were built after photos: their trees stay as they were approved
 const LID = 0.6; // metres: so high is what closes the openings of stairs whose station has not come yet
+const PIECE = 6; // metres, see coverHall()
 const DOWN = 60; // metres from an entrance: so far one sees from the street that its stairs lead down
 
 const C = {
@@ -106,6 +108,11 @@ export class Stations {
         if (s.passage?.plan.climbs) return joined(s.passage, e, i);
         return { ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI };
       });
+      if (s.passage?.plan.climbs) {
+        const { climbs, hall } = s.passage.plan;
+        s.inView = new InView(st, climbs.flat());
+        this.coverHall(st, hall);
+      }
       for (const e of s.exits) {
         r = Math.max(r, Math.hypot(e.x - st.x, e.z - st.z) + 8);
         const c = Math.cos(e.a), q = Math.sin(e.a);
@@ -183,6 +190,16 @@ export class Stations {
     for (const hole of holes) cut(hole, world.holes, { stairs: true });
     for (const way of ways) cut(tunnelOf(way), world.under);
     cut({ x0: door, x1: Math.max(...holes.map((hole) => hole.x1)), z0: -w, z1: w }, world.bare, { bare: true });
+  }
+
+  // The ground has a curtain at the edges of a map tile that hangs far down. Where one sees the street and the hall below at the same time it would stand in the hall like
+  // a wall, so over that it ends below the ground too: in small pieces, for the ground is not level.
+  coverHall(st, [u0, u1, v0, v1]) {
+    const [n, m] = [u1 - u0, v1 - v0].map((long) => Math.ceil(long / PIECE)), a = (u1 - u0) / n / 2, b = (v1 - v0) / m / 2, whole = (at) => Math.floor((at - a - b) / TILE) === Math.floor((at + a + b) / TILE);
+    for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) {
+      const [x, z] = toWorld(st, u0 + a * (2 * i + 1), v0 + b * (2 * k + 1));
+      if (!whole(x) || !whole(z)) this.hole(x, z, st.tx, st.tz, -a, a, b, this.world.under);
+    }
   }
 
   // The same in station coordinates, for stairs of a way on foot or inside a house: from u0 to u1 the ground is gone, up to

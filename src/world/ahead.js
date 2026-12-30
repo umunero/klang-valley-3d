@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 
 const AGAIN = 60; // pictures until it looks once more for what is new
-const NONE = new THREE.BufferGeometry();
+const NONE = new THREE.BufferGeometry(), NOTHING = [];
 
 export class Ahead {
   // world: the group whose children are shown and hidden as a whole.
@@ -34,8 +34,8 @@ export class Ahead {
     world.add(porter);
   }
 
-  // Once per picture, where one could soon see what is hidden now.
-  next() {
+  // Once per picture, where one could soon see what is hidden now. unseen: groups that are there, but were not in the last picture.
+  next(unseen = NOTHING) {
     const { list, porter } = this;
     if (porter.visible && porter.geometry === this.thing.geometry && this.there(this.thing)) return; // there was no picture since then
     porter.visible = false;
@@ -43,7 +43,7 @@ export class Ahead {
       if (this.wait-- > 0) return;
       this.wait = AGAIN;
       const { children } = this.world;
-      for (let i = 0; i < children.length; i++) if (!children[i].visible) for (const thing of children[i].children) this.find(thing);
+      for (let i = 0; i < children.length; i++) if (!children[i].visible || unseen.includes(children[i])) for (const thing of children[i].children) this.find(thing);
     }
     while (list.length) {
       const thing = list[list.length - 1];

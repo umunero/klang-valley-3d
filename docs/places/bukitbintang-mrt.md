@@ -246,8 +246,8 @@ hall below at the same time. The monorail station next door never had such a mom
   the map were moved aside for that, at Pintu F and along the long house of Pintu C, and at Pintu E a railing at the kerb is gone.
 - **One place says where everything is:** `EXITS` in [plan.js](../../src/stations/bukitbintang/plan.js), made into steps by [climb.js](../../src/stations/hall/climb.js). The opening in the ground, the walk, the
   tunnel, the floor of the glass house and the tests all read it. So whoever changes a number there changes all of them.
-- **The two worlds are both drawn** from 7 m before a mouth in the hall up to the glass house, and in the street from 12 m before a door. From farther away they are too when the camera looks down from high
-  over the street, for then one sees down the stairs. The street gets quieter on the way down, not silent all at once, and the cars in the jam stay as long as one sees them.
+- **The two worlds are both there** from 7 m before a mouth in the hall up to the glass house, and in the street from 12 m before a door. From farther away they are too when the camera looks down from high
+  over the street, for then one sees down the stairs. What one does not see of them is [left out](#joined-and-tested-on-30-december-2026). The street gets quieter on the way down, not silent all at once, and the cars in the jam stay as long as one sees them.
 - **Nothing should stand still in place of the dark moment.** What shows up on the way went to the graphics chip in the very picture where one saw it first, up to 38 MB for a single one at Pintu C. Now it goes
   there before, one thing with every picture while somebody is near the stairs ([ahead.js](../../src/world/ahead.js)): about 1 MB at most on the way up, 3 MB on the way down. How smooth that is on a real
   device has not been looked at yet.
@@ -263,7 +263,37 @@ hall below at the same time. The monorail station next door never had such a mom
 `tests/hall-ways.test.js` goes over every step of these ways, `tests/bukitbintang-walk.test.js` walks down and up at each Pintu with the real camera: never dark, both worlds there, no jump.
 `tests/bukitbintang-see.test.js` looks from many places in the hall and in the street, also from high up and through the eyes, whether one sees through a door into a world that is not drawn.
 `tests/ahead.test.js` is about what goes to the graphics chip before.
-`tests/open-over-stairs.test.js` and `tests/openings.test.js` look that nothing of the map hangs into them or lies on the floor of the glass houses.
+`tests/open-over-stairs.test.js` and `tests/openings.test.js` look that nothing of the map hangs into them, or into the hall, or lies on the floor of the glass houses.
+
+### Joined and tested on 30 December 2026
+
+"Join 149", the owner said. The leader brought it together with the newest `main` and sent a robot with the real camera down and up at all five Pintu, walking and running, on "lowest" and "medium". It always arrives, it is never dark, it is never
+stuck or in the air, and on the stairs the street and the hall are both there. Also looked at: every glass house from outside before and after, the way at Pintu F at 21 o'clock, six other stairs of the city. Three things were wrong. 149 went into `main` as it was, and what mends them is [153](https://github.com/umunero/klang-valley-3d/pull/153):
+
+**1. The stairs were up to three times as much to draw as before,** because both worlds were drawn there in every direction. Whoever looks from one into the other looks through two openings: the one in the ground, and the mouth of the
+stairs in the wall of the hall. Now a world is left out of a picture while one does not see its opening ([inview.js](../../src/transit/inview.js)). It still goes to the graphics chip early, and it still throws its shadow
+([without.js](../../src/world/without.js)), or the sun would shine through the houses on to the stairs. Triangles in one picture, on average over eight directions:
+
+| | "lowest": before 149 | 149 | now | "medium": before 149 | 149 | now |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| On the stairs of Pintu A | 29,600 | 91,600 | 30,500 | 95,100 | 312,000 | 120,300 |
+| C | 44,700 | 111,700 | 43,800 | 144,000 | 414,600 | 223,200 |
+| D | 31,000 | 100,400 | 38,200 | 101,200 | 346,300 | 157,400 |
+| E | 31,200 | 98,800 | 27,600 | 101,500 | 326,700 | 120,200 |
+| F | 31,800 | 102,100 | 27,800 | 103,700 | 355,100 | 144,000 |
+| 6 m before the doors | 61,800 to 69,400 | 90,400 to 108,400 | 65,400 to 74,000 | 212,100 to 243,900 | 300,500 to 374,800 | 225,100 to 276,200 |
+
+Pictures with and without it are the same, also with a low sun and on "high", but for single dots at hairline cracks: 614 places on the ways, each looked at ahead and to one side. Where one really sees both worlds it stays as much as it
+was, and that is the most in the whole street: up to 156,000 on "lowest" (going down at Pintu E) and 463,000 on "medium" (going up at Pintu C), before Lot 10 96,000 and 340,000. The street before Lot 10 is 3 % heavier than before 149,
+because the stairs show from 60 m on.
+
+**2. A brown wall stood across the end of the hall** between Pintu D and E, as soon as one came close to their stairs: the tea shop behind it was gone. At its edges the ground of a map tile hangs down 25 m like a curtain, and one edge passes right
+there. As long as the street and the hall were never drawn together nobody saw it. Now it ends right below the ground over the whole hall (`coverHall()` in [stations.js](../../src/transit/stations.js)).
+
+**3. Thin lines of light on the escalators,** beside the steps and where they get level at the ends. They are older than 149. Now both places are closed ([flights.js](../../src/stations/hall/flights.js)).
+
+`tests/bukitbintang-see.test.js` looks from 14,960 pictures all around whether something is missing, `tests/without.test.js` is about the shadows, `tests/flights.test.js` about the escalators. **Not checked:** a real phone, a graphics
+chip, Safari and Firefox.
 
 ## The tracks
 

@@ -48,6 +48,17 @@ test('what is hidden goes over one after the other, each with a picture of its o
   assert.equal(hidden[0].geometry.drawRange.count, Infinity);
 });
 
+// On the stairs both are there, and one of them is left out of a picture that shows nothing of it, see src/transit/inview.js.
+test('what is there but was not in the last picture goes over as well', () => {
+  const { ahead, streets, rooms, thing, pictures } = world(), seen = thing(streets), hidden = Array.from({ length: 3 }, () => thing(rooms)), next = ahead.next.bind(ahead);
+  rooms.visible = true;
+  assert.deepEqual(pictures(100), Array(100).fill([]), 'what shows goes over by itself');
+  ahead.next = () => next([rooms]);
+  const went = pictures(150).flat();
+  assert.deepEqual(new Set(went), new Set(hidden.map((m) => m.geometry)));
+  assert.ok(went.length === 3 && !went.includes(seen.geometry));
+});
+
 test('its picture goes first, and what the chip has already does not go again', () => {
   const { rooms, thing, surface, pictures } = world(), map = new THREE.DataTexture(new Uint8Array(4), 1, 1), painted = surface();
   painted.map = map;

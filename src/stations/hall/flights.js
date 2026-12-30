@@ -120,7 +120,7 @@ export function* escalator(t, flight) {
           g.face([[s, at(s) + DECK, k * RAIL], [e, at(e) + DECK, k * RAIL], [e, at(e) + TOP, k * RAIL], [s, at(s) + TOP, k * RAIL]]);
         }
         for (const [s, y, d] of [[-E, y0, -1], [long + E, y1, 1]]) g.face(arc(s, y + TOP - ROUND, ROUND, d, plain ? 4 : 8).map(([x, h]) => [x, h, k * RAIL]));
-      } else strip(b, f, cuts(f, -E, long + E, 2.4), [DECK, k * (INNER + 0.02)], [TOP, k * RAIL], [0, 0.2, -k]);
+      } else strip(b, f, cuts(f, -E, long + E, 2.4), [DECK, k * INNER], [TOP, k * RAIL], [0, 0.2, -k]);
       // The steel beside the handrail, and the side one sees from outside, down to the floor or to its belly.
       b.use(BRIGHT, KIND.steel, { lit: LIT });
       const inner = glass ? INNER : RAIL, [a, c] = glass ? [from, to] : [-E, long + E];
@@ -159,9 +159,11 @@ export function* escalator(t, flight) {
 // The steps of an escalator, [from, to, height]: level ones at both ends, and between them one above the other.
 function levels(f, comb) {
   const n = Math.max(1, Math.round(f.long / TREAD)), d = f.long / n, more = Math.ceil(comb / d), list = [];
+  let y = -Infinity;
   for (let i = -more; i < n + more; i++) {
-    const a = Math.max(-comb, i * d), c = Math.min(f.long + comb, (i + 1) * d);
-    if (c - a > 0.01) list.push([a, c, f.at((i + 0.5) * d) + 0.006]); // over the floor below the level ones, or both would flicker
+    const a = Math.max(-comb, i * d), c = Math.min(f.long + comb, (i + 1) * d), h = f.at((i + 0.5) * d) + 0.006; // over the floor below the level ones, or both would flicker
+    if (Math.abs(h - y) > 0.002) y = h; // so little is no step: it would have no front, and one would look through below it
+    if (c - a > 0.01) list.push([a, c, y]);
   }
   return list;
 }
@@ -173,7 +175,7 @@ function steps(b, list, i, n, plain) {
   for (let k = i; k < n; k++) {
     const [a, c, y] = list[k], last = k ? list[k - 1][2] : y;
     b.face([[a, y, INNER - line], [c - line, y, INNER - line], [c - line, y, line - INNER], [a, y, line - INNER]]);
-    if (y - last > 0.002) b.face([[a, last, -INNER], [a, last, INNER], [a, y, INNER], [a, y, -INNER]]);
+    if (y > last) b.face([[a, last, -INNER], [a, last, INNER], [a, y, INNER], [a, y, -INNER]]);
   }
   if (plain) return;
   b.use(EDGE, KIND.paint, { lit: 0.7 });
@@ -247,7 +249,7 @@ function hub(b, s, y, q) {
 // left the white one. Steel sides lean outwards, and the notices with them.
 function notices(o, f, E, [careful, left], glass, above) {
   const paste = (name, s, y, k, w, h) => {
-    const side = (up) => k * (glass ? RAIL - 0.03 : INNER + 0.005 + ((RAIL - INNER - 0.02) * (up - DECK)) / (TOP - DECK)), a = s - (k * w) / 2, c = s + (k * w) / 2, base = y < (f.y0 + f.y1) / 2 ? f.y0 : f.y1, [q, r] = [side(y - base), side(y + h - base)];
+    const side = (up) => k * (glass ? RAIL - 0.03 : INNER - 0.015 + ((RAIL - INNER) * (up - DECK)) / (TOP - DECK)), a = s - (k * w) / 2, c = s + (k * w) / 2, base = y < (f.y0 + f.y1) / 2 ? f.y0 : f.y1, [q, r] = [side(y - base), side(y + h - base)];
     if (!name) return;
     board(o, name, [[c, y, q], [a, y, q], [a, y + h, r], [c, y + h, r]]);
     if (!glass) return;
