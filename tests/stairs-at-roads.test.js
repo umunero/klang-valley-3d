@@ -10,6 +10,7 @@ import { BRIDGE, ROAD, STYLE, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { buildBuildings } from '../src/world/buildings.js';
 import { closeEnds } from '../src/world/ends.js';
+import { SURFACE } from '../src/world/roads.js';
 import { reachRoads } from '../src/world/stairs.js';
 import { decode } from '../src/world/tile.js';
 import { findWay } from '../src/world/ways.js';
@@ -154,11 +155,12 @@ test('near stations one gets down such stairs and up again, no concrete is in th
 });
 
 // Where a footpath or stairs are more than 5 cm higher than the asphalt of a raised road: [x, z, metres]. A threshold is lower
-function sticks(at, x, z, r) {
+const own = ([, kind, cls]) => cls > ROAD.service && !ASPHALT.has(kind), concrete = ([, kind]) => kind === SURFACE.concrete;
+function sticks(at, x, z, r, what = own, least = 0.05, most = 0.8) {
   const out = [];
   for (let px = x - r; px <= x + r; px += 0.2) for (let pz = z - r; pz <= z + r; pz += 0.2) {
-    const found = at(px, pz), road = found.find(([, kind]) => ASPHALT.has(kind)), high = road && found.find(([y, kind, cls]) => cls > ROAD.service && !ASPHALT.has(kind) && y - road[0] < 0.8);
-    if (high && high[0] - road[0] > 0.05) out.push([+px.toFixed(1), +pz.toFixed(1), +(high[0] - road[0]).toFixed(2)]);
+    const found = at(px, pz), road = found.find(([, kind]) => ASPHALT.has(kind)), high = road && found.find((f) => what(f) && f[0] - road[0] < most);
+    if (high && high[0] - road[0] > least) out.push([+px.toFixed(1), +pz.toFixed(1), +(high[0] - road[0]).toFixed(2)]);
   }
   return out;
 }
@@ -168,7 +170,9 @@ test('there nothing of them sticks out of the asphalt', async () => {
   for (const [name, [[x, z]]] of Object.entries(PLACES)) if (name !== 'Merdeka, south' && name !== 'Pasar Seni, over the river') {
     const tiles = new Set(); // at Dang Wangi one half of the crossing lies on the asphalt of the next tile
     for (const dx of [-room, room]) for (const dz of [-room, room]) tiles.add(await tileOver(x + dx, z + dz));
-    const found = sticks(above(...[...tiles].map(({ t, mesh }) => [mesh, t.ox, t.oz])), x, z, room);
+    const at = above(...[...tiles].map(({ t, mesh }) => [mesh, t.ox, t.oz])), found = sticks(at, x, z, room);
+    // There the road bends below the crossing, and falls away at one side of it. The edge of the crossing lies deep enough that it does not come out, see SUNK in roads.js
+    if (name.startsWith('Dang Wangi')) found.push(...sticks(at, x, z, room, concrete, 0.005, 0.4));
     if (found.length) wrong[name] = found;
   }
   assert.deepEqual(wrong, {});

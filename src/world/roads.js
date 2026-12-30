@@ -17,7 +17,7 @@ export const SURFACE = { road: 0, junction: 1, pavement: 2, path: 3, steps: 4, c
 // because nobody could walk there. The first number is for roads for cars, the second for footpaths.
 const THICK = [1.1, 0.45], RAIL = [0.85, 1.05];
 export const SOLID = THICK.map((thick) => thick + 2);
-const LOW = [0, 0.02, -0.03], SUNK = -0.2; // metres: so high above the floor its edge is in an opening of the rail, see gate(): a threshold, or below the other road. Or where a footpath lies on a road, see `sunk` in stairs.js
+const LOW = [0, 0.02, -0.03], SUNK = -0.35; // metres: so high above the floor its edge is in an opening of the rail, see gate(): a threshold, or below the other road. Or where a footpath lies on a road, see `sunk` in stairs.js: so deep, because beside a crossing the asphalt may fall away
 const UP = 0.5, DOWN = 1.2; // metres: from a raised footpath one gets on to a floor that is so much higher (a step, see solids.js), and on to stairs that are already so much lower at its edge
 const DROP = 1.3; // metres: the same from a raised road for cars. On the map stairs begin in its middle, so at its edge they are lower
 const KNEE = 0.42; // metres: a wall that begins so high above a floor still holds those who stand there, see LEG in solids.js. Who is more than DROP lower passes below it, see stop()
