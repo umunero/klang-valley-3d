@@ -186,13 +186,13 @@ function doorways(spec, at0) {
   const top = spec.eaves?.(at0) ?? [rim.slice(begin, head + 1), rim.slice(head, rear + 1)], over = spec.eaves ? [...top[0].slice(0, -4), ...top[1].slice(3)] : rim.slice(begin, rear + 1);
   // Where the lining of the doors ends above, and how far it is from the middle of the car
   const belt = (x) => at(spec.belt, x) + 0.012, wall = (x) => on([x, cabin.wall(x)])[2] - 0.055;
-  const ends = spec.ends === undefined ? centre.length - 1 : centre.findIndex((p) => Math.abs(p[1] - spec.ends) < 1e-6), beside = centre.slice(0, ends + 1); // the gap beside a front door that ends higher
-  const below = [front, centre].map((a, i) => spare(dense([a.at(-1), [beside, last][i].at(-1)].map((p) => p.slice(0, 2)), drawn, 0.15)));
+  const ends = spec.ends === undefined ? centre.length - 1 : centre.findIndex((p) => Math.abs(p[1] - spec.ends) < 1e-6), gap = centre.slice(0, ends + 1); // that beside a front door that ends higher
+  const below = [front, centre].map((a, i) => spare(dense([a.at(-1), [gap, last][i].at(-1)].map((p) => p.slice(0, 2)), drawn, 0.15)));
   return {
     front, centre, last, post, belt, wall, below, top, begin, head, rear, eaves: new Set(spec.eaves ? over.slice(1, -1) : []), folded: new Set(spec.eaves ? [...top[0].slice(1), ...top[1].slice(0, -1)] : []), ground: cabin.floor.at(-1)[1],
     // Counter-clockwise from outside, x forward is to the right: from the upper front corner back along the roof, down and forward again
     rings: [
-      [...top[0], ...backwards(post), ...beside, ...backwards(below[0]).slice(1, -1), ...backwards(front)],
+      [...top[0], ...backwards(post), ...gap, ...backwards(below[0]).slice(1, -1), ...backwards(front)],
       [...top[1], ...backwards(behind).slice(0, -1), ...last, ...backwards(below[1]).slice(1, -1), ...backwards(centre), ...post],
     ].map((ring) => ring.filter((p, i) => Math.hypot(...sub(p, ring.at(i - 1))) > 2e-3)),
     around: (spec.coupe ? [...top[0], ...centre, ...backwards(below[0]).slice(1), ...backwards(front).slice(1)]
@@ -269,7 +269,7 @@ export function movingShape({ id, dressed = true }) {
     return far < best[0] - 1e-9 ? [far, bone] : best; // as far from two of them: the first one, and not whichever the rounding makes nearer
   }, [Infinity, BONE.body])[1];
   // Where the frames of the doors reach the rubber of the windscreen, that is as near to them as to the glass: what lies outside of a door does not open with it.
-  const beside = (p) => { const bone = home(p); return ways.eaves.size && bone >= BONE.door && bone < BONE.door + 4 && inDoor(p) < 0 ? BONE.body : bone; };
+  const rubbered = (p) => { const bone = home(p); return ways.eaves.size && bone >= BONE.door && bone < BONE.door + 4 && inDoor(p) < 0 ? BONE.body : bone; };
   // Nothing opens with the bonnet that lies no higher than its free edge, even if the bonnet is the nearest part: on the Saga the panel between the lamps and the badge on it.
   const free = bonnet.free.map((p) => [p[2], p[1]]), below = (p) => p[1] < at(free, Math.abs(p[2])) + 0.001;
 
@@ -352,7 +352,7 @@ export function movingShape({ id, dressed = true }) {
     if (f.what === 'bonnet') { put(f, BONE.bonnet); continue; } // the edge of an opening that reaches up to it
     if (own && (f.what === 'raised' || f.what === 'back')) continue; // its boot goes on to the seats
     if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { put(own && f.what === 'under' && Math.abs(m[2]) > 0.4 ? { ...f, pts: f.pts.map(m[0] < 0 ? own.arch : Math.abs(Math.abs(m[2]) - 0.42) < 1e-4 ? own.well : (p) => p) } : f, BONE.body); continue; }
-    const i = base.indexOf(f), near = i < 0 ? beside(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
+    const i = base.indexOf(f), near = i < 0 ? rubbered(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
       if (spec.slide && bone >= BONE.door + 2) { put(f, bone); continue; } // the pane of a sliding door is fixed
       const n = bone - BONE.door, k = n >> 1, moving = k ? clip(f, (p) => p[0] - barAt(p[1]) + 0.004) : f, still = k ? clip(f, (p) => barAt(p[1]) - p[0] - 0.004) : null;
@@ -484,8 +484,8 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
   // The frame around both doors, a rubber seal on its inner edge, and the sill
   const { around } = ways, sense = turning(around);
   // eaves: beside the windscreen that frame goes down under its rubber
-  const beside = (p) => ways.eaves.has(p) && p[0] > 0 && p[1] < 1.31;
-  const inner = around.map((p) => (beside(p) ? add(p, [-0.0024, -0.0179, -0.0288]) : !low(p) ? [p[0], p[1] - 0.012, p[2] - 0.042] : p[1] < ground + 0.005 ? [p[0], ground, wall(p[0])] : [p[0], p[1], wall(p[0])]));
+  const atScreen = (p) => ways.eaves.has(p) && p[0] > 0 && p[1] < 1.31;
+  const inner = around.map((p) => (atScreen(p) ? add(p, [-0.0024, -0.0179, -0.0288]) : !low(p) ? [p[0], p[1] - 0.012, p[2] - 0.042] : p[1] < ground + 0.005 ? [p[0], ground, wall(p[0])] : [p[0], p[1], wall(p[0])]));
   // The way into the opening, square to an edge. Where two edges meet both take the same one, half way between them: otherwise the sky shines through a crack there.
   const sides = around.map((_, k) => aside(around, k).map((v) => -v * sense)), over = around.map((a, k) => !low(a) || !low(around[(k + 1) % around.length]));
   const corner = (k, edge) => { const other = k === edge ? (k || around.length) - 1 : k, c = 1 + dot(sides[other], sides[edge]); return over[other] && c > 0.6 ? add(sides[other], sides[edge]).map((v) => v / c) : sides[edge]; };

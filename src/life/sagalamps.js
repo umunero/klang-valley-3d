@@ -1,7 +1,7 @@
 // The front lamps of the Proton Saga of 1990 on the page that shows one car: their glass, the silver frame between them, and what one sees through the glass. Only that page loads this.
 // The corners of the glass are measured in three photos, see docs/handover/saga.md. Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
-import { K, TRIM, add, cross, mix3, sub, unit } from './carshapes.js';
+import { K, SHADED, TRIM, add, cross, mix3, sub, unit } from './carshapes.js';
 import { TAIL_TOP } from './sagatail.js';
 import { AHEAD, Twin, bar, lit, loft, panel, pebble, shrink } from './shaping.js';
 
@@ -19,10 +19,12 @@ export const BOWLS = [[1.965, 0.6505, 0.5165, 0.1325, 0.059, 1.05, 2], [1.91, 0.
 export function lamps({ out, rows, BONE, LOOSE, paint }) {
   const pen = new Twin(out, LOOSE.lamps), body = new Twin(out, BONE.body), flatAt = (u, v) => mix3(mix3(LOW[0], LOW[1], u), mix3(HIGH[0], HIGH[1], u), v), lookAt = (u, v) => { const n = unit(cross(sub(mix3(LOW[1], HIGH[1], v), mix3(LOW[0], HIGH[0], v)), sub(mix3(HIGH[0], HIGH[1], u), mix3(LOW[0], LOW[1], u)))); return n[0] < 0 ? n.map((w) => -w) : n; }, ahead = lookAt(0.5, 0.5);
   const wide = 0.268, high = 0.1245, on = (a, b, h) => add(flatAt(a / wide, b / high), ahead, h);
-  // Black behind it, and behind the bars below it
+  // Black behind it, and grey in the shade behind the bars below it
   const edge = (r, z) => { const [, p, q] = rows[r]; return mix3(p, q, (z - p[2]) / (q[2] - p[2])); };
   const ends = [0.349, 0].map((z, i) => { const low = i ? rows[0][3] : edge(0, z), next = i ? rows[1][3] : edge(1, z), up = i ? rows[3][3] : edge(3, z), knee = mix3(low, next, 0.9); return [low, knee, add(knee, [-0.036, 0, 0]), up]; });
-  for (let k = 1; k < 4; k++) body.look(TRIM, [ends[0][k - 1], ends[1][k - 1], ends[1][k], ends[0][k]], AHEAD);
+  const between = (k) => [ends[0][k - 1], ends[1][k - 1], ends[1][k], ends[0][k]], CORNER = unit([0.82, 0, 0.57]);
+  lit(body, SHADED, between(1), [AHEAD, CORNER, CORNER, AHEAD], [0.05, 0.05, 0.2, 0.2].map((v) => [v, 0])); // its light goes on into that of the corner
+  for (const k of [2, 3]) body.look(TRIM, between(k), AHEAD);
   // The glass, with a round edge
   const outline = panel(0, wide, 0, high, 0.007), inner = shrink(outline, 0.0026).map(([a, b]) => [on(a, b, 0.0038), lookAt(a / wide, b / high)]), middle = [on(wide / 2, high / 2, 0.0038), lookAt(0.5, 0.5)];
   pebble(pen, GLASS, on, outline, [[0, -0.007], [0, 0.0012], [0.0008, 0.0028], [0.0026, 0.0038]], { lid: false });
@@ -37,7 +39,7 @@ export function lamps({ out, rows, BONE, LOOSE, paint }) {
   for (const z of [0.423, 0.512, 0.613]) { const p = add(flatAt((z - 0.388) / 0.2595, 1.07), [-0.012, 0, 0]); pebble(body, CLIP, (a, b2, h) => add([p[0] + h, p[1] + b2, z + a], ahead, 0), panel(-0.0075, 0.0075, -0.0028, 0.0028, 0.0012, { n: 1 }), [[0, -0.008], [0, 0.0005]]); }
 }
 
-// In place of lampInside() of carshine.js, which gets the name otherLamp(). size.x is 2 more for the head lamp and 3 more for the clear one beside it. For the tail lamps, 4 more, it is a place on them.
+// In place of lampInside() of carshine.js, which gets the name otherLamp(). size.x is 2 more for the head lamp and 3 more for the clear one beside it. For the tail lamps, 4 more, and the indicators in front, 5 or 6 more, it is a place on them.
 export const LAMP_TOP = /* glsl */ `
 // What the reflector throws back: the sky, a dark row of houses and trees along the horizon, the ground in the light. The ribs of the glass spread the sun to a level streak. v: a direction of the car
 vec3 lampLight(vec3 v, float c, float s) {
@@ -48,8 +50,27 @@ vec3 lampLight(vec3 v, float c, float s) {
   float high = (w.y - toSun.y) / 0.13, aside = 1.0 - dot(normalize(w.xz + 1e-4), normalize(toSun.xz + 1e-4));
   return light + uSunPower * sunLeft * 0.3 * exp(-high * high - aside * aside * 2.2);
 }
-${TAIL_TOP}vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, vec3 tone) {
+${TAIL_TOP}// The indicators in front, see indicator() in sagabumper.js. at_: the place on the glass from its middle, towards the middle of the car and up. half_: half its size. r: how round the corner there is
+vec3 amberInside(vec3 d, vec3 n, vec2 at_, vec2 half_, float r, float c, float s, vec3 tone) {
+  coat = 0.3; // it is ribbed inside, so it mirrors less than a window
+  vec2 q = abs(at_) - half_ + r, rib = (fract(at_ / 0.0044) * 2.0 - 1.0) * (1.0 - smoothstep(0.35, 1.0, fwidth(at_ / 0.0044)));
+  // Level ribs all over the glass. In the large one upright ribs cross them in two fields
+  float edge_ = r - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0), u = at_.x / half_.x, field = step(0.05, half_.x) * (smoothstep(0.17, 0.12, abs(u + 0.42)) + smoothstep(0.17, 0.12, abs(u - 0.38)));
+  vec3 way = reflect(d, normalize(n + vec3(0.0, rib.y * 0.3 - at_.y / half_.y * 0.25, 0.0) + normalize(vec3(-n.z, 0.0, n.x)) * (rib.x * 0.3 * field - u * 0.3)));
+  vec3 day = lampLight(normalize(n + vec3(0.0, 0.35, 0.0)), c, s) + uSunPower * sunLeft * 0.2 * max(dot(vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c), toSun), 0.0);
+  float all_ = dot(day, vec3(0.3, 0.5, 0.2)), shine = dot(lampLight(way, c, s), vec3(0.3, 0.5, 0.2)) / max(all_, 0.001), lines = 1.0 + 0.16 * rib.y + (0.14 * rib.x - 0.16) * field, bulb = exp(-dot(at_ * vec2(0.55, 1.0), at_ * vec2(0.55, 1.0)) / 0.00022);
+  day = mix(vec3(all_), day, 0.3) * 1.45; // light of all colours comes together in it
+  vec3 light = (tone * vec3(1.0, 0.8, 1.0) * mix(0.26, 0.52, clamp(shine, 0.0, 1.0)) + vec3(1.0, 0.26, 0.01) * 0.18 * bulb) * day * lines;
+  // The glass is thick at its rim, and there darker and redder
+  return light * mix(vec3(0.34, 0.2, 0.2), vec3(1.0), smoothstep(0.0024, 0.0044, edge_)) + burn * (0.35 + 1.1 * bulb) * lines;
+}
+vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, vec3 tone) {
   if (bowl.y < 0.01 && size.x > 3.9 && size.x < 5.0) return tailInside(p, d, n, vec2(size.x - 4.0, size.y), c, s, tone);
+  if (bowl.y < 0.01 && size.x > 5.0 && size.x < 7.0) {
+    bool small = size.x > 6.0;
+    vec2 at_ = vec2(size.x - (small ? 6.1 : 5.1), size.y);
+    return amberInside(d, n, at_, small ? vec2(0.0335, 0.0142) : vec2(0.0768, 0.0241), at_.x < 0.0 && at_.y < 0.0 && !small ? 0.013 : 0.005, c, s, tone);
+  }
   if (size.x < 2.0 || bowl.y < 0.01) return otherLamp(p, d, n, bowl, size, c, s, tone);
   bool round_ = size.x > 3.0;
   size.x -= round_ ? 3.0 : 2.0;

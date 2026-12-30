@@ -1,21 +1,21 @@
 // The front bumper of the Proton Saga of 1990 on the page that shows one car, and the panel of sheet metal below it. Only that page loads this.
 // Measured in five photos of one restored car, see docs/handover/saga.md. Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
-import { CHROME, DEEP, K, MATT, PAINT, PLATE, add, at, cross, mix, mix3, sub, unit } from './carshapes.js';
-import { Pair, Twin, UP, bar, edge, flat, lit, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
+import { CHROME, DEEP, K, MATT, PAINT, PLATE, SHADED, add, at, cross, dot, mix, mix3, sub, unit } from './carshapes.js';
+import { Pair, Twin, UP, arcs, bar, edge, flat, lit, loft, moulding, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
 export const RUBBER = { hex: 0x1b1d20, kind: K.trim };
 // The rubber of the strips and around the windows is dull and nearly black. Where a strip looks up it is a little lighter and bluish, from the sky
 const soot = (hex) => ({ hex, kind: K.vinyl }), LIGHTER = soot(0x32363f), EDGES = soot(0x141517);
-export const GUM = soot(0x1c1d20), AMBER = { hex: 0xff9a1e, kind: K.right, twin: { hex: 0xff9a1e, kind: K.left } };
+export const GUM = soot(0x1c1d20), AMBER = { hex: 0xff7a04, kind: K.right, twin: { hex: 0xff7a04, kind: K.left } };
 
 // Where the bumper ends at the wheel, by height
 const wheel = (y) => 1.29 + 0.357 * Math.sqrt(1 - ((y - 0.289) / 0.45) ** 2);
 // From the middle of the car around the corner to the wheel: [x, z, how much it looks ahead there, how much aside, 0 in front to 1 at the wheel, and where its upper side ends: x, z, height]
 const BOW = [
-  [2.131, 0, 1, 0, 0, 2.028, 0, 0.5475], [2.1265, 0.16, 1, 0, 0, 2.0255, 0.16, 0.5475], [2.118, 0.266, 1, 0, 0, 2.0205, 0.266, 0.5475], [2.1165, 0.279, 1, 0, 0, 2.0195, 0.279, 0.5475], [2.107, 0.345, 1, 0, 0, 2.013, 0.345, 0.5475],
-  [2.0925, 0.42, 1, 0, 0.05, 2.0045, 0.42, 0.5475], [2.0775, 0.5, 1, 0, 0.1, 1.9935, 0.5, 0.5475], [2.0575, 0.61, 0.98, 0.18, 0.2, 1.9765, 0.602, 0.5475], [2.0495, 0.6385, 0.93, 0.36, 0.25, 1.966, 0.625, 0.547], [2.033, 0.6715, 0.76, 0.65, 0.3, 1.945, 0.6465, 0.5465],
-  [1.998, 0.7, 0.5, 0.87, 0.36, 1.9, 0.665, 0.546], [1.947, 0.7225, 0.3, 0.95, 0.44, 1.855, 0.682, 0.545], [1.87, 0.742, 0.17, 0.985, 0.57, 1.795, 0.703, 0.544], [1.73, 0.7635, 0.11, 0.99, 0.8, 1.69, 0.736, 0.543], [1.6, 0.7785, 0, 1, 1, 1.584, 0.76, 0.5415],
+  [2.131, 0, 1, 0, 0, 2.028, 0, 0.543], [2.1265, 0.16, 1, 0, 0, 2.0255, 0.16, 0.543], [2.118, 0.266, 1, 0, 0, 2.0205, 0.266, 0.543], [2.1165, 0.279, 1, 0, 0, 2.0195, 0.279, 0.543], [2.107, 0.345, 1, 0, 0, 2.013, 0.345, 0.543],
+  [2.0925, 0.42, 1, 0, 0.05, 2.0045, 0.42, 0.543], [2.0775, 0.5, 1, 0, 0.1, 1.9935, 0.5, 0.543], [2.0575, 0.61, 0.98, 0.18, 0.2, 1.9765, 0.602, 0.543], [2.0495, 0.6385, 0.93, 0.36, 0.25, 1.966, 0.625, 0.5435], [2.033, 0.6715, 0.76, 0.65, 0.3, 1.945, 0.6465, 0.544],
+  [1.998, 0.7, 0.5, 0.87, 0.36, 1.9, 0.700, 0.5445], [1.947, 0.7225, 0.3, 0.95, 0.44, 1.855, 0.722, 0.545], [1.87, 0.742, 0.17, 0.985, 0.57, 1.795, 0.7315, 0.5455], [1.73, 0.7635, 0.11, 0.99, 0.8, 1.69, 0.743, 0.5455], [1.6, 0.7785, 0, 1, 1, 1.584, 0.76, 0.545],
 ];
 const LAST = BOW.length - 1, EDGE = BOW.map(([x, z]) => [x, z]).reverse(), FLOOR = 3; // so many places of it lie in the flat recess for the plate
 const plateX = (y) => 2.116 - (0.472 - y) * 0.3366; // the plate leans back, and the recess with it
@@ -77,6 +77,16 @@ export function around(pen, rows, form, end, joint, { stuff = GUM, of = null, ri
   }
 }
 
+// The outline of the hollow for an indicator, [z, y]: cut into the bumper by sagaFront() in carshapes.js. As many places as its glass has
+export const HOLLOW = arcs([[0.6178, 0.4256, 0.017], [0.4582, 0.4256, 0.008], [0.4582, 0.4812, 0.005], [0.6178, 0.4812, 0.007]], 4);
+// The orange glass of an indicator in front. The shader finds out where a dot of it lies, see amberInside() in sagalamps.js: so far from its middle to the middle of the car, 5.1 more (the small one beside the bars: 6.1), and so high above it
+export function indicator(out, bone, lamp, outline, profile, small) {
+  const o = lamp(0, 0), right = sub(lamp(1, 0), o), before = out.dim;
+  out.dim = (p) => 5.1 + small + dot(sub(p, o), right);
+  pebble(new Pair(out, bone), AMBER, lamp, outline, profile, { across: (r, i) => (r < profile.length ? shrink(outline, profile[r][0])[i][1] : 0) });
+  out.dim = before;
+}
+
 export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
   const gap = new Twin(out, BONE.body);
   // Between the panel and its corner piece is a narrow upright gap
@@ -84,11 +94,11 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
     const [a, b] = [LOWER[k - 1], LOWER[k]].map((level) => { const [p, q, r] = [6, 7, 8].map(level), on = unit(sub(r, p)), up = unit(cross(on, UP)), way = up[0] < 0 ? up.map((v) => -v) : up; return [-0.0011, 0.0011].map((w) => add(add(q, on, w), way, 0.0009)); });
     gap.look(DEEP, [a[0], a[1], b[1], b[0]], [0.9, -0.2, 0.4], Array(4).fill([0.86, 0]));
   }
-  // In its top behind the round edge one sees the dark front of the car, not the sky: its light turns back more and more
-  const tops = [crown(0.12, 0.34), crown(0.26, 0.6), crown(0.5, 0.86), (j) => [BOW[j][5], BOW[j][7], BOW[j][6]]], lean = [-0.5, -0.8, -0.95, -1];
-  for (let j = 1; j < 10; j++) for (let k = 1; k < 4; k++) {
-    const turnedBack = (i, l) => { const [, , ahead2, aside] = BOW[i]; return unit([lean[l] * ahead2, 1, lean[l] * aside]); };
-    lit(gap, PAINT, [[j - 1, k - 1], [j, k - 1], [j, k], [j - 1, k]].map(([i, l]) => add(tops[l](i), [0.0002, 0.0009, 0])), [[j - 1, k - 1], [j, k - 1], [j, k], [j - 1, k]].map(([i, l]) => turnedBack(i, l)), Array(4).fill([9, 0.54]));
+  // In its top behind the round edge one sees the dark front of the car, not the sky
+  const tops = [crown(0.26, 0.6), crown(0.5, 0.86), (j) => [BOW[j][5], BOW[j][7], BOW[j][6]]], dims = [0.25, 0.5, 0.62];
+  for (let j = 1; j < 10; j++) for (let k = 1; k < 3; k++) {
+    const four = [[j - 1, k - 1], [j, k - 1], [j, k], [j - 1, k]];
+    gap.look(SHADED, four.map(([i, l]) => add(tops[l](i), [0.0002, 0.0009, 0])), UP, four.map(([, l]) => [dims[l], 0]));
   }
   const body = out.part(BONE.body), twin = new Twin(out, BONE.body), H = 0.5105;
   out.dim = () => 0;
@@ -105,9 +115,10 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
   body.look(MATT, [wedge[0][0], wedge[0][1], wedge[1][1], wedge[1][0]], [0, -1, 0]);
   body.look(MATT, [wedge[1][0], wedge[1][1], wedge[2][1], wedge[2][0]], [-1, 0, 0]);
   for (const s of [0, 1]) body.look(MATT, wedge.map((p) => p[s]), [0, 0, s ? 1 : -1]);
-  // The indicators: a ring of rubber in the hollow, amber glass that bulges out of it, and two screws
-  const at3 = (z, y) => [paintAt(y, z), y, z], q = 0.4563, lamp = plane(add(mix3(at3(0.46, q), at3(0.614, q), 0.5), [-0.0005, 0, 0]), sub(at3(0.46, q), at3(0.614, q)), sub(at3(0.537, 0.48), at3(0.537, 0.432)));
-  pebble(twin, RUBBER, lamp, panel(-0.0785, 0.0785, -0.0258, 0.0256, 0.0095), [[0, -0.003], [0.0004, 0.004], [0.002, 0.0048]], { lid: false });
-  pebble(new Pair(out, BONE.body), AMBER, lamp, panel(-0.0768, 0.0768, -0.0241, 0.0239, 0.0085), [[0, 0], [0, 0.0055], ...edge(0.0036, 0.0098)]);
-  for (const e of [-1, 1]) turned(twin, CHROME, lamp(e * 0.067, 0.0045, 0.0093), lamp.out, [[0, 0.0034], [0.0012, 0.0034], [0.002, 0.0022]], 8, 1);
+  // The indicators: orange glass that lies a little deeper at its foot, wider round at its lower outer corner, and two screws. The paint goes down to it in a slope. The one below it looks up into the light
+  const at3 = (z, y) => [paintAt(y, z), y, z], q = 0.4563, lamp = plane(add(mix3(at3(0.46, q), at3(0.614, q), 0.5), [-0.0022, 0, 0]), sub(at3(0.46, q), at3(0.614, q)), add(sub(at3(0.537, 0.48), at3(0.537, 0.432)), [0.0034, 0, 0]));
+  const shape = (u, v) => arcs([[-u, -v, 0.013], [u, -v, 0.0045], [u, v, 0.0045], [-u, v, 0.0055]], 4), slope = [HOLLOW.map(([z, y]) => [paintAt(y, z) - 0.0009, y, z]), shape(0.0773, 0.0246).map(([u, v]) => lamp(u, v, v < 0 ? -0.0075 : -0.005))];
+  loft(twin, PAINT, slope, { out: lamp.out });
+  indicator(out, BONE.body, lamp, shape(0.0768, 0.0241), [[0, -0.008], [0, -0.0024], ...edge(0.0036, 0.0012)], 0);
+  for (const e of [-1, 1]) turned(twin, CHROME, lamp(e * 0.067, 0.0045, 0.0007), lamp.out, [[0, 0.0034], [0.0012, 0.0034], [0.002, 0.0022]], 8, 1);
 }

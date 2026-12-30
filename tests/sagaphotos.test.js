@@ -23,14 +23,18 @@ test('in front and behind, one thing lies above the other as in the photos', () 
     front: [
       [0, [['the plate', 0.375, 0.474, PLATE, 2.1]]],
       [0.3, [['the apron', 0.274, 0.326, PAINT, 1.911], ['the bumper', 0.415, 0.488, PAINT, 2.104], ['its strip', 0.49, 0.532, RUBBER, 2.119], ['the panel above the grille', 0.634, 0.723, PAINT, 1.994]]],
-      [0.55, [['the indicator', 0.433, 0.477, AMBER, 2.069], ['the head lamp', 0.589, 0.708, HEAD, 1.964]]],
+      [0.55, [['the indicator', 0.435, 0.479, AMBER, 2.058], ['the head lamp', 0.589, 0.708, HEAD, 1.964]]],
     ],
     back: [
       [0, [['the field for the plate', 0.706, 0.831, PLATE, 2.003]]],
       [0.4, [['the bumper below its strip', 0.484, 0.582, PAINT, 2.064], ['the bumper above it', 0.625, 0.66, PAINT, 2.109], ['the panel under the lamps', 0.673, 0.705, PAINT, 2.04], ['the clear lamp', 0.706, 0.831, CLEAR, 2.039], ['the lid', 0.844, 0.99, PAINT, 2.012]]],
       [0.55, [['the red lamp', 0.706, 0.831, TAIL, 2.032]]],
     ],
-    side: [[-1.95, [['the amber lamp', 0.706, 0.8, AMBER, 0.733]]]],
+    side: [
+      [-1.95, [['the amber lamp', 0.706, 0.8, AMBER, 0.733]]],
+      [1.654, [['the small lamp in front', 0.559, 0.589, AMBER, 0.762]]],
+      [1.72, [['the lowest rib beside it', 0.5525, 0.5605, PAINT, 0.746], ['the middle one', 0.5725, 0.5815, PAINT, 0.744], ['the upper one', 0.5885, 0.5945, PAINT, 0.742]]],
+    ],
   };
   for (const [side, stacks] of Object.entries(STACKS)) for (const [along, list] of stacks) for (const [what, low, high, kind, out] of list) {
     for (const y of [low + 0.005, (low + high) / 2, high - 0.005]) assert.equal(look(side, y, along)?.kind, kind, `${side}: ${what} at the height ${y.toFixed(3)}`);
@@ -68,7 +72,7 @@ test('along the sides runs a sharp fold, and above the belt they are bowed', () 
 
 test('over the front wheel the wing swells out softly, and nobody looks into the car past a wheel', () => {
   // From the edge of the arch straight away from the wheel, 2 mm at a time
-  for (const [way, high, edge] of [[60, 0.638, 0.773], [90, 0.661, 0.793], [120, 0.652, 0.806]]) {
+  for (const [way, high, edge] of [[60, 0.635, 0.78], [90, 0.659, 0.793], [120, 0.649, 0.793]]) {
     const [u, v] = [Math.cos(way / 57.3), Math.sin(way / 57.3)], list = [];
     for (let r = 0.33; r < 0.53; r += 0.002) { const at = [1.29 + u * r, 0.289 + v * r, 3], hit = first(car, at, [0, 0, -1]); if (hit?.piece.corners[0].kind === PAINT) list.push([at[1], 3 - hit.away]); }
     close(list[0][0], high, 0.003, `how high the arch ends at ${way} degrees`);

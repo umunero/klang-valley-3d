@@ -1,43 +1,52 @@
 // The outside of the Proton Saga of 1990 on the page that shows one car: what makes it look different from the car of 1985 that drives in the city. Only that page loads this.
-// Places and sizes were measured in photos of one restored car, see docs/handover/saga.md. The body itself, its windows, doors and lids are those of the city.
+// Places and sizes were measured in photos of one restored car, see docs/handover/saga.md. The body with its windows, doors and lids is built like that in the city, but along other lines: SHAPE below, and DOORS in sagasides.js.
 // Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
 import { BLINK, CHROME, DEEP, FINS, K, KNOWN, PAINT, SHADED, TRIM, TYRE, add, at, backwards, bowed, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
 import { nozzles } from './sagabonnet.js';
-import { FRONT, GUM, RUBBER, TIP, bumper, ridge, strip } from './sagabumper.js';
+import { AMBER, FRONT, GUM, HOLLOW, RUBBER, TIP, bumper, indicator, ridge, strip } from './sagabumper.js';
 import { BOWLS, lamps } from './sagalamps.js';
 import { BENDS, DOORS, sides, upTo } from './sagasides.js';
 import { BACK, HEM, OPENS, REST, RIBBON, corner, isOpen, lidLines, tail } from './sagatail.js';
-import { AHEAD, Pair, TURN, Twin, UP, bar, edge, flat, loft, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
+import { AHEAD, TURN, Twin, UP, bar, edge, flat, loft, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
 
 const SILVER = { hex: 0xaaafb7, kind: K.steel }, BARE = { hex: 0x8d9194, kind: K.metal };
 // Paint without its shine and its metal: walls that go in. Little of the sky gets there, but the light of what is around them does
-const PLATE2 = { hex: 0x606466, kind: K.trim };
+const HOLDER = { hex: 0x606466, kind: K.trim };
 const MATTE = { hex: 0xffffff, kind: K.vinyl, tint: 1 };
 const BADGE = { hex: 0x1a2350, kind: K.dark };
-const AMBER = { hex: 0xff9a1e, kind: K.right, twin: { hex: 0xff9a1e, kind: K.left } };
 const cast = (hex) => ({ hex, kind: K.cast }), IRON = cast(0x5d5a57), DRUM = cast(0x3a3a3b), DARK = cast(0x3c3e41), PIPE = { hex: 0x747372, kind: K.vinyl }, TIN = { hex: 0x3e3f42, kind: K.vinyl }, SHEET = { hex: 0x74767b, kind: K.vinyl }, FLAP = { hex: 0x2f3239, kind: K.vinyl }; // the last four are below the car, where they mirror no sky
 
 // ---------- what the shape of the body itself does differently ----------
 
+// The fold of the side meets the edge of the front arch. There its line gets a place at each of the three bends that make the fold
+function across(line) {
+  const steps = [0.575, 0.6005, 0.6085], v = line.map(([x, y]) => (x > 0.9 && x < 1.1 ? DOORS.level(x, y) : 0));
+  return line.flatMap((b, i) => [...steps.filter((s) => v[i - 1] && v[i - 1] < s && s < v[i]).map((s) => b.map((n, k) => mix(line[i - 1][k], n, (s - v[i - 1]) / (v[i] - v[i - 1])))), ...(steps.some((s) => Math.abs(s - v[i]) < 0.0035) ? [] : [b])]);
+}
 // Between the lamps the nose of the body is left out: there is the panel with its openings. Behind all below the boot lid is left out, see sagatail.js
-const skin = (parts, r, c) => { if ((r < 4 && c < 4) || isOpen(r, c)) return null; const mat = KNOWN.saga.skin(parts, r, c); return mat === BLINK ? AMBER : mat; };
-// The arches of the wheels are round lines through measured places. Their ends stay where the sill and the bumpers meet them. Around the front one the paint bulges out softly:
-// so far at the edge, and so wide until it is gone. The third and the fourth number say that.
+// Behind the bars below the lamps it is grey paint in the shade
+const SHADE = { ...SHADED, open: true };
+const skin = (parts, r, c) => { if ((r < 4 && c < 4) || isOpen(r, c)) return null; const mat = KNOWN.saga.skin(parts, r, c); return mat === BLINK ? AMBER : r === 1 && mat === TRIM ? SHADE : mat; };
+// The arches of the wheels are round lines through measured places. Their ends stay where the sill and the bumpers meet them. Around the front one the paint bulges out: softly at first,
+// then from a crisp line on like a round lip, which stands nearly upright at the edge. The third number says how far out it is there, the fourth how wide all of it is, the fifth how wide the lip is.
 const ARCHES = [
-  [[0.886, 0.246], [0.9155, 0.338], [0.951, 0.4365], [0.973, 0.492, 0, 0], [0.9925, 0.546, 0.0095, 0.036], [1.0026, 0.5768, 0.0175, 0.054], [1.0139, 0.6005, 0.024, 0.068], [1.029, 0.6225, 0.0295, 0.079], [1.0481, 0.6385, 0.0335, 0.088], [1.075, 0.65, 0.034, 0.093], [1.1135, 0.658, 0.0335, 0.095], [1.1714, 0.6612, 0.033, 0.095], [1.2294, 0.6618, 0.033, 0.095],
-    [1.2874, 0.661, 0.033, 0.095], [1.3454, 0.6585, 0.0325, 0.095], [1.4035, 0.6545, 0.03, 0.093], [1.4422, 0.65, 0.0268, 0.088], [1.481, 0.6418, 0.0222, 0.079], [1.5082, 0.6315, 0.0177, 0.068], [1.5316, 0.6157, 0.0125, 0.053], [1.5511, 0.5975, 0.0073, 0.036], [1.5668, 0.5755, 0.0028, 0.018], [1.584, 0.54, 0, 0]],
+  [[0.886, 0.246], [0.9155, 0.338], [0.951, 0.4365], [0.973, 0.492], [0.9925, 0.546], [1.0026, 0.5768, 0.0012, 0.02, 0.01], [1.0139, 0.6005, 0.0038, 0.036, 0.018], [1.029, 0.6225, 0.008, 0.052, 0.027], [1.0481, 0.6385, 0.0135, 0.068, 0.035], [1.075, 0.65, 0.0205, 0.081, 0.041], [1.1135, 0.658, 0.027, 0.09, 0.045],
+    [1.1714, 0.6612, 0.0315, 0.095, 0.047], [1.2294, 0.6618, 0.033, 0.095, 0.046], [1.2874, 0.661, 0.033, 0.095, 0.046], [1.3454, 0.6585, 0.033, 0.095, 0.045], [1.4035, 0.6545, 0.0325, 0.093, 0.044], [1.4422, 0.65, 0.0315, 0.088, 0.042], [1.481, 0.6418, 0.03, 0.079, 0.039], [1.5082, 0.6315, 0.0275, 0.069, 0.035],
+    [1.5316, 0.6157, 0.0225, 0.056, 0.029], [1.5511, 0.5975, 0.0162, 0.042, 0.022], [1.5668, 0.5755, 0.0095, 0.027, 0.014], [1.5823, 0.5435, 0.0021, 0.0095, 0.005]],
   [[-0.722, 0.255], [-0.735, 0.31], [-0.749, 0.3612], [-0.7647, 0.4194], [-0.7765, 0.4581], [-0.7961, 0.5006], [-0.8157, 0.5325], [-0.8351, 0.554], [-0.8507, 0.5673], [-0.8701, 0.5775], [-0.8894, 0.5828], [-0.9127, 0.586], [-0.99, 0.5908], [-1.0674, 0.5947], [-1.1449, 0.598], [-1.2224, 0.6], REST],
-].map((line) => spline(line.map(([x, y, out = 0, wide = 0]) => [x, y, out, wide]), 2).map(([x, y, out, wide]) => [x, y, Math.max(0, out), Math.max(0, wide)]));
+].map((line) => across(spline(line.map(([x, y, out = 0, wide = 0, lip = 0]) => [x, y, out, wide, lip]), 2).map(([x, y, ...rest]) => [x, y, ...rest.map((v) => Math.max(0, v))])));
 // At each place of such a line the way that leads away from the wheel
 const awayOf = (line) => line.map((_, i) => { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]], w = unit([b[0] - a[0], b[1] - a[1], 0]), s = a[0] < b[0] ? 1 : -1; return [-w[1] * s, w[0] * s]; });
-// The net of the body ends where the bulge begins, the rest is drawn in arch()
-const arches = ARCHES.map((line) => { const away = awayOf(line); return line.map(([x, y, , wide], i) => [x + away[i][0] * wide, y + away[i][1] * wide, 0]); });
+// The same for the lines of the net on the bulge. Near the fold of the side they turn into its direction: it runs on to the edge
+const linesOf = (line) => awayOf(line).map((way, i) => { const [x, y] = line[i], v = DOORS.level(x, y), k = x > 0.9 && x < 1.1 ? soft(0.5, 0.572, v) * (1 - soft(0.612, 0.66, v)) : 0; return unit([mix(way[0], -1, k), mix(way[1], 0.0153, k), 0]); });
+// The net of the body ends where the bulge begins, the rest is drawn in archesOf()
+const arches = ARCHES.map((line) => { const way = linesOf(line); return line.map(([x, y, , wide], i) => [x + way[i][0] * wide, y + way[i][1] * wide, 0]); });
 // The line right below the fold runs just where the round arch of the rear wheel is highest: the rear wing does without it.
 const hind = BENDS.filter((v) => v !== 0.575);
 // How the car of the photos stands, measured in eight of them at once: with its nose a little down, and lower than a wheel is high, because a tyre is flat where it touches the road
 export const STANCE = { low: 0.0386, nose: 0.0092, flat: 0.027, room: 0.028 };
-export const SHAPE = { ...DOORS, dressed: true, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, well: 0.6605, gum: { ...GUM, open: true }, hind, hem: HEM, bowls: BOWLS };
+export const SHAPE = { ...DOORS, dressed: { hollow: HOLLOW }, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, well: 0.6605, gum: { ...GUM, open: true }, hind, hem: HEM, bowls: BOWLS };
 
 // ---------- wheels ----------
 
@@ -117,15 +126,42 @@ function strips({ out, side, BONE, paint }) {
   for (const [x0, x1] of [[-0.717, 0.8055], [0.8135, 0.8895]]) moulding(sill, PAINT, line(x0, x1, low), lip(0.0145, 0.0125), { ends: [0.0008, 0.0008] });
 }
 
-// Above the front wheel the paint bulges out to the edge of the arch. All edges turn in, to the black sheet around the wheel
+// How far out the bulge is, so far from the edge of the arch. The lip goes straight at first, then round
+const bulge = ([, , high, wide, lip], d) => {
+  const low = (q) => (wide ? high * Math.max(0, 1 - q / wide) ** 2 : high), t = 1 - d / lip;
+  return d < lip ? mix(low(lip), high, 1.19 * (t - Math.max(0, t - 0.6) ** 2)) : low(d);
+};
+// The side of the car, but in front of the front wheel that of the wing also where the bumper lies before it
+const wingOf = (side) => ([x, y]) => (x > 1.4 && y < 0.549 ? [x, y, side([x, 0.549])[2]] : side([x, y]));
+// The edge of the front arch in front of the wheel, by height, and how far out the lip around it stands beside it
+const archAt = (y) => { const l = ARCHES[0], k = l.findIndex((p) => p[0] > 1.5 && p[1] <= y), i = k < 0 ? l.length - 1 : k, [a, b] = [l[i - 1], l[i]]; return mix(a[0], b[0], (y - a[1]) / (b[1] - a[1])); };
+const swell = (x, y) => {
+  let near = 1, high = 0;
+  for (let i = 1; i < ARCHES[0].length; i++) {
+    const [a, b] = [ARCHES[0][i - 1], ARCHES[0][i]], [u, v] = [b[0] - a[0], b[1] - a[1]], t = clamp01(((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v)), d = Math.hypot(x - a[0] - u * t, y - a[1] - v * t);
+    if (d < near) [near, high] = [d, bulge(a.map((p, k) => mix(p, b[k], t)), d)];
+  }
+  return high;
+};
+// Above the front wheel the paint bulges out to the edge of the arch. All edges are rolled in, to the black sheet around the wheel
 function archesOf({ out, side, look, BONE, paint }) {
-  const pen = new Twin(out, BONE.body), NET = [-0.04, 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.88, 1]; // it begins a little below the paint around it, or there would be a hair of light between them
+  const pen = new Twin(out, BONE.body), wing = wingOf(side);
   ARCHES.forEach((line, k) => {
-    const away = awayOf(line), swell = (i, t) => { const [x, y, high, wide] = line[i], d = wide * (1 - t), o = side([x + away[i][0] * d, y + away[i][1] * d]); return add(o, [0, 0, 1], t < 0 ? -0.0008 * clamp01(wide / 0.01) : high * t * t); };
+    const away = awayOf(line), way = linesOf(line), last = line.length - 1;
+    // So far from the edge are the places on each line. It begins a little below the paint around it, or there would be a hair of light between them. Two are beside the crisp line: between them the light changes
+    const far = line.map(([, , , wide, lip]) => (k ? [0] : [wide * 1.04, wide, mix(wide, lip, 0.5), lip * 1.13, lip * 0.87, lip * 0.58, lip * 0.32, lip * 0.12, 0])), high = far.map((list, r) => list.map((d) => bulge(line[r], d)));
+    const net = far.map((list, r) => list.map((d, i) => add(wing([line[r][0] + way[r][0] * d, line[r][1] + way[r][1] * d]), [0, 0, 1], i || k ? high[r][i] : -0.0008 * clamp01(line[r][3] / 0.01))));
+    // The paint there looks as the side does, and up the slope of the bulge too
+    const seen = (r, i) => {
+      const o = look(net[r][i]), [u, v] = way[r], [a, b] = [Math.max(0, r - 1), Math.min(last, r + 1)], x = net[b][i][0] - net[a][i][0], y = net[b][i][1] - net[a][i][1], rise = high[b][i] - high[a][i], e = 1e-5, fall = k ? 0 : (bulge(line[r], far[r][i] + e) - high[r][i]) / e, all = u * y - v * x;
+      return line[r][3] ? unit([o[0] / o[2] - (fall * y - v * rise) / all, o[1] / o[2] - (u * rise - fall * x) / all, 1]) : o;
+    };
     out.dim = paint;
-    if (!k) { const net = line.map((_, i) => NET.map((t) => swell(i, t))); loft(pen, PAINT, net, { closed: false, out: [0, 0, 1], seen: (r, i) => (i > 1 && line[r][3] ? null : look(net[r][i])) }); }
+    if (!k) loft(pen, PAINT, net, { closed: false, out: [0, 0, 1], seen });
+    const rolled = net.map((ring, r) => [[0, 0], [0.0022, 0.001], [0.0038, 0.0038], [0.0038, 0.014]].map(([d, z]) => { const o = ring.at(-1); return [o[0] - away[r][0] * d, o[1] - away[r][1] * d, o[2] - z]; })), turn = (r, i) => { const o = seen(r, far[r].length - 1); return unit([0, 1, 2].map((q) => mix(o[q], [-away[r][0], -away[r][1], 0][q], [0, 0.5, 1, 1][i]))); };
+    loft(pen, PAINT, rolled.map((ring) => ring.slice(0, 3)), { closed: false, out: [0, 0, 1], seen: turn });
     out.dim = () => 0.5;
-    loft(pen, SHADED, line.map((_, i) => { const o = swell(i, 1), [u, v] = away[i]; return [o, [o[0] - u * 0.0012, o[1] - v * 0.0012, o[2] - 0.0022], [o[0] - u * 0.0012, o[1] - v * 0.0012, o[2] - 0.014]]; }), { closed: false, out: [0, -1, 0], seen: (r, i) => [-away[r][0], -away[r][1], 0] });
+    loft(pen, SHADED, rolled.map((ring) => ring.slice(2)), { closed: false, out: [0, -1, 0], seen: (r) => turn(r, 3) });
   });
 }
 
@@ -136,7 +172,7 @@ const face = (z, y, out = 0) => { const low = Math.max(0, 0.605 - y); return low
 // The outer face of the bars below the lamps, from the middle of the car around the corner to the wheel
 const NOSE = [[2.046, 0], [2.0435, 0.2], [2.0395, 0.335], [2.0385, 0.3665], [2.0365, 0.395], [2.026, 0.445], [2.013, 0.502], [1.9925, 0.62], [1.985, 0.655], [1.9785, 0.6755], [1.97, 0.689], [1.957, 0.6985], [1.94, 0.7065], [1.916, 0.7145], [1.893, 0.7205], [1.812, 0.7312], [1.7, 0.7472], [1.621, 0.7582], [1.57, 0.7632]];
 
-function front(out, { rows, side, skin: { above, front: ahead }, BONE, paint }) {
+function front(out, { rows, BONE, paint }) {
   const pen = new Twin(out, BONE.body), LOW = 0.553, foot = 0.588;
   // The opening, from its foot beside the middle leg over its top to its foot beside the lamp
   const hole = [[0.0107, 0.557], [0.0107, 0.574], [0.0107, 0.5895], [0.0148, 0.597], [0.0205, 0.604], [0.028, 0.6118], [0.0358, 0.619], [0.0432, 0.6255], [0.0514, 0.6302], [0.062, 0.632], [0.11, 0.632], [0.17, 0.632], [0.23, 0.632], [0.29, 0.632], [0.317, 0.632], [0.3275, 0.631], [0.335, 0.6275], [0.3387, 0.6215], [0.3402, 0.6135], [0.3415, 0.6005], [0.343, foot]];
@@ -158,8 +194,8 @@ function front(out, { rows, side, skin: { above, front: ahead }, BONE, paint }) 
   out.dim = null;
   for (let k = 1; k < outer.length; k++) {
     // Further in they stay below the painted edge that one sees when the bonnet is open
-    const [front2, middle, back] = [[0, 1], [0.03, 0.709], [0.06, 0.652]].map(([deep, top]) => [outer[k - 1], outer[k]].map(([z, y]) => { const p = face(z, y); return [p[0] - deep, Math.min(p[1], top), z]; }));
-    pen.look(MATTE, [...front2, ...backwards(middle)], [0, 0, 1], [[0, 0], [0, 0], [0.08, 0], [0.08, 0]]);
+    const [near, middle, back] = [[0, 1], [0.03, 0.709], [0.06, 0.652]].map(([deep, top]) => [outer[k - 1], outer[k]].map(([z, y]) => { const p = face(z, y); return [p[0] - deep, Math.min(p[1], top), z]; }));
+    pen.look(MATTE, [...near, ...backwards(middle)], [0, 0, 1], [[0, 0], [0, 0], [0.08, 0], [0.08, 0]]);
     pen.look(DEEP, [...middle, ...backwards(back)], [0, 0, 1], [[0.75, 0], [0.75, 0], [0.95, 0], [0.95, 0]]);
   }
   pen.look(DEEP, [face(0.343, foot, -0.006), face(0.3654, foot), add(face(0.3654, foot), [-0.03, 0, 0]), add(face(0.343, foot), [-0.03, 0, 0])], [0, -1, 0], Array(4).fill([0.8, 0]));
@@ -170,7 +206,7 @@ function front(out, { rows, side, skin: { above, front: ahead }, BONE, paint }) 
   for (const [z0, z1] of [[0, 0.195], [0.195, END]]) {
     pane(DEEP, [part(0, 0, z0), part(0, 0, z1), part(0, share, z1), part(0, share, z0)], AHEAD, [0.45, 0.45, 0.45, 0.45]);
     pane(DEEP, [part(0, share, z0), part(0, share, z1), [1.968, LOW, z1], [1.968, LOW, z0]], UP, [0.55, 0.55, 0.95, 0.95]);
-    pen.look(FINS, [[1.968, LOW - 0.004, z0], [1.968, LOW - 0.004, z1], [1.968, 0.66, z1], [1.968, 0.66, z0]], AHEAD, [[z0, LOW], [z1, LOW], [z1, 0.66], [z0, 0.66]]);
+    pen.look(FINS, [[1.968, LOW - 0.004, z0], [1.968, LOW - 0.004, z1], [1.968, 0.66, z1], [1.968, 0.66, z0]], AHEAD, [[LOW, z0], [LOW, z1], [0.66, z1], [0.66, z0]]); // its flat tubes stand upright
   }
   pane(DEEP, [part(0, share, END), [1.968, LOW, END], [1.968, 0.66, END], part(2, 0.45, END)], [0, 0, -1], [0.6, 0.95, 0.95, 0.7]);
   pen.look(TRIM, [face(0.3705, 0.7225), on(3, 0.3705), on(3, SIDE)], UP);
@@ -182,40 +218,60 @@ function front(out, { rows, side, skin: { above, front: ahead }, BONE, paint }) 
   out.dim = () => 0.1;
   for (const z of [0.1245, 0.2305]) bar(pen, SHADED, [[1.992, LOW, z], [1.992, 0.634, z]], 0.0015, { n: 4 });
 
-  // The bars below the lamps: thin in front, higher on the wing, with grooves between them. The lowest runs on below the opening
-  const steps = NOSE.map(([x, z]) => [x, z, soft(1.968, 1.89, x)]), places = (from, to) => steps.slice(from, to).map(([x, z, s], i, list) => { const a = steps[Math.max(0, from + i - 1)], b = steps[Math.min(steps.length - 1, from + i + 1)], w = unit([b[0] - a[0], 0, b[1] - a[1]]); return { o: [x, 0, z], up: UP, out: from + i ? [w[2], 0, -w[0]] : AHEAD, s }; });
-  const beam = (list, [a0, a1], [b0, b1], ends) => moulding(pen, PAINT, list, (i) => { const { s } = list[i], [y0, y1] = [mix(a0, b0, s), mix(a1, b1, s)], r = mix(0.0022, 0.0016, s), foot = mix(-0.02, -0.009, s); return [[y0, foot], [y0, -r], [y0 + r * 0.3, -r * 0.3], [y0 + r, 0], [y1 - r, 0], [y1 - r * 0.3, -r * 0.3], [y1, -r], [y1, foot]]; }, { ends });
+  // At their outer end the bars of the grille are held by an upright plate. From it a flat tab goes to the middle bar below the lamp
   out.dim = paint;
-  const [all, half] = [places(0, 18), places(3, 18)], crown = places(3, 14);
-  beam(all, [0.5476, 0.554], [0.5458, 0.5643], [0, 0.001]);
-  beam(half, [0.5655, 0.5715], [0.5695, 0.5838], [0.001, 0.001]);
-  beam(crown, [0.5797, 0.5895], [0.5885, 0.5935], [0.001, 0.001]);
-  // Between the bars below the lamp and those of the grille a grey clip
-  for (const y of [0.5655, 0.5485]) pebble(pen, PLATE2, (u, v, h) => [2.0215 + h, y + v, 0.3515 + u], panel(-0.0085, 0.0085, -0.0042, 0.0042, 0.0015, { n: 1 }), [[0, -0.004], [0, 0], [0.001, 0.0012]]);
+  bar(pen, PAINT, [[grid(0.3425) + 0.0015, 0.5485, 0.3425], [grid(0.3425) + 0.0015, 0.604, 0.3425]], 0.0019, { n: 4 });
+  pebble(pen, PAINT, (u, v, h) => [2.0265 + h, 0.5685 + v, 0.3548 + u], [[-0.011, -0.0042], [0.013, -0.0026], [0.013, 0.0026], [-0.011, 0.0042]], [[0, -0.003], [0, 0], [0.001, 0.0012]]);
   // Beside the middle leg, on the right side only, a grey plate with a screw holds the grille
   const one = out.part(BONE.body);
-  pebble(one, PLATE2, (u, v, h) => [1.999 + h, 0.5675 + v, 0.0405 + u], panel(-0.0145, 0.0145, -0.0165, 0.0165, 0.002, { n: 1 }), [[0, -0.004], [0, 0]]);
+  pebble(one, HOLDER, (u, v, h) => [1.999 + h, 0.5675 + v, 0.0405 + u], panel(-0.0145, 0.0145, -0.0165, 0.0165, 0.002, { n: 1 }), [[0, -0.004], [0, 0]]);
   turned(one, SILVER, [1.999, 0.565, 0.034], AHEAD, [[0, 0.0046], [0.0016, 0.0046], [0.0024, 0.0036]], 10, 1);
   // The emblem without its picture: a shield of chrome with a ridge, and in it a round field of dark blue
   const crest = (z, y, h) => sagaPanel(z, y, h);
   out.dim = null;
   const shield = (g, h) => [[0, 0.595 - g * 1.6, h], [0.0445 + g, 0.682, h], [0, 0.719 + g, h]];
   pen.look(DEEP, shield(0.0022, 0.0006).map((p) => crest(...p)), AHEAD, Array(3).fill([0.9, 0]));
-  const [foot0, wide0, top0] = shield(0, 0.001), [foot1, wide1, top1] = [[0, 0.6085, 0.0078], [0.0385, 0.6815, 0.0078], [0, 0.7135, 0.0078]], ridge2 = [0, 0.662, 0.0112];
-  for (const ring of [[foot0, wide0, wide1, foot1], [wide0, top0, top1, wide1], [foot1, wide1, ridge2], [wide1, top1, ridge2]]) pen.look(CHROME, ring.map((p) => crest(...p)), AHEAD);
+  const [low, right, top] = shield(0, 0.001), [low1, right1, top1] = [[0, 0.6085, 0.0078], [0.0385, 0.6815, 0.0078], [0, 0.7135, 0.0078]], peak = [0, 0.662, 0.0112];
+  for (const ring of [[low, right, right1, low1], [right, top, top1, right1], [low1, right1, peak], [right1, top1, peak]]) pen.look(CHROME, ring.map((p) => crest(...p)), AHEAD);
   const field = (r, h, n = 24) => Array.from({ length: n }, (_, i) => { const t = (i / n) * TURN; return crest(r * Math.sin(t), 0.6822 + r * 0.93 * Math.cos(t), h); });
   loft(one, CHROME, [field(0.0272, 0.004), field(0.0272, 0.0118), field(0.0262, 0.0128), field(0.0252, 0.0118)], { out: AHEAD });
   one.look(BADGE, field(0.0254, 0.012), AHEAD);
-  // Behind the bars the wing is black, on to the wheel
-  const wing = (x, y) => { const p = side([x, y]); return add(p, [0, 0, 0.0014]); };
+}
+
+// The bars below the lamps: thin in front, with grey metal in the shade behind them. On the wing they are flat ribs on a grey ground, rise a little to the rear and end at the edge of the wheel arch. Between two of them sits the small indicator.
+function ribs(out, { rows, side, BONE, paint }) {
+  // From the lowest on: at which place of NOSE each begins, its lower and upper edge in front, and those on the wing by x
+  const BARS = [
+    [0, 0.5447, 0.5507, [[1.59, 0.5545, 0.5625], [1.75, 0.552, 0.5605], [1.86, 0.5505, 0.558]]],
+    [3, 0.5625, 0.5685, [[1.59, 0.576, 0.5845], [1.75, 0.572, 0.5805], [1.86, 0.5685, 0.577]]],
+    [3, 0.5797, 0.5895, [[1.59, 0.5935, 0.5985], [1.75, 0.5875, 0.593], [1.86, 0.585, 0.5905]]],
+  ];
+  const pen = new Twin(out, BONE.body), wing = wingOf(side), skinAt = (x, y, d) => add(wing([x, y]), [0, 0, swell(x, y) + d]), high = (table, k, x) => at(table.map((r) => [r[0], r[k]]), x);
+  const bend = NOSE.findIndex(([x]) => x < 1.9) + 1, INWARDS = backwards(NOSE); // from there on they lie on the wing
+  out.dim = paint;
+  for (const [first, a0, a1, rise] of BARS) {
+    const end = archAt(high(rise, 1, 1.57) + 0.0045), xs = [...NOSE.slice(first, bend).map(([x]) => x), 1.82, 1.74, 1.66, 1.606, 1.587, ...(end < 1.57 ? [1.573] : []), end];
+    const places = xs.map((x, i) => {
+      const s = clamp01((1.978 - x) / 0.112), y0 = mix(a0, high(rise, 1, x), s), y1 = mix(a1, high(rise, 2, x), s), y = (y0 + y1) / 2, beside = soft(1.93, 1.8, x);
+      return { o: [x, y, mix(i + first < bend ? NOSE[i + first][1] : at(INWARDS, x), beside ? skinAt(x, y, 0.0055)[2] : 0, beside)], s, half: (y1 - y0) / 2 };
+    });
+    places.forEach((q, i) => { const [a, b] = [places[Math.max(0, i - 1)], places[Math.min(places.length - 1, i + 1)]], w = unit([b.o[0] - a.o[0], 0, b.o[2] - a.o[2]]); q.up = UP; q.out = first + i ? [w[2], 0, -w[0]] : AHEAD; });
+    moulding(pen, PAINT, places, (i) => { const { s, half } = places[i], r = mix(0.0022, 0.0018, s), foot = mix(-0.02, -0.008, s); return [[-half, foot], [-half, -r], [-half + r * 0.3, -r * 0.3], [-half + r, 0], [half - r, 0], [half - r * 0.3, -r * 0.3], [half, -r], [half, foot]]; }, { ends: [first ? 0.001 : 0, 0.001], lean: [0, 0.5] });
+    if (!first) { out.dim = null; moulding(pen, TRIM, places, (i) => [-0.012, 0.001].map((v) => [v - places[i].half, -0.0022]), { ends: [0, 0], lean: [0, 0.5] }); out.dim = paint; } // the dark gap above the bumper
+  }
+  // Between them one sees grey sheet metal on the wing, darkest below a bar. Below the edge of the wing it is black
+  const line = (k, i, d) => (x) => high(BARS[k][3], i, x) + d, EDGE = [[1.555, 0.602], [1.6, 0.6005], [1.71, 0.598], [1.75, 0.5958], [1.8, 0.595], [1.86, 0.5935], [1.9, 0.5905], [1.92, 0.5895]], DIM = 0.12;
+  const sheet = (mat, lines) => { const list = lines.flat(); let k = 0; out.dim = mat === TRIM ? null : () => list[k++].dim; loft(pen, mat, lines.map((l) => l.map((q) => q.p)), { closed: false, out: [0.3, 0, 1] }); };
+  for (const [low, top, mat, d0, d1] of [[line(0, 2, -0.001), line(1, 1, 0.001), SHADED, 0.4, 0.62], [line(1, 2, -0.001), line(2, 1, 0.001), SHADED, 0.45, 0.62], [line(2, 2, -0.001), (x) => at(EDGE, x), TRIM]]) {
+    sheet(mat, [low, top].map((h, j) => Array.from({ length: 13 }, (_, i) => { const x = mix(archAt(h(1.57)) + 0.001, 1.704 + ((h(1.7) - 0.527) / 0.061) * 0.207, (i / 12) ** 1.5); return { p: skinAt(x, h(x), 0.0008), dim: mix(j ? d1 : d0, DIM, soft(1.74, 1.88, x)) }; })));
+  }
   out.dim = null;
-  loft(pen, TRIM, [0.5375, 0.547, 0.557, 0.567, 0.577, 0.5895].map((y) => Array.from({ length: 13 }, (_, i) => wing(mix(mix(1.585, 1.56, (y - 0.5375) / 0.052), 1.704 + ((y - 0.527) / 0.061) * 0.207, i / 12), y))), { closed: false, out: [0, 0, 1] });
   // Along their rear edge the lamps have a strip of rubber
   bar(pen, RUBBER, [rows[3][6], mix3(rows[3][6], rows[2][6], 0.5), rows[2][6]].map((p) => add(p, [-0.0035, 0, 0.0006])), 0.0042, { n: 6, ends: true });
   // The indicator between them
-  const lamp = plane(wing(1.65, 0.562), sub(side([1.7, 0.562]), side([1.6, 0.562])), UP), glass = panel(-0.0335, 0.0335, -0.0142, 0.0142, 0.005);
+  const lamp = plane(skinAt(1.654, 0.574, 0.0014), sub(side([1.7, 0.574]), side([1.6, 0.574])), UP), glass = panel(-0.0335, 0.0335, -0.0142, 0.0142, 0.005);
   pebble(pen, RUBBER, lamp, panel(-0.0355, 0.0355, -0.0162, 0.0162, 0.006), [[0, -0.003], [0, 0.0062], [0.002, 0.007]], { lid: false });
-  pebble(new Pair(out, BONE.body), BLINK, lamp, glass, [[0, 0.004], [0, 0.0085], ...edge(0.0035, 0.0125)]);
+  indicator(out, BONE.body, lamp, glass, [[0, 0.004], [0, 0.0085], ...edge(0.0035, 0.0125)], 1);
 }
 // ---------- the roof, the windows, and below the car ----------
 
@@ -285,7 +341,7 @@ function housings(out, { side, BONE }) {
   out.dim = null;
   ARCHES.forEach((line, i) => {
     // From the sill over the wheel, and down behind the bumper: its end goes in below, and the sheet with it, or the sun shines through between them
-    const x0 = KNOWN.saga.axles[i], own = [...line.map(([x, y, high]) => [x, y, side([x, y])[2] + high - 0.013]), ...(i ? [[-1.314, 0.6035, 0.764], [-1.37, 0.531], [-1.404, 0.476], [-1.429, 0.43], [-1.476, 0.328]] : TIP).map(([x, y, z = 0.748]) => [x, y, z])];
+    const x0 = KNOWN.saga.axles[i], own = [...line.map(([x, y, high]) => [x, y, wingOf(side)([x, y])[2] + high - 0.013]), ...(i ? [[-1.314, 0.6035, 0.764], [-1.37, 0.531], [-1.404, 0.476], [-1.429, 0.43], [-1.476, 0.328]] : TIP).map(([x, y, z = 0.748]) => [x, y, z])];
     const ring = (r) => own.map(([x, y]) => { const far = Math.hypot(x - x0, y - H); return [x0 + ((x - x0) / far) * r, H + ((y - H) / far) * r]; }), round = ring(R), inner = i ? ring(NEAR) : round, deep = i ? 0.583 : 0.424; // over the rear wheel its wall lies within the width of the tyre: the back seat reaches out that far
     loft(twin, RUBBER, own.map((p, k) => [p, [...round[k], Math.min(0.742, p[2] - 0.006)], [...round[k], 0.66], ...(i ? [[...inner[k], 0.652]] : []), [...inner[k], deep]]), { closed: false, out: [0, -1, 0] });
     if (i) for (let k = 1; k < round.length; k++) twin.look(RUBBER, [[x0, H - 0.05, deep], [...inner[k - 1], deep], [...inner[k], deep]], [0, 0, 1]);
@@ -305,6 +361,7 @@ export function dress({ out, spec, rows, skin: places, side, look, high, BONE, L
   bumper(all);
   lamps(all);
   front(out, all);
+  ribs(out, all);
   nozzles(new Twin(out, BONE.bonnet), high);
   trims(out, all);
   below(out, all);

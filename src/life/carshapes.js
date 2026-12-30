@@ -2492,7 +2492,7 @@ function sagaFront(pen, body, black, nose, dressed) {
   // That of the dressed car lies in the panel below the bumper, and its indicators in a hollow with a round edge, see sagabumper.js
   if (dressed) {
     mouth(pen, body, skin, [[-0.1, 0.3245], [0.3995, 0.3245], [0.4062, 0.3258], [0.4116, 0.3295], [0.4152, 0.335], [0.4165, 0.3415], [0.4165, 0.4065], [-0.1, 0.4065]], { back: () => 1.9, folds: [0.22], bars: [[0.352, SLIM]] });
-    nook(pen, body, skin, rounded(0.4545, 0.6195, 0.429, 0.4835, 0.012), { deep: 0.011, folds: [0.5, 0.61], roll: [0.0045, 0.005] });
+    nook(pen, body, skin, backwards(dressed.hollow), { deep: 0.015, folds: [0.5, 0.61], roll: [0.0008, 0.0008] });
   } else {
     mouth(pen, body, skin, [[-0.1, 0.355], [0.362, 0.355], [0.371, 0.364], [0.401, 0.418], [0.396, 0.425], [-0.1, 0.425]], { back: () => 1.94, folds: [0.22], bars: [[0.392, THICK]] });
     socket(pen, body, BLINK, block(0.459, 0.606, 0.4405, 0.482));
