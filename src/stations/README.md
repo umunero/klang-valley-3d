@@ -90,7 +90,10 @@ game goes on with it at the next picture. Import only what needs no three.js, so
 - `entrances`: x runs down the stairs, z to the right, y = 0 is the ground at the exit. The stairs lie between x = -3.3 and 3.8
   and are there already, with low walls up to 4.5. `t.high(x, z)` is the height of the land.
   `t.floor(corners)` makes a floor to walk on. An entrance whose opening is in its long side, over a floor higher than the street, has `mouth` in
-  `shared/stations.js` (Pintu D of Bukit Bintang): `up` (y = 0 is then that floor), `foot` of the steps, `front`, `inside`, `w`. The guide needs it.
+  `shared/stations.js` (Pintu D of Bukit Bintang): `foot` of the steps, `front`, `inside`, `w`. The guide needs it.
+  Where the stairs go on down to the hall in one piece (so far only at Bukit Bintang, see [hall/README.md](hall/README.md#from-the-hall-up-to-the-street)) no stairs are there already, and y = 0 is the level
+  floor of the house. `t.ways` says where the openings in it are. `stoop()` in `hall/heads.js` draws the steps before the door, `heads()` all around the openings, and `crystal` calls both as `inside`.
+  `t.hold(…)` is a wall that stops only people, not the camera. What lies less than 0.2 m below the ground shines through it, seen from above (`uPush` in `src/world/materials.js`): so end it at the ground.
 - `hall`: see below.
 - `room` and `shell`: along the platform, across it, and up from the rails, as in `shared/station.js`. For `room` `p` is the
   platform, `F` its floor, `R` the ceiling.

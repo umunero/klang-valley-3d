@@ -180,7 +180,7 @@ and in the game with `renderer.info`.
   (`bukit-bintang-looks`).
 - **Where the weight of the street is** (strong / weak): `far` 27,687 / 9,691 and `near` 25,379 / 8,176 (with the passage at Pintu D 27,763 / 9,727 and 25,422 / 8,219).
   It got lighter after that: 22,583 / 8,333 and 21,790 / 6,015 on 28 December 2026, and 23,090 / 8,556 and 22,428 / 6,195 with the bay before the door of Lot 10.
-  With what stands around the crossing since 30 December: 23,090 / 8,546 and 25,294 / 6,764. The crossing itself belongs to the streets of the city: 2,477 / 2,057 more there.
+  With what stands around the crossing since 30 December, and without the railing at Pintu E: 23,090 / 8,546 and 25,050 / 6,712. The crossing itself belongs to the streets of the city: 2,477 / 2,057 more there.
 
   | Part | Strong | Weak |
   | --- | --- | --- |

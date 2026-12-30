@@ -1,7 +1,7 @@
 // The places whose files are not loaded with the city (src/stations/files/later.js): each is loaded when somebody comes near,
 // or when the chosen trip leads there. Until then its stations have the usual look, or that of their line. Nobody sees a
 // station change: a file is only put in while nothing of its stations is built and it is too far for its street, or in the
-// dark of a jump.
+// dark of a jump. Only a station that is shut without its file changes before their eyes, if that came too late.
 
 import { waiting } from '../stations/index.js';
 
@@ -17,7 +17,8 @@ export class Late {
       const { x, z, r } = own.file, mine = stations.list.filter((s) => Object.values(s.st.codes).some((c) => own.site.codes.includes(c)));
       // A way on foot is drawn from the files at both of its ends.
       const all = new Set(mine.flatMap((s) => [s, ...(s.passage?.stations.map(({ id }) => stations.list[id]) ?? [])]));
-      return { own, x, z, r, stations: [...all], file: null, coming: null, next: 0 };
+      // shut: its stairs from the street are only there with its file. Without that nobody gets in, and who came by train does not get out.
+      return { own, x, z, r, stations: [...all], shut: mine.some((s) => s.passage?.plan.climbs), file: null, coming: null, next: 0 };
     });
   }
 
@@ -42,7 +43,7 @@ export class Late {
       const p = this.list[i], away = this.away(p, x, z);
       if (!p.file) {
         if (away < shells + EARLY) this.load(p);
-      } else if (away >= shells && p.stations.every(unseen)) this.put(p);
+      } else if (p.shut || (away >= shells && p.stations.every(unseen))) this.put(p);
     }
   }
 
@@ -64,10 +65,12 @@ export class Late {
   }
 
   put(p) {
+    const here = p.shut ? p.stations.filter((s) => s.away < 0 && !unseen(s)) : []; // somebody may stand in one of them, on a floor that is about to go
     for (const s of p.stations) for (const part of ['inner', 'outer']) if (s[part]) this.stations.drop(s, part);
     p.own.arrive(p.file);
     for (const s of p.stations) this.stations.wear(s);
     this.list.splice(this.list.indexOf(p), 1);
+    for (const s of here) this.stations.need(s);
   }
 }
 

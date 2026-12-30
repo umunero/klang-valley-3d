@@ -3,19 +3,23 @@
 // The exits are those of `shared/stations.js`, not made-up ones: when one of them is moved to a place where a column or a wall of
 // the station is in the way, nobody can leave or enter any more, and one of these walks gets stuck.
 // The two stations of the MRT (KG16, KG17) have ticket halls and are walked the same way in pasarseni-hall.test.js and
-// merdeka-hall.test.js: in by every exit to the platform of both directions, and up again by both lifts and out by every exit.
+// merdeka-hall.test.js: in by every exit to the platform of both directions, and up again by both lifts and out by every exit. Between their
+// halls and the street the picture goes dark for a moment, and here is where the camera stands after that. (At Bukit Bintang one walks
+// straight through, see bukitbintang-walk.test.js.)
 // Run: node --test tests/ways-out.test.js
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as THREE from 'three';
 import { exitsOf } from '../shared/stations.js';
 import { toWorld } from '../shared/station.js';
+import { Follow } from '../src/life/player.js';
 import { know } from '../src/stations/index.js';
 import merdeka from '../src/stations/merdeka.js';
 import pasarseni from '../src/stations/pasarseni.js';
 import { Planner } from '../src/transit/planner.js';
 import { built, terrain } from './built.js';
-import { led } from './walker.js';
+import { led, play } from './walker.js';
 
 know(pasarseni);
 know(merdeka);
@@ -79,3 +83,27 @@ for (const [code, what, far] of STATIONS) {
     }
   });
 }
+
+test('whoever comes out of a station below ground into the street sees it from above at once, not from below the ground', () => {
+  for (const code of ['KG16', 'KG17']) {
+    const s = built(code), { passage, solids, world, st } = s;
+    s.exits.forEach((e, i) => {
+      const game = play(passage.points[0], [], { world, terrain, stations: s.all, network: s.all.network, planner: new Planner(s.all.network) }), { player, travel } = game;
+      const { camera } = (game.follow = new Follow(new THREE.PerspectiveCamera(60, 16 / 9, 0.12, 100)));
+      const high = () => {
+        travel.update(1 / 30);
+        game.follow.update(1 / 30, player.x, player.y, player.z, { solids, ...game.view });
+        return camera.position.y - terrain.at(camera.position.x, camera.position.z);
+      };
+      world.underground = true;
+      travel.room = s;
+      for (let n = 0; n < 30; n++) assert.ok(high() < -4, `${st.name} ${e.name}: not in the station`);
+      game.busy = true; // the screen is dark, on a slow device for a second and more
+      travel.goUp(s, i);
+      for (let n = 0; n < 45; n++) {
+        const now = high();
+        assert.ok(now > 1, `${st.name} ${e.name}: the camera is ${now.toFixed(1)} m over the street after ${(n / 30).toFixed(1)} s`);
+      }
+    });
+  }
+});

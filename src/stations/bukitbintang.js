@@ -9,11 +9,12 @@ import { KIND } from '../world/build.js';
 import { KERB } from '../world/walls.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, corners, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
-import { concourse, boards as inside } from './bukitbintang/concourse.js';
+import { concourse, boards as inside, wayOut } from './bukitbintang/concourse.js';
 import { motorbikes } from './bukitbintang/bikes.js';
 import { shopBoard } from './bukitbintang/helpers.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { passage } from './bukitbintang/passage.js';
+import { heads, openings, stoop } from './hall/heads.js';
 import { pintuD } from './bukitbintang/pintud.js';
 import { room } from './bukitbintang/room.js';
 import { shell } from './bukitbintang/shell.js';
@@ -63,15 +64,21 @@ SHOPS.forEach(([text], i) => { const [ink, back] = colours(i); boards[`shop${i}`
 // ---------- the MRT entrances ----------
 
 const names = { name: 'station', down: 'trains' };
+// A glass house over the ways that lead on down to the hall, see EXITS in bukitbintang/plan.js: they say where its door is and how wide it is.
+const house = (x1, look) => ({
+  build(t) {
+    const open = openings(t.ways), [{ door: x0, w }] = t.ways, size = { x0, x1, w };
+    crystal(t, { ...size, ...names, ...look, high: t.high, portal: open.reduce((x, q) => Math.min(x, q.x0), 0) - 0.45, inside: () => (stoop(t, size), heads(t, open, { ...size, ...names })) });
+  },
+});
 const entrances = {
-  stone: 0x2d2e31,
-  A: { w: 2.2, build: (t) => crystal(t, { x0: -5.3, x1: 14.5, w: 2.2, h0: 4.5, h1: 3.5, ...names, high: t.high }) },
+  A: house(14.5, { h0: 4.5, h1: 3.5 }),
   // The long one, like a wedge that sinks into the pavement. Towards the building it has fins but no glass.
-  C: { w: 2.6, build: (t) => crystal(t, { x0: -5, x1: 33, w: 2.6, h0: 5.6, h1: 2.6, slant: 0.7, bare: -1, ...names, frame: 0xb3261e, high: t.high }) },
+  C: house(33, { h0: 5.6, h1: 2.6, slant: 0.7, bare: -1, frame: 0xb3261e }),
   // One long house with the lift. Its opening faces Lot 10: bukitbintang/pintud.js.
-  D: { w: 2.1, build: (t) => pintuD(t, names) },
-  E: { w: 1.9, build: (t) => crystal(t, { x0: -5.4, x1: 13.5, w: 1.9, h0: 4.1, h1: 3.4, slant: -0.3, ...names, high: t.high }) },
-  F: { w: 1.9, build: (t) => crystal(t, { x0: -5, x1: 6.5, w: 1.9, h0: 4.2, h1: 3.4, slant: 0.35, ...names, high: t.high }) },
+  D: { build: (t) => pintuD(t, names) },
+  E: house(13.5, { h0: 4.1, h1: 3.4, slant: -0.3 }),
+  F: house(7, { h0: 4.2, h1: 3.4, slant: 0.35 }),
 };
 
 // ---------- the monorail ----------
@@ -121,11 +128,11 @@ function* malls(t) {
 
 // Yellow paving from the crossings to every entrance. The pavements of the crossing itself are a kerb higher: there a line of its own begins.
 export const PAVING = [
-  [[-54.2, 1238.2], [-56.5, 1234.7], [-56.9, 1231.9]], [[-57, 1231.7], [-62.2, 1222], [-63.3, 1208.6], [-60.6, 1208.9]], // F
+  [[-54.2, 1238.2], [-56.5, 1234.7], [-56.9, 1231.9]], [[-57, 1231.7], [-62.2, 1222], [-63.3, 1208.6], [-61.05, 1207.82], [-60.1, 1210.54]], // F
   [[-16.4, 1237.6], [-8.6, 1241.2], [-5, 1234.7], [1.2, 1229.3], [8.7, 1221.8], [15, 1217], [13.7, 1215.8]], // D
-  [[-25.2, 1203.1], [-21.3, 1203.1]], [[-21, 1203], [-15.7, 1202.4], [-8, 1199.4], [8, 1187.2], [11.6, 1191.6], [9.6, 1193.2]], // E
-  [[-50.4, 1269.6], [-56, 1273.6], [-81.1, 1293.2], [-92, 1301.2], [-98.6, 1300]], // C
-  [[-184.2, 1292.6], [-181.8, 1294]], // A
+  [[-25.2, 1203.1], [-21.3, 1203.1]], [[-21, 1203], [-15.7, 1202.4], [-8, 1199.4], [8, 1187.2], [11.24, 1191.18], [9.34, 1192.66]], // E
+  [[-50.4, 1269.6], [-56, 1273.6], [-81.1, 1293.2], [-92, 1301.2], [-96.69, 1299.82]], // C
+  [[-184.2, 1292.6], [-182.03, 1295]], // A
   [[-51, 1271.6], [-47.6, 1276.6], [-39.6, 1302], [-35.8, 1304.9]], // monorail, west side
   [[-9, 1243], [-5, 1254.4], [-2, 1263.8], [-6, 1265], [-10.4, 1270], [-8, 1277.8], [-4.6, 1290.8], [-1.2, 1293.4]], // monorail, east side
 ];
@@ -213,8 +220,8 @@ export default {
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
   boards, entrances, doors, seat: 0x33363b, shell,
-  // Below ground: both platforms, the hall over them, and the boards that hang there.
-  room: { ...room, above: concourse }, rooms: { ...rooms, ...inside },
+  // Below ground: both platforms, the hall over them, the ways from there up to the street, and the boards that hang there.
+  room: { ...room, above: concourse, way: wayOut }, rooms: { ...rooms, ...inside },
   // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {

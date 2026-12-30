@@ -5,11 +5,9 @@
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
-import { lay } from '../hall/flights.js';
 import { clip } from '../hall/outline.js';
-import { stairsOf } from '../hall/ways.js';
 import { GLASS } from '../parts.js';
-import { HALL_RED, RED, STAIR_C } from './plan.js';
+import { FLOORS, HALL_RED, RED, STAIR_C } from './plan.js';
 
 const LIT = 0.84, SLOPE = Math.sqrt(3);
 const SIDE = 0x8f908f, EDGE = 0xa3a4a2, LINE = 0x3a3a3a, DARK = 0x17171a, DARK_RED = 0x4a1518, FRAME = 0x55585a;
@@ -22,11 +20,8 @@ const BOARD = { u: STAIR_C.mouth - 0.08, half: 0.06, low: 2.9, frame: 0.2, side:
 
 // So high over the floor of the hall it is black under their upper flight. The red wall of the platforms has to end below that.
 export const under = (u) => LOW + (END - u) / SLOPE;
-// How high the steps are at u, and where their slope changes.
-export const profile = (way) => {
-  const f = lay({ ...stairsOf(way), y0: 0, y1: way.rise }), first = STAIR_C.mouth - way.foot;
-  return { at: (u) => f.at(first - u), bends: f.bends.map((s) => first - s), first };
-};
+// How high the steps are over the floor of the hall at u, up to the landing where they turn, and where their slope changes. way: that of these stairs, see hall/climb.js.
+export const profile = ({ flights: [{ from, at, f }] }) => ({ at: (u) => at(STAIR_C.mouth - u) - FLOORS.hall, bends: f.bends.map((s) => STAIR_C.mouth - from - s), first: STAIR_C.mouth - from });
 // Where the upper flight goes through the ceiling, `high` over the floor: from there to END the hall has none.
 export const through = (high) => END - (high - LOW) * SLOPE;
 

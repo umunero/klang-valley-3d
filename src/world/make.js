@@ -66,7 +66,7 @@ function pave(tile) {
 // job.way: only a way on foot, { from, to }.
 // job.jam: only the lanes for the cars in the jams, on these streets.
 // job.holes, job.cuts: openings in the ground, see world.js. They are cut out of its shape: see-through places in its picture have
-// a soft edge, and that looks like water. job.bare: openings only in streets, paths and pavements, the ground stays.
+// a soft edge, and that looks like water. job.bare: openings only in streets, paths and pavements, the ground stays. job.under: where ways lie close below it.
 export function* makeTile(tile, job, terrain) {
   if (job.map) return { image: paintMap(tile, job.size, job.paper) };
   if (job.way) return { way: yield* findWay(tile, job.way, terrain) };
@@ -80,7 +80,7 @@ export function* makeTile(tile, job, terrain) {
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
   yield;
-  const ground = groundMesh(tile, terrain, cuts);
+  const ground = groundMesh(tile, terrain, cuts, job.under);
   ground.uv = new Float32Array((ground.pos.length / 3) * 2);
   for (let i = 0; i < ground.uv.length / 2; i++) {
     ground.uv[i * 2] = ground.pos[i * 3] / TILE;

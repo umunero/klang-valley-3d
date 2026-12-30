@@ -15,6 +15,7 @@ import { Stations } from '../src/transit/stations.js';
 import { makeTile } from '../src/world/make.js';
 import { Solids } from '../src/world/solids.js';
 import { beyond, decode } from '../src/world/tile.js';
+import { around, inside } from './entrances.js';
 
 globalThis.document ??= { createElement: () => createCanvas(1, 1) };
 globalThis.DOMMatrix ??= DOMMatrix;
@@ -24,7 +25,7 @@ const grid = JSON.parse(data('ground.json')), packs = new Set(grid.files), packe
 const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
 
-const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {} };
+const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), under: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {} };
 world.solids = new Solids(world);
 world.solids.add = () => ({});
 const stations = new Stations(network, world, { keepClear() {} }, { plain: false, shadows: false, shells: 100, halls: 100 });
@@ -43,40 +44,62 @@ function tileAt(tx, tz) {
   return made.get(key);
 }
 
+// What of the map lies at places of an entrance, x down its stairs and z to the right: { x, z, ground, heights }, in the world. The heights are those over the ground.
+function mapAt(e) {
+  const tile = tileAt(Math.floor(e.x / 1000), Math.floor(e.z / 1000)), { pos, idx } = tile.roads, c = Math.cos(e.a), s = Math.sin(e.a), parts = [];
+  world.tiles = new Map([['one', tile]]);
+  world.near = [tile];
+  for (let i = 0; i < idx.length; i += 3) {
+    const t = [0, 1, 2].map((k) => [pos[idx[i + k] * 3], pos[idx[i + k] * 3 + 1], pos[idx[i + k] * 3 + 2]]);
+    if (t.some((p) => Math.hypot(p[0] + tile.ox - e.x, p[2] + tile.oz - e.z) < 80)) parts.push(t);
+  }
+  return (along, aside) => {
+    const x = e.x + c * along - s * aside, z = e.z + s * along + c * aside, px = x - tile.ox, pz = z - tile.oz, ground = terrain.at(x, z), heights = [];
+    for (const [a, b, d] of parts) {
+      const det = (b[2] - d[2]) * (a[0] - d[0]) + (d[0] - b[0]) * (a[2] - d[2]);
+      if (Math.abs(det) < 1e-3) continue;
+      const u = ((b[2] - d[2]) * (px - d[0]) + (d[0] - b[0]) * (pz - d[2])) / det, v = ((d[2] - a[2]) * (px - d[0]) + (a[0] - d[0]) * (pz - d[2])) / det;
+      if (u >= 1e-3 && v >= 1e-3 && u + v <= 1 - 1e-3) heights.push(u * a[1] + v * b[1] + (1 - u - v) * d[1] - ground);
+    }
+    return { x, z, ground, heights };
+  };
+}
+
 test('over the stairs of every station below ground nothing of the map is lower than 2.3 m, to see or to stand on', () => {
   const bad = [];
   for (const e of exits) {
-    const tile = tileAt(Math.floor(e.x / 1000), Math.floor(e.z / 1000)), { pos, idx } = tile.roads;
-    world.tiles = new Map([['one', tile]]);
-    const c = Math.cos(e.a), s = Math.sin(e.a), parts = [];
-    for (let i = 0; i < idx.length; i += 3) {
-      const t = [0, 1, 2].map((k) => [pos[idx[i + k] * 3], pos[idx[i + k] * 3 + 1], pos[idx[i + k] * 3 + 2]]);
-      if (t.some((p) => Math.hypot(p[0] + tile.ox - e.x, p[2] + tile.oz - e.z) < 80)) parts.push(t);
-    }
-    for (let x = -3.2; x < 3.8; x += 0.35) {
-      for (let z = -1.3; z <= 1.31; z += 0.325) {
-        const wx = e.x + c * x - s * z, wz = e.z + s * x + c * z, px = wx - tile.ox, pz = wz - tile.oz, ground = terrain.at(wx, wz);
-        for (const [a, b, d] of parts) {
-          const det = (b[2] - d[2]) * (a[0] - d[0]) + (d[0] - b[0]) * (a[2] - d[2]);
-          if (Math.abs(det) < 1e-3) continue;
-          const u = ((b[2] - d[2]) * (px - d[0]) + (d[0] - b[0]) * (pz - d[2])) / det, v = ((d[2] - a[2]) * (px - d[0]) + (a[0] - d[0]) * (pz - d[2])) / det;
-          if (u < 1e-3 || v < 1e-3 || u + v > 1 - 1e-3) continue;
-          const h = u * a[1] + v * b[1] + (1 - u - v) * d[1] - ground;
-          if (h < 2.25) bad.push(`${e.station} ${e.name}: seen at ${x.toFixed(1)}, ${z.toFixed(1)}, ${h.toFixed(1)} m up`);
-        }
-        const floor = world.solids.floor(wx, wz, ground + 2, 0);
-        if (floor > ground - 0.1) bad.push(`${e.station} ${e.name}: one stands at ${x.toFixed(1)}, ${z.toFixed(1)}, ${(floor - ground).toFixed(1)} m up`);
-      }
+    const at = mapAt(e);
+    for (const [along, aside] of inside(e)) {
+      const { x, z, ground, heights } = at(along, aside), where = `${e.station} ${e.name}: %, ${along.toFixed(1)}, ${aside.toFixed(1)}`;
+      for (const h of heights) if (h < 2.25) bad.push(where.replace('%', `seen ${h.toFixed(1)} m up`));
+      const floor = world.solids.floor(x, z, ground + 2, 0);
+      if (floor > ground - 0.1) bad.push(where.replace('%', `one stands ${(floor - ground).toFixed(1)} m up`));
     }
   }
   assert.deepEqual([...new Set(bad)].slice(0, 12), []);
   assert.ok(exits.length > 60);
 });
 
+// At Pintu F of Bukit Bintang the pavement of the street went through the glass house, 9 cm above its floor.
+test('where a glass house has a floor of its own no pavement of the map lies on it, and nobody walks as high as one', () => {
+  let n = 0, lifted = 0;
+  for (const e of exits.filter((q) => q.ways)) {
+    const at = mapAt(e), [{ door, w }] = e.ways, { x1 } = around(e);
+    for (let along = door + 0.05; along < x1; along += 0.3) for (let aside = -w + 0.05; aside < w; aside += 0.25) {
+      const { x, z, ground, heights } = at(along, aside);
+      n++;
+      assert.deepEqual(heights.filter((h) => h < 2.25), [], `${e.name}: at ${along.toFixed(1)}, ${aside.toFixed(1)}`);
+      assert.equal(world.solids.kerb(x, z, ground), 0, `${e.name}: the feet at ${along.toFixed(1)}, ${aside.toFixed(1)}`);
+    }
+    for (let along = door - 9; along < door; along += 0.5) for (let aside = -4; aside <= 4; aside++) { const { x, z, ground } = at(along, aside); lifted += world.solids.kerb(x, z, ground) > 0; }
+  }
+  assert.ok(n > 1000 && lifted > 5, `${n} places, and ${lifted} on pavements before the doors`);
+});
+
 test('no entrance cuts the stairs or the ramp of a footbridge in two', () => {
   const bad = [];
   for (const e of exits) {
-    const { roadsOfMap, ox, oz } = tileAt(Math.floor(e.x / 1000), Math.floor(e.z / 1000)), c = Math.cos(e.a), s = Math.sin(e.a);
+    const { roadsOfMap, ox, oz } = tileAt(Math.floor(e.x / 1000), Math.floor(e.z / 1000)), c = Math.cos(e.a), s = Math.sin(e.a), { x0, x1, z0, z1 } = around(e);
     for (const { pts, lift, n, width } of roadsOfMap) {
       if (!lift) continue;
       for (let i = 1; i < n; i++) {
@@ -84,7 +107,7 @@ test('no entrance cuts the stairs or the ramp of a footbridge in two', () => {
         for (let k = 0; k <= parts; k++) {
           const x = ax + ((bx - ax) * k) / parts, z = az + ((bz - az) * k) / parts, h = lift[i - 1] + ((lift[i] - lift[i - 1]) * k) / parts;
           // The foot of the steps that lead to the entrance itself lies on the ground.
-          if (h > 0.4 && h < 2.3 && Math.abs(c * x + s * z - 0.5) < 3.8 && Math.abs(c * z - s * x) < 1.6 + width / 2) bad.push(`${e.station} ${e.name}: a way ${h.toFixed(1)} m up`);
+          if (h > 0.4 && h < 2.3 && Math.abs(c * x + s * z - (x0 + x1) / 2) < (x1 - x0) / 2 + 0.3 && Math.abs(c * z - s * x - (z0 + z1) / 2) < (z1 - z0 + width) / 2 + 0.3) bad.push(`${e.station} ${e.name}: a way ${h.toFixed(1)} m up`);
         }
       }
     }

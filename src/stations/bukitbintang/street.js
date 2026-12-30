@@ -70,8 +70,8 @@ export function* hedges(t) {
 }
 const at2 = (w, s, o) => { const [x, , z] = w.at(s, 0, o); return [x, z]; };
 
-// Railings of steel along the kerb where no hedge stands, each from one end to the other.
-export const RAILINGS = [[[9.1, 1194.5], [-5, 1205.8]], [[15.8, 1204.9], [-0.8, 1218]], [[-35.2, 1288.4], [-33, 1298]], [[-37.2, 1269.4], [-35.4, 1275.5]]];
+// Railings of steel along the kerb where no hedge stands, each from one end to the other. Along Pintu E there is none: its glass house stands right at the kerb.
+export const RAILINGS = [[[15.8, 1204.9], [-0.8, 1218]], [[-35.2, 1288.4], [-33, 1298]], [[-37.2, 1269.4], [-35.4, 1275.5]]];
 export function railings(t) {
   for (const [p, q] of RAILINGS) {
     const w = front(p, q), n = Math.max(1, Math.round(w.long / (t.plain ? 5.6 : 2.8))), foot = (s) => { const [x, , z] = w.at(s); return [x, t.ground(x, z) + 0.1, z]; };

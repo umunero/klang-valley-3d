@@ -4,13 +4,13 @@
 import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CEILINGS, COLUMNS, FLOORS, GATES, RED, STAIR_C } from '../src/stations/bukitbintang/plan.js';
+import { CEILINGS, CLIMBS, COLUMNS, FLOORS, GATES, RED, STAIR_C } from '../src/stations/bukitbintang/plan.js';
 import { stage } from './stage.js';
 
 const { by } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js'), { toWorld } = await import('../shared/station.js');
-const { concourse, hall, WAYS } = await import('../src/stations/bukitbintang/concourse.js'), { END, profile, through, under } = await import('../src/stations/bukitbintang/pintuc.js');
-const st = by('KG18A'), F = st.ys[0] + FLOORS.hall, { around, seen } = look([st]), glass = look([st], { glass: true }), way = WAYS.find((w) => w.name === 'C' && w.lanes[0] === 'stairs'), { at, first } = profile(way);
-const both = WAYS.find((w) => w.name === 'C' && w.lanes[0] !== 'stairs');
+const { concourse, hall } = await import('../src/stations/bukitbintang/concourse.js'), { END, profile, through, under } = await import('../src/stations/bukitbintang/pintuc.js');
+const st = by('KG18A'), F = st.ys[0] + FLOORS.hall, { around, seen } = look([st]), glass = look([st], { glass: true }), way = CLIMBS.find((w) => w.name === 'C' && w.landing), { at, first } = profile(way);
+const both = CLIMBS.find((w) => w.name === 'C' && !w.landing);
 const ray = ([u, y, v], [a, b, c], backs) => { const [x, z] = toWorld(st, u, v), [p, q] = toWorld(st, a, c); around({ x, y: F + y, z }, 40); return seen(x, F + y, z, p, F + b, q, backs); };
 const pane = ([u, y, v], [a, b, c]) => { const [x, z] = toWorld(st, u, v), [p, q] = toWorld(st, a, c); glass.around({ x, y: F + y, z }, 40); return glass.seen(x, F + y, z, p, F + b, q); };
 
@@ -18,8 +18,7 @@ test('they begin with a short flight and a landing, as in the film, and then go 
   assert.equal(at(first + 1), 0);
   assert.ok(Math.abs(at(22.7) - 13 / 6) < 0.01 && Math.abs(at(23.3) - at(22.1)) < 0.01, 'the landing');
   for (let u = 21.5; u > 18; u -= 0.5) assert.ok(at(u - 0.5) - at(u) > 0.2, `it rises at ${u}`);
-  assert.ok(way.flights.every((n) => n <= 16), 'nobody climbs more than 16 steps in one go');
-  assert.equal(way.flights.reduce((a, b) => a + b), 60);
+  assert.deepEqual(way.flights.map((f) => f.shape.flights), [[13, 16], [16, 15]], 'nobody climbs more than 16 steps in one go');
 });
 
 test('nothing hangs over their steps, up to where nobody gets', () => {
@@ -102,21 +101,20 @@ test('over the way through the gates runs a field of the ceiling without lamps, 
 });
 
 test('the guide leads up on the escalator, under the sign of Pintu C, and only who is on the stairs already goes on up there', async () => {
-  const { passage } = built('KG18A', undefined, (await import('../src/stations/bukitbintang.js')).default), goal = `o${st.exits.findIndex((e) => e.name === 'C')}`, { next, seconds } = passage.to(goal), { goals, points } = passage.plan;
-  const [escalator, stairs] = goals[goal].map((id) => ({ id, f: points[id][0] })), parts = passage.parts.filter((p) => p.id === 'out' && [escalator.f, stairs.f].includes(p.f));
-  assert.equal(parts.length, 2, 'two ways up lead there');
-  const wrong = [];
+  const { passage } = built('KG18A', undefined, (await import('../src/stations/bukitbintang.js')).default), i = st.exits.findIndex((e) => e.name === 'C'), goal = `o${i}`, { next, seconds } = passage.to(goal), { points } = passage.plan;
+  const parts = passage.parts.filter((p) => p.id === 'out' && p.exit === i), [stairs, steps] = parts.filter((p) => p.y2 !== undefined && !p.runs);
+  assert.deepEqual(parts.map((p) => p.runs ?? 0).sort(), [-1, 0, 0, 0, 1], 'an escalator up and one down, and stairs with a landing');
+  const wrong = [], chain = (q) => { const all = [q.id]; while (next[q.i] >= 0) all.push((q = passage.points[next[q.i]]).id); return all; };
   for (let u = 14; u < 70; u += 2) for (let v = -17.5; v < 3.5; v += 1.5) {
     const [x, z] = toWorld(st, u, v), part = passage.part(x, F + 0.1, z);
     if (part?.f !== 0 || !['hall', 'lowyat'].includes(part.id)) continue;
-    let q = passage.first(part, goal, x, F, z);
-    while (next[q.i] >= 0) q = passage.points[next[q.i]];
-    if (q.id !== escalator.id) wrong.push(`${u}, ${v}`);
+    const way = chain(passage.first(part, goal, x, F, z));
+    if (!way.includes(`${goal}h`) || way.some((id) => id.startsWith(`${goal}s`))) wrong.push(`${u}, ${v}: ${way.join(' ')}`);
   }
   assert.deepEqual(wrong, [], 'from there it leads up the stairs');
-  const { f, foot, y } = parts.find((p) => p.f === stairs.f), frame = passage.frames[f];
-  for (const u of [foot, foot + 1.5, foot + 3]) {
-    const [x, z] = toWorld(frame, u, 0), on = passage.part(x, y + Math.max(0, u - foot) / 1.73 + 0.1, z), p = passage.first(on, goal, x, y, z);
-    assert.ok(on.f === f && seconds[p.i] < 5 && points[p.id][0] === f, `${u - foot} m up the stairs it leads to ${p.id}`);
+  const frame = passage.frames[stairs.f];
+  for (const part of [stairs, steps]) for (const k of [0.1, 0.5, 0.9]) {
+    const [x, z] = toWorld(frame, part.foot + (part.head - part.foot) * k, (part.v0 + part.v1) / 2), y = passage.floor(part, x, z), on = passage.part(x, y + 0.1, z), p = passage.first(on, goal, x, y, z);
+    assert.ok(on === part && p.y > y && seconds[p.i] < 45 && points[p.id][0] === stairs.f, `at ${y.toFixed(1)} on the stairs it leads to ${p.id}`);
   }
 });

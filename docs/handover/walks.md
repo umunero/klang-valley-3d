@@ -44,8 +44,13 @@ Every room and every piece of the way is a part. `guide.where()` says in which o
 | --- | --- | --- |
 | `unpaid`, `row` | outside the ticket gates; on a piece with gates, how many metres along they stand. `outside()` finds it out: all that one cannot reach from the platform without passing a row of gates. The raised hall has no such mark: its gates stand close behind the doors, wherever these are | `Passage.gates()` says behind, before or far from the gates. Where there is no mark, `OnFoot.gates` keeps the side somebody comes from. The lesson picks its step from that, the sentences say "Go in through the gates" |
 | `top`, `hole`, `sees` | stairs that come up out of the ground; a piece from where one looks down them; places near their ends. `openings()` finds them | `Passage.look()`: which of the two worlds is drawn, below or above the ground, or both |
+| `line` | stairs with landings: how high they are wherever their slope changes | `floorOf()` in `rooms.js` |
 | `home` | the station a part belongs to | the board with the trains, the exits |
 | `own` | a piece of the way that is a room of its station: with the one named in `begins` the raised station begins, at KL Sentral the main hall | "You have arrived", the time and metres left, the step "Change" |
+
+At Bukit Bintang the stairs to the street have a `top` too, since 29 December 2026. So nobody is moved from the hall into the street there: one just walks on
+([how](../places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall)). `peeks` in the plan of such a way are the doors in the street from where one sees down into the rooms below:
+from close by (`peek()` in `passage.js`), and from farther away when the camera looks down from high over the street (`above()`).
 
 Masjid Jamek has no marks for gates: all of it is behind them. At all other raised stations `guide.where()` says it from the platform somebody was on
 last (`travel.from`).
@@ -115,8 +120,8 @@ What the game does with it:
 
 ### Through a single station
 
-A station whose rooms are all built by its own file can be one place on foot: no dark moment between the hall and the platforms, only between the hall and the
-street. Its `room` has `whole`, and what leads up from the platforms, also the hall, hangs on `above`. It has no `hall` of its own beside that. The first one is
+A station whose rooms are all built by its own file can be one place on foot: no dark moment between the hall and the platforms, and none between the hall and the
+street where its plan has the ways up to that (`climbs`), or else only there. Its `room` has `whole`, and what leads up from the platforms, also the hall, hangs on `above`. It has no `hall` of its own beside that. The first one is
 the MRT station Bukit Bintang, `src/transit/walks/bukitbintang.js`. Copy it for the next one, and add it to `PLACES` in `src/transit/passage.js`: that switches the way on.
 
 - `codes` has one station, `numbers` one pair: the names of its platforms, the lower one first.
