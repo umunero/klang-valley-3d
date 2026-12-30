@@ -5,27 +5,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BRIDGE, ROAD } from '../shared/kinds.js';
-import { buildBuildings } from '../src/world/buildings.js';
 import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { indexWalls } from '../src/world/walls.js';
-import { around, go, press, solidsOf, world } from './press.js';
+import { around, go, press, solidsOf, tileOver, world } from './press.js';
 import { looks } from './rails.js';
-import { above, below, cityTile, flat, piece, terrain, tileOf } from './streets.js';
+import { hollows } from './rays.js';
+import { above, below, flat, piece, terrain, tileOf } from './streets.js';
 
 const LOW = 1.6; // metres: less deep than that are places beside a street on the ground. There the rail ends where a way is lower than 1.6 m, see raise() in roads.js
 const show = ({ x, z, deep }) => `${x.toFixed(1)}, ${z.toFixed(1)}: ${deep.toFixed(1)} m`;
 
 // ---------- the real city ----------
 
-const tiles = new Map(), REACH = 10; // metres around a corner that count
-async function tileOver(x, z) {
-  const tx = Math.floor(x / 1000), tz = Math.floor(z / 1000), key = `${tx},${tz}`;
-  if (!tiles.has(key)) {
-    const t = await cityTile(tx, tz), { tile } = solidsOf(t, terrain, (walls) => buildBuildings({ ...t, all: t.buildings }, terrain, 2, walls));
-    tiles.set(key, { ...tile, ...corners(t) });
-  }
-  return tiles.get(key);
-}
+const REACH = 10; // metres around a corner that count
+const cornersOver = (x, z) => tileOver(x, z, corners);
 
 // All places of a tile where raised footpaths and stairs meet or turn: x, z, h (metres above the ground), the ways that lead away from there, each with its direction (dx, dz),
 // how much it goes up with every metre and how long it is, and how far the border of the tile is. Not those of a bridge that the file of a station draws, see bridge-doors.test.js,
@@ -46,7 +39,7 @@ function corners({ roads, ox, oz }) {
 // Presses from two places on every way of a corner in so many directions. Returns the falls, but not those at a single end near it.
 async function pressAt({ x, z, h, ways, border }, turns, how) {
   const near = new Set();
-  for (const a of border < REACH ? [-REACH, REACH] : [0]) for (const b of border < REACH ? [-REACH, REACH] : [0]) near.add(await tileOver(x + a, z + b));
+  for (const a of border < REACH ? [-REACH, REACH] : [0]) for (const b of border < REACH ? [-REACH, REACH] : [0]) near.add(await cornersOver(x + a, z + b));
   const solids = world(terrain, ...[...near].map((t) => around(t, x, z, REACH))), ends = [...near].flatMap((t) => t.ends), falls = [];
   for (const { dx, dz, up, long } of ways) for (const d of [0.4, 1.7]) {
     const px = x + dx * d, pz = z + dz * d, y = terrain.at(px, pz) + h + up * d;
@@ -61,7 +54,7 @@ const FOUND = [[591.4, -291.7], [-1015.7, 181.4], [-1689, -282.6], [-1823.7, -36
 test('at the corners where one fell nobody falls any more, neither walking nor running', async () => {
   const falls = [];
   for (const [x, z] of FOUND) {
-    const near = (await tileOver(x, z)).corners.filter((c) => Math.hypot(c.x - x, c.z - z) < 2.5);
+    const near = (await cornersOver(x, z)).corners.filter((c) => Math.hypot(c.x - x, c.z - z) < 2.5);
     assert.ok(near.length, `no corner at ${x}, ${z}`);
     // At a run one jumps at the inside of a very sharp turn from one flight down on to the next, up to 1.9 m, and stays on the stairs.
     for (const c of near) for (const [how, deep] of [[{}, 0], [{ run: true, dt: 0.05 }, 2]]) falls.push(...(await pressAt(c, 48, how)).filter((f) => f.deep > deep).map((f) => `${x}, ${z}: ${show(f)}`));
@@ -72,7 +65,7 @@ test('at the corners where one fell nobody falls any more, neither walking nor r
 test('nor at any other corner of their tiles', async () => {
   const falls = [];
   let count = 0;
-  for (const [x, z] of FOUND) for (const c of (await tileOver(x, z)).corners.splice(0)) {
+  for (const [x, z] of FOUND) for (const c of (await cornersOver(x, z)).corners.splice(0)) {
     if (c.border < REACH) continue; // there one would need the next tile
     count++;
     falls.push(...(await pressAt(c, 12)).filter((f) => f.deep > LOW).map((f) => `${c.x.toFixed(1)}, ${c.z.toFixed(1)}: ${show(f)}`));
@@ -181,39 +174,16 @@ test('under a short flight between two bends the underside reaches the outside o
   assert.deepEqual(wrong, []);
 });
 
-// What does a look from a place in a direction meet first? If that is the back of something, one looks into a thing that is open there. Returns how far it is then, else 0
-function backs({ pos, idx }) {
-  const all = Array.from({ length: idx.length / 3 }, (_, i) => [0, 1, 2].flatMap((k) => [...pos.subarray(idx[i * 3 + k] * 3, idx[i * 3 + k] * 3 + 3)]));
-  return (x, y, z, dx, dy, dz) => {
-    let far = Infinity, back = false;
-    for (const [px, py, pz, qx, qy, qz, rx, ry, rz] of all) {
-      const ux = qx - px, uy = qy - py, uz = qz - pz, vx = rx - px, vy = ry - py, vz = rz - pz, hx = dy * vz - dz * vy, hy = dz * vx - dx * vz, hz = dx * vy - dy * vx, det = ux * hx + uy * hy + uz * hz; // as Möller and Trumbore do it
-      if (Math.abs(det) < 1e-9) continue;
-      const sx = x - px, sy = y - py, sz = z - pz, u = (sx * hx + sy * hy + sz * hz) / det, cx = sy * uz - sz * uy, cy = sz * ux - sx * uz, cz = sx * uy - sy * ux, v = (dx * cx + dy * cy + dz * cz) / det;
-      const t = u < 0 || u > 1 || v < 0 || u + v > 1 ? 0 : (vx * cx + vy * cy + vz * cz) / det;
-      if (t > 1e-3 && t < far + (det > 0 ? 1e-4 : -1e-4)) [far, back] = [t, det < 0]; // two faces back to back hide each other
-    }
-    return back ? far : 0;
-  };
-}
-
 // Looks at a corner from the ways that leave it, a list of [degrees, way], and from the street around it. Returns where they end in something hollow, beside the corner
 function hollow(ways, leave) {
-  const back = backs(buildRoads(tileOf(ways), flat, 2, []).mesh), found = [], beside = [[0.012, 0, 0], [-0.012, 0, 0], [0, 0.012, 0], [0, -0.012, 0], [0, 0, 0.012], [0, 0, -0.012]];
   const eyes = leave.flatMap(([degrees, way]) => [0.7, 2.2].flatMap((d) => [-0.7, 0.7].map((off) => {
     const [x, z, h] = along(C, degrees, way, d), [ux, uz] = heading(degrees);
     return [x - uz * off, h + 1.4, z + ux * off];
   })));
   for (let i = 0; i < 12; i++) eyes.push([M + heading(i * 30 + 8)[0] * (i % 2 ? 7 : 3.5), 1.6, M + heading(i * 30 + 8)[1] * (i % 2 ? 7 : 3.5)]);
-  for (const eye of eyes) {
-    if ([[0.01, 1, 0.02], [1, 0.01, 0.02], [-1, 0.01, 0.03], [0.02, 0.01, 1], [0.03, 0.01, -1]].some((way) => back(...eye, ...way))) continue; // in the solid part of a ramp
-    for (let k = 0; k < 250; k++) { // to places evenly spread around the corner
-      const to = [M - 2.5 + ((k * 0.8191725) % 1) * 5, H - 0.8 + ((k * 0.6710436) % 1) * 3, M - 2.5 + ((k * 0.5497005) % 1) * 5].map((v, j) => v - eye[j]), far = back(...eye, ...to);
-      if (!far || Math.hypot(eye[0] + to[0] * far - M, eye[2] + to[2] * far - M) > 4 || !beside.every((by) => back(...eye, ...to.map((v, j) => v + by[j])))) continue; // not just along an edge
-      found.push(eye.map((v, j) => (v + to[j] * far - [M, H, M][j]).toFixed(1)).join(', '));
-    }
-  }
-  return found;
+  const places = Array.from({ length: 250 }, (_, k) => [M - 2.5 + ((k * 0.8191725) % 1) * 5, H - 0.8 + ((k * 0.6710436) % 1) * 3, M - 2.5 + ((k * 0.5497005) % 1) * 5]); // evenly spread around the corner
+  const { mesh } = buildRoads(tileOf(ways), flat, 2, []);
+  return hollows(mesh, eyes, places, (x, z) => Math.hypot(x - M, z - M) < 4).map(([x, y, z]) => [x - M, y - H, z - M].map((v) => v.toFixed(1)).join(', '));
 }
 const wide = (way) => (way[2] === ROAD.steps ? 2.4 : 2.2); // as on the map: they differ by 20 cm
 

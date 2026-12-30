@@ -1,11 +1,13 @@
 // The real player walks against edges, corners and doors, with speed, and this tells where somebody falls. walk() in rails.js is simpler: there nobody ever is in the air, and
-// so nobody flies over the rail of a lower flight. For corners.test.js and bridge-doors.test.js.
+// so nobody flies over the rail of a lower flight. For corners.test.js, road-rails.test.js and bridge-doors.test.js.
 
 import { Player } from '../src/life/player.js';
+import { buildBuildings } from '../src/world/buildings.js';
 import { buildRoads } from '../src/world/roads.js';
 import { shoresOf } from '../src/world/shores.js';
 import { Solids } from '../src/world/solids.js';
 import { indexShores, indexWalls } from '../src/world/walls.js';
+import { cityTile, terrain } from './streets.js';
 
 // Metres: if the floor under the feet is suddenly so much lower, that is a fall. Less may be the way on to the next flight of stairs: DOWN in roads.js lets people step down
 // 1.2 m there, and one step more on the stairs.
@@ -62,4 +64,15 @@ export function around(t, x, z, r = 9) {
     lifts: some(t.lifts, ([ax, az, , bx, bz, , w]) => Math.max(ax, bx) > x - w - r && Math.min(ax, bx) < x + w + r && Math.max(az, bz) > z - w - r && Math.min(az, bz) < z + w + r),
     tops: some(t.tops, ([ax, az, , bx, bz, , cx, cz]) => Math.max(ax, bx, cx) > x - r && Math.min(ax, bx, cx) < x + r && Math.max(az, bz, cz) > z - r && Math.min(az, bz, cz) < z + r),
   };
+}
+
+const tiles = new Map();
+// The tile of the real city at a place, as somebody walks there: its floors and walls, with the houses, and what more(tile) finds out about it.
+export async function tileOver(x, z, more) {
+  const tx = Math.floor(x / 1000), tz = Math.floor(z / 1000), key = `${tx},${tz}`;
+  if (!tiles.has(key)) {
+    const t = await cityTile(tx, tz), { tile } = solidsOf(t, terrain, (walls) => buildBuildings({ ...t, all: t.buildings }, terrain, 2, walls));
+    tiles.set(key, { ...tile, ...more(t) });
+  }
+  return tiles.get(key);
 }
