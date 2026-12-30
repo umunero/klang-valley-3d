@@ -7,7 +7,8 @@
 //   max: the camera is no further away there
 //   shaft: stairs without a ceiling of their own, open up to that of the room above
 //   cap: here the ceiling of the stairs ends and that of the room above begins
-//   rail: a handrail leads down the middle, or the edges of two escalators
+//   rail: a handrail leads down the middle, or the edges of two escalators, or it is narrow: the camera stays straight behind people, not at their shoulder
+//   line: stairs with landings: [along, height] wherever their slope changes, from the foot up
 
 import { EXIT, FLOOR, STAIR } from '../../shared/station.js';
 
@@ -83,7 +84,13 @@ export class Rooms {
 // Height of the floor in a part. Stairs rise along u or v, from y at the foot to y2 at the head.
 export function floorOf(p, u, v) {
   if (p.y2 === undefined) return p.y;
-  const at = p.along === 'v' ? v : u;
+  const at = p.along === 'v' ? v : u, { line } = p;
+  if (line) {
+    let i = 1;
+    while (i < line.length - 1 && at > line[i][0]) i++;
+    const a = line[i - 1], c = line[i];
+    return a[1] + (c[1] - a[1]) * Math.max(0, Math.min(1, (at - a[0]) / (c[0] - a[0])));
+  }
   return p.y + (p.y2 - p.y) * Math.max(0, Math.min(1, (at - p.foot) / (p.head - p.foot)));
 }
 

@@ -19,6 +19,8 @@ const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
+const LEVEL = 4; // metres: who is so much higher or lower than a door is not before it, see peek()
+const STEEP = 3; // metres to the side for every metre up: from farther away a camera looks over the stairs, not down to their foot, see above()
 export const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL, BUKIT_BINTANG, MALURI];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
@@ -48,6 +50,7 @@ export class Passage extends Rooms {
       s.low = s.top - h;
     }
     this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
+    this.peeks = (built.peeks ?? []).map(([f, u, v, y, r]) => { const [x, z] = toWorld(this.frames[f], u, v); return { x, y, z, r }; }); // see peek()
     this.heard = { x: 0, z: 0, away: Infinity }; // see rolling()
     this.x = joined.reduce((sum, st) => sum + st.x, 0) / joined.length;
     this.z = joined.reduce((sum, st) => sum + st.z, 0) / joined.length;
@@ -294,9 +297,9 @@ export class Passage extends Rooms {
     return { seconds: way.seconds[i] - way.seconds[end], metres: way.metres[i] - way.metres[end] };
   }
 
-  // What to do in a part of the way, in one short sentence. train: 'Ampang Line to Ampang'.
+  // What to do in a part of the way, in one short sentence. train: 'Ampang Line to Ampang'. Parts with the same name can have words of their own (`said`).
   say(part, goal, train = '') {
-    const words = this.plan.words[goal]?.[part.id];
+    const all = this.plan.words[goal], words = all?.[part.said] ?? all?.[part.id];
     return words ? words.replace('{train}', train) : null;
   }
 
@@ -350,6 +353,26 @@ export class Passage extends Rooms {
     const st = this.frames[part.f], own = (px, pz) => { const dx = px - st.x, dz = pz - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
     const a = own(x, z), b = own(p.x, p.z);
     return inside(part, b) && !this.parts.some((q) => q.y2 !== undefined && q.f === part.f && (Math.abs(q.y - part.y) < 1 || Math.abs(q.y2 - part.y) < 1) && !inside(q, a) && crosses(q, a, b));
+  }
+
+  // Does somebody in the street stand so near the door of an entrance that one sees down its stairs into the rooms below? On a bridge high above it, no.
+  peek(x, y, z) {
+    const { peeks } = this;
+    for (let i = 0; i < peeks.length; i++) {
+      const dx = peeks[i].x - x, dz = peeks[i].z - z;
+      if (dx * dx + dz * dz < peeks[i].r ** 2 && Math.abs(peeks[i].y - y) < LEVEL) return true;
+    }
+    return false;
+  }
+
+  // Or does a camera look down such stairs from high over the street? It can do that from about as far away as the stairs are long for their height.
+  above({ x, y, z }) {
+    const { peeks } = this;
+    for (let i = 0; i < peeks.length; i++) {
+      const high = y - peeks[i].y;
+      if (high > LEVEL && Math.hypot(peeks[i].x - x, peeks[i].z - z) < high * STEEP) return true;
+    }
+    return false;
   }
 
   // What the game has to know about somebody in a part of the way: whether they are below the ground, how

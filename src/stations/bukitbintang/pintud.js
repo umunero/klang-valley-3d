@@ -4,15 +4,17 @@
 // covers all that. Sizes are estimates from the photos, good to about half a metre. Photos of 2017 show the steps at the end towards the monorail too.
 // The floor between it and the mall is in passage.js.
 // Nothing here needs three.js. x runs down the stairs (towards the monorail), z to the right (towards the road), so Lot 10 is at z < 0.
-// y = 0 is the high floor. The stairs and the escalator are there already, from -3.3 to 3.8, see `entrances` in transit/stations.js.
+// y = 0 is the high floor. The stairs and the escalator down to the hall begin in it, see hall/ways.js, and what stands around them draws hall/heads.js.
 
 import { KIND } from '../../world/build.js';
 import { mix } from '../../world/fronts.js';
+import { heads, openings } from '../hall/heads.js';
 import { LAMP, board, boardAcross } from '../parts.js';
+import { CLIMBS } from './plan.js';
 
 const X0 = -13.5, X1 = 13.5, W = 2.1, SKIN = 2.28; // the end with the lift, the end towards the monorail, half the width inside and outside
 const OPEN = [-7.7, -3.7], PORTAL = [-8.9, -2.6], HIGH = 2.5; // the opening, the grey metal round it
-const FRONT = -3.8, FLOOR = [-8.2, -2.6], STEP = 0.32, STEPS = 4; // the high floor before it, and the steps at both its ends
+const { floor: FLOOR, z: [FRONT], steps: LONG } = CLIMBS.find(({ name }) => name === 'D').porch, STEPS = 4, STEP = LONG / STEPS; // the high floor before it, and the steps at both its ends
 const CANOPY = 3.35, ROOF = 5.3, REACH = -4.9; // the lower roof, the upper one, and how far the lower one reaches towards Lot 10
 const LIFT = -10.9, DOOR = [-0.75, 0.5]; // the wall of the lift inside the house, and its door in the end
 const RAMP = { foot: -13.7, turn: -18.6, end: -20.1, top: -15.8, z: [-3.8, -2.28, -0.76], back: 1.3 }; // two runs side by side, and the floor before the lift
@@ -38,9 +40,7 @@ export function pintuD(t, { name, down }) {
   };
 
   // ---------- the floors ----------
-  flat(X0, -3.4, -W, W);
-  b.box(-5.41, -5.4, 0, 0.036, -W, W, 'x');
-  b.face([[-5.4, 0.036, W], [-3.3, 0.036, W], [-3.3, 0.036, -W], [-5.4, 0.036, -W]]); // over the floor that is there already
+  heads(t, openings(t.ways), { x0: X0, x1: X1, w: W, down, floor: STONE, line: false });
   flat(...FLOOR, FRONT, -W);
   b.use(BLACK, KIND.tile, { night: 0.4 }).box(...FLOOR, low, -0.01, FRONT, -W, 'z');
   wall(FLOOR[0], FRONT, FLOOR[1], FRONT, low, 0); // too high to walk up
@@ -104,13 +104,10 @@ export function pintuD(t, { name, down }) {
   for (const [picture, h, x] of [['festive', 1.3, -11.6], ['cube', 1.75, -8.4], ['bloom', 1.3, -5.2], ['cube', 1.75, -2], ['festive', 1.3, 1.2], ['bloom', 1.3, 4], ['cube', 1.75, 7.2], ['festive', 1.3, 10.4]]) {
     board(t, picture, [[x - h, 0.45, z], [x + h, 0.45, z], [x + h, 3.95, z], [x - h, 3.95, z]]);
   }
-  // The end towards the monorail, and the wall behind the stairs that says where they lead.
+  // The end towards the monorail.
   b.use(BLACK, KIND.tile, { night: 0.4 }).box(X1 - 0.18, X1, low, 0.3, -SKIN, SKIN);
   g.use(PANE, KIND.glass, DARK).face([[X1, 0.3, SKIN], [X1, 0.3, -SKIN], [X1, ROOF, -SKIN], [X1, ROOF, SKIN]]);
   wall(X1, -SKIN, X1, SKIN, low, ROOF);
-  b.use(WHITE, KIND.panel, { night: 0.6, lit: 0.1 }).box(4.5, 4.64, 0.4, 3.1, -W, W, 'xXY');
-  boardAcross(t, down, 4.488, 1.5, 0, 2.6, 0.72, -1);
-  b.use(0x3a3b3f, KIND.stone, { night: 0.5 }).face([[4.5, 0.32, W], [X1, 0.32, W], [X1, 0.32, -W], [4.5, 0.32, -W]]);
   // The upper roof: glass on beams, with a pale edge.
   g.use(0x5d7780, KIND.glass, { glow: 0.3 }).face([[X0, ROOF, SKIN], [X1, ROOF, SKIN], [X1, ROOF, -SKIN], [X0, ROOF, -SKIN]]);
   b.use(STEEL, KIND.steel, { night: 0.55 });

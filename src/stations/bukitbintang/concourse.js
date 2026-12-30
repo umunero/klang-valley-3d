@@ -15,7 +15,7 @@ import { strips } from '../hall/strips.js';
 import { wayUp } from '../hall/ways.js';
 import { BESIDE, END as UNDER, stairSide, through } from './pintuc.js';
 import { GLASS, board, standing } from '../parts.js';
-import { BLACK, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, OPENINGS, RED, ROPES, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STAIR_C, STREET } from './plan.js';
+import { BLACK, BOX, CEILINGS, CLIMBS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, OPENINGS, RED, ROPES, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STAIR_C } from './plan.js';
 import { railing } from './shaft.js';
 import { LISTS as STATIONS } from './signs.js';
 import { sideStair } from './sidestair.js';
@@ -317,26 +317,14 @@ const NOTES = ['careful', 'keepLeft'];
 
 // ---------- the ways up ----------
 
-// Which side lies what on, seen by somebody who goes up, comes from the places in plan.js.
-const HALF = { A: 1.85, C: 1.75, D: 1.85, E: 1.4, F: 1.7 };
-const ALONE = { half: STAIR_C.wide / 2, flights: [STAIR_C.first, 16, 16, 15], bar: 0x8a8f8d, glass: -1 }; // the stairs of Pintu C, no more than 16 steps in one go
+// Each leads in one piece from its mouth in the wall of the hall up into its glass house at the street: CLIMBS in plan.js.
+const way = (name, lane) => CLIMBS.find((w) => w.name === name && (!lane || w.lanes.includes(lane)));
+// Draws one of them. It is not a part of concourse(): from the street one sees down into it through its house, so it has a mesh of its own, see waysUp() in
+// src/transit/stations.js.
+export const wayOut = (tools, one) => wayUp(tools, hall, one, one === way('C', 'stairs') ? { bar: 0x8a8f8d, glass: -1 } : { notes: NOTES });
 // The far end: the corner beside the stairs of Pintu E, and the wall behind it with the lift to the street. In its bay is the shop with the tea.
 export const END = { u: -120.9, v: -3.2 }, FAR = -135.2;
 const BAY = HALL.filter(([u]) => u < FAR - 1).map(([, v]) => v); // from v to v
-
-// The mouth lies exactly in the wall of the hall, or one looks in between them: at Pintu F the places are a few centimetres off.
-function fitted(at, dir) {
-  for (const { a, b, n } of edges([HALL])) {
-    const off = (at[0] - a[0]) * n[0] + (at[1] - a[1]) * n[1], t = ((at[0] - a[0]) * (b[0] - a[0]) + (at[1] - a[1]) * (b[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1]) ** 2;
-    if (Math.abs(off) < 0.1 && t > 0 && t < 1) return { at: [at[0] - n[0] * off, at[1] - n[1] * off], dir: [-n[0], -n[1]] };
-  }
-  return { at, dir };
-}
-export const WAYS = EXITS.map(({ name, dir, foot, landing, ...lanes }) => {
-  const all = Object.entries(lanes), at = [0, 1].map((k) => all.reduce((sum, [, p]) => sum + p[k], 0) / all.length), right = ([u, v]) => (u - at[0]) * -dir[1] + (v - at[1]) * dir[0];
-  return { name, ...fitted(at, dir), half: HALF[name], lanes: all.sort((a, b) => right(a[1]) - right(b[1])).map(([lane]) => lane), rise: STREET - F, notes: NOTES, foot, ...(name !== 'C' ? {} : landing ? { ...ALONE, rest: landing[1] } : { plate: 4.6 }) };
-});
-const way = (name, lane) => WAYS.find((w) => w.name === name && (!lane || w.lanes.includes(lane)));
 
 // The way up to Pintu D stands in the hall as a plain white box. Its back lies exactly on the wall of the hall, or one looks in between them.
 const behind = (u) => { const a = HALL.findIndex(([p, q]) => p === FAR && q < -14), [[u0, v0], [u1, v1]] = [HALL[a], HALL[a + 1]]; return v0 + ((v1 - v0) * (u - u0)) / (u1 - u0); };
@@ -386,7 +374,7 @@ export const hall = {
   ] },
   ceiling: {
     color: 0x8c7e73, kind: KIND.panel, lamps, outline: ceiled(0),
-    parts: [{ ...SLATS, ring: slats }, { u0: -127.7, u1: BACK[0], v0: -14.7, v1: -11, color: 0x8c7e73, up: -0.16 }], // behind the box of Pintu D the walls of its stairs up in the street hang a little lower than the ceiling
+    parts: [{ ...SLATS, ring: slats }],
     lines: [stretch(-66, 57, BEAM[1] + 0.02, HALL_WALL - STRIP - 0.02), stretch(SLATS.u1, 50, FIELD[1] + THIN, -3.2, 0.06), stretch(-66, SLATS.u0, -10.6, -3.2), stretch(57, 71, -1, 8.6),
       stretch(-121, -67, BEAM[1] + 0.02, 4.6), stretch(FAR, -67, SECOND[1] + 0.05, BEAM[0] - 0.05), stretch(FAR, -96, -14.6, SECOND[0] - 0.05), // outside the gates towards Pavilion
       stretch(SLATS.u1, 50, BEAM_C[1] + 0.05, FIELD[0], 0.06), stretch(36, 51, -18.4 + STRIP + 0.02, BEAM_C[0] - 0.05, 0.06)], // towards Pintu C
@@ -404,7 +392,7 @@ export const hall = {
   // The red wall belongs to whoever draws the platforms: it goes from below up to this ceiling. The bay with the donuts is all drawn by the shop, the
   // side of the stairs of Pintu C by pintuc.js.
   leave: [[HALL_RED[0], UNDER, RED - 0.1, RED + 0.1], [UNDER - 0.1, STAIR_C.mouth - 0.1, RED + 0.1, STAIR_C.side + 0.1], [-65.7, -57.9, -16, SHOP.v + 0.1]],
-  gaps: WAYS.map(({ at, half }) => ({ at, half })),
+  gaps: CLIMBS.map(({ at, half }) => ({ at, half })),
 };
 
 const PILLARS = COLUMNS.hall.map((p) => (Array.isArray(p) ? p : [p, COLUMNS.v]));
@@ -419,7 +407,6 @@ export function* concourse(tools) {
   const t = { ...tools, signs: tools.rooms };
   yield* open(t, hall);
   yield* flights(t);
-  for (const w of WAYS) yield* wayUp(t, hall, w);
   stairSide(t, F, R, way('C', 'stairs'));
   for (const [i, [u, v]] of PILLARS.entries()) {
     if (i === 6) yield;
@@ -733,7 +720,7 @@ function smoke(t) {
 // Outside the gates towards Pavilion the strip runs beside the wall, 1.4 m from it, and as straight on to the far end.
 const [east, , west] = GATES.map(({ aisles }) => aisles[0]), beside = (u) => [u, -3.4 - 0.0208 * (u + 50.5)], FAR_TURN = -107.5, MAP_TURN = 43.23;
 export const STRIPS = [
-  [[-108.8, -12.5], [FAR_TURN, -12.5], beside(FAR_TURN), beside(-46.4), [-46.4, east], [-38.8, east], [-38.8, GUIDE.hall], // Pintu D, and through the gates
+  [[-108.8, -11.54], [FAR_TURN, -11.54], beside(FAR_TURN), beside(-46.4), [-46.4, east], [-38.8, east], [-38.8, GUIDE.hall], // the stairs of Pintu D, and through the gates
     [18.4, GUIDE.hall], [18.4, west], [35.2, west], [35.2, HALL_WALL - 0.96], [MAP_TURN, HALL_WALL - 0.96], [MAP_TURN, -11.5], [STAIR_C.mouth + 0.5, -11.5]], // through the others, the stairs of Pintu C
   [beside(FAR_TURN), [FAR_TURN, 4.9], [-119.5, 4.9]], // E
   [beside(-71.2), [-71.2, 7.6]], // F

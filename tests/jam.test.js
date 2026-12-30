@@ -153,10 +153,15 @@ test('under a screen, in a tunnel and on the weakest devices nothing is worked o
   assert.deepEqual(places(), was);
   assert.equal(jam.flow.clock, clock);
   game.ui.covers = false;
+  // On stairs from the street into a station one still sees and hears them.
   game.world.underground = true;
+  run(game, jam, 0.2);
+  assert.ok(jam.count > 300 && jam.loud > 0.8);
+  game.world.surface.visible = false;
   jam.update(0.04);
-  assert.equal(jam.count, 0);
+  assert.deepEqual([jam.count, jam.loud], [0, 0]);
   game.world.underground = false;
+  game.world.surface.visible = true;
   run(game, jam, 0.2);
   assert.ok(jam.count > 300, 'and outside they are there again at once');
   assert.equal(LEVELS.lowest.jam, 0);

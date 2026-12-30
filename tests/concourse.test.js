@@ -6,9 +6,9 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { DONUTS, ENDING, INSIDE, OUTSIDE, SCREENS, SIGNS, SLATS, STRIPS, TICKETS, TOILETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { DONUTS, ENDING, INSIDE, OUTSIDE, SCREENS, SIGNS, SLATS, STRIPS, TICKETS, TOILETS, boards, concourse, hall, wayOut } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
-import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SHOPS, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { CLIMBS, COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SHOPS, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { PITCH, lanesOf } from '../src/stations/hall/fittings.js';
 import { open } from '../src/stations/hall/open.js';
 import { SHOP_OPENING } from '../src/stations/hall/shops.js';
@@ -72,8 +72,13 @@ test('the stair behind the gates leads down to platform 1 over two landings, and
 
 // Where somebody gets to on the floor of the hall. shut: whether the lanes of the gates are closed.
 const reached = (from, shut) => spread(s, from, st.y + HALL, (u, v) => shut && GATES.some((g) => Math.abs(u - g.u) < 0.3 && v > g.v0 && v < g.v1));
-// Before each way up. The escalators of Pintu C stand out into the hall.
-const doorsteps = WAYS.map(({ name, at, dir, lanes, foot = 2.9 }) => { const out = 1.4 + (lanes[0] === 'stairs' ? 0 : 2.9 - foot); return [name, [at[0] - dir[0] * out, at[1] - dir[1] * out]]; });
+// Before each way up: at its stairs, or where it has none, before its escalators, which stand out into the hall.
+const doorsteps = CLIMBS.map(({ name, foot, flights: [first, ...more], spot }) => { const steps = [first, ...more].find((f) => f.kind === 'stairs'); return [name, spot(steps ? -1.4 : foot - 4.3, (steps ?? first).q)]; });
+// Everything that is drawn of it, with the ways up to the street.
+function* whole(t) {
+  yield* concourse({ ...t, rooms: t.signs });
+  for (const way of CLIMBS) yield* wayOut(t, way);
+}
 
 test('through the gates one gets to every way up, and past them to none', () => {
   const open = reached([0, 0], false), shut = reached([0, 0], true);
@@ -179,7 +184,7 @@ test('no wall and no other thing hides a sign or a picture of the hall', async (
 
 test('no two faces of the hall that look the same way lie in one plane: they would flicker', () => {
   for (const plain of [false, true]) {
-    const { b, faces, boards: put } = stage((t) => concourse({ ...t, rooms: t.signs }), { plain }), list = [];
+    const { b, faces, boards: put } = stage(whole, { plain }), list = [];
     const add = (p, what, way) => {
       const [e, f] = [p[1], p[2]].map((c) => c.map((q, i) => q - p[0][i])), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n), to = way && way[0] * n[0] + way[1] * n[1] + way[2] * n[2] < 0 ? -l : l;
       if (l > 1e-7) list.push({ p, what, n: n.map((q) => q / to) });
@@ -207,7 +212,7 @@ test('the hall is built in short steps, or the picture stands still on weak phon
   const steps = [];
   stage(function* (t) {
     let before = 0;
-    for (const step of concourse({ ...t, rooms: t.signs })) { const now = (t.b.idx.length + t.g.idx.length) / 3; steps.push(now - before); before = now; yield step; }
+    for (const step of whole(t)) { const now = (t.b.idx.length + t.g.idx.length) / 3; steps.push(now - before); before = now; yield step; }
   });
   assert.ok(steps.length > 60 && Math.max(...steps) < 1300, `${Math.max(...steps)} triangles in one step, step ${steps.indexOf(Math.max(...steps))} of ${steps.length}`);
 });
@@ -421,7 +426,7 @@ test('people stand a step before the middle of each ticket machine to buy, and a
 });
 
 test('at the far end the hall stops where one sees it stop: behind the shutter beside Pintu E and behind the lift there is no hall', () => {
-  const here = (u, v) => within([hall.outline], u, v), E = WAYS.find((w) => w.name === 'E');
+  const here = (u, v) => within([hall.outline], u, v), E = CLIMBS.find((w) => w.name === 'E');
   for (const [u, v] of [[-123, 2], [-126, -2], [-133, -2], [-137, -13], [-142, -8]]) assert.ok(!here(u, v), `${u}, ${v}`);
   for (const [u, v] of [[-119, 2], [-119, 5.5], [-122, -5], [-134, -4], [-134, -14], [-137, -8]]) assert.ok(here(u, v), `${u}, ${v}`);
   // In the film the wall with the lift stands 13 to 15 m behind the one beside the stairs, and both look straight at who comes.
@@ -440,7 +445,7 @@ test('beside the stairs of Pintu E and on the wall behind them everything has it
       if (name !== 'tea') assert.ok(here.some((w) => Math.min(w.a[1], w.b[1]) < a + 1e-6 && Math.max(w.a[1], w.b[1]) > b - 1e-6), `${name} reaches over the end of its wall`);
     });
   }
-  const E = WAYS.find((w) => w.name === 'E'), first = Math.max(...ENDING.filter((e) => e.u === E.at[0]).map((e) => e.v + e.w / 2));
+  const E = CLIMBS.find((w) => w.name === 'E'), first = Math.max(...ENDING.filter((e) => e.u === E.at[0]).map((e) => e.v + e.w / 2));
   assert.ok(first < E.at[1] - E.half - 0.1, 'beside the mouth of the stairs is some white wall');
 });
 

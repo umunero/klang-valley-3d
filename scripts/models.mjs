@@ -13,7 +13,7 @@ export function printOf(file) {
 }
 
 export function sources(root = '.') {
-  return fs.readdirSync(path.join(root, FROM)).filter((f) => /\.(py|blend)$/.test(f) && f !== 'kit.py').sort().map((f) => {
+  return fs.readdirSync(path.join(root, FROM)).filter((f) => /\.(py|blend)$/.test(f) && !f.startsWith('kit')).sort().map((f) => {
     const name = f.replace(/\.\w+$/, ''), result = path.join(root, TO, `${name}.js`);
     return { name, file: path.posix.join(root.replaceAll('\\', '/'), FROM, f), result, made: fs.existsSync(result) ? /made: '(\w+)'/.exec(fs.readFileSync(result, 'utf8'))?.[1] : null };
   });

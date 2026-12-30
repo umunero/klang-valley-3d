@@ -50,6 +50,9 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >   between the end of Lot 10 and Fahrenheit 88 there is only bare ground and grass.
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
 > - **Third answer, the same day: "mrt station is good".** So the station is right, inside too. Build nothing new there without a word of the owner.
+> - **29 December 2026: "can the 3d map enter station don't loading, i mean straight connect together, don't split".** Built: at all five Pintu one walks from the street down into the hall and back without
+>   a dark moment, [how it works](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall). Open: a look of the owner. The other stations below the ground still have that moment, see
+>   [7b](#7b-one-station-after-the-other).
 > - **On 27 December 2026 the owner asked for the pull request** that brings it into `main`, and merged it at 15:03: 69.
 > - With it came a question: "but the size, is the avatar very tall?" He is 1.69 m now, not 1.77 m. Then the owner said: **"no i think the ratio on the station should be bigger than a human"**.
 >   So everything is 1.2 times as big beside the avatar now, in the whole game. The metres of the station stay, he and the camera behind him are smaller:
@@ -76,7 +79,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:52.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 11:35.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -97,11 +100,18 @@ and the switch for notifications that stay (126), small faults of the notificati
 [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136),
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
-ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144), and
-[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146).
+ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144),
+[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146), [raised roads and footbridges that no longer end in the open](handover/ends.md) (142, with 147 and 148),
+[the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150), and [the way straight from the street into the MRT station Bukit Bintang](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall) (149).
 
-**Finished, and waiting for the owner:** raised roads and footbridges that no longer end in the open. Two sessions have joined [142](https://github.com/umunero/klang-valley-3d/pull/142) with the newest `main` ("Join 142", 29 December 2026): the leader in
-[147](https://github.com/umunero/klang-valley-3d/pull/147), [what was looked at](handover/ends.md#checked), and its own session in 142 itself, with a little more for weak devices. [148](https://github.com/umunero/klang-valley-3d/pull/148) holds both, and [the mended walk on raised stairs](#the-walk-mended): only that one has to be merged.
+**Finished, and waiting for the owner:**
+
+- [153](https://github.com/umunero/klang-valley-3d/pull/153): what the leader found and mended when they joined 149 ("Join 149", 30 December 2026). The stairs of the MRT station Bukit Bintang are about half as much to draw, no brown wall stands in the hall between Pintu D and E, and the
+  escalators have no thin lines of light. Until it is merged these three faults are online: [what was found](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026).
+- [151](https://github.com/umunero/klang-valley-3d/pull/151): nobody falls off the corners of footbridges any more, nor beside four doors of stations. Of another session; the leader has only read what it says, and not tried it yet. It clashes with 153 in two files of
+  notes only.
+- [152](https://github.com/umunero/klang-valley-3d/pull/152): the crossing in front of McDonald's at Bukit Bintang like the real one, and no kerbs on zebra crossings any more. Of another session; the leader has only read what it says, and not tried it yet. Since 149 is in
+  `main` it clashes with that in `shared/stations.js`, `src/stations/bukitbintang.js`, `src/stations/bukitbintang/street.js` and `tests/stations.test.js`, and with 151 in `src/world/roads.js`. So it has to be joined first.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -421,6 +431,9 @@ on the floor, and the guide and the lesson say one step at a time. At the other 
 
 The distance is the straight line between the two stations in the map data. How to make a new place: `docs/handover/walks.md`. Look at videos of the real way first.
 
+**Bukit Bintang is half done:** since 29 December 2026 one can walk the whole way there, from the platform of the monorail over the street down to the platforms of the MRT and back, and nothing goes dark
+([how](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall)). Open: the planner, the guide and the lesson do not lead along it yet. They still offer the button "Change to …", which jumps.
+
 **Watch out: the Ampang Line and the Sri Petaling Line share the same track** and the same platforms, from Sentul Timur to
 Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra Heights.
 
@@ -452,6 +465,10 @@ script made up; the real ones go into `shared/stations.js`.
 2. **Write one plan** with all sizes and places in one file, before anybody builds: see `plan.js` and `docs/places/bukitbintang-mrt.md` on the branch `bukitbintang-mrt`. What is not sure is marked as not sure.
 3. **Then build**, several sessions at the same time, each its own part. All take their numbers from the plan, so the parts fit.
 4. **Compare** with the film again, from the same places.
+
+**From the street straight into the hall:** at Bukit Bintang nothing goes dark on the stairs since 29 December 2026. At the other stations below the ground it still does. What it takes at each of them: the ways up
+in its plan, like `EXITS` in [bukitbintang/plan.js](../src/stations/bukitbintang/plan.js), glass houses that stand right over them, and a walk like
+[bukitbintang.js](../src/transit/walks/bukitbintang.js). The steps, the openings in the ground and what is drawn come from the [blocks for halls](../src/stations/hall/README.md#from-the-hall-up-to-the-street).
 
 Films that were found already: Bukit Bintang, MRT [1](https://www.youtube.com/watch?v=uB41XuiGTuo), [2](https://www.youtube.com/watch?v=SmSBLLaBLz0), [3](https://www.youtube.com/watch?v=xOrrJWXHXt0); from the monorail there to Pavilion [film](https://www.youtube.com/watch?v=SQXtCCmAwBY); to Sungei Wang [film](https://www.youtube.com/watch?v=FqX0vpBOwGg);
 to Mega Star Arena [film](https://www.youtube.com/watch?v=CWDzLVdmsEM); Imbi to Low Yat [film](https://www.youtube.com/watch?v=-qDWRxqcyLU); Titiwangsa [1](https://www.youtube.com/watch?v=IX4QN--wttk), [2](https://www.youtube.com/watch?v=__bU0PU6pUA);
@@ -895,7 +912,7 @@ touches the ground. He is as quick as before. How it works, what was measured an
 been left out of the tests. It is mended, with two new tests, in `main` and online since 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)): [the numbers](handover/avatar.md#his-walk-29-december-2026).
 
 **A second fault came online with 143:** when he walked down raised stairs of the map, he stayed up in the air at about every third of them, up to 11 m high. It was found while 142 was joined with the newest `main`; 142 has nothing to do with it. Mended on 30 December 2026,
-with three new tests: [what was wrong](handover/avatar.md#his-walk-29-december-2026). The mend comes into `main` together with this note ([148](https://github.com/umunero/klang-valley-3d/pull/148)).
+with three new tests: [what was wrong](handover/avatar.md#his-walk-29-december-2026). In `main` and online since 09:44 ([148](https://github.com/umunero/klang-valley-3d/pull/148)).
 
 ### The foot of ramps and footbridges: done
 
@@ -905,7 +922,7 @@ in the whole city: [handover/ramps.md](handover/ramps.md). In `main` and online 
 ### Raised ways that ended in the open: done
 
 **Some raised roads and footbridges stopped above the ground,** because the map knows no more there. The traveller walked off them, and from the side one saw a road that stops in the air. Now a rail stands there, or the way comes
-down to the ground, or it goes on to the wall of the house in front of it, in the whole city: [handover/ends.md](handover/ends.md) ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)).
+down to the ground, or it goes on to the wall of the house in front of it, in the whole city: [handover/ends.md](handover/ends.md). In `main` and online since 30 December 2026, 09:40 ([142](https://github.com/umunero/klang-valley-3d/pull/142) with [147](https://github.com/umunero/klang-valley-3d/pull/147)).
 
 ### Corners of footbridges: done
 

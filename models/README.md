@@ -62,10 +62,19 @@ The tool makes a second, lighter form by itself: without rounded edges (Bevel), 
 `tests/models.test.js` allows 10,000 triangles for one model, 65 % of them on weak devices (or 400), and 1 MB for all models together, because
 everybody has to load them. The triangles also count for the limits of the street.
 
+## Seats and cushions
+
+[`kit_cloth.py`](kit_cloth.py) is a second helper, for what is sewn and stuffed. `Pad` says the outline, the height and the seams of a cushion, `fill`
+blows it up with Blender's cloth simulation, `panels` cuts it into its cloths and `piping` sews the cords into the seams.
+[`saga-seat.py`](saga-seat.py) is the example; it takes about half a minute. Files whose name begins with `kit` are helpers, not models.
+
+A cloth with a pattern needs to know where each of its places lay before it was sewn: that is the uv layer called `cloth`, in metres. `b.face()` gets it
+as its third argument. So far only the surfaces of the cars whose parts move use it, see `src/life/cabinpaint.js`.
+
 ## When something goes wrong
 
 - **Blender was not found:** set `BLENDER` to the path of the program.
 - **"... has to begin with the name of a surface":** the name of that material is not in the list above.
 - **A test says "run npm run models":** the source is newer than what the game has.
 - **Something is black or missing:** its faces look the wrong way, see above.
-- After a change of `kit.py`: `npm run models -- all`. Only add to `kit.py`, others use what is there.
+- After a change of `kit.py` or `kit_cloth.py`: `npm run models -- all`. Only add to them, others use what is there.

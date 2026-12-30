@@ -18,7 +18,7 @@ export function look(places, { glass = false } = {}) {
     for (const mesh of [...s.outer.objects, ...s.inner.objects]) {
       const { geometry: { attributes: { position: at, aGone }, index }, material, position: o } = mesh;
       if ((material.transparent && !glass) || mesh.isInstancedMesh || mesh.geometry.isInstancedBufferGeometry) continue;
-      meshes.push({ at, index, o, first: many, both: material.side === THREE.DoubleSide, fades: aGone, below: mesh.parent === stations.deep, what: aGone ? 'a sign' : material.transparent ? 'a pane' : 'a wall or a ceiling' });
+      meshes.push({ at, index, o, first: many, both: material.side === THREE.DoubleSide, fades: aGone, below: mesh.parent === stations.deep, ways: mesh.parent === stations.ways, what: aGone ? 'a sign' : material.transparent ? 'a pane' : 'a wall or a ceiling' });
       many += index.count / 3;
     }
   }
@@ -43,8 +43,8 @@ export function look(places, { glass = false } = {}) {
     return dx * dx + dy * dy + dz * dz < far * far;
   }
 
-  // What is seen first from one place on the way to another, or null: { what, at: 0 to 1, back, below }. below: it is drawn with
-  // the rooms below the ground. Boards that are left out just now do not count. backs: also find what is not drawn, because it is looked at from behind.
+  // What is seen first from one place on the way to another, or null: { what, at: 0 to 1, back, below, ways }. below: it is drawn with
+  // the rooms below the ground. ways: with the stairs from them to the street. Boards that are left out just now do not count. backs: also find what is not drawn, because it is looked at from behind.
   function seen(x, y, z, x1, y1, z1, backs = false) {
     const dx = x1 - x, dy = y1 - y, dz = z1 - z, u = x * tx + z * tz, v = z * tx - x * tz, du = dx * tx + dz * tz, dv = dz * tx - dx * tz;
     let best = 1, found = -1, back = false;
@@ -77,7 +77,9 @@ export function look(places, { glass = false } = {}) {
         [best, found, back] = [t, i, det < 0 && !both];
       }
     }
-    return found < 0 ? null : { what: meshes[of[found]].what, at: best, back, below: meshes[of[found]].below };
+    if (found < 0) return null;
+    const { what, below, ways } = meshes[of[found]];
+    return { what, at: best, back, below, ways };
   }
   return { around, seen };
 }

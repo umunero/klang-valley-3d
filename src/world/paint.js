@@ -13,9 +13,10 @@ import { isField } from './tile.js';
 
 const HOLE = 99;
 const N = 16; // ground cells per tile
+const HEM = 0.2; // metres: so far below the ground the curtain at the edge of a tile ends where a way leads through under it
 
-// cuts: openings, as rings in metres of the tile
-export function groundMesh(tile, terrain, cuts = []) {
+// cuts: openings, as rings in metres of the tile. under: where ways lie close below the ground, in the same way.
+export function groundMesh(tile, terrain, cuts = [], under = []) {
   const step = TILE / N;
   const side = N + 1;
   const pos = new Float32Array((side * side + side * 4) * 3);
@@ -52,8 +53,9 @@ export function groundMesh(tile, terrain, cuts = []) {
     }
   }
   const mesh = { pos, dir, idx: Uint16Array.from([...idx, ...flat]), high: idx.length };
-  // The curtain has to go as well where an opening reaches over the edge of the tile.
-  return cuts.length ? seal(cutOut({ ...mesh, ways: idx.length }, cuts, { rings: cuts, top: () => Infinity }), v) : mesh;
+  // The curtain has to go as well where an opening reaches over the edge of the tile, and over a way below the ground it ends above that.
+  const open = cuts.length ? seal(cutOut({ ...mesh, ways: idx.length }, cuts, { rings: cuts, top: () => Infinity }), v) : mesh;
+  return under.length ? cutOut({ ...open, ways: open.high }, [], { rings: under, top: (x, z) => terrain.at(tile.ox + x, tile.oz + z) - HEM }) : open;
 }
 
 const path = (g, rings, k) => {

@@ -48,6 +48,8 @@ Nothing is shown before the owner has approved it: [docs/notices.md](docs/notice
 
 - At 5 of the 20 places where you change from one station to another, you walk the real way. At the other 15 the screen goes dark
   for a moment and you stand in the other station.
+- At the MRT station Bukit Bintang you walk from the street straight down into the hall. At the other stations below the ground the
+  screen goes dark for a moment on the stairs.
 - It was smooth on one Android phone, one iPhone and one Mac, with older versions. A tablet and a weak phone were never tried.
 - Shops are mostly typical ones, not the real shop of each address.
 - The goal is that all buildings and the traveller look realistic. The heights are close to the real ones now, but most fronts still have a general look.

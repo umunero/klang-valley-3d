@@ -4,11 +4,12 @@
 //   #saga or ?car=saga   starts with this car
 //   ?still               stops the clock and shows nothing but the car, for tests and films: garage.step(seconds) and garage.draw() move it by hand
 
+import { hasEngine } from '../src/life/apart.js';
 import { movingShape } from '../src/life/carparts.js';
 import { MODELS } from '../src/life/carshapes.js';
 import { el } from '../src/ui/dom.js';
 import { icon } from '../src/ui/icons.js';
-import { ALWAYS, CARS, MADE, allPhotos, drawingLink, guesses, photoLink, sizeOf } from './carfacts.js';
+import { ALWAYS, CARS, MADE, allPhotos, drawingLink, guesses, paints, photoLink, sizeOf } from './carfacts.js';
 import { asText, openMarks } from './carmarks.js';
 import Maker from './garageworker.js?worker&inline';
 import { openYard } from './yard.js';
@@ -50,6 +51,7 @@ const shapeOf = (id) => (shapes[id] ??= new Promise((done) => {
 // Buttons that stay down: on() says whether.
 let pressed = [];
 const keepDown = (b, on) => { pressed.push([b, on]); return b; };
+const flag = (text, on, set) => keepDown(button(text, () => set(!on())), on);
 function showPressed() {
   for (const [b, on] of pressed) {
     const down = !!on();
@@ -80,7 +82,7 @@ async function take(id) {
   $('wait').hidden = false;
   const shape = await shapeOf(id);
   if (now !== id) return; // another one was chosen meanwhile
-  yard.put(id, shape, MODELS[id].colors[CARS[id].first][0]);
+  yard.put(id, shape, paints(id)[CARS[id].first][1]);
   $('wait').hidden = true;
   showParts(shape);
   showPressed();
@@ -102,9 +104,10 @@ function showFacts() {
   $('facts').replaceChildren(
     el('section.name', el('h2', full(now)), el('p', c.kind)),
     el('section', { id: 'why', hidden: true }),
+    ...(yard ? [showPieces()] : []),
     el('section', el('h3', 'Compare with the real car'),
-      el('div.row', ...c.photos.map(([text, file]) => link('a.link', text, photoLink(file))), link('a.link', 'More photos', allPhotos(c))),
-      el('p.soft', 'The photos open on Wikimedia Commons, in a new tab.')),
+      el('div.row', ...(c.like ? [link('a.link', ...c.like)] : []), ...c.photos.map(([text, file]) => link('a.link', text, photoLink(file))), link('a.link', 'More photos', allPhotos(c))),
+      el('p.soft', `${c.like ? 'The first link is an article with many photos. The others' : 'The photos'} open on Wikimedia Commons, in a new tab.`)),
     el('section', el('h3', 'Look here first'), el('p.soft', MADE[how] + (yard ? ' Tap a line to see the place.' : '')), el('ul.spots', ...guesses(now).map(line))),
     el('section', el('h3', 'Not a mistake'), el('ul.points', ...[...ALWAYS.meant, ...c.meant].map((text) => el('li', text)))),
     el('section', el('h3', 'Size'),
@@ -114,7 +117,7 @@ function showFacts() {
     el('div', { id: 'parts' }),
     el('section', el('h3', 'Where it comes from'),
       el('p.soft', 'Sizes: ', ...list(c.from), '.'),
-      numbers.length ? el('p.soft', 'Shape: measured on ', ...list(numbers.map((n) => [`Getoutlines ${n}`, drawingLink(n)])), ', licence ', link('a', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), '.') : el('p.soft', 'Shape: measured on photos on Wikimedia Commons.'),
+      numbers.length ? el('p.soft', 'Shape: measured on ', ...list(numbers.map((n) => [`Getoutlines ${n}`, drawingLink(n)])), ', licence ', link('a', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), '.') : el('p.soft', `Shape: measured on photos on Wikimedia Commons${c.like ? ' and in the article above' : ''}. They were only looked at.`),
       el('p.soft', 'The model is made in code for Klang Valley 3D. Drawn with three.js, MIT licence. Font: Signika, SIL Open Font License 1.1.')),
   );
   $('facts').scrollTop = 0;
@@ -123,15 +126,14 @@ function showFacts() {
 // The real size of the model, its colours, and a button for everything that moves. All that needs the finished shape.
 function showParts(shape) {
   sizeOf(shape).forEach((v, i) => { $(`size-${i}`).textContent = mm(v); });
-  const { motion, car } = yard, { joints } = car, { colors } = car.model, w = motion.want, s = motion.state, names = CARS[now].colors;
+  const { motion, car } = yard, { joints } = car, colors = paints(now), w = motion.want, s = motion.state;
   const sides = SIDES.slice(0, joints.doors.length * 2), panes = SIDES.slice(0, joints.glass.length * 2); // a car with three doors has none at the back
-  const flag = (text, on, set) => keepDown(button(text, () => set(!on())), on);
   const flip = (text, o, k) => flag(text, () => o[k] > 0.5, (on) => { o[k] = on ? 1 : 0; });
   const all = (text, list, n) => flag(text, () => { for (let i = 0; i < n; i++) if (list[i] < 0.5) return false; return true; }, (on) => list.fill(on ? 1 : 0, 0, n));
-  const name = el('p.soft', names[colors.findIndex(([hex]) => hex === car.hex)]);
-  const paint = ([hex], i) => {
-    const b = button('', () => { yard.paint(hex); name.textContent = names[i]; }, { className: 'paint', title: names[i], style: `background: #${hex.toString(16).padStart(6, '0')}` });
-    b.setAttribute('aria-label', names[i]);
+  const name = el('p.soft', colors.find(([, hex]) => hex === car.hex)?.[0]);
+  const paint = ([title, hex]) => {
+    const b = button('', () => { yard.paint(hex); name.textContent = title; }, { className: 'paint', title, style: `background: #${hex.toString(16).padStart(6, '0')}` });
+    b.setAttribute('aria-label', title);
     return keepDown(b, () => car.hex === hex);
   };
   $('parts').replaceChildren(
@@ -144,6 +146,55 @@ function showParts(shape) {
   );
 }
 
+// ---------- taken apart ----------
+
+let pieces = [], numbers = true, piecesOf = null; // the numbers in the picture, whether one wants to see them, and the list of apart.js that they are for
+function showPieces() {
+  const how = (text, mode) => flag(text, () => yard.parts.mode === mode && !yard.parts.home, (on) => { $('hint').hidden = true; if (on) yard.apart(mode); else yard.together(); });
+  const far = el('input', { id: 'far', type: 'range', min: 0, max: 100, oninput: () => yard.far(far.value / 100) });
+  piecesOf = null;
+  return el('section', el('h3', 'Take it apart'),
+    el('div.row', how('Whole car', 'car'), hasEngine(now) && how('Engine', 'engine')),
+    el('div', { id: 'pieces', hidden: true },
+      el('label', { htmlFor: 'far' }, 'How far apart'), far,
+      el('div.row', flag('Numbers in the picture', () => numbers, (on) => { numbers = on; $('tags').hidden = !on; })),
+      el('p.soft', 'Tap a number or a name: then the part turns yellow.'),
+      el('ol', { id: 'names' })));
+}
+const pick = (i) => yard.pick(yard.parts.pick === i ? -1 : i);
+// After every picture, because a view or the round also puts the car together.
+function followPieces() {
+  const { list, now: far, want, slow } = yard.parts;
+  if (!$('pieces')) return;
+  if (piecesOf !== list) {
+    piecesOf = list;
+    pressed = pressed.filter(([b]) => b.isConnected && !$('names').contains(b));
+    $('pieces').hidden = !list.length;
+    $('names').replaceChildren(...list.map(({ name }, i) => el('li', keepDown(button([el('b', String(i + 1)), name], () => pick(i)), () => yard.parts.pick === i))));
+    $('tags').replaceChildren(...pieces = list.map((_, i) => el('span', String(i + 1))));
+  }
+  if (document.activeElement !== $('far') || slow) $('far').value = Math.round((slow ? far : want) * 100);
+}
+// The numbers go with their parts.
+function placeTags() {
+  if (!pieces.length || !numbers || piecesOf !== yard.parts.list) return;
+  const { clientWidth: w, clientHeight: h } = $('view'), { list, pick: chosen } = yard.parts;
+  for (let i = 0; i < pieces.length; i++) {
+    const tag = pieces[i], { x, y, z } = yard.spotOf(i);
+    if (tag.chosen !== (i === chosen)) { tag.chosen = i === chosen; tag.className = tag.chosen ? 'chosen' : ''; tag.textContent = tag.chosen ? `${i + 1} ${list[i].name}` : String(i + 1); }
+    const half = tag.chosen ? tag.offsetWidth / 2 + 4 : 0, high = tag.chosen ? Math.max(18, y * h - 24) : y * h; // the name stands above the thing, all of it in the picture
+    tag.at = [x * w, y * h];
+    tag.style.visibility = z < 1 ? 'visible' : 'hidden';
+    tag.style.transform = `translate(${Math.max(half, Math.min(w - half, x * w)).toFixed(1)}px, ${high.toFixed(1)}px) translate(-50%, -50%)`;
+  }
+}
+// A short tap in the picture takes the number that is nearest to it.
+function tapPieces(x, y) {
+  if (!pieces.length || !numbers) return;
+  const far = ({ at }) => Math.hypot(at[0] - x, at[1] - y), best = pieces.reduce((a, b) => (far(b) < far(a) ? b : a));
+  if (far(best) < 26) pick(pieces.indexOf(best));
+}
+
 // ---------- right or wrong ----------
 
 const drafts = {}; // what was written about a car that is not called wrong at the moment
@@ -151,8 +202,9 @@ let noteTimer = 0, noting = null; // noting: the car whose note can be written n
 
 function seenFrom() {
   if (!yard?.car) return '';
-  const { turn, up, inside } = yard.eye, angle = (v) => Math.round((v * 180) / Math.PI);
-  return `${inside ? 'inside' : yard.name || 'by hand'}, turned ${((angle(turn) % 360) + 360) % 360}°, from above ${angle(up)}°`;
+  const { turn, up, inside } = yard.eye, { mode, list, pick: chosen } = yard.parts, angle = (v) => Math.round((v * 180) / Math.PI);
+  const apart = mode ? `, ${mode} taken apart${list[chosen] ? `: ${list[chosen].name}` : ''}` : '';
+  return `${inside ? 'inside' : yard.name || 'by hand'}${apart}, turned ${((angle(turn) % 360) + 360) % 360}°, from above ${angle(up)}°`;
 }
 function say(verdict) {
   saveNote();
@@ -288,8 +340,14 @@ function start(before) {
   marks = openMarks({ ids: IDS, shelf, changed: showMarks });
   window.claude?.hot?.snapshot?.(() => { saveNote(); return { car: now, kept: latest }; });
   try {
-    yard = openYard($('view'), { still, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, each: showPressed });
-    $('view').addEventListener('pointerdown', () => { $('hint').hidden = true; });
+    yard = openYard($('view'), { still, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, each: showPressed, drawn() { followPieces(); placeTags(); } });
+    $('view').append(el('div', { id: 'tags', 'aria-hidden': 'true' }));
+    let tap = null;
+    $('view').addEventListener('pointerdown', (e) => { $('hint').hidden = true; tap = e.isPrimary ? [e.clientX, e.clientY, e.timeStamp] : null; });
+    $('view').addEventListener('pointerup', (e) => {
+      if (tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 7 && e.timeStamp - tap[2] < 500) { const r = $('view').getBoundingClientRect(); tapPieces(e.clientX - r.left, e.clientY - r.top); }
+      tap = null;
+    });
     $('hint').hidden = false;
   } catch (err) {
     console.warn('garage: no 3D', err);

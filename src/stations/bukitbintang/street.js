@@ -9,7 +9,7 @@ import { DARK, LAMP, bar as stick, lathe, rod } from './helpers.js';
 
 // Hedges between the pavement and the road, with gaps to walk through, and leaning banners behind them.
 export const HEDGES = [
-  [[-32.2, 1300.1], [-29, 1311.1]], [[-38.2, 1277.8], [-35.8, 1285.8]], [[-55.3, 1221.6], [-69.1, 1171.2]], [[-59.4, 1245.6], [-76.4, 1257.2]], [[-71, 1268.8], [-86, 1280.6]],
+  [[-32.2, 1300.1], [-29, 1311.1]], [[-38.2, 1277.8], [-35.8, 1285.8]], [[-58.92, 1208.37], [-69.1, 1171.2]], [[-59.4, 1245.6], [-76.4, 1257.2]], [[-71, 1268.8], [-86, 1280.6]],
   [[-32.6, 1212.6], [-34.5, 1203.2]], [[24.9, 1197.7], [19, 1202.4]], [[29, 1178.4], [14.6, 1190]], [[-4.4, 1220.9], [-14.6, 1228.3]], [[-15.1, 1263], [-0.1, 1312.8]],
   // Before the food houses of Lot 10 (chapter 5.9 of the handover): along the kerb, and before the houses. No banners stand there.
   // At the kerb it stops short of each painted column of the street: the road of the game is closer there than the real one.
@@ -62,8 +62,8 @@ export function* hedges(t) {
 }
 const at2 = (w, s, o) => { const [x, , z] = w.at(s, 0, o); return [x, z]; };
 
-// Railings of steel along the kerb where no hedge stands, each from one end to the other.
-export const RAILINGS = [[[9.1, 1194.5], [-5, 1205.8]], [[15.8, 1204.9], [-0.8, 1218]], [[-35.2, 1288.4], [-33, 1298]], [[-41.2, 1267], [-39.1, 1275.5]], [[-69.2, 1267.8], [-63.4, 1263.2]]];
+// Railings of steel along the kerb where no hedge stands, each from one end to the other. Along Pintu E there is none: its glass house stands right at the kerb.
+export const RAILINGS = [[[15.8, 1204.9], [-0.8, 1218]], [[-35.2, 1288.4], [-33, 1298]], [[-41.2, 1267], [-39.1, 1275.5]], [[-69.2, 1267.8], [-63.4, 1263.2]]];
 export function railings(t) {
   for (const [p, q] of RAILINGS) {
     const w = front(p, q), n = Math.max(1, Math.round(w.long / (t.plain ? 5.6 : 2.8))), foot = (s) => { const [x, , z] = w.at(s); return [x, t.ground(x, z) + 0.1, z]; };

@@ -15,10 +15,12 @@ import { glassMaterial, richMaterial } from '../world/materials.js';
 import { fixed } from '../world/shortway.js';
 import { underfoot } from '../world/underfoot.js';
 import { build as hallBelow } from '../stations/hall.js';
+import { entranceOf, holeOf, tunnelOf } from '../stations/hall/climb.js';
 import { Streets, ownOf } from '../stations/index.js';
 import { pieces } from '../stations/hall/outline.js';
 import { siteOf } from '../../shared/stations.js';
 import * as jamek from './jamekrooms.js';
+import { InView } from './inview.js';
 import { Late } from './late.js';
 import * as walks from './walks/rooms.js';
 import { doorsOf } from './network.js';
@@ -35,6 +37,9 @@ const CROWN = 6; // metres from a raised station to the closest tree: the widest
 const AHEAD = 16; // so far in front of the stairs to the street no tree stands in the way, or hides them from the street
 const ON = 1.7; // metres from the middle of a footbridge that belong to it
 const BEFORE = 7; // the same at the stations that were built after photos: their trees stay as they were approved
+const LID = 0.6; // metres: so high is what closes the openings of stairs whose station has not come yet
+const PIECE = 6; // metres, see coverHall()
+const DOWN = 60; // metres from an entrance: so far one sees from the street that its stairs lead down
 
 const C = {
   floor: 0xbdb7ab, hall: 0xc9c3b7, edge: 0x8f8b84, yellow: 0xe9b220, concrete: 0xb9b6ae, dark: 0x3c4147, steel: 0xb4bbc0, frame: 0x5d666d,
@@ -58,8 +63,10 @@ export class Stations {
     Object.assign(this, { network, world, tracks, quality, shadows: quality.shadows }, surfaces);
     this.open = resting(new THREE.Group());
     this.deep = resting(new THREE.Group());
+    this.ways = resting(new THREE.Group()); // seen from the street and from below, see waysUp()
+    this.nearStairs = false; // is somebody near stairs that lead from the street into the rooms below in one piece, or down there?
     world.surface.add(this.open);
-    world.group.add(this.deep);
+    world.group.add(this.deep, this.ways);
     this.ready = null; // makes the programs of surfaces that come later, see city.js
     this.display = new Display();
     this.led = signMaterial(this.display.map);
@@ -96,15 +103,24 @@ export class Stations {
     let r = L.long + 12;
     const ahead = siteOf(st) ? BEFORE : AHEAD;
     if (st.kind === 'under') {
-      // mouth: an entrance with its opening in the long side and a floor over the street, see bukitbintang/pintud.js.
-      s.exits = st.exits.map((e) => (e.mouth ? sideways(e, terrain) : { ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI }));
+      // Where the ways from the street down to the hall are built, the entrances know from them where they are.
+      s.exits = st.exits.map((e, i) => {
+        if (s.passage?.plan.climbs) return joined(s.passage, e, i);
+        return { ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI };
+      });
+      if (s.passage?.plan.climbs) {
+        const { climbs, hall } = s.passage.plan;
+        s.inView = new InView(st, climbs.flat());
+        this.coverHall(st, hall);
+      }
       for (const e of s.exits) {
         r = Math.max(r, Math.hypot(e.x - st.x, e.z - st.z) + 8);
         const c = Math.cos(e.a), q = Math.sin(e.a);
-        const view = ahead === AHEAD ? 6 + AHEAD : 6;
+        const view = Math.max(ahead === AHEAD ? 6 + AHEAD : 6, 4 - (e.ways?.[0].door ?? 0));
         this.tracks.keepClear(e.x - c * view, e.z - q * view, e.x + c * 5, e.z + q * 5, 8);
         if (e.mouth) this.tracks.keepClear(e.x - c * 21, e.z - q * 21, e.x + c * 14, e.z + q * 14, 10);
-        this.cutGround(e, c, q);
+        if (e.ways) this.cutWays(e, c, q);
+        else this.cutGround(e, c, q);
       }
     } else {
       const floor = st.y + L.hall.y;
@@ -162,6 +178,30 @@ export class Stations {
     this.world.solids.pits.push({ x: e.x, z: e.z, c, s: q, x0: -3.3, x1: 4.3, w: 1.6, stairs: true });
   }
 
+  // The same over stairs and escalators that go on down to the hall in one piece, see hall/climb.js. Where the ground is whole again they go on close below it. Before
+  // the stairs their glass house has a floor of its own: no pavement of the map lies on that.
+  cutWays({ x, z, ways }, c, q) {
+    const { world } = this, [{ door, w }] = ways, holes = ways.map((way) => holeOf(way));
+    const cut = ({ x0, x1, z0, z1 }, what, pit) => {
+      const m = (x0 + x1) / 2, k = (z0 + z1) / 2, wide = (z1 - z0) / 2, px = x + c * m - q * k, pz = z + q * m + c * k;
+      this.hole(px, pz, c, q, x0 - m, x1 - m, wide, what);
+      if (pit) world.solids.pits.push({ x: px, z: pz, c, s: q, x0: x0 - m, x1: x1 - m, w: wide, r: Math.hypot(x1 - m, wide), ...pit });
+    };
+    for (const hole of holes) cut(hole, world.holes, { stairs: true });
+    for (const way of ways) cut(tunnelOf(way), world.under);
+    cut({ x0: door, x1: Math.max(...holes.map((hole) => hole.x1)), z0: -w, z1: w }, world.bare, { bare: true });
+  }
+
+  // The ground has a curtain at the edges of a map tile that hangs far down. Where one sees the street and the hall below at the same time it would stand in the hall like
+  // a wall, so over that it ends below the ground too: in small pieces, for the ground is not level.
+  coverHall(st, [u0, u1, v0, v1]) {
+    const [n, m] = [u1 - u0, v1 - v0].map((long) => Math.ceil(long / PIECE)), a = (u1 - u0) / n / 2, b = (v1 - v0) / m / 2, whole = (at) => Math.floor((at - a - b) / TILE) === Math.floor((at + a + b) / TILE);
+    for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) {
+      const [x, z] = toWorld(st, u0 + a * (2 * i + 1), v0 + b * (2 * k + 1));
+      if (!whole(x) || !whole(z)) this.hole(x, z, st.tx, st.tz, -a, a, b, this.world.under);
+    }
+  }
+
   // The same in station coordinates, for stairs of a way on foot or inside a house: from u0 to u1 the ground is gone, up to
   // end nobody stands on it.
   openGround(st, u0, u1, v, w, from, end) {
@@ -208,7 +248,10 @@ export class Stations {
     }
     if (best && idle) this.begin(best, part);
     this.streets.update(x, z);
-    this.deep.visible = this.world.showDeep;
+    const { showDeep } = this.world;
+    this.deep.visible = showDeep;
+    this.nearStairs = false;
+    for (const { inner } of this.insides) if (inner?.ways) for (const w of inner.ways) if ((w.mesh.visible = showDeep || Math.hypot(w.x - x, w.z - z) < DOWN)) this.nearStairs = true;
   }
 
   begin(s, part) {
@@ -354,6 +397,7 @@ export class Stations {
     if (under) {
       yield* this.entrances(s);
       yield* underRooms(tools);
+      yield* this.waysUp(s, tools);
       if (s.own?.file.hall) yield* hallBelow({ ...tools, signs: boards, part: s.own.part, escalator, side }, s.own.file.hall);
     } else {
       yield* platformInside(tools);
@@ -393,6 +437,25 @@ export class Stations {
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over, tools.low, tools.thins, [], tools.steps));
     this.platformDoors(s, group);
     if (own !== b) this.dress(s);
+  }
+
+  // The ways between the street and a hall that are built in one piece, see hall/climb.js. From the street one sees down into them, from the hall up to the light, so
+  // each entrance has meshes of its own for them.
+  *waysUp(s, tools) {
+    const { way: draw } = roomOf(s) ?? {};
+    if (!draw) return;
+    s.inner.ways = [];
+    for (const { x, z, ways } of s.exits) {
+      yield;
+      const b = new Build(), g = new Build(), signs = new Signs(), t = { ...tools, b, g, own: b, signs, part: s.own.part };
+      b.always = 0.6;
+      b.move = g.move = tools.move;
+      for (const way of ways) yield* draw(t, way);
+      yield* this.steps(tools, b);
+      for (const mesh of [this.put(s, 'inner', yield* meshing(b, this.room), this.ways), signs.idx.length ? this.put(s, 'inner', signs.mesh(s.own.below), this.ways, false) : null, g.idx.length ? this.put(s, 'inner', yield* meshing(g, this.glass), this.ways, false) : null]) {
+        if (mesh) s.inner.ways.push({ mesh, x, z });
+      }
+    }
   }
 
   // Puts the surfaces of its own on the rooms and the platform doors of a station. Until their programs are made it has the usual ones,
@@ -781,7 +844,7 @@ export class Stations {
 
   *entrances(s) {
     const b = new Build(), g = new Build(), signs = new Signs(), boards = new Signs();
-    const walls = [], floors = [], look = s.own?.file.entrances;
+    const walls = [], floors = [], thins = [], look = s.own?.file.entrances;
     const { terrain } = this.world;
     for (const [i, e] of s.exits.entries()) {
       yield;
@@ -790,6 +853,24 @@ export class Stations {
       const at = (x, y, z) => [e.x - s.x + c * x - q * z, base + y, e.z - s.z + q * x + c * z];
       b.move = g.move = at;
       const mine = look?.[e.name] ?? look?.all, stone = look?.stone, l0 = -ENTRY.l / 2, l1 = ENTRY.l / 2, w = mine?.w ?? ENTRY.w / 2, inner = 1.36;
+      const wp = (x, z) => [e.x + c * x - q * z, e.z + q * x + c * z];
+      const build = () => {
+        const wall = (x0, z0, x1, z1, lo, hi) => walls.push(...wp(x0, z0), ...wp(x1, z1), e.y + lo, e.y + hi);
+        const hold = (x0, z0, x1, z1, lo, hi) => thins.push(...wp(x0, z0), ...wp(x1, z1), e.y + lo, e.y + hi);
+        const station = { signs, part: (name) => PART[name === 'exit' ? `exit${Math.min(3, i)}` : name] }; // the boards of the station, not those of the file
+        const floor = (p) => { const q = p.map(([x, y, z]) => [...wp(x, z), e.y + y]); for (let k = 2; k < q.length; k++) floors.push(...q[0], ...q[k - 1], ...q[k]); };
+        mine.build({ b, g, signs: boards, move: at, wall, hold, floor, exit: e.name, station, color: s.color, plain: this.quality.plain, part: s.own.part, ways: e.ways, high: (x, z) => terrain.at(...wp(x, z)) - e.y });
+      };
+      // Where the stairs go on down to the hall in one piece, the house knows from them where its openings are, see hall/climb.js.
+      if (e.ways) {
+        if (mine) build();
+        else for (const { x0, x1, z0, z1 } of e.ways.map((way) => holeOf(way, 0.3))) {
+          // The file of the station has not come yet, see late.js. Until then a slab closes them, or people would fall in.
+          b.use(0xa8a297, KIND.stone, { night: 0.5 }).box(x0, x1, -1, LID, z0, z1, 'xXYzZ');
+          for (const [a, c, d, f] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) walls.push(...wp(a, c), ...wp(d, f), e.y - 1, e.y + 2);
+        }
+        continue;
+      }
       const low = Math.min(...[[l0, w], [l0, -w], [l1, w], [l1, -w]].map(([x, z]) => terrain.at(e.x + c * x - q * z, e.z + q * x + c * z))) - e.y - 0.3;
       // The walls around the stairs, wide enough to cover the edge of the opening.
       b.use(stone ?? 0xa8a297, stone === undefined ? KIND.stone : KIND.tile, { night: 0.5, lit: stone === undefined ? 0.1 : 0.02 });
@@ -807,7 +888,6 @@ export class Stations {
       // Light at the bottom of the stairs.
       b.use(C.lamp, 0, { glow: 0.8 }).box(l1 - 2.6, l1 - 0.72, -2.1, -2.0, -0.5, 0.5);
       // Walls to bump into and the stairs to walk on.
-      const wp = (x, z) => [e.x + c * x - q * z, e.z + q * x + c * z];
       for (const k of [-1, 1]) for (const z of [inner, w]) walls.push(...wp(l0 + 1.2, k * z), ...wp(l1, k * z), e.y - 6, e.y + 3);
       walls.push(...wp(l1, -w), ...wp(l1, w), e.y - 6, e.y + 3);
       for (const k of [-1, 1]) walls.push(...wp(l0 + 1.2, k * inner), ...wp(l0 + 1.2, k * w), e.y - 1, e.y + 3);
@@ -815,10 +895,7 @@ export class Stations {
       const f4 = [[...wp(l0 + 1.1, -inner), e.y], [...wp(l0 + 1.1, inner), e.y], [...wp(l1 - 0.7, inner), e.y + deep], [...wp(l1 - 0.7, -inner), e.y + deep]];
       floors.push(...f4[0], ...f4[1], ...f4[2], ...f4[0], ...f4[2], ...f4[3]);
       if (mine) {
-        const wall = (x0, z0, x1, z1, lo, hi) => walls.push(...wp(x0, z0), ...wp(x1, z1), e.y + lo, e.y + hi);
-        const station = { signs, part: (name) => PART[name === 'exit' ? `exit${Math.min(3, i)}` : name] }; // the boards of the station, not those of the file
-        const floor = (p) => { const q = p.map(([x, y, z]) => [...wp(x, z), e.y + y]); for (let k = 2; k < q.length; k++) floors.push(...q[0], ...q[k - 1], ...q[k]); };
-        mine.build({ b, g, signs: boards, move: at, wall, floor, exit: e.name, station, color: s.color, plain: this.quality.plain, part: s.own.part, high: (x, z) => terrain.at(...wp(x, z)) - e.y });
+        build();
         continue;
       }
       // Glass box and roof.
@@ -850,7 +927,7 @@ export class Stations {
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
     const pane = this.put(s, 'inner', yield* meshing(g, this.glass), this.open, false);
     pane.renderOrder = 5;
-    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors, [], [], [], raised, steps));
+    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors, [], [], thins, raised, steps));
   }
 }
 
@@ -880,11 +957,14 @@ function offOf(st, u, v, side) {
 // A place of an entrance, x down its stairs and z to the right, in the world.
 const besides = (e, [x, z]) => [e.x + Math.cos(e.a) * x - Math.sin(e.a) * z, e.z + Math.sin(e.a) * x + Math.cos(e.a) * z];
 
-// An entrance with its opening in the long side: people come out at the foot of its steps.
-function sideways(e, terrain) {
-  const [sx, sz] = besides(e, e.mouth.foot), y = terrain.at(e.x, e.z) + e.mouth.up;
-  const way = ['front', 'inside'].map((k) => { const [x, z] = besides(e, e.mouth[k]); return { x, y, z }; });
-  return { ...e, y, sx, sz, out: e.a + Math.PI, way };
+// An entrance whose stairs go on down to the hall in one piece: those know where they are, see hall/climb.js. y is the level floor in its glass house. ways: all that
+// lead up into it. stairs: the point at the head of the one people go down. mouth: its opening is in the long side, and its floor higher than the street, see
+// bukitbintang/pintud.js: people come out at the foot of the steps there.
+function joined({ stations: [st], plan, at }, e, i) {
+  const ways = plan.climbs[i], [way] = ways, y = st.ys[0] + way.street, own = { ...e, ...entranceOf(st, way), y, ways, stairs: at.get(`o${i}k`) ?? at.get(`o${i}h`) }, { mouth } = e;
+  const [sx, sz] = besides(own, mouth?.foot ?? [way.door - 1.3, 0]);
+  const more = mouth && { way: [mouth.front, mouth.inside].map((p) => { const [x, z] = besides(own, p); return { x, y, z }; }) };
+  return { ...own, sx, sz, out: own.a + Math.PI, ...more };
 }
 
 const range = (from, to, step) => {
