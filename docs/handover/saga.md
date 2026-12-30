@@ -80,7 +80,7 @@ These are the places of the car in the city. The car of 1990 begins with the sam
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 314,945 triangles, about 6,700 of them are its driver. The limit is 330,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 378,622 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
@@ -151,6 +151,26 @@ the lower part of the doors on one photo from behind (2.6 times too bright) and 
 
 `tests/sagaouterroof.test.js`, `sagainner`, `sagawipers`, `sagamirrors`, `sagalamps`, `sagafront`, `sagacloth` and `sagaengine` hold what was measured.
 
+### Doors, petrol flap, and all that the driver moves
+
+30 December 2026. The owner sent two pictures, the end of an open door and the open petrol flap, with the words "this two need fix", and wrote while that was done: "and the odo meter also, and gear in should show what speed is it", "and hand brake etc animation", "and left light indicator, head light, wiper".
+More photos of [the same article](https://paultan.org/2023/06/23/proton-saga-1-5s-1990-restorasi-penuh-oleh-dream-street-restoration-kenangan-lalu-mengusik-jiwa/) show the ends of the doors, the petrol flap, the foot well and the instruments, so nearly all of this could be measured.
+
+| What was wrong | What it is now |
+| --- | --- |
+| **The end of an open door** was a stack of flat bands, each with its own shade | A pressed sheet: the outer skin folded over by about 1 cm, round edges, the latch in its hollow, rubber stops, screws. The board of the lining stands off it with an edge of its own. On the body the wide painted frame, one thick seal that goes around the opening, the hinges, the gold striker and the cable to the rear door |
+| **The petrol flap** was a hole with twelve corners, with a dark ring and a dark cap | A round hole with a rolled edge, a deep bowl behind it, neck and cap, and the flap with a folded rim, a stiffener with its catch, the arm on which it swings and the label |
+| **The instruments** were a picture, the odometer stood still | Needles and drums are pieces of their own. The odometer has six drums, the trip meter four: each one takes the last step of the one behind it. They begin where they stand on the photo, 001019 and 145.1 km. The lamps for the hand brake, an open door, battery, oil and both indicators light up when they should |
+| **The gear stick did not move** | It goes through the gate into each of five gears and back, with its rubber bellows. The engine turns as fast as the gear asks for, and the needles show it. On the page: the row R, N, 1 to 5 under "Engine and gears", and in words in the picture, like "Gear 3 · 52 km/h · 2,450 r/min" |
+| **Hand brake, pedals and the levers at the wheel** did not move, the pedals were three boxes | The hand brake is up while the car is parked and goes down before it pulls away. The driver's feet push the clutch and the gas. The lever on the right turns with the indicators, and its end with the head lights; the one on the left goes with the wipers |
+| The foot well was a guess | Three rubber pads with ribs, their arms, the panel below the dashboard with its two lids, the loudspeaker behind holes, the push button at the door, the handle for the bonnet, long mats with a red seam that go up under the pedals, and a heel pad |
+
+**Which lever does what** stands on the photo: indicators and head lights right, wipers left, as in Japan.
+
+**Below the car** ("the bottom part cannot show right, no sample for you to write the 3d right?"): two photos show a little of its rear end, and that was compared again: silencer, holder, pipe and mud flaps are right. For the rest a photo of such a car on a lift is needed.
+
+`tests/sagaopen.test.js` looks at the open doors and the petrol filler, `tests/carhands.test.js` tries gears, needles, counters and levers, `tests/sagaparts.test.js` where the numbers of the dials stand, `tests/shaping.test.js` that no piece of a letter turns its back.
+
 ### Taken apart
 
 The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" for this one, in 25 parts. A slider says how far, a tap on a part or its number names it and paints it yellow. Which parts there are stands in `LOOSE` in `src/life/carparts.js`, where each one goes in `src/life/apart.js`.
@@ -172,7 +192,12 @@ The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" fo
 - **The inside of the engine** (pistons, camshaft, clutch), the brakes, and what lies below the car further in than one sees from in front and from behind are how such a car is built, made without a photo.
 - **What the things below the front are for:** their places are measured, their names are not known for sure.
 - **Under the bonnet:** heights and undersides (there is one photo, from above), what lies behind the engine, the lower ends of the pipes, some colours of the leads.
-- **The cranks:** their length, their knob, 3.5 turns, and which way round.
+- **The cranks:** 3.5 turns, and which way round. Their place, their length and their knob are from a photo.
+- **The gears:** how fast the car goes in each at 1,000 turns a minute (8, 13.9, 21.1, 28.9 and 34.9 km/h, back 8.2), worked out from the ratios that such a gearbox mostly has. How long a change takes, and when the next gear comes.
+- **How far things go:** the pedals, the gear stick, the hand brake and the levers at the wheel.
+- **What holds things:** the arms of the pedals behind the panel, and the shaft of the steering wheel with its joint and its rubber boot at the floor.
+- **The petrol filler:** the cap from in front (round, with a bar to turn it) and the depth of the bowl. The photo shows it from the side.
+- **The pillar in front:** what is behind the hinges of the front door.
 - **The wipers and mirrors:** how far the arms turn (70 degrees), how deep the right axle sits, the back of the foot of a mirror.
 - **The inner roof:** the shape of the grips and of the lamp. No seams are drawn.
 - **The rear lamps:** the small fields in the front lamps and how uneven their ribs are.
@@ -186,13 +211,16 @@ All in `src/life/`. Nothing else than `carparts.js` loads `sagaparts.js`, a test
 | File | What |
 | --- | --- |
 | `sagaparts.js` | puts all together, and the ribs below the bonnet |
-| `sagaskin.js` | the outside: how the car stands, the grille, the wheel houses. It loads the next eight |
+| `sagaskin.js` | the outside: how the car stands, the grille, the wheel houses. It loads the next eight and `sagaflap.js` |
 | `sagabonnet.js`, `sagabumper.js`, `sagalamps.js`, `sagasides.js`, `sagatail.js` | the bonnet, the front bumper, the front lamps, the frames, strips and handles of the doors, and all at the back |
 | `sagatop.js`, `sagawheels.js`, `sagabelow.js` | the roof with the frames of both end windows, the wheels, and what one sees below the car |
 | `outsidepaint.js` | rubber and the silver of the wheel covers |
 | `sagaengine.js` | the engine. It loads `sagabay.js` (the room around it), `sagatanks.js` (radiator, battery, bottles, brake), `sagaleads.js` (hoses, leads, pipes) and `sagametal.js` (what all this is made of, screws and clamps) |
 | `sagaboot.js` | the boot and its lid from the inside |
-| `sagacabin.js` | floor, pillars, belts, pedals. It loads `sagaroof.js` (the inner roof), `sagamirrors.js`, `sagawipers.js`, `sagadash.js`, `sagaconsole.js`, `sagadoors.js`, `sagacranks.js`, `sagabelts.js` (those of the rear bench), `sagaseats.js` and `sagadriver.js` |
+| `sagaedge.js`, `sagaframe.js` | the ends of the open doors with the tables of their lines, and the body around them |
+| `sagaflap.js` | the petrol flap and what is behind it |
+| `sagalevers.js`, `carhands.js` | what turns inside and around what; and when: gears, pedals, needles, counters. `carhands.js` runs for all 15 cars, but only this one has the levers |
+| `sagacabin.js` | floor, pillars, belts, pedals. It loads `sagaroof.js` (the inner roof), `sagamirrors.js`, `sagawipers.js`, `sagadash.js` (with `sagadials.js`, the instruments), `sagaconsole.js`, `sagadoors.js`, `sagacranks.js`, `sagabelts.js` (those of the rear bench), `sagaseats.js` and `sagadriver.js` |
 | `sagalight.js` | how much light gets to each place inside. It knows the seats, the dashboard and the console as boxes: whoever moves one moves its box too |
 | `cabinpaint.js` | the surfaces: webbing, cloth, felt, vinyl, hard plastic, lacquer, raw metal, skin with its face, and what the mirror inside shows. See [car-paint.md](car-paint.md#cloth-felt-and-lacquer) |
 | `shaping.js` | tools for round shapes. They know nothing of the Saga, so the next car can use them |
@@ -230,6 +258,8 @@ What helped most after that:
 - **What moves has to be tried on its way**, not only open and shut: the arms of the boot lid went through the sheets beside them. A test follows them now. Whoever sets a car lower has to look at its tyres again.
 - **Paint can only be compared under the same sun.** Turn the car until the sun comes from the side from which it comes on the photo, then measure above and below.
 - **`spline`** swings too far where its points lie very unevenly.
+- **A flat piece is drawn as a fan from its first corner.** If another corner goes inwards, one part of the fan turns its back: that corner has to be the first.
+- **Light that is worked out for a box** goes wrong where a thin sheet stands before it. Ask first which places can be seen at all: painted metal behind the new carpet came through beside the brake pedal.
 - A light lining shows what a dark one hides: around the open doors its rim lay on the same line as the paint or came 0.7 mm through it, as a row of light dots. It ends 2 mm earlier now, and the seal covers
   the panel above the windows by 3 mm. A test looks along these edges.
 - The driver has to see the dials between the spokes. A test looks at them from his eye.
@@ -247,6 +277,8 @@ What helped most after that:
 - **Lamps:** the dark cap in the front lamp has a clearer outline than on the photo, the fine grid in the indicators breaks into dashes from some distances.
 - **Engine room:** the gearbox is lighter than on the photo, battery and water tank are darker, both bottles on the right stand 1 to 3 cm further in. With the bonnet half open it was not looked at.
 - **Inside:** vinyl, wheel and webbing shine less than on the photos, the lower backs of the seats are too dark. Not built: the mat over the tunnel and the lap part of the left belt. With a rear door open the end of the shelf behind the bench shows beside its cloth.
+- **Doors:** two tiny steps in the black seal behind the rear window, a slightly crumpled corner of the front door beside the mirror. Not built: the black round stop low on the pillar, and the bracket of the strap that holds the door.
+- **Driver:** his shoes have no sole and no laces.
 - **Below:** the room behind the rear bumper is darker than on the photo, the beam below the radiator lighter. Small rods in the opening of the front bumper are not built.
 - The car is 1.625 m wide over its strips, the books say 1.635 m.
 - Never seen on a real phone, and not with a real graphics chip. Drawn by the processor (640 × 400) a picture of it takes 259 ms, before the second check 205 ms. One of the Viva takes 85 ms instead of 64: trees, glass and light cost that. The page shows this car 4.9 s after its start, before 3.5 s.

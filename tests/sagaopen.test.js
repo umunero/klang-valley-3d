@@ -1,0 +1,87 @@
+// What one sees when a door or the petrol flap of the first Proton Saga from 1990 is open: src/life/sagaedge.js, sagaframe.js, sagaflap.js.
+// The owner had found flat bands at the end of a door and a hole with twelve corners. Whether it looks like the photos, only an eye can tell. This says that the hole is round, that the ends of the doors are, and that nothing has a crack.
+// Run: node --test tests/sagaopen.test.js
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { C, LACQUER } from '../src/life/cabinpaint.js';
+import { bonesOf, restPose } from '../src/life/carmoves.js';
+import { BONE, movingShape } from '../src/life/carparts.js';
+import { close, dot, first, parts } from './carlook.js';
+
+const shape = movingShape({ id: 'saga' }), { triangles } = parts(shape), of = (wanted) => ({ triangles: triangles.filter(wanted) }), lengthOf = (v) => Math.hypot(...v);
+const PETROL = [-1.282, 0.816], AT = 0.0714; // the middle of the hole in the wing, and where its edge begins to roll in
+const around = (r, n, [x, y] = PETROL) => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * r, y + Math.sin((i / n) * Math.PI * 2) * r]);
+
+test('the hole for the petrol is round, and the wing around it has no crack', () => {
+  const wing = of((t) => t.part === BONE.body && t.corners.some(({ at: [x, y, z] }) => z < 0 && Math.abs(x - PETROL[0]) < 0.35 && Math.abs(y - PETROL[1]) < 0.3)), look = ([x, y]) => first(wing, [x, y, -1.2], [0, 0, 1]);
+  const skin = (r, n) => around(r, n).map(look);
+  // Past its edge one sees paint everywhere, without a jump
+  for (const r of [0.0722, 0.075, 0.08, 0.09, 0.1]) {
+    const hits = skin(r, 720);
+    hits.forEach((hit, i) => {
+      assert.equal(hit?.what, 'body', `${r} from the middle, ${i / 2} degrees`);
+      const [far, next] = [hit.away, hits[(i + 1) % 720].away];
+      assert.ok(Math.abs(far - next) < 0.0006, `a step of ${((far - next) * 1000).toFixed(2)} mm at ${i / 2} degrees, ${r} from the middle`);
+    });
+  }
+  // Within it one looks into the bowl, all around at the same distance from the middle
+  const edge = around(1, 72, [0, 0]).map(([c, s]) => { let r = 0.074; while (look([PETROL[0] + c * r, PETROL[1] + s * r])?.what === 'body') r -= 0.0002; return r; });
+  assert.ok(Math.max(...edge) - Math.min(...edge) < 0.0007, `the hole is ${(Math.min(...edge) * 1000).toFixed(1)} to ${(Math.max(...edge) * 1000).toFixed(1)} mm big`);
+  close(Math.max(...edge), AT, 0.001, 'how big the hole is');
+});
+
+test('the petrol flap closes the hole, and swings out of it without going through the wing', () => {
+  const wing = of((t) => t.part === BONE.body && t.what === 'body' && t.corners.some(({ at: [x, y, z] }) => z < 0 && Math.abs(x - PETROL[0]) < 0.45 && Math.abs(y - PETROL[1]) < 0.3));
+  const flap = triangles.filter((t) => t.part === BONE.flap), places = [...new Map(flap.flatMap((t) => t.corners).map(({ at }) => [Array.from(at, (v) => v.toFixed(4)).join(), Array.from(at)])).values()], disc = places.filter(([x, y]) => lengthOf([x - PETROL[0], y - PETROL[1]]) < 0.067);
+  const shut = around(0.0652, 72).map(([x, y]) => first({ triangles: flap }, [x, y, -1.2], [0, 0, 1]));
+  assert.ok(shut.every((hit) => hit?.what === 'body'), 'it is painted up to its edge');
+  const wide = Math.max(...disc.map(([x, y]) => lengthOf([x - PETROL[0], y - PETROL[1]])));
+  assert.ok(AT - 0.0026 - wide > 0.0015 && AT - 0.0026 - wide < 0.0035, `the gap around it is ${((AT - 0.0026 - wide) * 1000).toFixed(1)} mm wide`);
+  let last = 0;
+  for (let t = 0.05; t <= 1.001; t += 0.05) {
+    const bones = bonesOf(shape.joints, { ...restPose(), flap: t }), [body, own] = [BONE.body, BONE.flap].map((b) => bones.subarray(b * 16, b * 16 + 16));
+    // Where the flap is now, as a place on the car
+    const there = ([x, y, z]) => { const p = [0, 1, 2].map((k) => own[k] * x + own[k + 4] * y + own[k + 8] * z + own[k + 12] - body[k + 12]); return [0, 1, 2].map((k) => body[k * 4] * p[0] + body[k * 4 + 1] * p[1] + body[k * 4 + 2] * p[2]); };
+    const now = disc.map(there), behind = now.filter((p) => { const hit = first(wing, p, [0, 0, -1]); return hit && !hit.outside && hit.away > 0.001; });
+    assert.deepEqual(behind.slice(0, 4).map((p) => p.map((v) => v.toFixed(4)).join()), [], `${Math.round(t * 100)} % open: behind the skin of the wing`);
+    const out = Math.max(...now.map((p) => -p[2]));
+    assert.ok(out > last - 0.002, 'it goes on outwards'); last = Math.max(last, out);
+  }
+  assert.ok(last > 0.86, `open it stands out to ${last.toFixed(3)}`);
+});
+
+// All pieces of a list that hang together, the biggest first
+function together(list) {
+  const up = new Map(), root = (k) => { while (up.get(k) !== k) k = up.get(k); return k; }, key = ({ at }) => Array.from(at, (v) => Math.round(v * 10000)).join(), out = new Map();
+  for (const { corners } of list) { const keys = corners.map(key); for (const k of keys) if (!up.has(k)) up.set(k, k); for (const k of keys) up.set(root(k), root(keys[0])); }
+  for (const t of list) { const k = root(key(t.corners[0])); if (!out.has(k)) out.set(k, []); out.get(k).push(t); }
+  return [...out.values()].sort((a, b) => b.length - a.length);
+}
+
+test('one thick seal goes around the opening of each door, in one piece', () => {
+  for (const s of [1, -1]) {
+    const pieces = together(triangles.filter((t) => t.part === BONE.body && t.corners[0].kind === C.hide && t.corners[0].hex === 0x0c0d0e && t.a[2] * s > 0.4 && t.a[0] > -1.2 && t.a[0] < 0.9));
+    assert.equal(pieces.length, 2, s > 0 ? 'right' : 'left');
+    for (const piece of pieces) { const [xs, ys] = [0, 1].map((k) => piece.flatMap((t) => t.corners.map((c) => c.at[k]))), size = [xs, ys].map((v) => Math.max(...v) - Math.min(...v)); assert.ok(size[0] > 0.85 && size[1] > 0.9, `${size.map((v) => v.toFixed(2))} m`); }
+  }
+});
+
+test('the end of an open door is a pressed sheet with bends, no flat wall', () => {
+  const unit = (v) => Array.from(v, (x) => x / lengthOf(v));
+  for (const [i, from, heights] of [[0, -0.6, [0.42, 0.5, 0.56, 0.72, 0.8]], [1, -0.6, [0.42, 0.5, 0.56, 0.72, 0.8]], [2, -1.5, [0.6, 0.7, 0.8]], [3, -1.5, [0.6, 0.7, 0.8]]]) {
+    const door = of((t) => t.part === BONE.door + i && t.a[0] < from + 0.8), s = i % 2 ? -1 : 1;
+    for (const y of heights) {
+      const row = [];
+      for (let z = 0.81; z > 0.685; z -= 0.001) { const hit = first(door, [from, y, z * s], [1, 0, 0]); if (hit && hit.piece.corners[0].kind === LACQUER) row.push({ z, x: from + hit.away, light: hit.u, look: unit([0, 1, 2].map((k) => hit.piece.corners.reduce((sum, c, j) => sum + unit(c.dir)[k] * hit.share[j], 0))) }); }
+      const name = `door ${i}, ${y} m up`, xs = row.map((r) => r.x);
+      assert.ok(row.length > 60, `${name}: only ${row.length} mm of painted sheet`);
+      // It begins at the edge of the door and goes in deep, to the strip on which the seal lies
+      assert.ok(Math.max(...xs) - Math.min(...xs) > 0.03, `${name}: ${((Math.max(...xs) - Math.min(...xs)) * 1000).toFixed(0)} mm deep`);
+      // It looks into many directions, and in its corners less light arrives
+      const ways = row.reduce((list, { look }) => (list.length && dot(list.at(-1), look) > 0.94 ? list : [...list, look]), []), light = row.map((r) => r.light);
+      assert.ok(ways.length >= 3, `${name}: ${ways.length} directions`);
+      assert.ok(Math.max(...light) - Math.min(...light) > 0.3, `${name}: the light is the same everywhere`);
+    }
+  }
+});

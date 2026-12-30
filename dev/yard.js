@@ -302,6 +302,8 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     if (first) Object.assign(apart, { now: calm || still ? 1 : 0, want: 1, slow: true });
     look(mode === 'engine' ? 'pieces' : 'apart');
   }
+  // In pieces it does not drive, and nobody sees a gear go in
+  const rejoin = () => { if (apart.mode) { takeOff(''); look('corner'); } };
   // All goes back to its place, then it is a whole car again.
   function together() {
     if (calm || still || apart.now < 0.01) { takeOff(''); look('corner'); } else Object.assign(apart, { want: 0, slow: true, home: true, pick: -1 });
@@ -446,7 +448,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     else if ('wasd'.includes(k) || (k === ' ' && e.target === holder)) {
       if (k !== ' ') {
         tour = round = null;
-        if (apart.mode) { takeOff(''); look('corner'); } // in pieces it does not drive
+        rejoin();
       }
       keys.add(k);
     } else return;
@@ -503,11 +505,11 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     night(on) { hours = on ? NIGHT : DAY; again(); },
     tour(on = true) { takeOff(''); round = null; tour = on ? show() : null; },
     round(on = true) { takeOff(''); tour = null; if (on) { round = circuit(); if (free && !eye.inside) look('corner'); } else round = null; }, // somebody who sits in the car stays there
-    start(on = true) { key = on; if (!on) { motion.wish = late = 0; tour = round = null; } },
+    start(on = true) { rejoin(); key = on; if (!on) { motion.wish = late = 0; tour = round = null; } },
     // The car stays where it is, on rollers, and goes up or down to this gear: 1 to 5, -1 back, 0 for none
-    gear(n) { tour = round = null; key = true; motion.wish = n; },
+    gear(n) { rejoin(); tour = round = null; key = true; motion.wish = n; },
     // The hand brake
-    hold(on = true) { motion.want.hand = on ? 1 : 0; if (on) { motion.wish = 0; tour = round = null; } },
+    hold(on = true) { rejoin(); motion.want.hand = on ? 1 : 0; if (on) { motion.wish = 0; tour = round = null; } },
     // Takes the car apart, see apart.js. far(v): so far, 0 to 1
     apart: takeOff, together,
     far(v) { Object.assign(apart, { want: v, slow: false, home: false }); },
