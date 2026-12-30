@@ -38,7 +38,7 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 
 ## How it works
 
-- **`closeEnds()` in `src/world/ends.js`** looks for the ends as soon as a tile is unpacked, at the end of `decode()` in `src/world/tile.js`. So the picture, what one bumps into and the guide all know the same.
+- **`closeEnds()` in `src/world/ends.js`** looks for the ends as soon as a tile is unpacked, at the end of `decode()` in `src/world/tile.js`. Just before it, `level()` in `src/world/levels.js` gives the roads at a few places better heights, see [tunnels.md](tunnels.md#how-it-works). So the picture, what one bumps into and the guide all know the same.
 - **What counts as open:** an end that is not at a junction, not at the border of the tile (there it goes on in the next one), and has no other way at its height, up to 60 cm beside it. A way right behind the end does not
   count, it only leads to it. Nor does what is drawn or made by hand for a station: `steel`, `made` and `meets`.
 - **What the map calls no bridge lies on the ground where it ends.** It was only too short to come down as gently as other ways do. Now it is steeper, up to what `tests/ramps.test.js` allows, and up to 1.5 m longer

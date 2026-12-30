@@ -264,18 +264,18 @@ export function closeEnds(tile, terrain = null) {
     put(e, points, last);
     e.bare = (e.bare ?? 0) | bit;
     if (stairs) e.cls = ROAD.steps;
-    lower(tile, old, e);
+    follow(tile, old, e);
   }
   return tile;
 }
 
-// The columns under a way that is lower now: they are as much shorter, and where it is too low for one there is none.
-function lower(tile, old, e) {
+// The columns under a way that is lower or higher now: they are as much shorter or longer, and where it is too low for one there is none.
+export function follow(tile, old, e) {
   const c = tile.columns, list = []; // a new list: the old one belongs to the data of the map
   for (let i = 0; i < c.length; i += 6) {
     const x = c[i] / 10, z = c[i + 1] / 10, was = heightOf(old, x, z, 0.2), is = was === null ? null : heightOf(e, x, z, 0.2);
     const by = Math.abs((was ?? 0) - 1.1 - c[i + 2] / 10) < 2 ? was - is : 0; // else it carries another way
-    if (by < 0.05) list.push(...c.slice(i, i + 6));
+    if (Math.abs(by) < 0.05) list.push(...c.slice(i, i + 6));
     else if (is >= POST) list.push(c[i], c[i + 1], Math.round(c[i + 2] - by * 10), c[i + 3], c[i + 4], c[i + 5]);
   }
   if (list.length !== c.length || list.some((v, i) => v !== c[i])) tile.columns = list;

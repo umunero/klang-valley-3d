@@ -22,6 +22,33 @@ const BLOCKED = new Set(['water', 'track', 'pitch', 'court', 'pool', 'apron', 'r
 
 export const LEAFY = 0, PALM = 1;
 
+const STRIP = 7; // numbers for each strip that keepClear() in world.js marks: its two ends, how wide it is, and how high the rails lie at its ends, if a train runs there
+
+// A street lamp: how far from its post something of it is, and from and to which height. See lamps.js, where it is drawn.
+const LAMP = [[0, 0, 7.6], [0.8, 7.7, 7.9], [1.6, 7.9, 8.15], [2.35, 7.9, 8.15]];
+const TRACK = { half: 2.4, low: -1.5, high: 5.4 }; // metres: a track with its bridge, a train on it and the wire over it, from the middle and from the rails
+
+// The street lamps, as rows of x, y, z and turn, without those that would stand in a bridge of the tracks or in the way of a train. strips: see STRIP
+export function besideTracks(lamps, strips) {
+  const stay = [];
+  for (let i = 0; i < lamps.length; i += 4) if (!inWay(lamps[i], lamps[i + 1], lamps[i + 2], lamps[i + 3], strips)) stay.push(...lamps.subarray(i, i + 4));
+  return stay.length === lamps.length ? lamps : Float32Array.from(stay);
+}
+
+function inWay(x, y, z, turn, strips) {
+  const reach = LAMP.at(-1)[0] + TRACK.half;
+  for (let i = 0; i < strips.length; i += STRIP) {
+    const ax = strips[i], az = strips[i + 1], dx = strips[i + 2] - ax, dz = strips[i + 3] - az, ay = strips[i + 5];
+    if (Number.isNaN(ay) || Math.abs(x - ax) > Math.abs(dx) + reach || Math.abs(z - az) > Math.abs(dz) + reach) continue;
+    for (const [out, from, to] of LAMP) {
+      const px = x + Math.cos(turn) * out, pz = z - Math.sin(turn) * out, f = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
+      const rails = ay + (strips[i + 6] - ay) * f;
+      if (Math.hypot(ax + dx * f - px, az + dz * f - pz) < TRACK.half && y + from < rails + TRACK.high && y + to > rails + TRACK.low) return true;
+    }
+  }
+  return false;
+}
+
 // Returns rows of x, y, z, size, turn, and a random number, for each kind of tree.
 // share.free gets the places where anything can grow.
 export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
@@ -62,7 +89,7 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
     shape(b.rings);
     g.stroke();
   }
-  if (avoid) for (let i = 0; i < avoid.length; i += 5) stroke(avoid.subarray(i, i + 4), avoid[i + 4]);
+  if (avoid) for (let i = 0; i < avoid.length; i += STRIP) stroke(avoid.subarray(i, i + 4), avoid[i + 4]);
   const plan = (share.free = g.getImageData(0, 0, SIZE, SIZE).data);
 
   let seed = (tile.tx * 7349 + tile.tz * 9151 + 77) | 0;
@@ -143,16 +170,19 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
       }
     }
   }
-  // Nothing grows on streets and paths with a roof either, below a station or through a house.
-  for (const { flags, cls, pts, width } of [...tile.roads, ...tile.beyond.roads]) if (flags & COVERED) for (let i = 2; i < pts.length; i += 2) {
-    const ax = pts[i - 2], az = pts[i - 1], dx = pts[i] - ax, dz = pts[i + 1] - az, l2 = dx * dx + dz * dz || 1, far = width / 2 + (cls >= ROAD.path ? 0.8 : ROOM);
+  // Nothing grows on streets and paths with a roof either, below a station or through a house. And nothing on the rails: now and then a tree stood in the fine line between two
+  // pieces of a track.
+  const bare = (ax, az, bx, bz, far) => {
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
     for (let j = Math.max(0, Math.floor((Math.min(az, az + dz) - far) * K)); j < SIZE && j / K < Math.max(az, az + dz) + far; j++) {
       for (let m = Math.max(0, Math.floor((Math.min(ax, ax + dx) - far) * K)); m < SIZE && m / K < Math.max(ax, ax + dx) + far; m++) {
         const x = (m + 0.5) / K - ax, z = (j + 0.5) / K - az, s = Math.max(0, Math.min(1, (x * dx + z * dz) / l2)), k = (j * SIZE + m) * 4;
         if (Math.hypot(x - dx * s, z - dz * s) < far) plan[k + 2] = plan[k + 3] = 0;
       }
     }
-  }
+  };
+  for (const { flags, cls, pts, width } of [...tile.roads, ...tile.beyond.roads]) if (flags & COVERED) for (let i = 2; i < pts.length; i += 2) bare(pts[i - 2], pts[i - 1], pts[i], pts[i + 1], width / 2 + (cls >= ROAD.path ? 0.8 : ROOM));
+  if (avoid) for (let i = 0; i < avoid.length; i += STRIP) if (!Number.isNaN(avoid[i + 5])) bare(avoid[i], avoid[i + 1], avoid[i + 2], avoid[i + 3], avoid[i + 4] / 2);
   // On a crossing that was measured stands what is seen there. Weak devices get the trees without the bushes.
   const seen = (tile.crossings ?? []).flatMap(({ trees }) => trees).filter(([x, z, , , deep]) => x >= tile.ox && z >= tile.oz && x < tile.ox + TILE && z < tile.oz + TILE && (!deep || density > 0.5));
   return out.map((l, type) => {
