@@ -131,7 +131,7 @@ test('two tracks side by side have a floor without a slit', () => {
       if (far > 7.4) continue;
       looked++;
       let v = 0.3;
-      for (const [a, b] of cut(at, ex, ez, far).filter((q) => Math.max(q[1], q[3]) < 0.7 && Math.min(q[1], q[3]) > -2.2).map((q) => [Math.min(q[0], q[2]), Math.max(q[0], q[2])]).sort((p, q) => p[0] - q[0])) {
+      for (const [a, b] of cut(at, ex, ez, far).filter((q) => Math.max(q[1], q[3]) < 1.3 && Math.min(q[1], q[3]) > -2.2).map((q) => [Math.min(q[0], q[2]), Math.max(q[0], q[2])]).sort((p, q) => p[0] - q[0])) {
         if (a > v + 0.03) break;
         v = Math.max(v, b);
       }
@@ -139,7 +139,36 @@ test('two tracks side by side have a floor without a slit', () => {
     }
   }
   assert.ok(looked > 40000, `only ${looked} places`);
-  assert.ok(open.length < 20, `${open.length} of ${looked}: ${open.slice(0, 12).join('\n')}`); // where a wall begins or ends, not longer than a metre
+  assert.deepEqual(open, []);
+});
+
+test('where the ground is open over the tracks, something of them lies there', () => {
+  const STEP = 0.25, SUNKEN = 2, low = new Squares(4, 0), open = new Map();
+  let looked = 0;
+  for (const f of new Set([...faces.cells.values()].flat())) {
+    if (Math.abs((f[3] - f[0]) * (f[8] - f[2]) - (f[6] - f[0]) * (f[5] - f[2])) < 1e-4) continue; // it stands upright
+    const up = [f[1], f[4], f[7]].map((y) => y - terrain.at(f[0], f[2]));
+    if (Math.max(...up) > -9 && Math.min(...up) < 2.8) low.add(f, [f[0], f[3], f[6]], [f[2], f[5], f[8]]);
+  }
+  const over = (f, x, z) => {
+    const side = (a, b) => (f[b] - f[a]) * (z - f[a + 2]) - (x - f[a]) * (f[b + 2] - f[a + 2]), p = side(0, 3), q = side(3, 6), r = side(6, 0);
+    return Math.min(p, q, r) >= -0.02 || Math.max(p, q, r) <= 0.02;
+  };
+  for (const [key, rings] of world.rails) for (const ring of rings) {
+    const [tx, tz] = key.split('_').map((v) => v * 1000), n = ring.length, [x0, x1, z0, z1] = [0, 0, 1, 1].map((k, i) => Math[i % 2 ? 'max' : 'min'](...ring.filter((_, m) => m % 2 === k)));
+    for (let x = Math.ceil(Math.max(0, x0) / STEP) * STEP; x < Math.min(1000, x1); x += STEP) for (let z = Math.ceil(Math.max(0, z0) / STEP) * STEP; z < Math.min(1000, z1); z += STEP) {
+      let inside = false;
+      for (let i = 0, j = n - 2; i < n; j = i, i += 2) if (ring[i + 1] > z !== ring[j + 1] > z && x < ((ring[j] - ring[i]) * (z - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]) inside = !inside;
+      if (!inside) continue;
+      looked++;
+      const [X, Z] = [x + tx, z + tz];
+      if (low.at(X, Z).some((f) => over(f, X, Z)) || rails.at(X, Z).some(([t, i]) => t.part[i - 1] === SUNKEN)) continue; // in a station half below the ground: its platforms
+      const spot = `${Math.round(X / 2) * 2}, ${Math.round(Z / 2) * 2}`;
+      open.set(spot, (open.get(spot) ?? 0) + 1);
+    }
+  }
+  assert.ok(looked > 4e6, `only ${looked} places`);
+  assert.deepEqual([...open].filter(([, many]) => many * STEP * STEP > 0.2).map(([spot, many]) => `${spot}: ${(many * STEP * STEP).toFixed(2)} square metres`), []);
 });
 
 test('in a tunnel, and in the wide hall where a train changes the track, there is a wall, a floor or a ceiling whichever way one looks', () => {

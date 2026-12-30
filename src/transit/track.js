@@ -26,6 +26,7 @@ const SLAB = 0.3, THIN = 0.1, ROOM = 3.85; // a street over a cutting: its slab,
 const OUT = 2.9, RIM = 1.05; // where such a slab comes out of the ground: its outside from the middle of a track, and the low walls on it
 const SEEN = 400; // so far into a tunnel one can see from outside, or from it to its mouth
 const BEHIND = 0.4; // the ground is open so far beyond the middle between two tracks, or a line of grass is left there
+const LIP = 2.4; // metres: so far the bed goes on beside the end of a wall
 const ASIDE = 2.75, HIGH = 4.9; // the wide hall where trains change the track: its walls from the middle of the track beside them, and its ceiling over the rails
 // What is over the rails from one point to the next, besides the sky and a tunnel
 const STREET = 1, SUNKEN = 2, HALL = 3, WIDE = 4;
@@ -374,6 +375,13 @@ export class Tracks {
     };
     const band = (g, i, a0, b0, a1, b1, color, glow) => g.quad(a0, b0, b1, a1, color, glow);
     deep.lit = 0.2;
+    // Where a wall ends, the bed goes on beside it for a bit, [from, to, side, wide]: that of the other track may begin somewhat later there. But not into the way of its trains: where
+    // that one lies much higher or lower, nobody knows here how far away it is, and the bed goes on for a narrow strip only.
+    const lips = [];
+    for (let i = Math.max(1, from - 4); i < Math.min(t.s.length - 1, to + 4) && t.l !== this.beam; i++) for (const side of [-1, 1]) {
+      const [a, b] = [this.wallAt(t, i - 1, side), this.wallAt(t, i, side)], far = t.nb[i] * side;
+      if (!a !== !b) lips.push([t.s[i] - (a ? LIP : 0), t.s[i] + (b ? LIP : 0), side, far > 0 ? Math.min(1.5, Math.max(0.1, far - 1.7 - OPEN)) : 0.7]);
+    }
     for (let i = from; i < to; i++) {
       const j = i + 1;
       if ((i - from) % 4 === 3) yield;
@@ -389,12 +397,12 @@ export class Tracks {
       const floor = DECK - (t.crossing ? (kind === 2 ? 0.01 : 0.02) : kind !== 2 && t.d ? 0.01 : 0); // where two beds lie on each other, one has to be lower
       const shared = (s) => kind !== 2 && !wall(s) && (side === s || !part); // the bed of another track lies there
       // How far the bed goes to a side: in a tube up to its wall, in a hall up to that of the hall, else under the wall beside it. Beside another track it goes on a bit beyond the
-      // middle, or up to the wall of that one, because the two do not meet exactly everywhere: through a slit one would see the sky.
+      // middle, or up to below the wall of that one, because the two do not meet exactly everywhere: through a slit one would see the sky.
       const edge = (k, s) => {
         const far = Math.sign(t.nb[i + k]) === s ? Math.abs(t.nb[i + k]) : 0;
         if (kind === 2) return tube ? BED : side === s ? far / 2 : 2.4;
         const own = kind ? 2.7 : shared(s) ? OPEN + 0.24 : OPEN;
-        return !far || wall(s) ? own : Math.max(far / 2 + 0.25, far - (kind ? WALL[1] : 2.3), side === s ? 0 : own);
+        return !far || wall(s) ? own : Math.max(far / 2 + 0.25, far - (kind ? 3.2 : 2.2), side === s ? 0 : own);
       };
       const L = [-edge(0, -1), -edge(1, -1)], R = [edge(0, 1), edge(1, 1)];
       const stones = (t.l === 1 || t.l === 2 || t.l === 6) && kind !== 2 && t.y[i] - t.ground[i] < 2.6;
@@ -403,6 +411,12 @@ export class Tracks {
       const high = t.y[i] - t.ground[i] >= 2.6, foot = kind === 0 && high ? -1.9 : -1.2;
       if (shared(1)) band(g, i, at(i, R[0], floor), at(i, R[0], foot), at(j, R[1], floor), at(j, R[1], foot), C.side);
       if (shared(-1)) band(g, i, at(i, L[0], foot), at(i, L[0], floor), at(j, L[1], foot), at(j, L[1], floor), C.side);
+      for (const [a, b, s, wide] of kind === 2 ? [] : lips) {
+        const long = t.s[j] - t.s[i], p0 = Math.max(0, (a - t.s[i]) / long), p1 = Math.min(1, (b - t.s[i]) / long), v = (kind ? 2.7 : OPEN) * s;
+        if (p0 >= p1) continue;
+        const on = (f) => (s > 0 ? [v, v + wide] : [v - wide, v]).map((w) => { const p = at(i, w, floor), q = at(j, w, floor); return p.map((c, n) => c + (q[n] - c) * f); });
+        band(g, i, ...on(p0), ...on(p1), stones ? C.stones : C.deck);
+      }
       // Rails, the slabs below them, and the metal plate that pulls Kelana Jaya trains along.
       for (const r of [-0.75, 0.75]) {
         if (!stones) {
