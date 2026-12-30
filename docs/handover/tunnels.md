@@ -5,7 +5,7 @@ tracks apart. When it was joined with the newest `main` ("Join 82", [pull reques
 
 **30 December, "Fix the tunnels"** ([pull request 157](https://github.com/umunero/klang-valley-3d/pull/157), in `main` and online since 16:29). Six old faults were still open. They are mended, and so is what was found beside them: streets with the walls of a cutting across them, trains that drove through low walls at the ends of the lines, columns on the rails, slits between two tracks.
 
-**30 December, "Fix the six places"** ([pull request 158](https://github.com/umunero/klang-valley-3d/pull/158), not in `main` yet). At six places a raised road, a stair or a path still lay in the way of a train. Now the way is free on all lines, see [below](#roads-and-stairs-in-the-way-of-a-train).
+**30 December, "Fix the six places"** ([pull request 158](https://github.com/umunero/klang-valley-3d/pull/158), in `main` and online since 17:55). At six places a raised road, a stair or a path still lay in the way of a train. Now the way is free on all lines, see [below](#roads-and-stairs-in-the-way-of-a-train).
 
 ## What it brought
 
@@ -120,7 +120,8 @@ The last two beams that hung too low over the KLIA Transit, at `-1593, 20031` an
 - **The six places,** in the cloud: pictures before and after, from the front window and from outside, and of both mouths of the new tunnel. Three rides with a moving train on "medium": out of Taman Equine through the new tunnel, with the
   monorail over Titiwangsa, and with the KLIA Transit from Putrajaya & Cyberjaya to the south. The avatar's own walk goes up the new stairs, over the bridge and back, and over the new crossing. Programs looked along all lines for roads, columns, beams,
   lamps, trees and houses in the way of a train; what they found is in the tests now. All 3,106 tests pass, `npm run check:stations` finds nothing new, and the street before Lot 10 has as many triangles as before.
-- **The online page after the merge,** on "medium" and on "lowest": KL Sentral, Pasar Seni and Ampang Park from the front window, Pasar Seni and Hang Tuah from above. All as it should be, no error.
+- **The online page after the merge,** on "medium" and on "lowest": KL Sentral, Pasar Seni and Ampang Park from the front window, Pasar Seni and Hang Tuah from above. All as it should be, no error. After 158 the same with
+  the new places: Titiwangsa, Taman Mutiara, Taman Equine, Putrajaya Sentral and Pudu from the front window, and on "medium" also Universiti, Taman Mutiara, Taman Equine, Titiwangsa and Raja Chulan from outside.
 
 **Not checked:** a real phone, and how smooth it is on a graphics chip.
 
