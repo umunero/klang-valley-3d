@@ -19,7 +19,7 @@ const LID = [
 // Below it only the edge of the wing belongs to the body, down along the lamp. All else is drawn here
 const EDGE = [crease(-1.905, 0.778), [-1.9042, 0.8275], crease(-1.8929, 0.718), [-1.877, 0.71], crease(-1.8744, 0.638), [-1.868, 0.672]];
 const FOLD = -1.7, SHUT = LID.at(-1)[0];
-export const RIBBON = [...KNOWN.saga.ribbon.filter((r) => r[0] >= FOLD), ...LID.map(([x0, y0, x1, y1, xs, ys]) => [x0, y0, x1, y1, 0.622, 0.9, xs, ys, 0]), ...EDGE.map(([x, y], i) => [SHUT - 0.001 * (i + 1), y, SHUT, y, 0.655, 0.97, x, y, 0])];
+export const RIBBON = [...KNOWN.saga.ribbon.filter((r) => r[0] >= FOLD).map((r) => (r[3] === 0.6 ? [...r.slice(0, 3), 0.5895, ...r.slice(4)] : r)), ...LID.map(([x0, y0, x1, y1, xs, ys]) => [x0, y0, x1, y1, 0.622, 0.9, xs, ys, 0]), ...EDGE.map(([x, y], i) => [SHUT - 0.001 * (i + 1), y, SHUT, y, 0.655, 0.97, x, y, 0])];
 export const OPENS = { ...KNOWN.saga.opens, lid: [KNOWN.saga.opens.lid[0], [SHUT]] };
 // The lower edge of the wing, from its corner behind the bumper to the arch of the wheel
 export const REST = [-1.305, 0.6015], HEM = [[-1.865, 0.6568], [-1.8585, 0.6385], [-1.849, 0.628], [-1.8354, 0.6247], [-1.7654, 0.6192], [-1.61, 0.6131], [-1.39, 0.6047]];

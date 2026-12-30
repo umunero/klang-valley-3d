@@ -65,12 +65,12 @@ vec3 amberInside(vec3 d, vec3 n, vec2 at_, vec2 half_, float r, float c, float s
   // Level ribs, each of them a lens. In the large lamp upright ones cross them. Behind both ends, where the screws are, it is flat, then comes a dark step down into the bowl, and deep in that is the bulb
   vec2 o = at_ + k * 0.005 + vec2(dot(d, side), d.y) / max(-dot(d, n), 0.3) * 0.03, bulb = abs(o - vec2(0.0, 0.003)) - vec2(0.0085, 0.0115);
   float u = abs(at_.x) / half_.x, high_ = wide * smoothstep(-0.8, 0.8, at_.y / half_.y), bowl_ = smoothstep(0.7, 0.68, u), step_ = bowl_ * smoothstep(0.58, 0.61, u), upright = wide * bowl_ * smoothstep(0.75, 0.45, abs(u - 0.32));
-  float lines = (1.0 + 0.18 * k.y - 0.34 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + upright * (0.14 * k.x - 0.24 * smoothstep(0.6, 1.0, abs(k.x)) * seen.x)) * (1.0 + 0.1 * seen.y);
+  float lines = (1.0 + 0.18 * k.y - 0.34 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + upright * (0.12 * k.x - 0.2 * smoothstep(0.4, 1.0, abs(k.x)) * seen.x)) * (1.0 + 0.1 * seen.y);
   lines = mix(1.0, lines, mix(1.0, 0.35, wide * (1.0 - bowl_)));
   float shade = 1.0 - wide * (0.42 * step_ + 0.3 * bowl_ * smoothstep(0.002, -0.002, max(bulb.x, bulb.y)) - 0.2 * sunny * bowl_ * smoothstep(0.004, -0.012, o.y)), hot = exp(-dot(o * vec2(0.6, 1.0), o * vec2(0.6, 1.0)) / 0.0003);
   // The glass is thick at its rim, and there darker and redder
-  vec3 rim = tone * vec3(1.0, 0.42, 1.0) * day * 0.09 + 0.03 * lampLight(reflect(d, normalize(n + vec3(0.0, sign(at_.y) * 0.5, 0.0))), c, s);
-  return mix(rim + burn * 0.1, tone * vec3(1.0, 1.0 - 0.2 * high_, 1.0) * day * (0.66 - 0.2 * high_) * shade * lines + burn * vec3(0.62, 0.42, 0.4) * (0.7 + 1.9 * hot) * lines, smoothstep(0.0042 - thin_, 0.0042 + thin_, edge_));
+  vec3 rim = tone * vec3(1.0, 0.38, 1.0) * day * 0.062 + 0.015 * lampLight(reflect(d, normalize(n + vec3(0.0, sign(at_.y) * 0.5, 0.0))), c, s);
+  return mix(rim + burn * 0.1, tone * vec3(1.0, 1.15 - 0.35 * high_, 1.0) * day * (0.76 - 0.32 * high_) * mix(1.15, 0.92, bowl_) * shade * lines + burn * vec3(0.62, 0.42, 0.4) * (0.7 + 1.9 * hot) * lines, smoothstep(-thin_, thin_, edge_ - 0.0042 - wide * (0.001 + 0.002 * smoothstep(0.5, -0.9, at_.y / half_.y))));
 }
 // What the mirror behind the clear glass shows in a direction of the car: sky, trees and ground, and the sun, which the ribs of the glass draw out to a level streak. The lamp mirrors itself as well: that makes the trees blue, and its
 // steps and walls are fields of light and dark with sharp borders
@@ -79,7 +79,7 @@ vec3 bowlLight(vec3 v, float c, float s) {
   vec3 w = vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c), far = openSky(w, 0.12), over = openSky(normalize(vec3(w.x, 0.9, w.z)), 0.3);
   float high = asin(clamp(w.y, -1.0, 1.0)) - asin(clamp(toSun.y, -1.0, 1.0)), aside = acos(clamp(dot(normalize(w.xz + 1e-4), normalize(toSun.xz + 1e-4)), -1.0, 1.0));
   float field = sin(v.y * 9.0 - v.z * 4.0 + 0.6) + 0.8 * sin(v.z * 8.0 + v.y * 5.0);
-  far = mix(far, over * 0.6, 0.6);
+  far = mix(far, over * 0.75, 0.72);
   far = mix(vec3(dot(far, vec3(0.3, 0.5, 0.2))), far, 0.6) * vec3(0.9, 1.02, 1.12) * mix(0.6, 1.0, smoothstep(-0.5, -0.35, field));
   return far + dot(over, vec3(0.3, 0.5, 0.2)) * 1.8 * smoothstep(0.8, 0.95, field) + uSunPower * sunLeft * 4.5 * exp(-high * high / 0.035 - aside * aside / 0.8);
 }
@@ -118,6 +118,9 @@ vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, 
   float deep = 0.062, gap = max(p.x - bowl.x + 0.022, 0.004), ahead = max(-d.x * sign(n.x), 0.25);
   vec3 light = vec3(0.0), edge_ = (openSky(normalize(vec3(c, 0.9, s)), 0.3) + uSunPower * sunny) * 0.62, wall_ = openSky(normalize(vec3(c, 1.3, s)), 0.3);
   wall_ = mix(vec3(dot(wall_, vec3(0.3, 0.5, 0.2))), wall_, 0.65);
+  // The cap before the bulb, its bright edge, and its shade in the bowl
+  vec2 h = q - vec2(0.0035, -0.002) + (vec2(d.z * side, d.y) + rib * 0.1) / ahead * (gap + 0.024) - mid_, kb = abs(h) - vec2(0.015 - 0.12 * max(h.y, 0.0), 0.005);
+  float cap = length(max(kb, 0.0)) + min(max(kb.x, kb.y), 0.0) - 0.014, round2 = (1.0 + 1.0 * smoothstep(0.0024, 0.0006, abs(cap + 0.0022))) * (1.0 - 0.5 * step(0.0, cap) * smoothstep(0.006, 0.0, cap));
   for (int i = 0; i < 2; i++) {
     vec2 way2 = vec2(d.z * side, d.y) + vec2((float(i) - 0.5) * blur, 0.0), v = (way2 + rib * 0.26) / ahead, at_ = q - vec2(0.0035, -0.002) + (way2 + rib * 0.1) / ahead * gap, k = abs(at_) - box + 0.012;
     float rim = length(max(k, 0.0)) + min(max(k.x, k.y), 0.0) - 0.012;
@@ -135,12 +138,8 @@ vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, 
     // On its way out the light meets a wall once more
     if (abs(hit.x + way.z / max(way.x, 0.08) * min(u, wall)) > box.x) { way.z = -way.z; one *= 0.85; }
     way.y = hit.y > mid_.y ? 1.5 * abs(way.y) + 0.14 : hit.y < -0.047 ? -way.y : way.y + 0.08;
-    // The cap before the bulb, its bright edge, and its shade in the bowl
-    vec2 h = at_ + v * 0.024 - mid_, kb = abs(h) - vec2(0.015, 0.005);
-    float cap = length(max(kb, 0.0)) + min(max(kb.x, kb.y), 0.0) - 0.014;
     if (cap < 0.0) { way = reflect(into, normalize(vec3(1.0, h.y * 25.0 + 0.65, h.x * 13.0))); way.y += 0.12; one = vec3(0.85); }
-    one *= (1.0 + 1.2 * smoothstep(0.0024, 0.0006, abs(cap + 0.0022))) * (1.0 - 0.6 * step(0.0, cap) * smoothstep(0.006, 0.0, cap));
-    one *= 1.0 + 0.9 * smoothstep(0.0014, 0.0006, abs(at_.y + 0.0445)) * step(abs(gx + 0.035), 0.06) - 0.4 * smoothstep(0.0012, 0.0004, abs(at_.y + 0.0415)) * step(abs(gx + 0.035), 0.06); // folds along its floor
+    one *= round2 * (1.0 + 0.9 * smoothstep(0.0014, 0.0006, abs(at_.y + 0.0445)) * step(abs(gx + 0.035), 0.06) - 0.4 * smoothstep(0.0012, 0.0004, abs(at_.y + 0.0415)) * step(abs(gx + 0.035), 0.06)); // folds along its floor
     vec3 seen = bowlLight(vec3(way.x, way.y, way.z * side), c, s) * one;
     light += 0.5 * mix(seen, edge_, mix(0.25, 0.95, smoothstep(0.02, 0.045, at_.y)) * smoothstep(0.0036, 0.0014, abs(rim + 0.002))); // its edge catches the light, most of all above
   }
