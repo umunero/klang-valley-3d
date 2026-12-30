@@ -21,7 +21,8 @@ For the whole map a program first asked at every 25 cm of all edges: is there a 
 at full speed.
 
 New ones are open, for example the stairs near Masjid Jamek at -1175, 1007: a rail stood across them. The other 215 are closed, nearly all of them as before: at most the map has a step of more than 45 cm between the footpath and the road.
-Only two ways are closed that were open. At -7440, -785 the map lets a footpath run up inside of a ramp, and one fell through its side there. At 1245, -8762 one could turn back around the tip between two roads, through a slit of 27 cm.
+Only two of these ways are closed that were open. At -7440, -785 the map lets a footpath run up inside of a ramp, and one fell through its side there. At 1245, -8762 one could turn back around the tip between two roads, through a slit of 27 cm.
+Along the raised roads and the stairs themselves the rails closed more than that. Most of it is open again, see [below](#open-ways-and-no-sky-below-the-rails).
 (The program also calls the footpath at -2078, 771 closed, but the avatar gets through there as before.)
 
 The price, in 144 tiles within 6 km: 0.05 % fewer triangles near by, and the same further away. A tile takes 1 to 1.5 ms longer, of about 170 ms, in the background.
@@ -99,7 +100,10 @@ The price: 10 % more walls to bump into, because on slopes they are short pieces
   -10865.1, 16236.7; -1482.2, 22503.7; -21852.7, -6723.6; -28031.5, -7282.2; -30944.6, 8450.5. The guide does not know that, `src/world/ways.js` knows no rails. Who runs down one that is 1.2 to 1.3 m lower drops on to the stairs, up to 1.4 m.
 - **Other walks along raised ways still stop,** at the same places as before: 545 of 6,390 on footpaths and stairs, 770 of 26,130 on roads. 384 of them stop at a house, 138 at the end of a way that goes on nowhere, about 530 where another raised way of the
   map is only half a metre to 3 m higher or lower, 30 at a column, 22 at a step. The other 209 were not looked at.
-- **One raised road that the other version had open is still closed:** at -10194.7, -4367.1 there is only 1.74 m of room below another road.
+- **Raised roads that 155 closed, and that are still closed or nearly closed:** at -4776, -7939 a ramp leaves a motorway 0.7 to 1.3 m below its edge. Before 155 one got down on one side of the ramp and up on the other, and fell in between. Now a wall
+  stands along that step. At 4863, 14316 one gets past only in one direction. Another program, which runs along all raised roads over their whole breadth, names three more that have become narrower with 155: -5401.5, 4765.5, 145 m from
+  Universiti; -10404.7, 1418.3, 111 m from Bandar Utama; -21923, -6754. They were narrow before, too, and runs over 12, 30 and 60 m found no difference there.
+- **One raised road that the other version had open is still closed:** at -10194.7, -4367.1 there is only 1.74 m of room below another road. It was closed before 155, too.
 - **At a bend where a raised road gets narrower** one can still look into the end of a rail from below. That was found with made-up roads, nobody has looked for it in the city.
 - **Some roads of the map lead over others that are only 1.3 to 2.5 m lower.** A road is 1.1 m thick, so nobody gets through below: -4367, 4516; -4369, 4530; -4371, 4510; -3230, 2876; -3250, 2882; -3253, 2903. It was so before.
 - **Grass at the foot of ramps:** where the land leans strongly to the side it still comes through the road at some of them. That is older. Within 8 km it is gone on 42 m² now, and new on 3 m². It would go at all of them if the corners of
@@ -113,7 +117,9 @@ The price: 10 % more walls to bump into, because on slopes they are short pieces
   Most of it also as weak devices see it, and with a look into the ends of the rails. With the code of before nine of the ten tests fail; the tenth asks whether the ways on to the roads are open.
 - Joined with `main`: all 3,073 tests, the build, and `npm run check:stations`, 175 stations: nothing new. The walks over the whole map were done again after that.
 - 21 views before and after (20 are left, for the same reason), by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/road-rails-town.json --out=check-results/road-rails.jpg`, with `--hour=23` or `--level=lowest`.
-- The open ways and the strips of sky: four more tests in the same file, with 14 of these places, made-up stairs and roads, and looks from below. With the code of before each of the four fails. Joined with `main` as it was with 158: all 3,110 tests, the build, and
+- The open ways and the strips of sky: four more tests in the same file, with 14 of these places, made-up stairs and roads, and looks from below. With the code of before each of the four fails. Joined with `main` as it was with 158: all 3,111 tests, the build, and
   `npm run check:stations`: nothing new. Walks along all raised ways of the map, falls at all rails, joints and borders of tiles, and 37,260 looks up below the rails of junctions: before and after. Pictures by day, by night and as weak devices see them:
   `node scripts/look-town.mjs scripts/views/open-ways-town.json`. In 61 views of older lists only the strips are gone, and at 312, 2972 the rail between two ramps begins a few metres later.
+- **The session that made 155 tried the open ways, too,** with its own programs, because the owner asked for it: nobody falls at the 21 places, also not on the finished page, and on the whole map there is no new place where one falls. Over the whole breadth of all
+  raised roads none is closed, 21 places are open again and 324 are wider. Three are a little narrower: -5449, -2604.7; -2907.5, 10468.2; -4224.6, 10448.8.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.

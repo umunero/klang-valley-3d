@@ -510,7 +510,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         let here = add(edgeAt(from));
         for (let k = 1; k < part.length; k++) {
           const a = part[k - 1], b = part[k], steps = Math.ceil((mid(way.s, b) - mid(way.s, a)) / 5);
-          for (let q = 1; q <= steps; q++) here = add(edgeAt(a + ((b - a) * q) / steps));
+          for (let q = 1; q <= steps; q++) here = add(edgeAt(q === steps ? b : a + ((b - a) * q) / steps)); // b itself: by rounding the last place could lie a hair beyond the end of the road
         }
         const after = to === way.n - 1 && e.tb > 0 && passes(here, e.b);
         if (after) for (let d = 3; d < e.tb + 3; d += 3) add(edgeAt(to, Math.min(d, e.tb), after));
