@@ -944,6 +944,16 @@ function spot(st, u, v, y, near = 1.3) {
   return { x, y, z, near };
 }
 
+// How far the end of a footbridge stands off the wall of a hall: metres, at a place so many metres along the wall from the middle of its door at u, v. It is one of `links` in
+// shared/stations.js. The bridges of the map come at a right angle.
+function offOf(st, u, v, side) {
+  const [x, z] = toWorld(st, u, v), ends = siteOf(st)?.links?.flatMap((l) => [[l[0], l[1]], [l.at(-1), l.at(-2)]]);
+  const [from, to] = ends?.find(([p]) => Math.hypot(p[0] - x, p[1] - z) < 0.5) ?? [];
+  if (!from) return () => 0;
+  const local = (dx, dz) => [dx * st.tx + dz * st.tz, side * (dz * st.tx - dx * st.tz)], [along, out] = local(from[0] - x, from[1] - z), [du, dv] = local(to[0] - from[0], to[1] - from[1]);
+  return (a) => out - ((a - along) * du) / dv;
+}
+
 // A place of an entrance, x down its stairs and z to the right, in the world.
 const besides = (e, [x, z]) => [e.x + Math.cos(e.a) * x - Math.sin(e.a) * z, e.z + Math.sin(e.a) * x + Math.cos(e.a) * z];
 
@@ -1899,11 +1909,19 @@ function* hallInside(t) {
     for (const a of MACHINES) for (const k of [-THICK, THICK]) t.wall(...at(a + k, GATES - HALF), ...at(a + k, GATES + HALF), y, y + 1);
     name(exits, at, axis);
   }
-  // A footbridge of the map meets the wall nearly, but not quite, at a right angle: a little floor and wall outside, so that nobody falls between them.
-  for (const { u, side, wide } of s.st.doors ?? []) {
-    const w = wide / 2, z = side < 0 ? L.v0 : L.v1, out = z + side * 0.45;
+  // A footbridge meets the wall nearly, but not quite, at a right angle: a little floor and wall outside, so that nobody falls between them. One that comes at a slant
+  // stands off at one side: they reach that far, and one sees a plate of steel there, 1 cm below both floors.
+  for (const { u, side, wide = EXIT } of raised ? bridgeDoors(s) : []) {
+    const w = wide / 2, z = side < 0 ? L.v0 : L.v1, off = offOf(s.st, u, z, side), at = (a, o) => [u + a, y - 0.012, z + side * o], far = [-w, w].map((a) => Math.max(0.45, off(a) + 0.15));
+    const out = z + side * Math.max(...far);
     t.floor([[u - w, y, z], [u - w, y, out], [u + w, y, out], [u + w, y, z]]);
-    for (const k of [-1, 1]) t.wall(u + k * w, z - side * 0.06, u + k * w, out, y - 0.4, y + 1.05);
+    for (const k of [-1, 1]) {
+      const a = k * w, under = 0.03; // so far the plate reaches below the floors
+      t.wall(u + a, z - side * 0.06, u + a, z + side * far[(k + 1) / 2], y - 0.4, y + 1.05);
+      if (off(a) < 0.1) continue;
+      const plate = [at(a, -under), at(a, off(a) + under), at((a * (off(0) + 2 * under)) / (off(0) - off(a)), -under)];
+      b.use(C.steel, KIND.steel, { night: 0.7 }).face(k * side > 0 ? plate.reverse() : plate);
+    }
   }
   // The ticket machines stand before the gates. People walk around the whole place, whatever is drawn there. The camera looks over it
   // when they turn to the stairs behind the gates, so nothing but a board that hangs freely may be higher.

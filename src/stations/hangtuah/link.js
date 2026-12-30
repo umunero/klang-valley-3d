@@ -30,10 +30,12 @@ export function* link(t) {
     b.use(0xf0f1ee, KIND.paint, { night: 0.5, lit: 0.1 });
     flat(b, [p(a, -HALF - 0.4, 2.88), p(e, -HALF - 0.4, 2.88), p(e, HALF + 0.4, 2.88), p(a, HALF + 0.4, 2.88)], [0, -1, 0]);
     for (const k of [-1, 1]) {
-      // A white panel up to the rail, then green glass up to the roof, and posts of white steel.
-      b.use(WHITE, KIND.panel, { night: 0.4 }).beam(p(a, k * HALF, 0.5), p(e, k * HALF, 0.5), 0.1, 1.0);
+      // A white panel up to the rail, then green glass up to the roof, and posts of white steel. The link comes to the door of the hall at a slant, 8 degrees: both sides begin
+      // at the wall of the hall.
+      const from = i === 1 ? -0.04 - 0.14 * k * HALF : a;
+      b.use(WHITE, KIND.panel, { night: 0.4 }).beam(p(from, k * HALF, 0.5), p(e, k * HALF, 0.5), 0.1, 1.0);
       g.use(GREEN, KIND.glass, { glow: 0.04 });
-      flat(g, [p(a, k * HALF, 1.0), p(e, k * HALF, 1.0), p(e, k * HALF, 2.9), p(a, k * HALF, 2.9)], UP);
+      flat(g, [p(from, k * HALF, 1.0), p(e, k * HALF, 1.0), p(e, k * HALF, 2.9), p(from, k * HALF, 2.9)], UP);
       b.use(WHITE, KIND.paint, { night: 0.45 });
       for (let s = a + 0.3; s < e; s += plain ? 7 : 3.5) b.beam(p(s, k * HALF, 0.05), p(s, k * HALF, 2.95), 0.12, 0.14);
     }

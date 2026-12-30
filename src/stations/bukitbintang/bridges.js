@@ -85,8 +85,9 @@ const by = (name) => BRIDGES.find((q) => q.name === name);
 // Columns the map does not have: [x, z, thickness, colour].
 // The one in the planted strip is where it was measured (0.3, 1347.7) since the road of the Lot 10 side lies where it really is (shared/stations.js, `roads`).
 export const PIERS = [[-20.2, 1338.8, 0.34, 0x414f7c], [0.3, 1347.7, 0.45, 0xb9b6ae], [19.6, 1339.85, 0.45, 0xc9c7c0]];
-// From the end of a rail to the wall of the station: [x, z], [x, z], metres above the ground.
-const GAPS = [[[-14.12, 1326.61], [-14.22, 1326.3], 6.35], [[-13.36, 1329.05], [-13.26, 1329.36], 6.35], [[3.2, 1321.56], [2.1, 1321.5], 6.5]];
+// From the end of a rail to the wall of the station: [x, z], [x, z], metres above the ground. The last two close the west end of the wide bridge, on both sides of the way that goes on
+// from it: from its rail to that of the next bridge.
+const GAPS = [[[-14.12, 1326.61], [-14.22, 1326.3], 6.35], [[-13.36, 1329.05], [-13.26, 1329.36], 6.35], [[3.2, 1321.56], [2.1, 1321.5], 6.5], [[10.15, 1310.67], [9.93, 1308.71], 6.4], [[8.03, 1304.62], [7.67, 1307.23], 6.4]];
 
 const LOOKS = {
   lot10: { half: 1.32, floor: 0xa89f90, steel: 0xcdbfae, girder: 0xcdbfae, below: 0x6d6b72, every: 2 },
@@ -373,6 +374,7 @@ const ROOFS = {
         const low = [p(run[0], o, 0), p(run[1], o, 0), p(run[1], o, 0.95), p(run[0], o, 0.95)];
         flat(b, low, [w.out[0] * k, 0, w.out[2] * k]);
         flat(b, low, [-w.out[0] * k, 0, -w.out[2] * k]);
+        t.wall(low[0][0], low[0][2], low[1][0], low[1][2], low[0][1] - 0.5, low[0][1] + 1.1); // the wall of the map ends before it, where the narrow bridge joins
       }
     }
   },
@@ -486,6 +488,7 @@ function ends(t) {
     boardAcross(o, 'lot10Welcome', 0.42, 3.04, 0, 3.4, 0.42, 1);
     // The roller shutter of the opening into Lot 10, rolled up under the lintel: a grey drum as wide as the way.
     b.use(0x9aa0a5, KIND.louver, { night: 0.5 }).box(0.4, 0.72, 2.64, 3.0, 0.1 - wide, wide - 0.1, 'xXyzZ');
+    o.wall(0.2, -wide - 0.3, 0.2, wide + 0.3, -0.5, 3.5);
   });
 }
 
@@ -550,7 +553,7 @@ export function* bridgeRails(t) {
     const y = t.ground(x, z), w = r * 0.9;
     for (const [i, j, m, n] of [[-w, -w, w, -w], [w, -w, w, w], [w, w, -w, w], [-w, w, -w, -w]]) t.wall(x + i, z + j, x + m, z + n, y - 0.4, y + 5);
   }
-  // The bridges meet the hall of the station at an angle. A short rail closes the gap beside each door.
+  // The bridges meet the hall of the station, and the wide one the next bridge, at an angle. Short rails close the gaps.
   for (const [[ax, az], [cx, cz], up] of GAPS) {
     const y = t.ground(ax, az) + up, at = (q, h) => [q[0], y + h, q[1]];
     t.wall(ax, az, cx, cz, y - 0.5, y + 1.1);

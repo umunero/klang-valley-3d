@@ -187,8 +187,8 @@ What stays:
 - At the foot of a real stair he still dips by about 10 cm now and then, in 2 of 42 starts. On the made-up stair of the tests he does not. Why is not known yet.
 - The leader looked at it once more, in the running city (30 December 2026): down all 164 raised stairs from -3000 to 3000 in both directions, walking and running, his hips are never wrong for more than half a second in 278 ways. With the walk
   of 143 and 145 it was 27 of 74 ways down 40 of these stairs. The leader's own checks of that walk had only looked whether he sinks, not whether he stays up. On the online page he walks on the steps, too, on "medium" and on "lowest".
-- The high step at the head of many raised stairs of the map is in the streets, not in the walk: at 161 of those 361 stairs it is more than 45 cm. He goes down it with one deep bend of the knees. It belongs to the corners of footbridges,
-  [job 16](../NEXT.md#16-faults-in-the-streets-of-the-whole-city).
+- The high step at the head of many raised stairs of the map is in the streets, not in the walk: at 161 of those 361 stairs it is more than 45 cm. He goes down it with one deep bend of the knees. With the [corners of footbridges](corners.md) there are fewer than half
+  as many: [what is left](ends.md#what-is-left).
 - When he comes to a wall or a rail, a shoe is in it for about half a second, up to 30 cm deep. When he goes on pushing, it is not.
 - At a walk he goes up and down by 8.6 cm (as a man of 1.77 m). Real people do so by about 7 to 8 cm with such long steps. That is worked out from the length of their legs, not looked up.
 - He goes up a stair as quickly as on level ground, so he takes two steps at a time also when he walks. Slower would look more like a real person, but it would change how one plays: a question for the owner.

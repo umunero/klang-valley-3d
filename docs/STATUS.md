@@ -14,8 +14,12 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 five Pintu the stairs and escalators go on in one piece from the glass house in the street down to the hall, and back up. Nothing goes dark, and from the stairs one sees both. Three glass houses moved by 0.4 to
 1.9 m for that. The other stations below the ground still have the dark moment at their stairs. How it works, and what is a guess:
 [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall).
-The leader tested it on 30 December 2026 ("Join 149") and mended three things (not in `main` yet, [153](https://github.com/umunero/klang-valley-3d/pull/153)): the stairs were up to three times as much to draw, a brown wall stood in the hall between
+The leader tested it on 30 December 2026 ("Join 149") and mended three things (in `main` since 11:36, [153](https://github.com/umunero/klang-valley-3d/pull/153)): the stairs were up to three times as much to draw, a brown wall stood in the hall between
 Pintu D and E, and the escalators had thin lines of light. [The numbers](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026)
+
+**New: the crossing in front of McDonald's at Bukit Bintang is like the real one** (29 December 2026, "look at real crossing road"; in `main` and online since 30 December, 11:53, [152](https://github.com/umunero/klang-valley-3d/pull/152)). Its streets, kerbs, islands, yellow bars and the
+paint on the ground are measured in three photos from above. At all other zebra crossings no kerb lies across the street any more, and the stripes lie on the street only. What is still missing there, like the terrace of McDonald's:
+[handover/bukitbintang.md](handover/bukitbintang.md#121-the-crossing-measured-on-29-december-2026).
 
 **New: roads with jams and accidents on the map** (28 December 2026, "show roads in-game", "then simulate on the map for the traffic jam"). The map has a fourth tab, "Traffic". **Jams** lets a
 working day pass on 22 roads, simulated and marked as such: free in the night, redder and slower in the morning and in the evening. **Accidents** shows 38 roads and places that lists of the police and
@@ -92,6 +96,12 @@ walked up and down six stairs at stations, and mended small bright dots on the r
 
 **New: no raised road and no footbridge ends in the open** (29 December 2026; in `main` and online since 30 December, 09:40, [142](https://github.com/umunero/klang-valley-3d/pull/142) with [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground, because the map knows no more there, and the traveller walked off them. Now a rail stands across,
 or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. Not checked: a real phone, and how smooth it is. [handover/ends.md](handover/ends.md)
+
+**Finished, not in `main` yet: nobody falls off the corners of footbridges** (30 December 2026; [154](https://github.com/umunero/klang-valley-3d/pull/154), which holds [151](https://github.com/umunero/klang-valley-3d/pull/151)). Where raised stairs met a footbridge at a bend, the outside of the corner had
+neither floor nor rail. Now both go around every corner, in the whole city. Before, one fell at 1,407 corners. One is left that people get to, beside a raised road for cars: those roads still have gaps in their rails at 21 places. The slits beside the doors of Abdullah Hukum, Hang Tuah
+and the KL Monorail station Bukit Bintang are closed, too, with small rails, plates and panels that the owner has not seen yet.
+The leader joined it with the newest `main` and tested it on 30 December 2026 ("Join 151"): of 5,599 walks at random on the footbridges of the whole map 635 went off one before, now 2. One thing was mended: whoever jumped on to a ticket
+gate could not walk out of it any more, only jump. Not checked: a real phone, and how smooth it is. [handover/corners.md](handover/corners.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
@@ -213,7 +223,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 3,035 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 3,063 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.

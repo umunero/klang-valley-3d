@@ -71,7 +71,7 @@ Nearly all of it is in `src/world/roads.js`.
   the last one is close to a station, 160 m from Imbi, and other stairs are 40 m away. All others are over 350 m from one.
 - **At Titiwangsa** a column of the station stands at the foot of the stairs at -1820, -1698. One still gets up beside it.
 - **At Putra Permai** the map lifts a covered path to 4 m, and it runs into the side of the station's own stairs at -5650, 19334. That is older. The stairs of the station are free.
-- **Raised ways that ended in the open** are closed since then, in the whole city: [ends.md](ends.md).
+- **Raised ways that ended in the open,** and the outside of corners where stairs meet a footbridge, are closed since then, in the whole city: [ends.md](ends.md) and [corners.md](corners.md).
 - **Where two ways of a footbridge meet** a shoe can still be some centimetres in the floor or over it, and at 28 places a small piece between them has no floor. At 45 places a footpath of the map lies in a ramp or in
   another way, and the underside of that one is above its floor. That is older, too.
 
