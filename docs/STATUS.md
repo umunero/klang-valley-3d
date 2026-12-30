@@ -94,8 +94,12 @@ walked up and down six stairs at stations, and mended small bright dots on the r
 or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. Not checked: a real phone, and how smooth it is. [handover/ends.md](handover/ends.md)
 
 **Finished, not in `main` yet: nobody falls off the corners of footbridges** (30 December 2026; [151](https://github.com/umunero/klang-valley-3d/pull/151)). Where raised stairs met a footbridge at a bend, the outside of the corner had
-neither floor nor rail. Now both go around every corner, in the whole city. Before, one fell at 1,407 corners. One is left that people get to, beside a raised road for cars: those roads still have gaps in their rails at 21 places. The slits beside the doors of Abdullah Hukum, Hang Tuah
+neither floor nor rail. Now both go around every corner, in the whole city. Before, one fell at 1,407 corners. The slits beside the doors of Abdullah Hukum, Hang Tuah
 and the KL Monorail station Bukit Bintang are closed, too, with small rails, plates and panels that the owner has not seen yet. Not checked: a real phone, and how smooth it is. [handover/corners.md](handover/corners.md)
+
+**Finished, not in `main` yet: nobody falls off raised roads for cars where a footpath comes on to them** (30 December 2026; branch `claude/adoring-ramanujan-d0qxvh`, on top of [151](https://github.com/umunero/klang-valley-3d/pull/151)). Their rails had gaps at 21 known places.
+Now they are closed there, and the ways on to the roads are still open. In the whole city one could fall off a raised road at 1,114 places, now at 12, none of them within 4 km of the centre. Not checked: a real phone, and how smooth it is.
+[handover/road-rails.md](handover/road-rails.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
