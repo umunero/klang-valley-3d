@@ -50,7 +50,7 @@ All of it is in `src/world/roads.js`, if nothing else is said.
 
 ## Open ways, and no sky below the rails
 
-"Ways and sky strips", 30 December 2026. Not in `main` yet: it is on the branch `claude/laughing-hopper-424ok7`, joined with `main` as it was with [158](https://github.com/umunero/klang-valley-3d/pull/158).
+"Ways and sky strips", 30 December 2026. It is pull request [160](https://github.com/umunero/klang-valley-3d/pull/160), not in `main` yet, and joined with `main` as it was with [158](https://github.com/umunero/klang-valley-3d/pull/158).
 
 | Whole map | Before | Now |
 | --- | ---: | ---: |
