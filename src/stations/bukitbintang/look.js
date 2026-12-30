@@ -6,10 +6,11 @@
 //
 // Every place has a file of its own in this folder, and this file puts them together:
 //   lot10.js  sungeiwang.js  fahrenheit.js  starhill.js  pavilion.js  crossing.js  (the houses)
-//   track.js (along the monorail)  street.js (hedges, railings, lamps, Jalan Alor)  helpers.js (what they share)  bridges.js  pictures.js
+//   corners.js (what stands on the corners and islands of the crossing)  track.js (along the monorail)  street.js (hedges, railings, lamps, Jalan Alor)
+//   helpers.js (what they share)  bridges.js  pictures.js. The crossing itself, its kerbs and its paint: shared/crossing.js
 
 import { PICTURES as AT_BRIDGES } from './bridges.js';
-import { PICTURES as AT_CROSSING, plaza, redTower, wolo, yayasan, zones } from './crossing.js';
+import { PICTURES as AT_CROSSING, plaza, redTower, wolo, yayasan } from './crossing.js';
 import { PICTURES as AT_FAHRENHEIT, fahrenheit, fahrenheitNear } from './fahrenheit.js';
 import { PICTURES as AT_LOT10, lot10 } from './lot10.js';
 import { PICTURES as AT_PAVILION, pavilion, pavilionNear } from './pavilion.js';
@@ -21,7 +22,8 @@ import { ribbons } from './track.js';
 export const FRONTS = { ...AT_LOT10, ...AT_SUNGEI, ...AT_FAHRENHEIT, ...AT_STARHILL, ...AT_PAVILION, ...AT_CROSSING, ...AT_BRIDGES };
 
 export { screen } from './helpers.js';
-export { ZONES, LIGHTS, lights } from './crossing.js';
+export { LIGHTS, lights } from './crossing.js';
+export { FANS, GATE, STUBS, TUBS, corners } from './corners.js';
 export { CORNER_FOOT, POSTS, ROYAL, WAVES, cube, lot10Near } from './lot10.js';
 export { crystalFountain } from './pavilion.js';
 export { fahrenheitNear, pavilionNear };
@@ -49,6 +51,4 @@ export function* fronts(t, street) {
   redTower(t, street);
   yield;
   ribbons(t);
-  yield;
-  zones(t);
 }

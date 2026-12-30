@@ -7,21 +7,29 @@ import { DARK, LAMP, bar as stick, lathe, rod } from './helpers.js';
 
 // ---------- on the pavement ----------
 
-// Hedges between the pavement and the road, with gaps to walk through, and leaning banners behind them.
+const FLAGS = [0xf2f2f0, 0xb01f6e, 0xf2f2f0, 0xd8232f, 0xf2f2f0, 0x5a2a86], WHITE_BLUE = [0xf2f2f0, 0x3b8ecb]; // colours of the banners. Around the crossing: white and blue
+// Hedges between the pavement and the road, with gaps to walk through, and leaning banners behind them: of these colours, or none.
 export const HEDGES = [
-  [[-32.2, 1300.1], [-29, 1311.1]], [[-38.2, 1277.8], [-35.8, 1285.8]], [[-58.92, 1208.37], [-69.1, 1171.2]], [[-59.4, 1245.6], [-76.4, 1257.2]], [[-71, 1268.8], [-86, 1280.6]],
-  [[-32.6, 1212.6], [-34.5, 1203.2]], [[24.9, 1197.7], [19, 1202.4]], [[29, 1178.4], [14.6, 1190]], [[-4.4, 1220.9], [-14.6, 1228.3]], [[-15.1, 1263], [-0.1, 1312.8]],
+  [[-32.2, 1300.1], [-29, 1311.1]], [[-38.2, 1277.8], [-35.8, 1285.8]], [[-64.2, 1189.2], [-69.1, 1171.2]], [[-70.6, 1269.9], [-86, 1280.55]],
+  [[24.9, 1197.7], [19, 1202.4]], [[29, 1178.4], [14.6, 1190]], [[-4.4, 1220.9], [-14.6, 1228.3]], [[-14.7, 1263], [-0.1, 1312.8]],
+  // Around the crossing they stand 0.75 m behind the kerbs of shared/crossing.js, as in the photos that docs/places/bukitbintang.md names: in front of McDonald's on
+  // Jalan Sultan Ismail and on Jalan Bukit Bintang, of Plaza Redland, WOLO and Lot 10.
+  [[-49.1, 1225.7], [-51.3, 1219.45], false], [[-51.3, 1219.45], [-55, 1208.85], false], [[-55, 1208.85], [-58.2, 1198.9], false], [[-58.2, 1198.9], [-60.85, 1190.6], false],
+  [[-54.4, 1241.3], [-61.5, 1247.25], WHITE_BLUE], [[-61.5, 1247.25], [-66, 1251], WHITE_BLUE], [[-67.6, 1252.35], [-72.9, 1256.8], WHITE_BLUE],
+  [[-67.8, 1267.95], [-63.5, 1265.35], WHITE_BLUE], [[-62.5, 1264.85], [-58.5, 1263.55], WHITE_BLUE], [[-42.75, 1263.85], [-40, 1264.6], false], [[-39.35, 1265.15], [-38.5, 1266.6], false],
+  [[-32.1, 1192.9], [-30.8, 1195.4], false], [[-30.8, 1195.4], [-28.4, 1199.1], false], [[-21.6, 1241.4], [-18.6, 1250.6], false], [[-18.6, 1250.6], [-15.4, 1261.5], false],
+  // The low ones on the strip south of it, behind the place where people wait
+  [[-30.3, 1250], [-25.6, 1265], false], [[-29.9, 1249.1], [-28.5, 1248.3], false], [[-26.3, 1252.8], [-24, 1259.8], false],
   // Before the food houses of Lot 10 (chapter 5.9 of the handover): along the kerb, and before the houses. No banners stand there.
   // At the kerb it stops short of each painted column of the street: the road of the game is closer there than the real one.
   [[10.6, 1347.2], [12.2, 1352.8], false], [[13.5, 1357], [14.1, 1358.6], false], [[15, 1361.8], [15.8, 1364], false], [[16.6, 1367.2], [17.4, 1369.6], false],
   [[17.7, 1345.3], [17.45, 1346.35], false], [[17.5, 1357.6], [19.1, 1361.1], false], [[19.5, 1363], [21.8, 1371], false], [[21.8, 1371], [24.3, 1376], false],
 ];
 // Every piece of hedge as [from, to], long is its length in metres.
-export const hedgePieces = () => HEDGES.flatMap(([p, q, flags = true]) => {
+export const hedgePieces = () => HEDGES.flatMap(([p, q, flags = FLAGS]) => {
   const w = front(p, q), n = Math.max(1, Math.round((w.long + 2.6) / 13)), long = (w.long - 2.6 * (n - 1)) / n, at = (s) => { const [x, , z] = w.at(s); return [x, z]; };
   return Array.from({ length: n }, (_, i) => [at(i * (long + 2.6)), at(i * (long + 2.6) + long), flags]);
 });
-const FLAGS = [0xf2f2f0, 0xb01f6e, 0xf2f2f0, 0xd8232f, 0xf2f2f0, 0x5a2a86];
 export function* hedges(t) {
   const { plain } = t;
   let flag = 0;
@@ -50,11 +58,11 @@ export function* hedges(t) {
     for (const k of [-0.42, 0.42]) t.wall(...at2(w, 0, k), ...at2(w, w.long, k), y - 1, y + 1.1);
     for (const s of [0, w.long]) t.wall(...at2(w, s, -0.42), ...at2(w, s, 0.42), y - 1, y + 1.1);
     // Banners like feathers: a pole that leans over the road, and cloth that is wide at the top. Weak devices have none.
-    for (let s = 1.6; s < w.long - 0.5 && !plain && flags; s += 4.6) {
+    for (let s = flags === FLAGS ? 1.6 : 0.8; s < w.long - 0.5 && !plain && flags; s += flags === FLAGS ? 4.6 : 2.4) {
       const [x, , z] = w.at(s);
       standing(t, x, t.ground(x, z), z, turn, ({ b: c }) => {
         stick(c.use(0x9aa0a5, KIND.steel, { night: 0.5 }), [0, 0, 0], [0.45, 3.9, 0], 0.06);
-        c.use(FLAGS[flag++ % FLAGS.length], KIND.cloth, { night: 0.7, lit: 0.05 });
+        c.use(flags[flag++ % flags.length], KIND.cloth, { night: 0.7, lit: 0.05 });
         for (const k of [-1, 1]) flat(c, [[0.17, 1.5, 0.03 * k], [0.42, 1.8, 0.03 * k], [0.98, 3.5, 0.03 * k], [1.12, 4.05, 0.03 * k], [0.75, 4.15, 0.03 * k], [0.45, 3.9, 0.03 * k]], [0, 0, k]);
       });
     }
@@ -63,7 +71,7 @@ export function* hedges(t) {
 const at2 = (w, s, o) => { const [x, , z] = w.at(s, 0, o); return [x, z]; };
 
 // Railings of steel along the kerb where no hedge stands, each from one end to the other. Along Pintu E there is none: its glass house stands right at the kerb.
-export const RAILINGS = [[[15.8, 1204.9], [-0.8, 1218]], [[-35.2, 1288.4], [-33, 1298]], [[-41.2, 1267], [-39.1, 1275.5]], [[-69.2, 1267.8], [-63.4, 1263.2]]];
+export const RAILINGS = [[[15.8, 1204.9], [-0.8, 1218]], [[-35.2, 1288.4], [-33, 1298]], [[-37.2, 1269.4], [-35.4, 1275.5]]];
 export function railings(t) {
   for (const [p, q] of RAILINGS) {
     const w = front(p, q), n = Math.max(1, Math.round(w.long / (t.plain ? 5.6 : 2.8))), foot = (s) => { const [x, , z] = w.at(s); return [x, t.ground(x, z) + 0.1, z]; };

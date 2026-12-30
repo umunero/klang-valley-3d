@@ -18,6 +18,8 @@
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // stripes: a crossing whose stripes are only between the kerbs, by its first point: [x, z, metres without stripes at its beginning, and at its end].
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
+// crossing: one that was measured and is not made from the roads of the map, see shared/crossing.js. The zebra crossings of the map there stay as ways on foot,
+// and `roads`, `broad` and `move` have to lead the streets and these ways to it.
 // halls: a raised station whose ticket hall is longer or shorter than the usual 42 m, by its code: [from, to] along the platforms, in metres
 // from the middle. The file of the station says what stands in it (`inside`), see src/stations/README.md.
 // steel: raised footpaths that the file of the station draws itself, [x, z, radius]. Their floor and walls to walk on stay.
@@ -39,6 +41,7 @@ import { betterExits } from './exits.js';
 import { toWorld } from './station.js';
 import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD, STYLE, ZEBRA } from './kinds.js';
+import { BUKITBINTANG } from './crossing.js';
 import { amid } from './links.js';
 import { through } from './through.js';
 
@@ -105,30 +108,49 @@ export const SITES = [
       [[-58, 1221.1], [-63.4, 1219.6]], [[-63.2, 1203.7], [-63.6, 1206]], [[-60.1, 1202.7], [-61.7, 1207.3]], [[-60, 1202.5], [-61.5, 1207.6]], [[-56.9, 1215.1], [-60, 1210.3]], [[-55.4, 1216.7], [-60.35, 1210.7]],
       [[-172.7, 1306.4], [-181.8, 1294.5]], [[1, 1200.5], [9.4, 1192.4]], [[4.4, 1221.6], [8.2, 1219.7]], [[3.1, 1222.5], [9.7, 1216]],
       [[-99.7, 1302.6], [-96.3, 1299.8]], [[-91.4, 1300], [-90.75, 1300.8]], [[-130.2, 1330.8], [-129.7, 1331.5]], // the last two: the footpath along the long glass house of Pintu C
+      // The ways over the crossing, to where its stripes really are, see shared/crossing.js: north, from McDonald's to Lot 10 (the diagonals meet on it), the
+      // other diagonal, south, west, east, and over the two lanes that turn off to the left.
+      [[-35.9, 1220.6], [-33, 1218.9]], [[-39.4, 1223.2], [-38.6, 1223.8]], [[-46.4, 1228], [-45.8, 1230.1]], [[-48.9, 1229.7], [-47.9, 1232.6]], [[-35.2, 1220.1], [-31.9, 1217.9]],
+      [[-39.4, 1234.8], [-35.8, 1234.2]], [[-36.5, 1234.7], [-34.5, 1234.15]], [[-33, 1234.7], [-33, 1234.05]], [[-30.4, 1234.6], [-30.4, 1233.9]],
+      [[-33.8, 1222.3], [-30, 1221.7]], [[-33.8, 1222.1], [-29.9, 1221.5]], [[-37.6, 1230.4], [-33.7, 1229.8]], [[-42.6, 1241.9], [-39, 1241.3]], [[-45.8, 1248.9], [-41.9, 1247.8]],
+      [[-42.7, 1251.9], [-42.3, 1254]], [[-39.9, 1250.2], [-39, 1251.9]], [[-36.9, 1248.4], [-36, 1249.6]], [[-32.6, 1245.8], [-31, 1245.9]], [[-25, 1241.2], [-22.6, 1239.6]],
+      [[-52.7, 1239.3], [-50.8, 1237.7]], [[-51, 1247.4], [-48.3, 1246.2]], [[-50.3, 1250.6], [-46.5, 1253]], [[-22.1, 1229.1], [-18.7, 1229.4]], [[-23, 1226.8], [-20.2, 1226.3]], [[-26.9, 1218], [-25.9, 1216.2]],
+      [[-48.4, 1256.1], [-43.9, 1256.3]], [[-48.7, 1260], [-44.5, 1259.3]], [[-49.2, 1262.5], [-45.1, 1262.5]],
+      [[-29.5, 1208.8], [-28.3, 1207.9]], [[-28.8, 1207.6], [-27.8, 1207]], [[-28, 1206.3], [-27, 1205.7]], [[-26.4, 1203.7], [-25.4, 1203]],
+      // Between them and on to the pavements, around the posts and plants there: McDonald's, Lot 10, the islands, Redland, WOLO.
+      [[-53.8, 1234.6], [-53.8, 1233.3]], [[-48.2, 1234.9], [-47.9, 1233.2]], [[-17.3, 1236.2], [-20.2, 1233.3]],
+      [[-48.5, 1253.6], [-43, 1254.1]], [[-27.6, 1214.1], [-26, 1213.6]], [[-49.9, 1267.5], [-48.1, 1267.5]], [[-33.3, 1195.7], [-27.7, 1197.2]], [[-36.4, 1188.5], [-34.7, 1188]],
     ],
     // The road under the monorail, chapter 7.5 of docs/handover/bukitbintang.md: two one-way roads with a planted strip between them. The one on the Lot 10 side
     // runs south and lies about 6 m too far west in the map, right under the track; the one on the Sungei Wang side runs north already. Taken from
     // tests/moved.test.js, where it is tried against the map. North of the crossing, seen in Street View (Jun 2024, May 2024): the west carriageway
     // runs north, the east one south, with arrows on the road and the cars facing the right way; the map has the east one the wrong way round.
-    // The corner moves 7.9 m along Jalan Bukit Bintang because the road moves east: not measured by itself, it follows from the road.
+    // The corner moves 8.9 m along Jalan Bukit Bintang because the road moves east. Up to 40 m from the crossing the streets follow the kerbs that were measured there,
+    // see shared/crossing.js.
     oneway: [
       [-36, 1236.8, -32.6, 1245.8], [-32.6, 1245.8, 0, 1348.9], [0, 1348.9, 15.7, 1398.6], [15.7, 1398.6, 21.4, 1417.6],
       [-39.4, 1223.2, -37.6, 1230.4], [-52.5, 1171.2, -47.6, 1189.7], [-54.8, 1162.7, -52.5, 1171.2], [-61.1, 1139.8, -59.8, 1147.3],
     ],
     roads: [
       // Lot 10 side, from the crossing southwards. Behind the last column it runs into the map again.
-      [[-36, 1236.8], [-29.7, 1232]], [[-32.6, 1245.8], [-25.3, 1246]], [[0, 1348.9], [0, 1329]], [[15.7, 1398.6], [21.6, 1398.6]],
+      [[-36, 1236.8], [-30.4, 1229.9]], [[-32.6, 1245.8], [-24.3, 1246]], [[0, 1348.9], [0, 1329]], [[15.7, 1398.6], [21.6, 1398.6]],
       [[21.4, 1417.6], [27, 1417.6]], [[27.6, 1437.1], [33.5, 1437.1]], [[35.3, 1461.5], [38.5, 1461.5]],
       // Sungei Wang side.
       [[6.4, 1403.2], [10, 1403.2]], [[0, 1382.9], [0, 1371]], [[-10.6, 1349.3], [-6.8, 1349.3]], [[-11.2, 1347.4], [-7.4, 1347.4]],
-      [[-19.1, 1322.3], [-15.2, 1322.3]], [[-34.5, 1266.4], [-32.5, 1266.4]], [[-37.4, 1258.1], [-35, 1258.1]], [[-39.9, 1250.2], [-38, 1250.2]],
-      // The first corner above slides along Jalan Bukit Bintang. These two points of that street make room, so that it stays straight.
-      [[-28.3, 1230.9], [-26, 1229.1]], [[-33, 1234.7], [-28, 1230.7]],
+      [[-19.1, 1322.3], [-15.2, 1322.3]], [[-34.5, 1266.4], [-31.7, 1266.4]], [[-37.4, 1258.1], [-33.45, 1258.1]], [[-39.9, 1250.2], [-35.9, 1250.2]],
+      // The first corner above slides along Jalan Bukit Bintang. These points of that street make room, so that it stays straight.
+      [[-28.3, 1230.9], [-25.4, 1226.1]], [[-33, 1234.7], [-27.9, 1228]], [[-23, 1226.8], [-22.9, 1224.3]], [[-42.6, 1241.9], [-39.9, 1236.9]], [[-51, 1247.4], [-51, 1246]], [[-73.4, 1262.7], [-73.4, 1264.4]],
       // The lanes that leave this corner northwards go east with it, and so miss the column there. North of the crossing the road keeps 5.3 m
       // from the axis of the track (Street View, Jun 2024: a narrow median with the columns, then the lanes) and does not cut back under it.
-      [[-36.5, 1234.7], [-30.9, 1229.9]], [[-37.6, 1230.4], [-33.1, 1225.6]], [[-39.4, 1223.2], [-35.5, 1218.4]],
-      [[-47.6, 1189.7], [-44, 1189.7]], [[-52.5, 1171.2], [-49.1, 1171.2]],
+      [[-36.5, 1234.7], [-31.9, 1226]], [[-37.6, 1230.4], [-33.6, 1222.1]], [[-39.4, 1223.2], [-34.9, 1218.4]],
+      [[-47.6, 1189.7], [-44.6, 1189.7]], [[-52.5, 1171.2], [-49.1, 1171.2]],
+      // The other half north of the crossing, and the two lanes that turn off to the left there: in front of Plaza Redland and in front of WOLO.
+      [[-46.4, 1228], [-42.8, 1228]], [[-44.6, 1234.8], [-41, 1233.3]], [[-56.2, 1194.9], [-54.3, 1194.9]],
+      [[-39.2, 1263.3], [-38.5, 1262]], [[-42.7, 1261.2], [-42.7, 1260]], [[-48.7, 1260], [-48.7, 1258.9]], [[-58.5, 1259.8], [-58.5, 1259.5]], [[-65.3, 1260.4], [-65.3, 1261.6]],
+      [[-22.8, 1208.8], [-22.8, 1208]], [[-28, 1206.3], [-27, 1205.6]], [[-36.2, 1196.4], [-33.6, 1196.9]], [[-40, 1190], [-37.9, 1189.6]],
     ],
+    // Jalan Sultan Ismail beside the crossing, from kerb to kerb: north of it the half on the side of McDonald's, south of it the one in front of Plaza Redland.
+    broad: [[-46.4, 1228, -56.2, 1194.9, 9.3], [-42.6, 1241.9, -44.6, 1234.8, 9.3], [-34.5, 1266.4, -37.4, 1258.1, 8.9], [-39.9, 1250.2, -42.6, 1241.9, 8.9]],
     // The columns of the track, to where the real ones stand (chapter 7.2), and those of the station: moved or, without a second place, taken away
     // (the real ones below the station are in boxes and under the deck, see shell.js).
     columns: [
@@ -139,6 +161,7 @@ export const SITES = [
     // No green strips beside the streets here: [x, z, radius].
     town: [-30, 1270, 160],
     yellow: [-50, 1236, 60, 4.2],
+    crossing: BUKITBINTANG,
     // Lot 10, WOLO and Yayasan Selangor, measured in Street View.
     // The last two: the block between Pintu C and the street, and the small one before its corner. The satellites saw 2 to 8 m there, no house of four floors.
     tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 35.6], [30.3, 1371.1, 2, 5.2], [-97.1, 1333.2, 2, 8.2], [-73.1, 1279.8, 2, 8.2]],
@@ -553,6 +576,11 @@ export function mend(tile, sites = SITES) {
     if (site.yellow && near(site.yellow)) {
       const [x, z, r, width] = site.yellow, here = (px, pz) => within(px, pz)([x, z, r]);
       for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && here(e.pts[0], e.pts[1])) Object.assign(e, { width, flags: e.flags | ONEWAY }); // see roadMaterial
+    }
+    if (site.crossing) {
+      const { around } = site.crossing, [x, z, r] = around;
+      if (x + r > ox && x - r < ox + TILE && z + r > oz && z - r < oz + TILE) (tile.crossings ??= []).push(site.crossing);
+      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && within(e.pts[0], e.pts[1])(around)) e.measured = true;
     }
     if (cut.length) {
       tile.roads = tile.roads.filter(({ cls, lift, pts, n }) => {

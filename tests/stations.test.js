@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs, { readdirSync } from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
+import { BACK, BUKITBINTANG, onCrossing, onRaised } from '../shared/crossing.js';
 import { ONEWAY, ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { stationLayout, toWorld } from '../shared/station.js';
@@ -13,7 +14,7 @@ import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { arrange, partOf } from '../src/stations/boards.js';
 import { BIKES, MONO_AT, PAVING, THINGS } from '../src/stations/bukitbintang.js';
 import { BRIDGES, PIERS } from '../src/stations/bukitbintang/bridges.js';
-import { ALOR_STALLS, COLUMNS, LIGHTS, RAILINGS, hedgePieces } from '../src/stations/bukitbintang/look.js';
+import { ALOR_STALLS, COLUMNS, FANS, GATE, LIGHTS, RAILINGS, STUBS, TUBS, hedgePieces } from '../src/stations/bukitbintang/look.js';
 import { CLIMBS } from '../src/stations/bukitbintang/plan.js';
 import { SHOPS } from '../src/stations/data/bukitbintang-shops.js';
 import { columnSpots } from '../src/world/roads.js';
@@ -91,7 +92,9 @@ test('boards do not overlap in their picture', () => {
 // picture at the crossing has about 1,000,000 triangles on "high", so 20,000 more are 2 to 3 %. Weak devices stay at 10,000 each.
 // Bukit Bintang was made lighter on 25 and 26 December (issue 27: far 27,700 and near 25,400 before, 9,700 and 8,200 on weak devices), and has
 // its own, lower ceilings: [full, weak]. On "medium" every one of these triangles is drawn twice, in the picture and in the shadows of the sun.
-const LEAN = { bukitbintang: { far: [24000, 9000], near: [23000, 6500] } };
+// `near` was 23,000 and 6,500 until 29 December 2026: what stands around the real crossing in front of McDonald's (lamp posts, lights, low posts, palms, banners) takes 2,900
+// more, and 600 on weak devices.
+const LEAN = { bukitbintang: { far: [24000, 9000], near: [25500, 7000] } };
 test('the streets are not too heavy, and lighter for weak devices', () => {
   for (const file of files) {
     for (const [part, most, weak] of [['far', 40000, 10000], ['near', 30000, 10000]]) {
@@ -109,13 +112,18 @@ const reach = (x, z, ax, az, bx, bz) => {
   const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(ax + dx * t - x, az + dz * t - z);
 };
+// In front of McDonald's the kerbs and the stripes count that were measured, not the roads of the map: see shared/crossing.js. There the ways over the stripes and on
+// to the pavement are ways like others.
+const kerbs = BUKITBINTANG.raised.flatMap(({ ring }) => ring.flatMap(([x, z, side], i) => (side === BACK ? [] : [[x, z, ...ring[(i + 1) % ring.length].slice(0, 2)]])));
+const rows = BUKITBINTANG.stripes.map(({ from: [x, z], step: [dx, dz], half: [hx, hz], n }) => [[-0.26, -1], [n - 0.74, -1], [n - 0.74, 1], [-0.26, 1]].map(([t, k]) => [x + dx * t + hx * k, z + dz * t + hz * k]));
+const onRow = (x, z, ring) => [1, -1].some((way) => ring.every(([ax, az], i) => { const [bx, bz] = ring[(i + 1) % 4]; return ((bx - ax) * (z - az) - (bz - az) * (x - ax)) * way > 0; }));
 function around(px, pz) {
   const out = { road: Infinity, crossing: Infinity, path: Infinity, house: Infinity };
   for (const t of tiles) {
     const x = px - t.ox, z = pz - t.oz;
     for (const e of t.roads) {
       if (e.lift && Math.max(...e.lift) > 2.5) continue;
-      const kind = e.cls <= ROAD.service ? 'road' : e.flags & ZEBRA ? 'crossing' : 'path';
+      const kind = e.cls <= ROAD.service ? 'road' : e.flags & ZEBRA && !e.measured ? 'crossing' : 'path';
       for (let i = 1; i < e.n; i++) out[kind] = Math.min(out[kind], reach(x, z, e.pts[i * 2 - 2], e.pts[i * 2 - 1], e.pts[i * 2], e.pts[i * 2 + 1]) - (kind === 'path' ? 0 : e.width / 2));
     }
     for (const b of t.buildings) {
@@ -128,6 +136,10 @@ function around(px, pz) {
       }
       if (odd) out.house = -1;
     }
+  }
+  if (onCrossing(BUKITBINTANG, px, pz)) {
+    out.road = Math.min(...kerbs.map((k) => reach(px, pz, ...k))) * (onRaised(BUKITBINTANG, px, pz) ? 1 : -1);
+    out.crossing = Math.min(...rows.map((ring) => (onRow(px, pz, ring) ? -1 : Math.min(...ring.map((p, i) => reach(px, pz, ...p, ...ring[(i + 1) % 4]))))));
   }
   return out;
 }
@@ -208,6 +220,19 @@ test('nothing in the street stands in the way', () => {
     assert.ok(near.house > 1 && near.road > 0.3 && near.crossing > 0.8 && near.path > 0.8, `a railing or pole at ${x}, ${z}: ${JSON.stringify(near)}`);
     for (const [what, a, c, room] of THINGS) assert.ok(Math.hypot(x - a, z - c) > room + 0.1, `a railing or pole at ${x}, ${z} meets the ${what}`);
     for (const line of PAVING) for (let i = 1; i < line.length; i++) assert.ok(reach(x, z, ...line[i - 1], ...line[i]) > 0.6, `a railing or pole at ${x}, ${z} on the yellow paving`);
+  }
+  // What stands on the corners and the islands of the crossing, see corners.js: [name, places, how far from the kerb, from the stripes, from a way on foot]. The low posts
+  // stand beside such ways, one gets through between them. A bush has corners.
+  const bushes = BUKITBINTANG.beds.flatMap(([x, z, turn, long, wide]) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [x + (Math.cos(turn) * u * long - Math.sin(turn) * v * wide) * 0.45, z + (Math.sin(turn) * u * long + Math.cos(turn) * v * wide) * 0.45]));
+  for (const [what, places, kerb, stripes, way] of [
+    ['lamp post', BUKITBINTANG.lamps, 0.4, 1, 0.8], ['tub', TUBS, 0.6, 1, 1.2], ['bush', bushes, 0.05, 0.6, 0.6], ['fan palm', FANS, 0.6, 1, 0.8], ['high post', GATE, 0.2, 0.4, 0.3], ['low post', STUBS, 0.15, 0.3, 0.2],
+    ['tree', BUKITBINTANG.trees.filter(([, , , , deep]) => !deep), 0.5, 1, 0.8], ['wild bush', BUKITBINTANG.trees.filter(([, , , , deep]) => deep), 0.3, 1, 0.8],
+  ]) for (const [x, z] of places) {
+    const near = around(x, z);
+    assert.ok(near.house > 0.8 && near.road > kerb && near.crossing > stripes && near.path > way, `a ${what} at ${x.toFixed(2)}, ${z.toFixed(2)}: ${JSON.stringify(near)}`);
+    if (what !== 'low post' && what !== 'high post') assert.ok(onRaised(BUKITBINTANG, x, z), `a ${what} at ${x}, ${z} does not stand on the pavement of the crossing`);
+    for (const [other, a, c, room] of THINGS) assert.ok(Math.hypot(x - a, z - c) > room + 0.2, `a ${what} at ${x}, ${z} meets the ${other}`);
+    for (const line of PAVING) for (let i = 1; i < line.length; i++) assert.ok(reach(x, z, ...line[i - 1], ...line[i]) > 0.45, `a ${what} at ${x}, ${z} on the yellow paving`);
   }
   // The screens around the columns stand on columns of the map.
   for (const [x, z] of COLUMNS) assert.ok(columns.some(([a, c]) => Math.hypot(a - x, c - z) < 0.3), `no column at ${x}, ${z}`);

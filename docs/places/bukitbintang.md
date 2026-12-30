@@ -32,6 +32,8 @@ All are in chapter 15 of the handover, with the minutes to look at. Dates are th
 | V6 | Video `QcU9qGSqA6I`: Starhill and Fahrenheit 88, the stones before Starhill, Pavilion's east side, Pintu D, the square of Lot 10, the crossing with the red board, WOLO | 15 August 2026 |
 | V7 | Video `d-D8xe8sRhU`: the canopy of Fahrenheit 88, Pintu D with the painted wall of Lot 10, Starhill | 20 December 2026 |
 | V8 | Videos `gRlbBJZUwHI` (the box of screens before Lot 10) and `04kOBPm5E3A` (the screen of Redland at night) | 15 and 7 December 2026 |
+| X1 | [Photo of the whole crossing from the roof of Lot 10](https://commons.wikimedia.org/wiki/File:Bukit_Bintang_crossing_20260825.JPG) by Ahmad Ali Karim (Commons, CC0) | 25 August 2026 |
+| X2, X3 | Photos of it [from the roof of Lot 10](https://commons.wikimedia.org/wiki/File:View_from_Lot_10_-_Forest_in_the_City_to_Bukti_Bintang_junction_1.jpg) and [from the monorail station](https://commons.wikimedia.org/wiki/File:Bukit_Bintang_junction_in_2024_2.jpg) by Renek78 (Commons, CC0) | 4 October 2024 |
 | P | The photos named in chapter 15 (Commons, KL Walk Guide, Wikipedia and others), among them the painting beside the stairs of Sungei Wang | 2021 to 2026, the day is on each page |
 | Map | The map of the game (`public/data`) and the lines in `shared/stations.js` | as in the repository |
 
@@ -114,17 +116,23 @@ Code: `fahrenheit.js`, `starhill.js`, `pavilion.js`. Pavilion and Fahrenheit 88 
 
 ## The crossing
 
-Code: `crossing.js`, `look.js` (the pictures), `street.js` (hedges, railings, lamps, Jalan Alor). The yellow stripes come from the map and from
-`yellow` in `shared/stations.js`.
+Code: `shared/crossing.js` (the crossing itself, all of it numbers) and `src/world/crossing.js` (draws it), `corners.js` (what stands on its corners and islands), `crossing.js` (the houses and
+the traffic lights), `look.js` (the pictures), `street.js` (hedges, railings, lamps, Jalan Alor).
+
+On 29 December 2026 the owner stood on the crossing and saw that it is not like the real one in front of McDonald's. Until then its stripes came from the footpaths of the map and its kerbs from the
+streets of the map. Now all of it is built after three photos from above (X1 to X3), see [H 12.1](../handover/bukitbintang.md#121-the-crossing-measured-on-29-december-2026). Where they differ the newest one counts.
 
 | Part | Source | Matches | Still differs, and why |
 | --- | --- | --- | --- |
+| The streets, islands and kerbs | X1, X2, X3 | The strips between the two halves of Jalan Sultan Ismail: the one in the north ends 10 m before the place where ours ended, the one in the south has a round end where people wait. The islands in front of Plaza Redland and of WOLO with the lanes that turn off to the left behind them. Kerbs in black and white, low where people cross, gutters of pale concrete | Right to about 0.1 m against each other, what is 25 m further away to about 0.5 m. McDonald's terrace with its steps, plants and grey wall is not built: our pavement ends at its lowest step |
+| The yellow stripes | X1, X2, X3 | People cross on all four sides, along both diagonals and over the two lanes: 97 bars, each where the real one is: on the four sides along the street, on the diagonals square to the way. The outer bars have a red round end, like French fries in ketchup. Where the diagonals meet lies the light grey field with the white walking figure | In October 2024 the diagonal to Lot 10 was two bars longer: the pavement there was made bigger later. Ours is as in August 2026 |
+| All other paint | X1, X2, X3 | White lines around the islands, the hatching in front of Plaza Redland, stop lines, arrows, lanes. Three red places where motorbikes wait. Red strips with two yellow lines where nobody may stop. White figures where people wait, two blue squares where one takes a picture, five short bars in yellow and red in front of McDonald's | The word and the motorbikes on the red places are made of straight lines. Weak devices go without the small pictures. Not built: three more short bars on McDonald's terrace, yellow stars and round marks in front of Plaza Redland, a red field on the pavement of Lot 10 |
+| What stands there | X1, X2, X3 | Four black lamp posts with four arms, white tubs, rows of low posts, beds of sand with dark red bushes, fan palms and green bushes on the strips, hedges with white and blue banners | Good to about 0.5 m. Not built: the wires on the lamp posts, two low posts in front of WOLO, the yellow signs, the orange and white barriers, the place to park behind the hedge of WOLO. The house of McDonald's was a building site in August 2026: ours is as in December |
 | McDonald's | H 12, V1 (21:06), V6 | A round house of two floors of gold glass, one giant curved screen three times as wide as high, the names on the front, the board of a shop at the right end | The picture on the screen is made up. In August 2026 the frame was empty, in December it had the giant screen: the December look is built |
 | WOLO | H 12, V6, V8 | The foot of brown brick with high round arches, above it a tower of black glass with three red screens of 7 × 9 m at the corner, the name boards, the hotels beside it | The pictures on the screens are made up |
 | Redland (before Yayasan Selangor) | H 12, V1, V8 | Ten floors of pale concrete with thick ledges, the very big dark screen over the upper floors, golden arches with green shining panels at the foot, the name on the roof and on a board | The screen is dark in the game. The real one shows pictures at night (V8): not built. The old name board is gone |
-| The red tower behind McDonald's, red ground for motorbikes | H 12 | A pointed roof, 16 bands; red ground in front of the stripes | — |
-| Traffic lights | H 12 | Poles at the kerb with an arm over the road | The lamps change by the clock of the city (`KIND.signal` in `src/world/materials.js`), the two roads in turn. The times are those of `src/life/signals.js`. With cars switched on again, the posts of the city would stand beside these |
-| The yellow stripes | Map | Across and diagonal, from the map | Not compared with the real stripes after the change |
+| The red tower behind McDonald's | H 12 | A pointed roof, 16 bands | — |
+| Traffic lights | H 12, X1, X2, X3 | Ten grey posts where the real ones stand, two of them with a curved arm over the street | The three small ones at the lanes that turn off are not built, nor the numbers that count down. The lamps change by the clock of the city (`KIND.signal` in `src/world/materials.js`), the two roads in turn. The times are those of `src/life/signals.js`. With cars switched on again, the posts of the city would stand beside these |
 | Pintu D (entrance D of the MRT) | Two photos of the owner, H 13, KL Walk Guide | Built new on 26 December 2026 (`pintud.js`), after a plan that the owner approved: one long house of dark glass with leaning fins from the end of the stairs to the lift; the opening (4 m) in grey metal in the long side, **facing Lot 10**; before it a high floor (0.6 m) whose edge people sit on, four steps at both ends; the door of the lift in the end towards Pavilion, a ramp with one turn up to it; a lower glass roof on steel beams over all that; the white post D | Sizes are estimates (about 0.5 m). The high floor is 1 m deeper in reality. The steps at the end towards the monorail are real, too: photos of 2017 show them. The lift can only be seen. Adverts are our own pictures, the sign has no names of companies |
 | The passage between Pintu D and Lot 10 | Two photos of 2017, two of the owner, [the numbers](../handover/bukitbintang.md#the-passage-to-lot-10-measured-on-26-december-2026) | Built on 26 December 2026 (`passage.js`), after plan 6 that the owner approved: 7.3 m from wall to wall, pink granite in slabs of 0.6 m, dark stone along the house, before the high floor and between its steps and the ramp, steel studs at the foot of the steps | 5.8 m are free before the high floor, in reality 4.8 m, because that floor is 1 m deeper there. The yellow line is ours, it shows the way in: the real floor has none. The shop door that stood across from the opening in 2017 (ZARA) is gone in reality. Since 28 December 2026 the floor goes on there into the bay before the door of Lot 10, see "North front" in [Lot 10](#lot-10-and-the-ground-before-it). Behind the end of Lot 10 the ground is bare |
 
@@ -172,6 +180,7 @@ and in the game with `renderer.info`.
   (`bukit-bintang-looks`).
 - **Where the weight of the street is** (strong / weak): `far` 27,687 / 9,691 and `near` 25,379 / 8,176 (with the passage at Pintu D 27,763 / 9,727 and 25,422 / 8,219).
   It got lighter after that: 22,583 / 8,333 and 21,790 / 6,015 on 28 December 2026, and 23,090 / 8,556 and 22,428 / 6,195 with the bay before the door of Lot 10.
+  With what stands around the crossing since 30 December, and without the railing at Pintu E: 23,090 / 8,546 and 25,050 / 6,712. The crossing itself belongs to the streets of the city: 2,477 / 2,057 more there.
 
   | Part | Strong | Weak |
   | --- | --- | --- |
@@ -219,10 +228,18 @@ Checked on 28 December 2026, in hidden Chrome on a laptop with Windows:
   gets stuck, that the ceiling covers the whole opening, and that nobody looks through a gap into the empty house.
 - All tests and the build pass. How smooth it runs was not measured (`npm run check:devices`).
 
+Checked on 30 December 2026, in hidden Chrome on a laptop with Windows:
+
+- The crossing by day from straight above, from where photo X1 was taken and from 17 more places, most of them at the height of the eyes. From 6 places also at 23 o'clock on "medium" and by day on
+  "lowest". Compared by eye with X1 to X3.
+- `tests/crossings.test.js`: nothing of the map comes through, no bar is hidden or lies under a kerb, every row of bars leads from one low kerb to the next, and the ways for the guide lead over them.
+- `tests/stations.test.js`: what stands there is on the pavement and in nobody's way.
+- The avatar walked over all eight rows of bars, both ways, from pavement to pavement: nowhere stuck, and at most 4.5 cm up or down from one picture to the next.
+
 Not checked:
 
 - `npm run check:devices` was **not** run: other sessions work on the same Mac. It has to be run before a pull request.
-- No phone, no Safari, no Firefox. On Windows only the north front of Lot 10.
+- No phone, no Safari, no Firefox. On Windows only the north front of Lot 10 and the crossing.
 - At night only the crossing, the red board, Sungei Wang, the corner and the north front of Lot 10 were looked at. Fahrenheit 88, Starhill, Pavilion, the rest of Lot 10 and the bridges were looked at by day only.
 - Nothing was compared with new pictures. Everything is from the handover, so its [R] and [G] marks hold for this document.
 - The words of the lesson and of the guide were not read in the game after the change.
