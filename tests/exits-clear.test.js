@@ -140,7 +140,7 @@ test('no tree stands in front of the stairs, or so close to a raised station tha
     const t = tileAt(x, z);
     if (!t) return [];
     if (!planted.has(t)) {
-      const avoid = strips.flatMap(([ax, az, bx, bz, w]) => [ax - t.ox, az - t.oz, bx - t.ox, bz - t.oz, w]);
+      const avoid = strips.flatMap(([ax, az, bx, bz, w]) => [ax - t.ox, az - t.oz, bx - t.ox, bz - t.oz, w, NaN, NaN]);
       planted.set(t, plantTrees({ ...t, beyond: { roads: [], buildings: [] } }, terrain, 2, 1, Float32Array.from(avoid)));
     }
     return planted.get(t);

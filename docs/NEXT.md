@@ -28,7 +28,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
 | [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)), the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) and the raised ways that ended in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended, and so are the [corners of footbridges](#corners-of-footbridges-done) ([151](https://github.com/umunero/klang-valley-3d/pull/151), [154](https://github.com/umunero/klang-valley-3d/pull/154)) and the [rails of raised roads for cars](#rails-of-raised-roads-for-cars-done) ([155](https://github.com/umunero/klang-valley-3d/pull/155)); open: a photo of the Blue Mosque in Shah Alam |
-| [17. Faults in and before the tunnels](#17-faults-in-and-before-the-tunnels) | nothing special | medium | the six faults are mended ([157](https://github.com/umunero/klang-valley-3d/pull/157)), not in `main` yet; open: a look of the owner, and six places where a road or a stair lies in the way of a train |
+| [17. Faults in and before the tunnels](#17-faults-in-and-before-the-tunnels) | nothing special | medium | the six faults are mended ([157](https://github.com/umunero/klang-valley-3d/pull/157)); nothing lies in the way of a train any more, in pull request [158](https://github.com/umunero/klang-valley-3d/pull/158), which waits for the owner; open: smaller things |
 
 ## Who does what
 
@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 16:13.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 17:52.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -106,9 +106,10 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150), [the way straight from the street into the MRT station Bukit Bintang](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall) (149, with 153),
 [the crossing in front of McDonald's at Bukit Bintang like the real one](handover/bukitbintang.md#121-the-crossing-measured-on-29-december-2026), with [no kerbs across zebra crossings any more](handover/pavements.md#where-people-cross-later-on-29-december-2026) (152),
 [corners of footbridges and doors of stations that nobody falls off any more](handover/corners.md) (151, with 154),
-[rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155), and [a check that tells how long the picture stands still on arriving](devices.md#at-a-new-place) (156).
+[rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155), [a check that tells how long the picture stands still on arriving](devices.md#at-a-new-place) (156),
+and [whole tunnels, with trains that stay on their rails](handover/tunnels.md#the-six-faults-of-30-december) (157).
 
-**Finished, and waiting for the owner:** [157](https://github.com/umunero/klang-valley-3d/pull/157), [the tunnels](#17-faults-in-and-before-the-tunnels). It is the branch `main-q0kjph`, joined with the newest `main`, that is with 156. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** pull request [158](https://github.com/umunero/klang-valley-3d/pull/158), [no road and no stair in the way of a train any more](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train). One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -940,19 +941,23 @@ since 30 December 2026, 12:44 ([151](https://github.com/umunero/klang-valley-3d/
 same for the whole city, so of 1,114 places at raised roads where one could fall 12 are left, none of them within 4 km of the centre: [handover/road-rails.md](handover/road-rails.md). In `main` and online
 since 30 December 2026, 14:30 ([155](https://github.com/umunero/klang-valley-3d/pull/155)).
 
-**Two things came on top** ("Ways and sky strips", 30 December 2026). On 31 footpaths and stairs and on 39 raised roads a rail, or the wall behind it that one does not see, still stood in the way: now one gets through. And below the rails of
-1,165 raised junctions one saw a strip of sky from the street: it is gone. The rails stayed as they are. Not in `main` yet, it is on the branch `claude/laughing-hopper-424ok7`: [what was done](handover/road-rails.md#open-ways-and-no-sky-below-the-rails), and
+**Two things came on top** ("Ways and sky strips", 30 December 2026). On 26 footpaths and stairs and on 38 raised roads a rail, or the wall behind it that one does not see, still stood in the way: now one gets through. And below the rails of
+1,139 raised junctions one saw a strip of sky from the street: it is gone. The rails stayed as they are. Not in `main` yet, it is on the branch `claude/laughing-hopper-424ok7`: [what was done](handover/road-rails.md#open-ways-and-no-sky-below-the-rails), and
 [what is left](handover/road-rails.md#what-is-left), above all stairs that seem to end at the side of a road, because on the map they begin in its middle.
 
 **Done when** the owner has looked at the pictures.
 
 ## 17. Faults in and before the tunnels
 
-**Done on 30 December 2026** ("Fix the tunnels"), but not in `main` yet, it waits for the owner: [157](https://github.com/umunero/klang-valley-3d/pull/157). Six old faults are mended: a train of KLIA Transit that drove through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni,
+**Done** ("Fix the tunnels"), in `main` and online since 30 December 2026, 16:29: [157](https://github.com/umunero/klang-valley-3d/pull/157). Six old faults are mended: a train of KLIA Transit that drove through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni,
 grass on the tracks where they begin to go down, a blue strip on the walls of the cuttings, a black sky at Ampang Park, and the ragged ends of the underground halls. On the way four more things came to light, and they are mended, too: the
 walls of a cutting across a street, for example at Hang Tuah, trains that drove through low walls at 38 places, 91 columns of other bridges on the rails, and slits between two tracks on 48 km. What was wrong, how it is made, how it was checked and what is a guess: [handover/tunnels.md](handover/tunnels.md).
 
-**Still open:** at six places a raised road, a stair or a path lies in the way of a train, for example at Titiwangsa and at Taman Equine. They and some smaller things stand in [the list](handover/tunnels.md#open). A photo of the tunnel mouth at
-Pasar Seni with the footbridge to Dayabumi would help.
+**The six places where a road or a stair still lay in the way of a train** ("Fix the six places") are mended, too, in pull request [158](https://github.com/umunero/klang-valley-3d/pull/158): at Titiwangsa, near Taman Mutiara, at two crossings near Taman Equine, near Universiti and near Putrajaya
+Sentral. Near Taman Equine the MRT goes below the crossing now, in a tunnel of 127 m. That follows from the map: nobody has seen it. Street lamps and trees on the tracks are gone, too. Tests look along all lines. What was wrong, what is known and what is a guess:
+[handover/tunnels.md](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train).
 
-**Done when** the owner has looked at the pictures, and nothing lies in the way of a train any more.
+**Still open:** smaller things, in [the list](handover/tunnels.md#open): masts of the KLIA Transit that stand out of 28 roads, a footbridge at Bangsar, steps between two tracks. A photo of the tunnel mouth at Pasar Seni with the footbridge to Dayabumi
+would help, and a film from the front window near Taman Equine.
+
+**Done when** nothing lies in the way of a train any more.

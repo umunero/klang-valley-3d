@@ -9,7 +9,7 @@ import { jamPieces } from '../roads/pieces.js';
 import { buildBuildings } from './buildings.js';
 import { cutOut, cutWalls } from './cut.js';
 import { groundMesh, lawns, paintGround, paintHeights, paintMap } from './paint.js';
-import { plantTrees } from './plants.js';
+import { besideTracks, plantTrees } from './plants.js';
 import { buildRoads } from './roads.js';
 import { shoresOf } from './shores.js';
 import { intoSquares } from './sorting.js';
@@ -113,7 +113,7 @@ export function* makeTile(tile, job, terrain) {
     yield;
     out.lawn = lawns(tile, trees, plan.free);
     yield;
-    out.lamps = roads.lamps;
+    out.lamps = job.avoid ? besideTracks(roads.lamps, job.avoid) : roads.lamps;
     out.glow = Float32Array.from((tile.crossings ?? []).flatMap(({ lamps }) => lamps.flatMap(([x, z]) => (x >= tile.ox && z >= tile.oz && x < tile.ox + TILE && z < tile.oz + TILE ? [x - tile.ox, z - tile.oz] : []))));
     out.lifts = roads.lifts;
     out.tops = roads.tops;

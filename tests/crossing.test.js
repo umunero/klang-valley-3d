@@ -5,19 +5,23 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
+import { createCanvas } from '@napi-rs/canvas';
 import * as THREE from 'three';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
+import { LOOKS } from '../src/transit/cars.js';
 import { Network } from '../src/transit/network.js';
 import { Tracks } from '../src/transit/track.js';
 import { readTile } from '../src/world/make.js';
-import { columnSpots } from '../src/world/roads.js';
+import { besideTracks, plantTrees } from '../src/world/plants.js';
+import { buildRoads, columnSpots } from '../src/world/roads.js';
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
 const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin'));
 const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
-const world = { surface: new THREE.Group(), group: new THREE.Group(), terrain, keepClear() {}, finished() {}, rails: new Map(), under: new Map(), solids: { add: (x, z, r, walls) => walls, remove() {} } };
+const strips = []; // what the tracks keep clear of trees and lamps
+const world = { surface: new THREE.Group(), group: new THREE.Group(), terrain, keepClear: (...strip) => strips.push(strip), finished() {}, rails: new Map(), under: new Map(), solids: { add: (x, z, r, walls) => walls, remove() {} } };
 const tracks = new Tracks(network, world, { shadows: false, view: 4300, lines: 1 }), laid = tracks.tracks.filter((t) => t.l !== tracks.beam);
 const trains = network.lines.filter((line) => line.id !== 'MR').flatMap((line) => line.paths.map((path) => ({ name: `${line.id} to ${line.ends[path.dir]}`, line, path })));
 const HALL = 3, WIDE = 4; // what is over a track, see track.js
@@ -37,7 +41,7 @@ class Squares {
   at(x, z) { return this.cells.get(this.key(x, z)) ?? []; }
 }
 
-const faces = new Squares(16, 8), rails = new Squares(20, 9);
+const faces = new Squares(16, 8), rails = new Squares(20, 9), beams = new Squares(20, 9); // beams: the tracks of the monorail
 for (const piece of tracks.pieces) {
   for (const _ of tracks.build(piece));
   for (const { geometry: { index, attributes: { position: a } }, position: o } of piece.built) {
@@ -47,7 +51,7 @@ for (const piece of tracks.pieces) {
     }
   }
 }
-for (const t of laid) for (let i = 1; i < t.x.length; i++) rails.add([t, i], [t.x[i - 1], t.x[i]], [t.z[i - 1], t.z[i]]);
+for (const t of tracks.tracks) for (let i = 1; i < t.x.length; i++) (t.l === tracks.beam ? beams : rails).add([t, i], [t.x[i - 1], t.x[i]], [t.z[i - 1], t.z[i]]);
 
 // What a plane cuts that stands upright through a place, [ex, ez] along it: lines as [v, y, v, y], v metres along the plane, y over the place, not farther away than so many metres.
 function cut([px, py, pz], ex, ez, far) {
@@ -196,8 +200,26 @@ test('in a tunnel, and in the wide hall where a train changes the track, there i
   assert.deepEqual(holes, []);
 });
 
-test('no column stands on the rails, also not of another bridge', async () => {
-  const files = new Set(grid.files), tiles = new Set(trains.flatMap(({ path }) => Array.from(path.x, (x, i) => `${Math.floor(x / 1000)},${Math.floor(path.z[i] / 1000)}`))), found = [];
+test('where the wall of a cutting goes on as the low wall of an open track, nobody looks below the ground between the two', () => {
+  const holes = [];
+  let ends = 0;
+  for (const t of laid) for (let k = 1; k < t.x.length - 1; k++) for (const side of [-1, 1]) {
+    if (tracks.wallAt(t, k - 1, side) + tracks.wallAt(t, k, side) !== 3) continue;
+    ends++;
+    const v = 2.47 * side, closed = cut([t.x[k] - t.dz[k] * v, t.y[k], t.z[k] + t.dx[k] * v], t.dx[k], t.dz[k], 0.3).filter(([a, , b]) => Math.abs(a) < 0.02 && Math.abs(b) < 0.02).flatMap(([, y, , z]) => [y, z]);
+    if (!(Math.min(...closed) < -0.3 && Math.max(...closed) > 0.7)) holes.push(`${network.lines[t.l].id} ${t.d} at ${where([t.x[k], 0, t.z[k]])}`);
+  }
+  assert.ok(ends > 200, `only ${ends} such ends`);
+  assert.deepEqual(holes, []);
+});
+
+test('no column stands on the rails, also not of another bridge, and no beam on top of one hangs too low over them', async () => {
+  const files = new Set(grid.files), found = [], tiles = new Set(network.lines.flatMap(({ paths }) => paths).flatMap(({ x, z }) => Array.from(x, (v, i) => `${Math.floor(v / 1000)},${Math.floor(z[i] / 1000)}`)));
+  const all = (x, z) => [...rails.at(x, z), ...beams.at(x, z)], train = (l) => ({ low: 0.2, ...LOOKS[network.lines[l].id === 'SP' ? 'AG' : network.lines[l].id] }); // the monorail reaches below the top of its beam
+  const on = ([t, n], x, z) => { // how far a place is from the middle of a track, and how high the rails are there
+    const dx = t.x[n] - t.x[n - 1], dz = t.z[n] - t.z[n - 1], f = Math.max(0, Math.min(1, ((x - t.x[n - 1]) * dx + (z - t.z[n - 1]) * dz) / (dx * dx + dz * dz)));
+    return [Math.hypot(t.x[n - 1] + dx * f - x, t.z[n - 1] + dz * f - z), t.y[n - 1] + (t.y[n] - t.y[n - 1]) * f];
+  };
   let looked = 0, odd = 0;
   for (const [tx, tz] of [...tiles].map((t) => t.split(',').map(Number))) {
     const tile = await readTile({ packed: takeTile(data(`t/${fileOf(tx, tz, files)}.bin`), tx, tz), tx, tz }, terrain), spots = columnSpots(tile), c = tile.columns;
@@ -207,12 +229,21 @@ test('no column stands on the rails, also not of another bridge', async () => {
         const [x, z, r] = [spots[k] + tile.ox, spots[k + 1] + tile.oz, spots[k + 2]], low = terrain.at(x, z) - 0.5;
         looked++;
         let own = Infinity;
-        for (const [t, n] of rails.at(x, z)) {
-          const dx = t.x[n] - t.x[n - 1], dz = t.z[n] - t.z[n - 1], f = Math.max(0, Math.min(1, ((x - t.x[n - 1]) * dx + (z - t.z[n - 1]) * dz) / (dx * dx + dz * dz))), far = Math.hypot(t.x[n - 1] + dx * f - x, t.z[n - 1] + dz * f - z), y = t.y[n - 1] + (t.y[n] - t.y[n - 1]) * f;
-          if (far < 1.4 + r * 0.9 && top > y + 0.25 && low < y + 3.5) found.push(`${network.lines[t.l].id} ${t.d}: a column at ${x.toFixed(1)}, ${z.toFixed(1)}, ${far.toFixed(1)} m from the middle`);
-          if (far < 3 && Math.abs(top - y + 1.9) < Math.abs(own)) own = top - y + 1.9;
+        for (const p of all(x, z)) {
+          const [far, y] = on(p, x, z), { l, d } = p[0];
+          if (far < 1.4 + r * 0.9 && top > y + train(l).low + 0.05 && low < y + 3.5) found.push(`${network.lines[l].id} ${d}: a column at ${x.toFixed(1)}, ${z.toFixed(1)}, ${far.toFixed(1)} m from the middle`);
+          if (l !== tracks.beam && far < 3 && Math.abs(top - y + 1.9) < Math.abs(own)) own = top - y + 1.9;
         }
         if (Math.abs(own) > 0.5 && Math.abs(own) < 3) odd++;
+      }
+      // The beam: 1.35 m high, across the way that lies on it, see "Columns under flyovers" in src/world/roads.js
+      const r = spots[k - 1], legs = c[i + 5] / 10, reach = legs > 0 ? legs + r + 0.4 : Math.max(r + 0.2, c[i + 4] / 20 - 0.5), a = c[i + 3] / 100;
+      for (let o = -reach; o <= Math.max(reach, r - legs); o += 0.5) {
+        const x = c[i] / 10 + tile.ox - Math.sin(a) * o, z = c[i + 1] / 10 + tile.oz + Math.cos(a) * o;
+        for (const p of all(x, z)) {
+          const [far, y] = on(p, x, z), { l, d } = p[0];
+          if (far < 1.4 && top > y + train(l).low + 0.05 && top - 1.35 < y + train(l).high) found.push(`${network.lines[l].id} ${d}: a beam at ${x.toFixed(1)}, ${z.toFixed(1)}, ${(top - 1.35 - y).toFixed(1)} m over the rails`);
+        }
       }
     }
   }
@@ -220,4 +251,55 @@ test('no column stands on the rails, also not of another bridge', async () => {
   assert.deepEqual(found, []);
   // Some portals of the map carry two tracks of different heights. More of them: the heights of a track have changed, and its columns were forgotten, see LOWER in shared/links.js.
   assert.ok(odd <= 20, `${odd} columns end below their track or stand out of it`);
+});
+
+// What the tracks keep clear in a tile, as keepClear() in src/world/world.js gives it to the helpers
+const clearIn = ({ ox, oz }) => Float32Array.from(strips.filter(([ax, az]) => Math.abs(ax - ox - 500) < 540 && Math.abs(az - oz - 500) < 540).flatMap(([ax, az, bx, bz, width, ay, by]) => [ax - ox, az - oz, bx - ox, bz - oz, width, ay, by]));
+
+test('no tree grows on the rails', async () => {
+  globalThis.document ??= { createElement: () => createCanvas(1024, 1024) };
+  const files = new Set(grid.files), bad = [];
+  let looked = 0;
+  for (const [tx, tz] of [[0, 3], [0, 35], [-1, 2], [4, 2]]) { // behind Chan Sow Lin, on the way to the airport, near Pudu, and Cempaka: one stood in the middle of the track
+    const tile = await readTile({ packed: takeTile(data(`t/${fileOf(tx, tz, files)}.bin`), tx, tz), tx, tz }, terrain);
+    tile.beyond = { roads: [], buildings: [] };
+    for (const rows of plantTrees(tile, terrain, 2, 1, clearIn(tile))) for (let i = 0; i < rows.length; i += 6) {
+      const x = rows[i] + tile.ox, z = rows[i + 2] + tile.oz;
+      looked++;
+      for (const [t, n] of rails.at(x, z)) {
+        const dx = t.x[n] - t.x[n - 1], dz = t.z[n] - t.z[n - 1], f = Math.max(0, Math.min(1, ((x - t.x[n - 1]) * dx + (z - t.z[n - 1]) * dz) / (dx * dx + dz * dz || 1))), far = Math.hypot(t.x[n - 1] + dx * f - x, t.z[n - 1] + dz * f - z);
+        if (t.kind[n] !== 2 && far < 4) bad.push(`${x.toFixed(0)}, ${z.toFixed(0)}: ${far.toFixed(1)} m from the middle of a track`);
+      }
+    }
+  }
+  assert.ok(looked > 1000, `only ${looked} trees`);
+  assert.deepEqual(bad, []);
+});
+
+test('no street lamp stands in the way of a train, and nearly all of them stay', async () => {
+  const files = new Set(grid.files), ways = new Squares(20, 3);
+  for (const { id, width, paths } of network.lines) for (const { x, y, z } of paths) for (let i = 1; i < x.length; i++) {
+    ways.add({ id, half: width / 2, low: 0.2, ...LOOKS[id === 'SP' ? 'AG' : id], i, x, y, z }, [x[i - 1], x[i]], [z[i - 1], z[i]]);
+  }
+  // A lamp as in src/world/lamps.js: its post, its arm and both ends of its head
+  const inWay = (x, y, z, turn) => [[0, 0, 7.6], [0.8, 7.7, 7.9], [1.5, 7.9, 8.15], [2.35, 7.95, 8.15]].some(([out, from, to]) => {
+    const px = x + Math.cos(turn) * out, pz = z - Math.sin(turn) * out;
+    return ways.at(px, pz).some(({ half, low, high, i, ...w }) => {
+      const ax = w.x[i - 1], az = w.z[i - 1], dx = w.x[i] - ax, dz = w.z[i] - az, f = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))), rail = w.y[i - 1] + (w.y[i] - w.y[i - 1]) * f;
+      return Math.hypot(ax + dx * f - px, az + dz * f - pz) < half && y + from < rail + high && y + to > rail + low;
+    });
+  });
+  let all = 0, before = 0, gone = 0;
+  const bad = [];
+  for (const [tx, tz] of [[-2, -2], [-3, 2], [-7, 20], [-12, -5]]) { // Titiwangsa, beside KL Sentral, north of Putra Permai, and Sungai Buloh
+    const tile = await readTile({ packed: takeTile(data(`t/${fileOf(tx, tz, files)}.bin`), tx, tz), tx, tz }, terrain), { ox, oz } = tile, { lamps } = buildRoads(tile, terrain, 2, []);
+    const stay = besideTracks(lamps, clearIn(tile)), look = (rows, say) => { for (let i = 0; i < rows.length; i += 4) if (inWay(rows[i] + ox, rows[i + 1], rows[i + 2] + oz, rows[i + 3])) say(rows[i] + ox, rows[i + 2] + oz); };
+    look(lamps, () => before++);
+    look(stay, (x, z) => bad.push(`${x.toFixed(0)}, ${z.toFixed(0)}`));
+    all += lamps.length / 4;
+    gone += (lamps.length - stay.length) / 4;
+  }
+  assert.ok(before >= 15 && all > 1000, `only ${before} of ${all} lamps would stand in the way: the test looks at the wrong places`);
+  assert.deepEqual(bad, []);
+  assert.ok(gone < all * 0.05, `${gone} of ${all} lamps are gone`);
 });
