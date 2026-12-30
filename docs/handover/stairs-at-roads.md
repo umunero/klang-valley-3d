@@ -18,7 +18,7 @@ It builds on the rails of raised roads, [road-rails.md](road-rails.md), and is j
 | Crossings on raised roads where asphalt hides a part of the stripes | 115 (916 m²) | 44 (146 m²) |
 
 At 93 places where such a walk stopped one gets through now. No road for cars changed, and there is no new place where one falls more than 1.6 m. There are more walks because the ways have more parts: 811 new ones on the whole map.
-So a tile takes 5.3 ms to unpack instead of 4.6, in the background.
+To unpack a tile takes a bit longer, in the background: 0.9 ms instead of 0.7 on average, and 10 instead of 7 in the middle of the city, where most of these stairs are. To build the roads of such a tile takes about 140 ms, as before.
 
 Near stations, those that were more than 1.5 m too low at the edge of the road. Now they are as high as the road, and one gets down and up again:
 
@@ -60,7 +60,10 @@ Nearly all of it is in `reachRoads()` in `src/world/stairs.js`. It is the last s
 ## When you change something
 
 - **No road for cars may change, and none may get another number.** The streets of the jams are known by their number. New parts of a way come at the end of `tile.roads`.
-- **One start that does not work must not spoil the others.** `all()` tries every place. If one fails it is taken out, and all others begin anew. So the result does not depend on what was tried before.
+- **One start that does not work must not spoil the others.** `all()` tries every place, the highest ones first. If one fails it is taken out, everything from there on is taken back (`takeBack()`), and the others begin anew. So the result
+  does not depend on what was tried before.
+- **If you only want it to be faster,** compare what `decode()` makes of every tile before and after, all roads with all their points and marks: for the 2,835 tiles that takes four seconds, and nothing may differ. What took long on
+  30 December 2026: to ask whole roads instead of their pieces nearby (`sorted()`), to make the points of ways that nobody asks for (`chain()`), and to begin with all places anew when one failed.
 - `tests/ramps.test.js` unpacks the tiles without the heights of the land, the city with them. Both have to work, and they do not come to the same stairs.
 - **Afterwards run `npm run data:footways`.** The list of ways at stations knows them by their places. This time three rows of Pasar Seni changed.
 - In a test take a point of the map as the goal on the ground, not the foot of the stairs: that moves with every change.
