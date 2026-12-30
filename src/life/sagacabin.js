@@ -12,7 +12,7 @@ import { VINYL, card, sills, tube } from './sagadoors.js';
 import { driver } from './sagadriver.js';
 import { around, light } from './sagalight.js';
 import { doorMirrors, mirror } from './sagamirrors.js';
-import { ROOF, border, roof } from './sagaroof.js';
+import { border, roof } from './sagaroof.js';
 import { SEAT_Z, bench, seat } from './sagaseats.js';
 import { wipers } from './sagawipers.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, spline, strap, turned } from './shaping.js';
@@ -155,8 +155,8 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   sills(new Twin(out, BONE.body), wall);
   belts(out, BONE, LOOSE);
   dash(out.part(LOOSE.dash), wall(0.6) - 0.0015, lineOf(sill(foot)));
+  roof({ out, BONE });
   out.part(BONE.body);
-  roof(pen);
   mirror(pen, [eye.x, eye.y, eye.z]);
   doorMirrors({ out, BONE });
   wipers({ out, joints, BONE });
@@ -164,4 +164,4 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   out.dim = light;
 }
 
-export const SAGA_CABIN = { inside, cabin, tilt: TILT, post, card, tube, border, roof: ROOF, lining: VINYL };
+export const SAGA_CABIN = { inside, cabin, tilt: TILT, post, card, tube, border, lining: VINYL };
