@@ -251,7 +251,8 @@ and then every moment is a quiet one. The 0.4 s at Bukit Bintang are the glass o
 
 **Mended on 31 December 2026, when it was joined.** At first whoever waited for a quiet moment held up all others behind. A device with two or four processors makes only one or two programs at a
 time, and there somebody who walked at once and never stopped got the arrow and the trains much too late. Now they wait in a line of their own, and the famous buildings far away no longer go before
-the fronts of the houses. Measured in the cloud, where the processor draws: so every time is longer than on a real device, and only good to compare.
+the fronts of the houses. The table above is from before that; the laptop has not run it again. This one was measured in the cloud, where the processor draws: every time is longer than on a real
+device, and only good to compare.
 
 | Seconds after the first picture, on "medium", for somebody who never stops | Before | At first | Now |
 | --- | --- | --- | --- |
@@ -264,7 +265,11 @@ the fronts of the houses. Measured in the cloud, where the processor draws: so e
 | Eight processors: all details | 5.2 | 14.8 | 20.8 |
 
 Nobody needs a train in these seconds: from the start in the park the nearest entrance of a station is 290 m away, and after a jump the missing programs come in the dark, as before. For somebody who
-stands still all details are there after the same time (18.5 s, at first 18.3 s), and the fronts of the houses come first again (0.8 s, at first 4.3 s).
+stands still all details are there after the same time (18.5 s, at first 18.3 s), and the fronts of the houses come first again (0.8 s, at first 4.3 s). A jump is as quick as it was at first. A browser that
+cannot make programs in the background makes all of them before the start: that does not take longer than before (first picture after 7.5 s, before 7.7 s), and all famous buildings are there after 3 s, not after 14 s.
+
+Checked with both versions: nine places on "medium" and on "lowest", and 18 pictures inside the station Bukit Bintang. No surface looks different. The only thing that is missing is what 161 leaves out on purpose:
+from 260 m above the KLCC park one could see the red roof of the Thean Hou temple, 21 dots.
 
 **Open:** whether that is all on an iPhone. One more run of the check there tells it. If the picture still stands still and the text names nothing new, the cause is another one.
 

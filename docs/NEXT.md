@@ -110,7 +110,8 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [whole tunnels, with trains that stay on their rails](handover/tunnels.md#the-six-faults-of-30-december) (157), [no road, stair, lamp or tree in the way of a train any more](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train) (158),
 and [Jalan Sultan, the second street with real shapes](places/jalansultan.md), with a new gate of Petaling Street (162; its drawing came with 159).
 
-**Finished, and waiting for the owner:** nothing of the leader. From another session: [161](https://github.com/umunero/klang-valley-3d/pull/161), the picture that no longer stands still at a new place. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** [161](https://github.com/umunero/klang-valley-3d/pull/161) of another session, [the picture that no longer stands still at a new place](devices.md#at-a-new-place). The leader joined it on 31 December 2026 on the branch `main-q0kjph`,
+tested it and mended one thing. Another session has [163](https://github.com/umunero/klang-valley-3d/pull/163) ready, stairs and footpaths that end at the edge of a raised road; nobody has joined it yet. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -319,8 +320,6 @@ one and the same version had 52, 37 and 57 pictures a second. So compare two ver
   sharpness and `src/core/pace.js` both use it.
 - The city may use at most 71 % of the time for a picture (`ROOM` in `src/core/pace.js`). The browser needs the rest of the chip.
 - No other chip was measured. So weak ones (speed below 0.5) begin with an even 30 pictures, and try 60 about 15 seconds later.
-- At the first visit the looks of seven famous buildings are made one after the other, until about 40 seconds after the start.
-  Each one keeps a core of the processor busy for 2 to 3.5 seconds.
 
 **Ideas**: one common look for famous buildings that are far away. Give glow and dark corners a step of their own. Measure
 `costOf` on another chip. Give phones and tablets the level "medium" only from a chip speed of about 1.
