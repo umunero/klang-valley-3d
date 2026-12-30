@@ -2,7 +2,7 @@
 // Measured in four photos of one restored car, see docs/handover/saga.md. Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
 import { CHROME, DEEP, K, KNOWN, MATT, PAINT, PLATE, SHADED, add, at, backwards, clamp01, cross, dot, mix, mix3, sub, unit } from './carshapes.js';
-import { GUM, around, ridge, strip } from './sagabumper.js';
+import { around, edged, strip } from './sagabumper.js';
 import { AHEAD, Pair, RIGHT, Twin, UP, bar, flat, loft, plane, rect, turned } from './shaping.js';
 
 const RED = { hex: 0xf4061e, kind: K.tail }, CLEAR = { hex: 0xf2f4f5, kind: K.clear }, AMBER = { hex: 0xff7a04, kind: K.right, twin: { hex: 0xff7a04, kind: K.left } };
@@ -77,7 +77,7 @@ const stripAt = (x, z, k) => at((x > -2.0165 ? BESIDE : STRIP).map((p) => [p[0],
 function bumper({ out, twin, BONE, paint, dark }) {
   out.dim = () => 0;
   const rows = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 16, 18, 20].map((j) => { const [x, z, behind, aside] = BOW[j], n = unit([-behind, aside, 0]); return [x + n[0] * 0.017, z + n[1] * 0.017, stripAt(x, z, 1)]; });
-  around(out.part(BONE.body), [...rows, [-1.372, 0.795, 0.5627]], ([x, , z]) => strip(stripAt(x, z, 2), 0.0108, -0.02).map(([v, h]) => [v, h - 0.0085]), -1, JOINT, { stuff: GUM, of: ridge, ring: 0.0018, wide: 0.0034, lean: 0.9 });
+  around(out.part(BONE.body), [...rows, [-1.362, 0.7955, 0.5627]], ([x, , z]) => strip(stripAt(x, z, 2), 0.0108, -0.02).map(([v, h]) => [v, h - 0.0085]), -1, JOINT, { of: edged, ring: 0.0018, wide: 0.0034, lean: 0.9 });
   // Above the strip one sees where its corner is joined to the middle: a narrow upright gap
   const joint = LEVELS.slice(3).map((l) => { const [a, b] = [l(4), l(5)]; return mix3(a, b, (JOINT - a[2]) / (b[2] - a[2])); }), way = unit([-0.95, 0, 0.27]), side = unit(cross(UP, way));
   dark(DEEP, joint.map((p) => [-0.0011, 0.0011].map((w) => add(add(p, side, w), way, 0.0008))), joint.map(() => 0.86), { out: way });

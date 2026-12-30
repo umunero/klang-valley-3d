@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { BONE, BONES, LOOSE, movingShape } from '../src/life/carparts.js';
 import { MODELS } from '../src/life/carshapes.js';
 import { HOLES, xOf } from '../src/life/sagaboot.js';
-import { SILVER } from '../src/life/outsidepaint.js';
+import { SILVER, STRIP } from '../src/life/outsidepaint.js';
 import { DIALS, dialAt } from '../src/life/sagadash.js';
 import { close, dot, first, parts } from './carlook.js';
 
@@ -135,7 +135,7 @@ test('the outside is that of 1990: wheel covers with slots, a strip of rubber in
   // From the rear door to the front wing: the middle of the strip, seen from the side
   const shut = of((t) => t.part !== BONE.driver && t.corners.some(({ at }) => at[2] > 0.6));
   for (const x of [-0.7, -0.4, -0.2, -0.1, 0.3, 0.8, 0.9, 0.95]) {
-    const rubber = Array.from({ length: 61 }, (_, k) => 0.49 + k * 0.0015).filter((y) => first(shut, [x, y, 3], [0, 0, -1])?.piece.corners[0].kind === BLACK), middle = (rubber[0] + rubber.at(-1)) / 2;
+    const rubber = Array.from({ length: 61 }, (_, k) => 0.49 + k * 0.0015).filter((y) => first(shut, [x, y, 3], [0, 0, -1])?.piece.corners[0].kind === STRIP.kind), middle = (rubber[0] + rubber.at(-1)) / 2;
     close(middle, 0.5505 + ((x + 0.763) * (0.5216 - 0.5505)) / 1.743, 0.004, `the strip at ${x}`);
     close(rubber.at(-1) - rubber[0], 0.038, 0.005, `how high the strip is at ${x}`);
   }

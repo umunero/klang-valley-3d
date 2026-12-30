@@ -6,9 +6,7 @@ import { STRIP } from './outsidepaint.js';
 import { Pair, Twin, UP, arcs, bar, edge, flat, lit, loft, moulding, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
 export const RUBBER = { hex: 0x1b1d20, kind: K.trim };
-// The rubber of the strips and around the windows is dull and nearly black. Where a strip looks up it is a little lighter and bluish, from the sky
-const soot = (hex) => ({ hex, kind: K.vinyl }), LIGHTER = soot(0x32363f), EDGES = soot(0x141517);
-export const GUM = soot(0x1c1d20), AMBER = { hex: 0xff7a04, kind: K.right, twin: { hex: 0xff7a04, kind: K.left } };
+export const AMBER = { hex: 0xff7a04, kind: K.right, twin: { hex: 0xff7a04, kind: K.left } };
 
 // Where the bumper ends at the wheel, by height
 const wheel = (y) => 1.29 + 0.357 * Math.sqrt(1 - ((y - 0.289) / 0.45) ** 2);
@@ -66,17 +64,18 @@ const LIPS = [
 const lips = ([, , z]) => { const s = soft(0.6, 0.735, Math.abs(z)); return LIPS[0].map(([v, h], i) => [mix(v, LIPS[1][i][0], s), mix(h, LIPS[1][i][1], s)]); };
 // The strip of rubber along the sides and around the rear bumper: two round beads, and a ridge between them. high: how high it is. It stands out so far. foot: how deep its edges go into the wall.
 export const strip = (high, out = 0.0108, foot = -0.006) => [[-0.5, foot], [-0.5, 0.35], [-0.47, 0.68], [-0.4, 0.92], [-0.27, 1], [-0.13, 0.96], [-0.075, 0.7], [-0.045, 0.9], [0.045, 0.9], [0.075, 0.7], [0.13, 0.96], [0.27, 1], [0.4, 0.92], [0.47, 0.68], [0.5, 0.35], [0.5, foot]].map(([v, h], i) => [v * high, h === foot ? foot : h * out]);
-export const ridge = (_, i) => ((i > 4 && i < 9) || i === 12 || i === 13 ? LIGHTER : i < 2 || i > 13 ? EDGES : GUM);
+const FOOT = { hex: 0x141517, kind: K.vinyl };
+export const edged = (_, i) => (i < 1 || i > 13 ? FOOT : STRIP); // where it goes into the wall it is dark
 // Around a bumper from one wheel to the other. rows: [x, z, height], where the strip is widest, from the middle of the car to the wheel. form(place): its outline there. joint: so far from the middle two
 // parts of it meet, and a small ring of rubber covers that. ring: so far it stands out, wide: half its width. lean: how its ends slant at the wheels.
-export function around(pen, rows, form, end, joint, { stuff = STRIP, of = null, ring = 0.0015, wide = 0.005, lean = 0.4 } = {}) {
+export function around(pen, rows, form, end, joint, { of = null, ring = 0.0015, wide = 0.005, lean = 0.4 } = {}) {
   const half = spline(rows, 2), whole = [...half.slice(1).reverse().map(([x, z, y]) => [x, y, -z]), ...half.map(([x, z, y]) => [x, y, z])];
   const places = whole.map((o, i) => { const w = unit(sub(whole[Math.min(whole.length - 1, i + 1)], whole[Math.max(0, i - 1)])); return { o, up: UP, out: unit(cross(UP, w).map((v) => v * end)) }; });
-  moulding(pen, stuff, places, (i) => form(whole[i]), { of, ends: [0.004, 0.004], lean: [lean, -lean * end] });
+  moulding(pen, STRIP, places, (i) => form(whole[i]), { of, ends: [0.004, 0.004], lean: [lean, -lean * end] });
   for (const s of [-1, 1]) {
     const k = whole.findIndex((p, i) => i && (Math.abs(p[2]) - joint) * (Math.abs(whole[i - 1][2]) - joint) <= 0 && p[2] * s > 0), t = (joint - Math.abs(whole[k - 1][2])) / (Math.abs(whole[k][2]) - Math.abs(whole[k - 1][2]));
     const [a, b] = [places[k - 1], places[k]], w = unit(sub(b.o, a.o)), o = mix3(a.o, b.o, t), way = unit(mix3(a.out, b.out, t));
-    moulding(pen, stuff, [-wide, wide].map((d) => ({ o: add(o, w, d), up: UP, out: way })), form(whole[k]).map(([v, h]) => [v * 1.04, h + ring]), { ends: [0.0015, 0.0015] });
+    moulding(pen, STRIP, [-wide, wide].map((d) => ({ o: add(o, w, d), up: UP, out: way })), form(whole[k]).map(([v, h]) => [v * 1.04, h + ring]), { of: (r) => (r === 1 ? STRIP : MATT), ends: [0.0015, 0.0015] });
   }
 }
 
@@ -105,7 +104,7 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
   }
   const body = out.part(BONE.body), twin = new Twin(out, BONE.body), H = 0.5105;
   out.dim = () => 0;
-  around(body, [[2.142, 0, H], [2.1372, 0.16, H], [2.1235, 0.3, H], [2.106, 0.407, H], [2.071, 0.6, H], [2.0595, 0.6415, H], [2.0405, 0.6795, H], [2.003, 0.711, H], [1.95, 0.7345, H], [1.87, 0.7545, H], [1.73, 0.7755, H], [1.614, 0.79, H]], lips, 1, 0.669, { stuff: STRIP, of: (_, i) => (i > 14 ? MATT : STRIP) }); // where it goes in below the painted edge it is dark
+  around(body, [[2.142, 0, H], [2.1372, 0.16, H], [2.1235, 0.3, H], [2.106, 0.407, H], [2.071, 0.6, H], [2.0595, 0.6415, H], [2.0405, 0.6795, H], [2.003, 0.711, H], [1.95, 0.7345, H], [1.87, 0.7545, H], [1.73, 0.7755, H], [1.614, 0.79, H]], lips, 1, 0.669, { of: (_, i) => (i > 14 ? MATT : STRIP), lean: -0.3 }); // where it goes in below the painted edge it is dark
   // The lower edge of the opening is bent over: a thin line that catches the light
   out.dim = paint;
   bar(twin, PAINT, [0, 0.08, 0.16, 0.266, 0.345, 0.3985].map((z) => [ahead(0.3238, z) - 0.0005, 0.3252, z]), 0.0019, { n: 6 });

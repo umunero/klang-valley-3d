@@ -4,7 +4,8 @@
 
 import { BLINK, CHROME, DEEP, FINS, K, KNOWN, PAINT, SHADED, TRIM, add, at, backwards, bowed, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
 import { nozzles } from './sagabonnet.js';
-import { AMBER, FRONT, GUM, HOLLOW, RUBBER, TIP, bumper, indicator, ridge, strip } from './sagabumper.js';
+import { STRIP } from './outsidepaint.js';
+import { AMBER, FRONT, HOLLOW, RUBBER, TIP, bumper, edged, indicator, strip } from './sagabumper.js';
 import { BOWLS, SHADE, lamps } from './sagalamps.js';
 import { BENDS, DOORS, sides, upTo } from './sagasides.js';
 import { BACK, HEM, OPENS, REST, RIBBON, corner, isOpen, lidLines, tail } from './sagatail.js';
@@ -46,7 +47,7 @@ const arches = ARCHES.map((line) => { const way = linesOf(line); return line.map
 const hind = BENDS.filter((v) => v !== 0.575);
 // How the car of the photos stands, measured in eight of them at once: with its nose a little down, and lower than a wheel is high, because a tyre is flat where it touches the road
 export const STANCE = { low: 0.0386, nose: 0.0092, flat: 0.027, room: 0.028 };
-export const SHAPE = { ...DOORS, dressed: { hollow: HOLLOW }, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, well: 0.6605, gum: { ...GUM, open: true }, hind, hem: HEM, bowls: BOWLS };
+export const SHAPE = { ...DOORS, dressed: { hollow: HOLLOW }, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, well: 0.6605, gum: { ...STRIP, open: true }, hind, hem: HEM, bowls: BOWLS };
 
 // ---------- strips of rubber, and the bright edges of the sheet metal ----------
 
@@ -61,7 +62,7 @@ function strips({ out, side, BONE, paint }) {
   for (const [bone, x0, x1, lean, b0, b1] of [[BONE.door + 2, -0.756, -0.1795, [-0.55, 0.05], -0.784, -0.164], [BONE.door, -0.141, 0.848, [0, 0.16], -0.149, 0.8535], [BONE.body, 0.8705, 0.971, [0, 0.33], 0.8655, 0.982]]) {
     const pen = new Twin(out, bone, bone === BONE.body ? bone : bone + 1), places = line(x0, x1, (x) => at(LINE, x)), xs = places.map(({ o }) => o[0]);
     out.dim = () => 0;
-    moulding(pen, GUM, places, (i) => strip(at(HIGH, xs[i])), { of: ridge, lean });
+    moulding(pen, STRIP, places, (i) => strip(at(HIGH, xs[i])), { of: edged, lean });
     out.dim = paint;
     moulding(pen, PAINT, line(b0, b1, (x) => at(LINE, x) + at(HIGH, x) / 2 + 0.0022), lip(0.0132, 0.0098), { ends: [0.0008, 0.0008] });
   }

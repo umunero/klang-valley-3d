@@ -9,7 +9,7 @@ import { BONE, LOOSE, movingShape } from '../src/life/carparts.js';
 import { STRIP } from '../src/life/outsidepaint.js';
 import { close, dot, first, lit, parts } from './carlook.js';
 
-const PAINT = 20, HEAD = 21, TAIL = 22, AMBER = 25, PLATE = 26, RUBBER = 42, CHROME = 29, CLEAR = 37, FINS = 38; // surfaces by their numbers in carshapes.js
+const PAINT = 20, HEAD = 21, TAIL = 22, AMBER = 25, PLATE = 26, CHROME = 29, CLEAR = 37, FINS = 38; // surfaces by their numbers in carshapes.js
 const shape = movingShape({ id: 'saga' }), all = parts(shape).triangles.filter((t) => t.part !== BONE.driver), of = (wanted) => ({ triangles: all.filter(wanted) }), car = of(() => true);
 // Straight at the car from one side: how high, and how far along. out: how far from the middle of the car the place is that was met
 const FROM = { front: (y, z) => [[4, y, z], [-1, 0, 0]], back: (y, z) => [[-4, y, z], [1, 0, 0]], side: (y, x) => [[x, y, 3], [0, 0, -1]] };
@@ -43,7 +43,7 @@ test('in front and behind, one thing lies above the other as in the photos', () 
     close(look(side, (low + high) / 2, along).out, out, 0.006, `${side}: how far out ${what} is`);
   }
   // The strip at the back has a groove in the middle, the bars of the grille lie deep behind the panel
-  assert.deepEqual([0.592, 0.612].map((y) => look('back', y, 0.4).kind), [RUBBER, RUBBER]);
+  assert.deepEqual([0.592, 0.612].map((y) => look('back', y, 0.4).kind), [STRIP.kind, STRIP.kind]);
   close(look('front', 0.58, 0.3).out, 1.968, 0.004, 'the bars of the grille');
   assert.equal(look('front', 0.58, 0.3).kind, FINS);
 });
