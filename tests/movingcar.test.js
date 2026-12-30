@@ -4,15 +4,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bonesOf, restPose } from '../src/life/carmoves.js';
 import { CarMotion } from '../src/life/carmotion.js';
-import { BONE, BONES, canMove, movingShape } from '../src/life/carparts.js';
-import { MODELS, MODEL_IDS, carShape } from '../src/life/carshapes.js';
+import { ALL, BONE, BONES, LOOSE, canMove, movingShape } from '../src/life/carparts.js';
+import { MODELS, MODEL_IDS, SAGA_HANDLES, carShape } from '../src/life/carshapes.js';
 import { NOTHING, dotAt, photo } from './carlook.js';
 
-// Triangles. The first Saga has an engine, a boot and linings of its own, see sagaparts.js: only the page to check the cars shows this form, one car at a time.
-const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 22000 };
+// Triangles. In the first Saga nothing is a box any more: see sagaengine.js for its engine, which can be taken apart into 25 things, and sagacabin.js for its seats, belts and linings. See sagaskin.js for its outside after photos.
+// That takes 25 times as many as the simple form, and more than a weak phone draws of the whole city (85,000, a common one 365,000, see docs/handover/road-vehicles.md). It is for the page to check the cars, one at a time. No car in the city may ever get it.
+const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 250000 };
+// What such a car has made anew also on its outside, a little rounder than the simple form and so a few millimetres away from it: the mirrors, the wipers, the handles and the locks. Where they are is checked in sagaparts.test.js.
+const anew = (id, part, x, y) => id in OWN && ([BONE.wiper, BONE.wiper + 1, BONE.mirror, BONE.mirror + 1].includes(part) || (part >= BONE.door && part < BONE.door + 4 && (SAGA_HANDLES.at.some(([a, b]) => x > a - 0.004 && x < a + 0.152 && y > b - 0.004 && y < b + 0.083) || Math.hypot(x - SAGA_HANDLES.lock[0], y - SAGA_HANDLES.lock[1]) < 0.014)));
 const each = (make) => Object.fromEntries(IDS.map((id) => [id, make(id)]));
 const shapes = each((id) => movingShape({ id })), stills = each((id) => carShape({ id, lod: 0 })); // stills: the simple form for the traffic, near by
-const boneOf = (layer, i) => layer.more[i * 4 + 3];
+const bare = each((id) => (id in OWN ? movingShape({ id, dressed: false }) : shapes[id])); // to compare with those: the Saga without its own outside, that is another car of the same model, see sagaparts.test.js
+const partOf = (layer, i) => layer.more[i * 4 + 3], boneOf = (layer, i) => { const part = partOf(layer, i); return part < BONES ? part : BONE.body; }; // what is only taken out moves with the body, see apart.test.js
 const moved = (bones, bone, [x, y, z]) => [0, 1, 2].map((r) => bones[bone * 16 + r] * x + bones[bone * 16 + 4 + r] * y + bones[bone * 16 + 8 + r] * z + bones[bone * 16 + 12 + r]);
 const place = (layer, i) => [...layer.pos.slice(i * 3, i * 3 + 3)];
 // All points of some parts, in a pose
@@ -21,7 +25,7 @@ function points(shape, layer, bones, wanted) {
   for (let i = 0; i < shape[layer].pos.length / 3; i++) { const b = boneOf(shape[layer], i); if (wanted(b)) list.push(moved(bones, b, place(shape[layer], i))); }
   return list;
 }
-const span = (list, k) => [Math.min(...list.map((p) => p[k])), Math.max(...list.map((p) => p[k]))];
+const span = (list, k) => list.reduce(([low, high], p) => [Math.min(low, p[k]), Math.max(high, p[k])], [Infinity, -Infinity]);
 const pose = (more) => ({ ...restPose(), ...more });
 const close = (a, b, far, what) => assert.ok(Math.abs(a - b) <= far, `${what}: ${a.toFixed(3)} and ${b.toFixed(3)}`);
 
@@ -40,7 +44,7 @@ test('the file that puts a moving car into the world can be loaded', async () =>
 test('a shut car with moving parts has the same body as the one without', () => {
   const step = 0.03, reach = 40, wrong = new Set();
   for (const id of IDS) {
-    const bones = bonesOf(shapes[id].joints, restPose());
+    const bones = bonesOf(bare[id].joints, restPose());
     // axis: along which one looks, side: from which end. Gives the nearest place of the car on a grid.
     const seen = (corners, axis, side) => {
       const [u, v] = [0, 1, 2].filter((k) => k !== axis), grid = new Map();
@@ -59,13 +63,13 @@ test('a shut car with moving parts has the same body as the one without', () => 
       return grid;
     };
     const all = (shape, at) => ['solid', 'glass'].flatMap((layer) => [...shape[layer].idx].map((i) => at(shape[layer], i)));
-    const [now, before] = [all(shapes[id], (layer, i) => moved(bones, boneOf(layer, i), place(layer, i))), all(stills[id], place)];
+    const [now, before] = [all(bare[id], (layer, i) => moved(bones, boneOf(layer, i), place(layer, i))), all(stills[id], place)];
     for (const [axis, side, what] of [[0, 1, 'front'], [0, -1, 'back'], [2, 1, 'right'], [2, -1, 'left'], [1, 1, 'above']]) {
       const [a, b] = [seen(now, axis, side), seen(before, axis, side)];
       for (const [key, far] of a) {
         const m = Math.round(key / 1000), p = (m + 0.5) * step, q = (key - m * 1000 + 0.5) * step;
         // Through a wheel arch one looks past the wheel at the wall of the engine bay
-        if (axis === 2 && shapes[id].joints.axles.some((x) => Math.hypot(p - x, q - shapes[id].joints.radius) < shapes[id].joints.radius + 0.12)) continue;
+        if (axis === 2 && bare[id].joints.axles.some((x) => Math.hypot(p - x, q - bare[id].joints.radius) < bare[id].joints.radius + 0.12)) continue;
         // Where the body turns away from the eye the next place on the grid may be much nearer
         const out = far - Math.max(...[-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => b.get(key + i * 1000 + j) ?? -reach)));
         if (out > 0.008) wrong.add(`${id}, ${what}: ${p.toFixed(2)} ${q.toFixed(2)}, ${out.toFixed(3)} m`);
@@ -79,7 +83,7 @@ test('a shut car with moving parts has the same body as the one without', () => 
 test('what is only made for open doors and lids stays hidden while they are shut', () => {
   const INSIDE = 31, wrong = [];
   for (const id of IDS) {
-    const { solid, glass, joints: { axles, radius } } = shapes[id], was = stills[id], all = () => true;
+    const { solid, glass, joints: { axles, radius } } = bare[id], was = stills[id], all = () => true;
     // Through a wheel arch one looks past the wheel at the wall of the engine bay
     const arch = (x, y) => axles.some((at) => Math.hypot(x - at, y - radius) < radius + 0.14);
     let dots = 0;
@@ -92,6 +96,7 @@ test('what is only made for open doors and lids stays hidden while they are shut
         // The flap for the petrol lies on the paint, so it may stand out where the body ends
         if (still[i] === NOTHING && solid.info[solid.idx[who[i]] * 4] !== INSIDE) continue;
         const [right, high] = dotAt(i), there = (near) => [right * s + (near * cu - high * su) * c, high * cu + near * su];
+        if (anew(id, Math.round(boneOf(solid, solid.idx[who[i]])), ...there(now[i]))) continue;
         if (!arch(...there(now[i])) && !(still[i] !== NOTHING && arch(...there(still[i])))) dots++;
       }
     }
@@ -106,10 +111,10 @@ test('a moving car stays light, and every part has something to show', () => {
     assert.ok(n <= most, `${id} has ${n} triangles, at most ${most}`);
     const seen = new Set();
     for (const layer of [solid, glass]) for (let i = 0; i < layer.pos.length / 3; i++) {
-      const b = boneOf(layer, i);
-      assert.ok(Number.isInteger(b) && b >= 0 && b < BONES, `${id}: part ${b}`);
+      const part = partOf(layer, i);
+      assert.ok(Number.isInteger(part) && part >= 0 && part < ALL, `${id}: part ${part}`);
       assert.ok(place(layer, i).every(Number.isFinite), `${id}: a broken place`);
-      seen.add(b);
+      seen.add(boneOf(layer, i));
     }
     // A car with three doors has none at the back. There and in doors that slide the windows are fixed.
     const { doors, glass: panes } = shapes[id].joints, none = [2, 3].flatMap((i) => [...(doors.length < 2 ? [BONE.door + i] : []), ...(panes.length < 2 ? [BONE.glass + i] : [])]);
@@ -119,7 +124,7 @@ test('a moving car stays light, and every part has something to show', () => {
 
 test('shut, it has the size of the car in the traffic', () => {
   for (const id of IDS) {
-    const bones = bonesOf(shapes[id].joints, restPose()), now = points(shapes[id], 'solid', bones, (b) => b !== BONE.prop), was = stills[id].solid, old = Array.from({ length: was.pos.length / 3 }, (_, i) => place(was, i));
+    const bones = bonesOf(bare[id].joints, restPose()), now = points(bare[id], 'solid', bones, (b) => b !== BONE.prop), was = stills[id].solid, old = Array.from({ length: was.pos.length / 3 }, (_, i) => place(was, i));
     for (const k of [0, 1, 2]) for (const e of [0, 1]) close(span(now, k)[e], span(old, k)[e], 0.004, `${id}, ${'xyz'[k]}`);
   }
 });
@@ -276,8 +281,8 @@ test('the parts are worked out without new lists', () => {
 test('the covers of the lamps keep their reflectors', () => {
   const HEAD = 21, CLEAR = 37;
   for (const id of IDS) {
-    const bowls = (l) => { const set = new Set(); for (let i = 0; i < l.pos.length / 3; i++) if ([HEAD, CLEAR].includes(l.info[i * 4]) && l.more[i * 4 + 3] === 0) set.add([...l.more.slice(i * 4, i * 4 + 3), ...l.uv.slice(i * 2, i * 2 + 2)].join()); return [...set].sort(); };
-    const now = bowls(shapes[id].solid), was = bowls(stills[id].solid);
+    const bowls = (l) => { const set = new Set(); for (let i = 0; i < l.pos.length / 3; i++) if ([HEAD, CLEAR].includes(l.info[i * 4]) && [BONE.body, LOOSE.lamps, LOOSE.tailLamps].includes(partOf(l, i))) set.add([...l.more.slice(i * 4, i * 4 + 3), ...l.uv.slice(i * 2, i * 2 + 2)].join()); return [...set].sort(); };
+    const now = bowls(bare[id].solid), was = bowls(stills[id].solid);
     assert.ok(was.length > 1, id);
     assert.deepEqual(now, was, id);
   }

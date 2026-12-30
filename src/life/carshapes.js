@@ -44,6 +44,7 @@ const ROLL = [0, 0.8]; // the shade on paint that turns into an opening, from it
 const BAR = { hex: 0x414448, kind: K.deep }; // black plastic that the sun has bleached a little
 const FINS = { hex: 0x3c3f42, kind: K.fins }; // the radiator behind the openings in front
 const SHADY = new Set([K.deep, K.cast, K.vinyl, K.weave]); // these surfaces carry their shade themselves, see Pen.shaded()
+export const carriesShade = (mat) => mat.shady || SHADY.has(mat.kind);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -96,9 +97,9 @@ export class Pen {
     return [v[0] * this.c - v[2] * this.s, v[1], v[0] * this.s + v[2] * this.c];
   }
 
-  // The uv of a surface that carries its own shade, if nobody gave it one. this.dim: how little light gets to a place that looks in a direction, 0 in the light to 1 where there is none.
+  // The uv of a surface that carries its own shade (one of SHADY, or it says so itself), if nobody gave it one. this.dim: how little light gets to a place that looks in a direction, 0 in the light to 1 where there is none.
   shaded(mat, pts, n, uv) {
-    if (uv || !this.dim || !SHADY.has(mat.kind)) return uv;
+    if (uv || !this.dim || !carriesShade(mat)) return uv;
     const way = n ?? normalOf(pts), own = Array.isArray(way[0]);
     return pts.map((p, i) => [this.dim(p, own ? way[i] : way), p[1]]);
   }
@@ -125,7 +126,7 @@ export class Pen {
       const bowl = this.bowls.find(([x, y, z, w, h, reach = 1.1]) => Math.abs(mid[0] - x) < 0.35 && Math.abs(mid[1] - y) < h * Math.max(reach, least) && Math.abs(Math.abs(mid[2]) - z) < w * Math.max(reach, least));
       if (bowl) {
         const [x, y, z, w, h, , clear] = bowl;
-        b.more = [...this.move([x, y, z * side]), 0];
+        b.more = [...this.move([x, y, z * side]), this.keeps ? a[3] : 0]; // keeps: the parts of carparts.js, where a lamp can be taken out
         uv = pts.map(() => [w + (clear ? 1 : 0), h]);
       }
     }
@@ -963,6 +964,7 @@ class Panels {
     this.rail = []; // the edge of the ribbon where the sides begin, see between()
     this.ends = new Map();
     this.gaps = []; // pairs of points: the lines between doors, lids and wings
+    this.fine = false; // its gaps are drawn narrower and black: then the distances to them are told below 0, and longer than they are
     this.lines = new Map(); // which of them a corner lies on
     this.true = null; // which way the body itself looks at a place on its right side. Then the light on the sides follows that, not their few big pieces, see frameOf().
     this.holes = []; // see open()
@@ -1063,7 +1065,7 @@ class Panels {
       const rank = far.reduce((s, v) => s + v, 0) * (edge ? -1 : 1);
       if (rank < least) [best, least] = [far, rank];
     }
-    return pts.map((p, i) => [best[i], p[1]]);
+    return pts.map((p, i) => [this.fine && least < Infinity ? Math.max(-9, -1.45 * best[i] - 1e-5) : best[i], p[1]]);
   }
 
   // Where gaps run along two edges of a piece of paint, it shows only one of them, and the other line is half as wide as the rest. So a piece with four corners is
@@ -1515,7 +1517,7 @@ function frameOf(spec, lod) {
     return [middle, onRibbon(r, fold / 2, bow), onRibbon(r, fold, bow), edge, curve(edge, corner, side, first), curve(edge, corner, side, second), side];
   });
   return {
-    spec, lod, near: lod === 0, flat: 3 - lod, kept, on, ribbon, row, rows, rim: rows.map((r) => r.at(-1)), body: new Panels(true), black: new Panels(), glass: new Panels(),
+    spec, lod, near: lod === 0, flat: 3 - lod, kept, on, ribbon, row, rows, rim: rows.map((r) => r.at(-1)), body: Object.assign(new Panels(true), { fine: !!spec.dressed }), black: new Panels(), glass: new Panels(),
     front: row(marks.front), begin: row(marks.begin), foot: row(marks.foot), top: row(marks.top), head: row(marks.head), rear: row(marks.rear), high: until(marks.high), low: row(marks.low),
     arches: spec.arches.map((line) => kept(line).map(on)), windows: spec.windows.map((line, i) => [...kept(line), ...(i ? [] : kept(spec.step ?? []))].map(on)), step: kept(spec.step ?? []).length, corner: kept(spec.corner.map((p) => (p.length > 2 ? p : [...p, 1]))).map(on),
     joints: joints.map((line) => kept(line).map(on)),
@@ -1528,7 +1530,7 @@ const trueOf = (on) => ([x, y]) => unit([on([x - 0.04, y])[2] - on([x + 0.04, y]
 // The ribbon and the sides.
 //   skin(parts, row, column): the surface of a piece of the ribbon. bends: heights where the sides fold, at x = 0, pillar: and behind the doors. waist: the same for the middle distance, also as places (x, y),
 //   each with the places in between where the line follows the body. splits: where the front and the rear wing are cut upright, in front before
-//   the folds and behind after them. The other way round there is a dent of 1 to 3 cm. wing: the folds of the front wing, if it does not have all of them.
+//   the folds and behind after them. The other way round there is a dent of 1 to 3 cm. wing: the folds of the front wing, if it does not have all of them. hind: the same for the rear wing.
 //   doors: the gaps in front of the front door, between the doors and behind the rear door. behind: the same gap beside the window.
 //   sill: the lower edge of the car from the gap between the doors on to the front. seams(parts): the lines around bonnet and boot.
 //   round: places where the folds of the rear wing follow the body, like those of the waist. hem: the same for its lower edge, from the back on.
@@ -1616,7 +1618,7 @@ function panelsOf(parts) {
   doors.forEach((door, i) => { if (i) long = body.faces.length; body.side(PAINT, door, flared(i, [...grooves, ...(i ? cuts : cuts.slice(0, cuts.length - (spec.spare ?? 0)))]), grooves.inside); });
   const sail = (spec.sail ?? []).map(on), wing = [front[0], ...sail, ...front.slice(1), ...feet[0], ...middle.slice(above), ...sill, ...arches[0], ...backwards(joints[0]), ...rim.slice(0, begin)];
   body.side(PAINT, wing, flared(0, [...split(spec.splits[0]), ...folds(spec.wing ?? spec.bends)], flares?.[0].feet));
-  const round = spec.bends.map((v) => [height, v, (spec.round?.find(([h]) => h === v) ?? []).slice(1).map((x) => on([x, v - spec.tilt * x]))]); // the rear wing
+  const round = (spec.hind ?? spec.bends).map((v) => [height, v, (spec.round?.find(([h]) => h === v) ?? []).slice(1).map((x) => on([x, v - spec.tilt * x]))]); // the rear wing
   // A third window behind the rear door: the side around it is in three parts, before it, over and behind it, and below it.
   const w2 = windows[2], under = w2 && row(spec.third);
   if (w2) {
@@ -1655,13 +1657,14 @@ function panelsOf(parts) {
 //   fade: at its outer end that light runs on into the corner of the bumper, instead of ending there.
 //   crease: the level where a step ends that runs along the whole bumper. Its paint has a light of its own, so its two edges stay sharp all the way.
 //   lip: near by the lowest strip is black. It looks down, and as paint its edge caught the sky: a row of light dots.
+//   groove: near by a dark line runs along this level, as along the gap of a door. The strip of paint right below it looks down: it has no shine, or it is a row of light dots.
 function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arches, joints, body }) {
   const dark = (pts, out) => {
     const real = pts.filter((p, k) => spot(p) !== spot(pts[(k + 1) % pts.length]));
     if (real.length > 2) pen.look(TRIM, real, out);
   };
   const across = (line, out) => line.slice(1).forEach((p, k) => dark([line[k], p, mirror(p), mirror(line[k])], out([line[k][0], line[k][1], 0])));
-  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, zip, ledge, fade, crease, lip, bend, levels }, i) => {
+  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, zip, ledge, fade, crease, lip, groove, bend, levels }, i) => {
     const step = fade ? (p) => (Math.abs(p[2]) < ledge - 0.02 ? 'ledge' : Math.abs(p[2]) < ledge + 0.02 ? 'end' : '') : 'ledge', next = fade && kept(bend)[1 + kept(bend).findIndex((p) => p[1] === ledge)]?.[1];
     const seam = joined && [...rows.at(i ? -1 : 0), ...joints[i], arches[i].at(-1)];
     const edge = bend.map(([x, z]) => [x, z]).sort((p, q) => p[0] - q[0]), points = kept(bend), all = kept(levels);
@@ -1673,6 +1676,7 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
       if (j === points.length - 1 || (px - stop) * end < 0) return [stop, y, at(edge, stop) - both(narrow, 1)];
       return [px, y, z - both(narrow) * aside - (z === hole?.z ? hole.narrow * clamp01((hole.high - y) / (hole.high - hole.low)) : 0)];
     }));
+    if (near && groove) { const line = rise[all.findIndex(([h]) => h === groove)]; body.gaps.push(...line.slice(1).map((p, k) => [line[k], p])); }
     // Along some levels the paint folds sharply only in one part. There every corner decides once for the pieces all around it, or the light would have an edge across the
     // bumper that the bumper itself has not. Only near: in the simple shapes a level is too coarse for it.
     const cells = rise.slice(1).map((row, r) => row.slice(1).map((_, c) => spread([rise[r][c], rise[r][c + 1], row[c + 1], row[c]]))), turns = new Map();
@@ -1690,6 +1694,7 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
       const y0 = rise[r - 1][0][1], y1 = rise[r][0][1], z = points[c][1];
       if (lod < 2 && hole && y0 >= hole.low && y1 <= hole.high && z <= hole.z) return near && hole.own ? PAINT : near && hole.deep ? null : hole.mat;
       if (near && lip && r === 1) return TRIM;
+      if (near && groove && all[r][0] === groove) return SHADED;
       return lod < 2 && lamp && !(near && lamp.own) && y1 === lamp.y && z === lamp.z ? BLINK : PAINT;
     };
     const folded = (r, c) => {
@@ -1924,9 +1929,9 @@ const rod = (pen, a, b, r = 0.007, r1 = r) => pen.tube(TRIM, a, b, r, r1, 4);
 function wipers(pen, { spec, ribbon, foot }, places, blade = [0.04, 0.76], up = 1) {
   const rest = ribbon[foot].map((v, i) => mix(v, ribbon[foot + 1][i], up)), bow = bowOf(spec, rest[0]);
   for (const a of places) {
-    pen.name('wiper', onRibbon(ribbon[foot], a, bow));
-    const [end, tip] = blade.map((v) => add(onRibbon(rest, a - v, bow), [0.01, 0.012, 0]));
-    rod(pen, add(onRibbon(ribbon[foot], a, bow), [0.01, 0, 0]), add(mix3(tip, end, 0.45), [0.01, 0.012, 0]));
+    const root = onRibbon(ribbon[foot], a, bow), [end, tip] = blade.map((v) => add(onRibbon(rest, a - v, bow), [0.01, 0.012, 0]));
+    pen.name('wiper', Object.assign(root, { end, tip })); // for carparts.js also where the blade begins and ends
+    rod(pen, add(root, [0.01, 0, 0]), add(mix3(tip, end, 0.45), [0.01, 0.012, 0]));
     rod(pen, tip, end);
   }
   pen.name();
@@ -2361,7 +2366,8 @@ const SAGA = {
 // The panel between the head lamps stands a little in front of them.
 const sagaPanel = (z, y, out = 0) => [1.978 + (0.7225 - y) * 0.504 - z * z * 0.055 + out, y, z];
 
-function sagaOutside(pen, { lod, near, on, ribbon, rows, front, body, black }, { lay, sheet, lump, mirrors }) {
+// dressed: the car of 1990 on the page that shows one car, see sagaskin.js. It has another panel between the lamps, other strips and handles, all made there.
+function sagaOutside(pen, { spec: { dressed }, lod, near, on, ribbon, rows, front, body, black }, { lay, sheet, lump, mirrors }) {
   // The lamps. The two numbers of a place say which part of the glass it is, see K.head.
   const lens = (ring, out) => lay(1, HEAD, ring, out, ring.map(([z, y]) => [(0.7 - z) / 0.32, (y - 0.6) / 0.124]));
   if (lod === 2) {
@@ -2375,11 +2381,16 @@ function sagaOutside(pen, { lod, near, on, ribbon, rows, front, body, black }, {
     const lamp = [place(a0, 0.06), place(a0, 0.95), place(a1, 0.95), place(a1, 0.06)], out = unit(spread(lamp));
     black.add(HEAD, lamp.map((p) => add(p, out, near ? 0.005 : 0.01)), [[u0, 0.06], [u0, 0.95], [u1, 0.95], [u1, 0.06]]);
   };
-  // The head lamps go a little round the corner, then come the clear ones
+  // The head lamps go a little round the corner, then come the clear ones. Beside the open grille of the dressed car a black frame closes the nose; the glass begins on it
   if (near) {
-    lens([[0.65, 0.607], [0.65, 0.717], ...rounded(0.392, 0.65, 0.607, 0.717, 0.014).slice(6)], 0.005);
-    glass(4, 0, 1, 0.156, 0.02);
-    glass(5, 0.15, 1, 0.85, 0.85);
+    if (dressed) {
+      const [low, high] = [rows[front - 1], rows[front]].map((r) => [0.349, r[2][2]].map((z) => mix3(r[1], r[2], (z - r[1][2]) / (r[2][2] - r[1][2]))));
+      black.add(TRIM, [low[0], low[1], high[1], high[0]]);
+      pen.ends.push([low[0], low[1], high[1]], [low[0], high[1], high[0]]);
+    }
+    lens(dressed ? [[0.65, 0.6045], [0.65, 0.7195], ...rounded(0.3775, 0.65, 0.6045, 0.7195, 0.006).slice(6)] : [[0.65, 0.607], [0.65, 0.717], ...rounded(0.392, 0.65, 0.607, 0.717, 0.014).slice(6)], 0.005);
+    glass(4, dressed ? 0.17 : 0, 1, ...(dressed ? [0.85, 0.85] : [0.156, 0.02]));
+    glass(5, dressed ? 0 : 0.15, 1, 0.85, 0.85);
     glass(6, 0, 0.8, 0.85, 0.85);
   } else {
     glass(2, 0, 1, 0.95, 0.05);
@@ -2388,50 +2399,56 @@ function sagaOutside(pen, { lod, near, on, ribbon, rows, front, body, black }, {
   // The panel between the lamps, the dark gap above it, and its slots. A piece of it: from the middle outwards, and up.
   const piece = (mat, z0, z1, y0, y1, out = 0, z2 = z0) => black.add(mat, [sagaPanel(z0, y0, out), sagaPanel(z2, y1, out), sagaPanel(z1, y1, out), sagaPanel(z1, y0, out)]);
   const edge = [0.591, 0.7225].map((y) => [skinX(pen, SAGA, 1, 0.38, y), y, 0.38]);
-  piece(PAINT, 0, 0.36, 0.591, 0.7225);
-  black.add(PAINT, [sagaPanel(0.36, 0.591), sagaPanel(0.36, 0.7225), edge[1], edge[0]]);
-  black.add(TRIM, [sagaPanel(0, 0.7225), rows[front][0], onRibbon(ribbon[front], 0.38 / ribbon[front][4], SAGA.bow), sagaPanel(0.36, 0.7225)]);
-  if (near) sagaFront(pen, body, black, rows.slice(front - 1, front + 1));
+  if (!dressed) {
+    piece(PAINT, 0, 0.36, 0.591, 0.7225);
+    black.add(PAINT, [sagaPanel(0.36, 0.591), sagaPanel(0.36, 0.7225), edge[1], edge[0]]);
+  }
+  black.add(TRIM, [sagaPanel(0, 0.7225), rows[front][0], onRibbon(ribbon[front], 0.38 / ribbon[front][4], SAGA.bow), sagaPanel(dressed ? 0.3705 : 0.36, 0.7225)]);
+  if (near) sagaFront(pen, body, black, rows.slice(front - 1, front + 1), dressed);
   else {
     piece(TRIM, 0.03, 0.352, 0.605, 0.6525, 0.004);
     lay(1, TRIM, block(0.2, 0.38, 0.355, 0.42), 0.012); // the opening below the bumper
   }
   // The number plates: in front upright, on two blocks of rubber at the bumper, at the back flat on the black panel
-  sheet(1, [near ? 2.146 : 2.091, 2.146], 0.425, 0.06, true); // further away it leans back, or one would see behind it
-  if (near) for (const z of [-0.12, 0.12]) pen.box(TRIM, skinX(pen, SAGA, 1, z, 0.455) - 0.01, 2.143, 0.443, 0.468, z - 0.018, z + 0.018, 'yYzZ');
+  if (!dressed) sheet(1, [near ? 2.146 : 2.091, 2.146], 0.425, 0.06, true); // further away it leans back, or one would see behind it
+  if (near && !dressed) for (const z of [-0.12, 0.12]) pen.box(TRIM, skinX(pen, SAGA, 1, z, 0.455) - 0.01, 2.143, 0.443, 0.468, z - 0.018, z + 0.018, 'yYzZ');
   sheet(-1, near ? [0.725, 0.835].map((y) => 0.004 - skinX(pen, SAGA, -1, 0, y)) : [2.07, 2.07], 0.78, 0.055);
-  if (near) lay(-1, CLEAR, block(0.328, 0.397, 0.717, 0.833), 0.004);
+  if (near) lay(-1, CLEAR, dressed ? block(0.338, 0.401, 0.715, 0.835) : block(0.328, 0.397, 0.717, 0.833), 0.004);
   else lay(-1, TAIL, block(0.4, 0.63, 0.713, 0.837), 0.012);
   // Black strips: from the nose to the wheel, below the windows, along the doors and the wings
   const far = near ? 0.004 : 0.016, stripe = (...ring) => black.add(TRIM, aside(ring.map(on), far));
-  stripe([1.585, 0.545], [1.84, 0.545], [1.9, 0.592], [1.551, 0.6]);
   stripe([-0.166, 0.8676], [0.766, 0.8361], [0.755, 0.864], [-0.17, 0.8951]);
   stripe([-1.137, 0.904], [-0.178, 0.868], [-0.182, 0.8955], [-1.143, 0.9315]);
-  lump(TRIM, [[-0.145, 0.606], [0.85, 0.592], [0.85, 0.621], [-0.145, 0.635]], 0.0125);
-  lump(TRIM, [[-1.018, 0.626], [-0.168, 0.607], [-0.168, 0.636], [-1.032, 0.655]], 0.0125);
-  lump(TRIM, [[-1.843, 0.659], [-1.048, 0.629], [-1.065, 0.657], [-1.848, 0.689]], 0.0125);
-  if (near) {
+  if (near) stripe([-1.144, 0.978], [-0.8, 1.286], [-0.808, 1.295], [-1.152, 0.987]);
+  if (!dressed) {
+    stripe([1.585, 0.545], [1.84, 0.545], [1.9, 0.592], [1.551, 0.6]);
+    lump(TRIM, [[-0.145, 0.606], [0.85, 0.592], [0.85, 0.621], [-0.145, 0.635]], 0.0125);
+    lump(TRIM, [[-1.018, 0.626], [-0.168, 0.607], [-0.168, 0.636], [-1.032, 0.655]], 0.0125);
+    lump(TRIM, [[-1.843, 0.659], [-1.048, 0.629], [-1.065, 0.657], [-1.848, 0.689]], 0.0125);
+  }
+  if (near && !dressed) {
     lump(TRIM, [[0.869, 0.588], [1.004, 0.588], [1.021, 0.617], [0.869, 0.618]], 0.0125);
     lump(BLINK, block(1.564, 1.676, 0.565, 0.587), 0.012);
-    stripe([-1.144, 0.978], [-0.8, 1.286], [-0.808, 1.295], [-1.152, 0.987]);
     // The handles: a frame with a bowl in the colour of the car and a dark grip above it
-    for (const [x, y] of [[-0.985, 0.777], [-0.096, 0.751]]) {
+    for (const [x, y] of SAGA_HANDLES.at) {
       lump(PAINT, block(x, x + 0.148, y, y + 0.079), 0.005);
       black.add(TRIM, aside(block(x + 0.003, x + 0.145, y + 0.036, y + 0.068).map(on), 0.0065));
     }
-    black.add(CHROME, aside(Array.from({ length: 6 }, (_, i) => on([-0.072 + Math.cos((i / 3) * Math.PI) * 0.011, 0.715 + Math.sin((i / 3) * Math.PI) * 0.011])), 0.004));
+    black.add(CHROME, aside(Array.from({ length: 6 }, (_, i) => on([SAGA_HANDLES.lock[0] + Math.cos((i / 3) * Math.PI) * 0.011, SAGA_HANDLES.lock[1] + Math.sin((i / 3) * Math.PI) * 0.011])), 0.004));
   }
-  mirrors(0.845, [[0.565, 0.922, 0.05, 0.078], [0.6, 0.922, 0.055, 0.09], [0.65, 0.918, 0.044, 0.08], [0.685, 0.914, 0.02, 0.05]], [[0.672, 0.89, 0.7], [0.64, 0.905, 0.775]]);
+  mirrors(SAGA_MIRRORS.z, SAGA_MIRRORS.rings, SAGA_MIRRORS.arm);
 }
+const SAGA_MIRRORS = { z: 0.845, rings: [[0.565, 0.922, 0.05, 0.078], [0.6, 0.922, 0.055, 0.09], [0.65, 0.918, 0.044, 0.08], [0.685, 0.914, 0.02, 0.05]], arm: [[0.672, 0.89, 0.7], [0.64, 0.905, 0.775]] }; // those at the doors, see mirrors()
+const SAGA_HANDLES = { at: [[-0.985, 0.777], [-0.096, 0.751]], lock: [-0.072, 0.715] }; // the lower rear corner of each handle, 148 by 79 mm, and the lock below that of the front door
 const BADGE = { hex: 0x1d3468, kind: K.paint };
 
 // Near by: two slots in the panel on each side of the badge, the radiator in the opening of the bumper, and the indicators. nose: the rows of the ribbon behind the panel.
-function sagaFront(pen, body, black, nose) {
+function sagaFront(pen, body, black, nose, dressed) {
   const skin = (z, y) => skinX(pen, SAGA, 1, z, y), panel = (z, y) => mix(sagaPanel(0, y)[0], sagaPanel(0.36, y)[0], z / 0.36), edge = ([a, b, c]) => [[-0.1, a[1]], [b[2], b[1]], [0.356, mix(b[1], c[1], (0.356 - b[2]) / (c[2] - b[2]))]];
-  body.open(1, [...edge(nose[0]), ...backwards(edge(nose[1]))], () => {}); // the panel hides the nose of the body, and through its slots one looks further in. The ledge below it stays.
-  for (const ring of [[[0.031, 0.6315], [0.352, 0.6315], [0.352, 0.6525], [0.041, 0.6525]], [[0.017, 0.605], [0.351, 0.605], [0.351, 0.625], [0.026, 0.625]]]) mouth(pen, black, panel, ring, { back: () => 1.975, roll: [0.0025, 0.004] });
-  mouth(pen, body, skin, [[-0.1, 0.355], [0.362, 0.355], [0.371, 0.364], [0.401, 0.418], [0.396, 0.425], [-0.1, 0.425]], { back: () => 1.94, folds: [0.22], bars: [[0.392, THICK]] });
-  socket(pen, body, BLINK, block(0.459, 0.606, 0.4405, 0.482));
+  if (!dressed) body.open(1, [...edge(nose[0]), ...backwards(edge(nose[1]))], () => {}); // the panel hides the nose of the body, and through its slots one looks further in. The ledge below it stays.
+  if (!dressed) for (const ring of [[[0.031, 0.6315], [0.352, 0.6315], [0.352, 0.6525], [0.041, 0.6525]], [[0.017, 0.605], [0.351, 0.605], [0.351, 0.625], [0.026, 0.625]]]) mouth(pen, black, panel, ring, { back: () => 1.975, roll: [0.0025, 0.004] });
+  mouth(pen, body, skin, dressed ? [[-0.1, 0.331], [0.399, 0.331], [0.4095, 0.335], [0.4142, 0.345], [0.415, 0.418], [-0.1, 0.418]] : [[-0.1, 0.355], [0.362, 0.355], [0.371, 0.364], [0.401, 0.418], [0.396, 0.425], [-0.1, 0.425]], { back: () => 1.94, folds: [0.22], bars: [[0.392, THICK]] });
+  if (!dressed) socket(pen, body, BLINK, block(0.459, 0.606, 0.4405, 0.482));
   // The badge: a rhombus of chrome with a blue field
   relief(pen, CHROME, [[0, 0.595, 0.001], [0.0445, 0.682, 0.001], [0, 0.719, 0.001], [0, 0.608, 0.009], [0.0375, 0.6815, 0.009], [0, 0.712, 0.009]].map((p) => sagaPanel(...p)), [[0, 3, 4, 1], [1, 4, 5, 2], [3, 5, 4]]);
   relief(pen, BADGE, [[0, 0.658, 0.01], [0.029, 0.668, 0.01], [0.034, 0.6835, 0.01], [0, 0.7095, 0.01]].map((p) => sagaPanel(...p)), [[0, 3, 2, 1]]);
@@ -2440,18 +2457,20 @@ function sagaFront(pen, body, black, nose) {
 // What one only sees near by: wipers, aerial, exhaust, mud flaps, the flap for the petrol and the lock of the boot.
 function sagaSmall(pen, parts) {
   wipers(pen, parts, [0.72, -0.04]);
-  // The aerial: a foot of rubber on the edge of the roof, and two tubes that slide into each other
-  pen.tube(TRIM, [0.2075, 1.3105, 0.4577], [0.195, 1.34, 0.4605], 0.0127, 0.007, 8, 1);
-  rod(pen, [0.2, 1.335, 0.46], [0.046, 1.492, 0.4765], 0.0036, 0.0036);
-  rod(pen, [0.046, 1.492, 0.4765], [-0.08, 1.62, 0.49], 0.0023, 0.0023);
-  pen.tube(TRIM, [-1.6, 0.35, 0.4], [-1.995, 0.355, 0.4], 0.02, 0.02, 6);
-  // The mud flaps behind the wheels are thin wedges
-  for (const s of [-1, 1]) for (const [x0, y0, x1, y1] of [[-1.36, 0.42, -1.485, 0.19], [0.93, 0.4, 0.885, 0.18]]) {
-    for (const way of [-1, 1]) pen.look(TRIM, [[x0 + way * 0.002, y0, s * 0.56], [x0, y0, s * 0.745], [x1, y1, s * 0.73], [x1, y1, s * 0.56]], [way, 0, 0]);
+  if (!parts.spec.dressed) {
+    // The aerial: a foot of rubber on the edge of the roof, and two tubes that slide into each other
+    pen.tube(TRIM, [0.2075, 1.3105, 0.4577], [0.195, 1.34, 0.4605], 0.0127, 0.007, 8, 1);
+    rod(pen, [0.2, 1.335, 0.46], [0.046, 1.492, 0.4765], 0.0036, 0.0036);
+    rod(pen, [0.046, 1.492, 0.4765], [-0.08, 1.62, 0.49], 0.0023, 0.0023);
+    pen.tube(TRIM, [-1.6, 0.35, 0.4], [-1.995, 0.355, 0.4], 0.02, 0.02, 6);
+    // The mud flaps behind the wheels are thin wedges
+    for (const s of [-1, 1]) for (const [x0, y0, x1, y1] of [[-1.36, 0.42, -1.485, 0.19], [0.93, 0.4, 0.885, 0.18]]) {
+      for (const way of [-1, 1]) pen.look(TRIM, [[x0 + way * 0.002, y0, s * 0.56], [x0, y0, s * 0.745], [x1, y1, s * 0.73], [x1, y1, s * 0.56]], [way, 0, 0]);
+    }
   }
   petrol(pen, parts, Array.from({ length: 12 }, (_, i) => [-1.282 + Math.cos((i / 6) * Math.PI) * 0.0665, 0.816 + Math.sin((i / 6) * Math.PI) * 0.0665]), [-1.282, 0.816], 0.065);
   const x = skinX(pen, SAGA, -1, 0, 0.898);
-  pen.tube(CHROME, [x + 0.005, 0.898, 0], [x - 0.006, 0.898, 0], 0.011, 0.011, 6);
+  if (!parts.spec.dressed) pen.tube(CHROME, [x + 0.005, 0.898, 0], [x - 0.006, 0.898, 0], 0.011, 0.011, 6);
 }
 
 // The inside. Nobody measured it, see docs/handover/saga.md: a slanted dashboard with straight faces and a wheel with two spokes are known from texts, the rest is how such a car was built then.
@@ -5497,7 +5516,7 @@ export const MODEL_IDS = Object.keys(MODELS);
 export const KNOWN = { kancil: KANCIL, saga: SAGA, wira: WIRA, myvi: MYVI, bezza: BEZZA, axia: AXIA, viva: VIVA, savvy: SAVVY, gen2: GEN2, waja: WAJA, inspira: INSPIRA, kenari: KENARI, neo: NEO, rusa: RUSA, arena: ARENA };
 // What carparts.js needs to build what lies behind doors and lids
 export { PAINT, TYRE, TRIM, INSIDE, SEAT, RIM, CHROME, GLOSSY, GLASS, FINS, PART, LINING, add, sub, cross, dot, unit, mix, mix3, at, spread, cut, backwards };
-export { SHADED, COCOA, FAWN, CREAM, TWEED, CARPET, SOOT, clamp01, soft, eased, sagaDim }; // for sagaparts.js
+export { BLINK, DEEP, MATT, PLATE, SAGA_HANDLES, SAGA_MIRRORS, SHADED, SOOT, clamp01, eased, sagaPanel, soft }; // for sagaparts.js, sagacabin.js and sagaskin.js
 
 // A colour for a car of this model, r from 0 to 1.
 export function colorFor(id, r) {
@@ -5602,7 +5621,7 @@ export const carPaint = (state, metallic, skin) => `
       float gap = (1.0 - smoothstep(0.0035, 0.0035 + fw, edge ? vM.x - (${EDGE}.0) : abs(vM.x))) * clamp(0.012 / fw, 0.0, 1.0);
       if (edge) gap = max(gap, 1.0 - smoothstep(0.1, 0.3, abs(dot(normalize(vNormal), normalize(vViewPosition)))));
       float dust = dustAt(vM.y);
-      diffuseColor.rgb = dusty(base, dust) * (1.0 - gap * (edge ? 0.97 : 0.82));
+      diffuseColor.rgb = dusty(base, dust) * (1.0 - gap * (edge ? 0.97 : vM.x < 0.0 ? 0.93 : 0.82));
       coat = (1.0 - dust * 0.45) * (1.0 - gap);
       flake = ${metallic} * vInfo.w / 255.0 * (1.0 - gap);
     } else if (k == ${K.head}) {
