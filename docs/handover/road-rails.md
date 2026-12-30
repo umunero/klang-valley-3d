@@ -5,6 +5,8 @@ roads are still open. The rules are the same for every raised road, so nearly al
 
 It builds on the corners of footbridges, [corners.md](corners.md), and on the ends of raised ways, [ends.md](ends.md), and is joined with the newest `main` of 30 December 2026, that is with 154. Its pull request is [155](https://github.com/umunero/klang-valley-3d/pull/155).
 
+Later on the same day two things came on top of it, and the rails stayed as they are: [ways are open where a rail stood across them, and no sky shows below the rails of junctions](#open-ways-and-no-sky-below-the-rails).
+
 ## What it brought
 
 | | Before | Now |
@@ -45,6 +47,36 @@ All of it is in `src/world/roads.js`, if nothing else is said.
 - **The small face at the end of a rail** (`seam()`) looks to the side that belongs to the left or the right rail. Before, it took its direction from the next piece, and where a way turns on the spot that was chance: one looked into the rail.
   It is better at 395 places now, most of them on footbridges.
 
+## Open ways, and no sky below the rails
+
+"Ways and sky strips", 30 December 2026. Not in `main` yet: it is on the branch `claude/laughing-hopper-424ok7`, joined with `main` as it was with [157](https://github.com/umunero/klang-valley-3d/pull/157).
+
+| Whole map | Before | Now |
+| --- | ---: | ---: |
+| Raised footpaths and stairs that something closed although there is room | 31 | **0** |
+| Raised roads for cars, the same | 41 | **2** |
+| Walks along all footpaths and stairs, both ways, that arrive: of 6,426 | 5,824 | 5,862 |
+| Walks along all raised roads, both ways, that arrive: of 26,250 | 25,420 | 25,466 |
+| Raised junctions with a strip of sky below their rail, for who looks up from the street: of 1,170 | 1,165 | **0** |
+| Places where one falls | the same | the same |
+
+The 31 and the 41 were found by comparing 155 with another version of the rails, which was made at the same time. No walk that arrived before stops now. Of the 31 footpaths 16 are open both ways and 15 only up on to the road, see [below](#what-is-left).
+On 8 of the roads nobody got through, on 4 more only in one direction. On the others one got past what stood there, but who ran along the whole road stopped at it. The nearest footpath is 2.1 km from the Petronas Towers (-1261, 1689), the
+nearest road 2.4 km (998, 2186). Of the junctions 112 are within 3 km, and their strips were 16 km long in the whole map.
+
+**What stood in the way,** all of it in `src/world/roads.js`:
+
+- **Stairs that begin in the middle of a road.** So the map has them, and at the edge of the road they are lower already. The rail opened for stairs that are up to 1.2 m lower there. Now it does up to 1.3 m (`DROP`), but only where the stairs go on below the
+  road, not where a path just touches its edge: `leads()`. Where they are up to 1.6 m lower the rail stays closed for those on the road, or they would fall on to the stairs. But its wall begins 42 cm above the road there (`KNEE`), so whoever comes up
+  the stairs passes below it.
+- **The wall behind a rail on a slope.** It was as high all along as at its upper end, and went as far down as at its lower end. Who walked on another way above or below bumped into it. Where such a way is close, `passed()`, it is made of short pieces now: `stop()`.
+- **A rail in the middle of a road.** If the other road is 40 to 50 cm lower, a rail stood beside the higher one, also more than a metre inside of the lower one. There one steps down now: `blocked()`.
+
+**The strip of sky:** the underside of a raised junction ended at the edge of its floor, but its rail stands 30 cm further out. From below one looked through between them. Now the underside goes on to the outside of the rail, in `bear()`. It begins 5 cm
+further in than the edge and 2 mm lower than the old one, or a dotted line of light stays. Weak devices never had the strip: there rails have no depth.
+
+The price: 10 % more walls to bump into, because on slopes they are short pieces now, 0.04 % more triangles, and 2 ms more for the roads of a tile (39 instead of 37), in the background.
+
 ## When you change something
 
 - **A slit of a few centimetres is a hole.** The walk asks for the floor only at the middle of the body. `arm()` looks 8 cm further out than the end of the road: if a floor is there, the rail is open.
@@ -59,8 +91,16 @@ All of it is in `src/world/roads.js`, if nothing else is said.
 
 - **At 12 places of the whole map one can still fall off a raised road,** none of them within 4 km of the centre. At three the road is cut off at the edge of the map: -18366.9, 27999.8; -36179.5, -14999.1; -36942.5, -14999.2. At the others
   roads meet at different heights. Mostly there is a step of 40 cm to 1 m beside a lower rail, and who runs down it flies over that rail: 3504.4, 2075; 4523.3, -639; -516.1, 10366.3; -10165, 3943.3; -10601.6, -868.5; -10667.5, -264.1;
-  -14816, 18010.7; -20880.9, 8017.3; and -10460.6, 11252, the only one with a raised footpath near. With 24 directions one more was found, 2842.4, -6587.2. A first step: let the wall behind a rail reach higher as long as a higher floor
-  lies beside it.
+  -14816, 18010.7; -20880.9, 8017.3; and -10460.6, 11252, the only one with a raised footpath near. With 24 directions one more was found, 2842.4, -6587.2, and with another program one at -7574.4, 3229.1, 1.6 m deep. A first step: let the wall
+  behind a rail reach higher as long as a higher floor lies beside it.
+- **Stairs that begin in the middle of a road** still seem to end at its side when one looks from below, and the avatar goes through the concrete there. About 110 stairs and footpaths of the map are more than half a metre lower at the edge of the
+  road, 17 of them within 3 km: -996, 165; -1174, 1009; 789, 1718; -1261, 1689. It would look right if they ended at the edge, but then they get steeper, or need more room at their foot.
+- **15 stairs and footpaths are open only up on to the road,** most of them because they are 1.4 to 1.6 m lower at its edge: -1261, 1689; -2097.6, 2149.2; -3279.9, 3682.8; -4377.1, 4537.9; 2915.5, 6451; -2558.1, 12091.8; -16146.7, 8801.2; -4041.6, 18254.8;
+  -4021.6, 18263.7; -4045.6, 18294.5; -10865.1, 16236.7; -1482.2, 22503.7; -21852.7, -6723.6; -28031.5, -7282.2; -30944.6, 8450.5. The guide does not know that, `src/world/ways.js` knows no rails. Who runs down one that is 1.2 to 1.3 m lower drops on to the stairs, up to 1.4 m.
+- **Other walks along raised ways still stop,** at the same places as before: 564 of 6,426 on footpaths and stairs, 784 of 26,250 on roads. 384 of them stop at a house, 138 at the end of a way that goes on nowhere, about 560 where another raised way of the
+  map is only half a metre to 3 m higher or lower, 30 at a column, 22 at a step. The other 211 were not looked at.
+- **Two raised roads that the other version had open are still closed:** at 2858.3, 6425.6 only a slit of 58 cm is open between two rails, and `knit()` closes such slits. At -10194.7, -4367.1 there is only 1.74 m of room below another road.
+- **At a bend where a raised road gets narrower** one can still look into the end of a rail from below. That was found with made-up roads, nobody has looked for it in the city.
 - **Some roads of the map lead over others that are only 1.3 to 2.5 m lower.** A road is 1.1 m thick, so nobody gets through below: -4367, 4516; -4369, 4530; -4371, 4510; -3230, 2876; -3250, 2882; -3253, 2903. It was so before.
 - **Grass at the foot of ramps:** where the land leans strongly to the side it still comes through the road at some of them. That is older. Within 8 km it is gone on 42 m² now, and new on 3 m². It would go at all of them if the corners of
   every point that `split()` adds lay on the straight lines between the points of the map.
@@ -73,4 +113,7 @@ All of it is in `src/world/roads.js`, if nothing else is said.
   Most of it also as weak devices see it, and with a look into the ends of the rails. With the code of before nine of the ten tests fail; the tenth asks whether the ways on to the roads are open.
 - Joined with `main`: all 3,073 tests, the build, and `npm run check:stations`, 175 stations: nothing new. The walks over the whole map were done again after that.
 - 21 views before and after, by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/road-rails-town.json --out=check-results/road-rails.jpg`, with `--hour=23` or `--level=lowest`.
+- The open ways and the strips of sky: four more tests in the same file, with 14 of these places, made-up stairs and roads, and looks from below. With the code of before each of the four fails. Joined with `main` as it was with 157: all 3,101 tests, the build, and
+  `npm run check:stations`: nothing new. Walks along all raised ways of the map, falls at all rails, joints and borders of tiles, and 38,280 looks up below the rails of junctions: before and after. Pictures by day, by night and as weak devices see them:
+  `node scripts/look-town.mjs scripts/views/open-ways-town.json`. In 61 views of older lists only the strips are gone, and at 312, 2972 the rail between two ramps begins a few metres later.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.

@@ -940,6 +940,10 @@ since 30 December 2026, 12:44 ([151](https://github.com/umunero/klang-valley-3d/
 same for the whole city, so of 1,114 places at raised roads where one could fall 12 are left, none of them within 4 km of the centre: [handover/road-rails.md](handover/road-rails.md). In `main` and online
 since 30 December 2026, 14:30 ([155](https://github.com/umunero/klang-valley-3d/pull/155)).
 
+**Two things came on top** ("Ways and sky strips", 30 December 2026). On 31 footpaths and stairs and on 39 raised roads a rail, or the wall behind it that one does not see, still stood in the way: now one gets through. And below the rails of
+1,165 raised junctions one saw a strip of sky from the street: it is gone. The rails stayed as they are. Not in `main` yet, it is on the branch `claude/laughing-hopper-424ok7`: [what was done](handover/road-rails.md#open-ways-and-no-sky-below-the-rails), and
+[what is left](handover/road-rails.md#what-is-left), above all stairs that seem to end at the side of a road, because on the map they begin in its middle.
+
 **Done when** the owner has looked at the pictures.
 
 ## 17. Faults in and before the tunnels
