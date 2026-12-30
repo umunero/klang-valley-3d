@@ -3,13 +3,14 @@
 
 import './check.css';
 import { goFlat } from '../core/device.js';
-import { describe, judge, seen, verdict } from '../core/evenness.js';
+import { arrivals, describe, judge, Pictures, seen, stoodStill, verdict } from '../core/evenness.js';
 import { brainSpeed, nextLevel, settings, testChip } from '../core/settings.js';
 import { misplaced } from '../core/settle.js';
 import { troubles } from '../core/troubles.js';
 import { el, setClass, setText, tap } from './dom.js';
 
 const WATCH = 8; // seconds at every place
+const FIRST = 1200; // ms before these, in which a late picture belongs to the arrival, see Pictures
 const TOUCH = 12000; // ms without a finger after which a phone asks for one, see stayOn
 const PLACES = [
   { name: 'KLCC park', at: { x: 197, z: 183, turn: -2.418, pitch: 0.16 }, look: 0.35 },
@@ -132,13 +133,16 @@ export class Check {
     this.tell(place.name);
     game.time = 11 * 60; // the same light every time
     input.held.clear();
+    const begun = performance.now();
     await game.go(place.at);
+    const lit = performance.now(), pictures = new Pictures(lit); // from now on one sees the place
+    game.tally = (now) => pictures.add(now);
     if (place.ride) await this.board();
     for (let i = 0; i < 60 && (world.waiting > 4 || game.busy) && this.stopped === null; i++) await wait(100);
     if (place.walk) input.held.add('up');
     if (place.run) input.held.add('run');
-    const gaps = [], from = performance.now();
-    let last = 0, shown = null, look = '';
+    const from = performance.now();
+    let shown = null, look = '';
     await new Promise((done) => {
       const ask = setInterval(() => {
         this.tell(place.name);
@@ -146,10 +150,9 @@ export class Check {
       }, 250);
       game.tally = (now) => {
         const t = performance.now() - from;
-        if (last && t > 1200) gaps.push(now - last);
-        follow.yaw += place.look * Math.min(0.1, (now - last) / 1000);
-        last = now;
-        if (t < 1200 + WATCH * 1000) return;
+        follow.yaw += place.look * Math.min(0.1, (now - pictures.last) / 1000);
+        pictures.add(now, t > FIRST);
+        if (t < FIRST + WATCH * 1000) return;
         shown = this.snap();
         look = `, sharpness ${game.scale.toFixed(2)}${game.chip.ms === null ? '' : `, chip ${game.chip.ms.toFixed(1)} ms`}`;
         const lost = misplaced(game.scene);
@@ -159,7 +162,8 @@ export class Check {
       };
     });
     game.tally = null;
-    return { name: place.name, shown, look, ...judge(gaps) };
+    if (!pictures.counts) pictures.add(performance.now()); // it stands still to the end
+    return { name: place.name, shown, look, dark: lit - begun, still: pictures.still, ...judge(pictures.gaps) };
   }
 
   // Into a monorail train that leaves Bukit Bintang.
@@ -221,7 +225,7 @@ export class Check {
   // ---------- the result ----------
 
   async show(parts) {
-    const { game, ui } = this, all = verdict(parts);
+    const { game, ui } = this, all = verdict(parts), still = stoodStill(parts);
     const text = await this.report(parts, all);
     window.lastCheck = text;
     // Not with tap(): browsers let a page copy only after a full click.
@@ -230,6 +234,7 @@ export class Check {
     this.body.replaceChildren(
       el('p.kv-check-number', el('strong', all.text), `: ${Math.round(all.rate)} pictures a second, ${percent(all.even)} of them even.`),
       ...(parts.some((p) => p.shown && p.shown.word !== 'fine') ? [el('p.kv-check-number', 'But something is missing in the pictures. Another quality level in the settings may help.')] : []),
+      ...(still ? [el('p.kv-check-number', `On arriving the picture stood still: ${still}.`)] : []),
       el('div.kv-check-shots', ...parts.map(place)),
       el('div.kv-check-buttons', copy, all.slow && !game.lite && button('button.kv-btn', () => goFlat(), 'Use the light version'), button('button.kv-btn', () => this.start(), 'Check again')),
       this.text = el('pre.kv-check-text', { tabindex: 0 }, text));
@@ -242,11 +247,12 @@ export class Check {
     // Newer browsers for Android tell the model only when they are asked.
     const more = await nav.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).catch(() => null);
     const line = (p) => `${p.name}: ${Math.round(p.rate)} a second, ${percent(p.even)} even, longest wait ${Math.round(p.longest)} ms${p.look ?? ''}${p.shown ? `, picture ${p.shown.word} (${Math.round(p.shown.mean)}/${Math.round(p.shown.spread)}/${Math.round(p.shown.black * 100)})` : ''}`;
-    const next = nextLevel(), now = new Date(), here = new Date(now - now.getTimezoneOffset() * 60000);
+    const arrived = arrivals(parts), next = nextLevel(), now = new Date(), here = new Date(now - now.getTimezoneOffset() * 60000);
     return [
       `Klang Valley 3D, ${here.toISOString().slice(0, 16).replace('T', ' ')}`,
       `${all.text}: ${Math.round(all.rate)} pictures a second, ${percent(all.even)} even`,
       ...parts.map(line),
+      ...(arrived ? [`On arriving: ${arrived}`] : []),
       game.lite ? `Light version. ${this.ui.intro.reason ?? ''}` : `Level ${game.level}${game.like === game.level ? '' : ` (now like ${game.like})`}, sharpness ${game.scale?.toFixed(2)}, screen of ${(1000 / game.pace.period).toFixed(0)} Hz${game.pace.period > 25 ? ' (does the device save power?)' : ''}, ${game.pace.every === 1 ? 'a picture for every refresh' : `a picture for every ${game.pace.every} refreshes`}, ${game.pace.work} of 3 steps of less${next === game.level ? '' : `, next visit: ${next}`}`,
       `Ready after ${after(this.ui.intro.readyAt ?? 0)}${game.completeAt === 0 ? ', details still missing' : game.completeAt ? `, all details after ${after(game.completeAt)}` : ''}`,
       ...(game.steps ? [`Steps of the start: ${game.steps.map(([name, ms]) => `${name} ${after(ms)}`).join(', ')}`] : []),
