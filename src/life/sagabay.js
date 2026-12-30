@@ -56,7 +56,7 @@ function sides({ out, body, ring, floor, clear }) {
     }
   }
   twin.look(SHEET, [[PIT, KNEE, 0.4126], [PIT, floor, 0.4126], [FOOT, floor, 0.4126]], [0, 0, -1]);
-  const line = [PIT, 1.69, 1.755, 1.824, 1.862, 1.8845].map((x) => { const [y, z] = at(x); return [[x, y, z], [x, y - 0.03, z - 0.004], [x, y - 0.045, Math.min(z - 0.02, wide)], [x, KNEE, wide], [Math.max(x, FOOT), floor, wide]]; });
+  const line = [PIT, 1.69, 1.755, 1.824, 1.862, ring[13][0]].map((x) => { const [y, z] = at(x); return [[x, y, z], [x, y - 0.03, z - 0.004], [x, y - 0.045, Math.min(z - 0.02, wide)], [x, KNEE, wide], [Math.max(x, FOOT), floor, wide]]; });
   loft(twin, SHEET, line, { closed: false, out: LEFT, of: (_, i) => (i > 2 ? BLACK : SHEET) }); // its foot is seen from the side, below the bumper
   // The end of the frame that carries the engine: a beam of sheet from the wheel to the lamps
   loft(twin, SHEET, [PIT - 0.01, 1.7, 1.8, 1.856].map((x) => [[x, 0.36, 0.412], [x, 0.482, 0.412], [x, 0.49, 0.416], [x, 0.494, 0.424], [x, 0.494, 0.468], [x, 0.49, 0.476], [x, 0.482, 0.48], [x, 0.36, 0.48]]), { closed: false, out: UP });
@@ -69,7 +69,9 @@ function sides({ out, body, ring, floor, clear }) {
   const [c, d] = ring.slice(13), low = [c[0], c[1] - 0.045, wide], down = ([x, y, z]) => [clear(x, y, z), floor, Math.min(z, wide)], inner = dull(0x232325), slat = dull(0x141517);
   twin.look(inner, [d, c, [c[0], c[1] - 0.03, c[2] - 0.004], low], [-1, 0, 0]);
   twin.look(inner, [low, d, down(d), down(c)], [-1, 0, 0]);
-  twin.look(inner, [d, ...[[1.955, d[1]], [1.966, 0.63], [2.01, 0.57], [2.06, 0.5], [2.06, 0.405]].map(([x, y]) => [x, y, d[2]]), down(d)], [0, 0, -1]);
+  const back = [1.925, 0.415, d[2]];
+  twin.look(inner, [d, ...[[1.955, d[1]], [1.966, 0.63], [2.01, 0.57], [2.03, 0.52]].map(([x, y]) => [x, y, d[2]]), back], [0, 0, -1]);
+  twin.look(inner, [d, back, down(d)], [0, 0, -1]);
   for (const [x, y] of [[1.909, 0.63], [1.941, 0.57], [1.973, 0.51]]) {
     twin.look(slat, [[x, y, 0], [x + 0.007, y, 0], [x + 0.007, y, d[2]], [x, y, d[2]]], UP);
     twin.look(slat, [[x, y - 0.004, 0], [x, y, 0], [x, y, d[2]], [x, y - 0.004, d[2]]], [-1, 0, 0]);
@@ -80,7 +82,7 @@ function sides({ out, body, ring, floor, clear }) {
   // In front of the engine the real car is open below, one sees the road there. The belly of this one is shut, so a grey as of a road lies on it.
   twin.look(TAR, [[PIT, floor, 0], [PIT, floor, wide], ...ring.slice(13).map(down)], UP);
   // Ahead of the grille it lies in the sun
-  ring.slice(14).map(down).forEach((p, i, all) => { const q = all[i + 1], tip = ([, , z]) => [2.07 - z * 0.031, 0.405, z]; if (q) twin.look({ ...TAR, hex: 0x77716a }, [p, q, tip(q), tip(p)], UP); });
+  twin.look({ ...TAR, hex: 0x77716a }, [[1.925, 0.415, 0], back, [2.03, 0.52, d[2]], [2.03, 0.52, 0]], UP);
   // Across the car below the engine a beam of sheet, on it lies the rack of the steering
   loft(twin, { ...SHEET, hex: 0x857f7a }, [0, 0.413].map((z) => [[1.283, floor], [1.287, 0.392], [1.293, 0.399], [1.301, 0.402], [1.382, 0.402], [1.39, 0.399], [1.396, 0.392], [1.4, floor]].map(([x, y]) => [x, y, z])), { closed: false, out: UP });
 

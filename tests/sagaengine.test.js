@@ -33,14 +33,15 @@ test('through the camera of the photo one sees each thing where the photo shows 
 });
 
 test('the lid of the air filter, the battery and the cover of the valves have the size of the photo', () => {
-  const lid = above(of('lid')), reach = (side) => { let r = 0.05; while (lid(1.337, -0.03 + side * r)?.y > 0.77) r += 0.0005; return r; };
+  const lid = above(of('lid')), [x, z] = [1.337, -0.094], reach = (side) => { let r = 0.05; while (lid(x, z + side * r)) r += 0.0005; return r; };
   close(reach(1) + reach(-1), 0.232, 0.006, 'the lid');
   // Twelve ribs run from its middle to its edge
-  const round = Array.from({ length: 360 }, (_, i) => lid(1.337 + Math.cos((i * Math.PI) / 180) * 0.085, -0.03 + Math.sin((i * Math.PI) / 180) * 0.085).y), low = Math.min(...round);
-  assert.equal(round.filter((y, i) => y > low + 0.002 && round.at(i - 1) <= low + 0.002).length, 12);
-  // Five ribs lie across the cover on each side of its cap, 14 mm apart
-  const cover = above(of('cover')), rows = (z) => { const line = Array.from({ length: 200 }, (_, i) => cover(1.52 + i * 0.0005, z)?.y ?? 0), top = Math.max(...line); return line.filter((y, i) => y > top - 0.0035 && line[i - 1] <= top - 0.0035).length; };
-  for (const z of [0.15, -0.03, -0.12]) assert.equal(rows(z), 5, `at ${z}`);
+  const round = Array.from({ length: 360 }, (_, i) => lid(x + Math.cos((i * Math.PI) / 180) * 0.085, z + Math.sin((i * Math.PI) / 180) * 0.085).y);
+  const rib = round.map((y, i) => y > Math.min(...Array.from({ length: 25 }, (_, k) => round.at((i + k - 12) % 360))) + 0.003);
+  assert.equal(rib.filter((is, i) => is && !rib.at(i - 1)).length, 12);
+  // Five ribs lie across the cover on each side of its cap, 14 mm from one to the next
+  const cover = above(of('cover')), line = (at) => Array.from({ length: 200 }, (_, i) => (cover(1.52 + i * 0.0005, at)?.y ?? 0) > 0.74), starts = (at) => line(at).flatMap((is, i, all) => (is && !all[i - 1] ? [i * 0.5] : []));
+  for (const at of [0.065, -0.12, -0.2]) { const found = starts(at); assert.equal(found.length, 5, `at ${at}`); close((found[4] - found[0]) / 4, 14.1, 0.4, `at ${at}`); }
 });
 
 test('what lies in the shade under the bonnet knows how dark it is there', () => {
