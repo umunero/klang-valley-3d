@@ -4,7 +4,7 @@ import { K, add, clamp01, cross, dot, mix3, soft, sub, unit } from './carshapes.
 import { LACQUER, RAW, ROAD } from './cabinpaint.js';
 import { AHEAD, RIGHT, TURN, UP, bolt, flat, loft, panel, pebble, plane, hose as bent, spline, thin, turned } from './shaping.js';
 
-export const cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl }), raw = (hex) => ({ hex, kind: RAW }), lacquer = (hex) => ({ hex, kind: LACQUER, shady: true }), dull = (hex) => ({ hex, kind: K.inside }); // dull: deep below, still in the light of the yard
+export const cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl }), raw = (hex) => ({ hex, kind: RAW, shady: true }), lacquer = (hex) => ({ hex, kind: LACQUER, shady: true }), dull = (hex) => ({ hex, kind: K.inside }); // dull: deep below, still in the light of the yard
 export const TAR = { hex: 0x423f3c, kind: ROAD };
 export const SHEET = { ...lacquer(0xffffff), tint: 1 }; // the bay is painted like the car
 export const GLOSS = lacquer(0x25282d), GLASS = lacquer(0x33383e), BLUE = lacquer(0x1b86c4); // black paint, dark clear plastic, the cap of the distributor
