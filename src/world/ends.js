@@ -8,8 +8,8 @@
 //   - All others are shut: a rail stands across the end, see shut() in roads.js. `shut` of a way: 1 at its first point, 2 at its last one, 3 at both.
 // An end at the wall of a house stays as it is. If nobody bumps into what one sees there, because the house hangs over the ground or is a covered footbridge,
 // the end stops people without a rail: that is `stop`, with the same numbers. An end also stays as it is if it meets what the file of a station builds, see
-// MEETS and mendEnds() in shared/links.js. If another way does not meet it there but only lies beside it, one gets on to that over a part of the breadth: that is `part`,
-// again with these numbers, and roads.js draws a rail across the rest.
+// MEETS and mendEnds() in shared/links.js. If another way does not meet it there but only lies beside it, one gets on to that over a part of the breadth. So it is too where only
+// a footpath or stairs go on from a road for cars, they are narrower. That is `part`, again with these numbers, and roads.js draws a rail across the rest.
 // A tile knows only its own ways here. That is enough: ways are cut right at its border, and an end that lies there always goes on in the next tile.
 
 import { TILE } from '../../shared/geo.js';
@@ -23,7 +23,7 @@ const SAME = 0.35, STEP = 0.55; // metres: and if that is no more than this high
 const BEHIND = 0.7; // the cosine of 45 degrees: a way within this angle straight behind the end is the one that leads to it
 const LOW = 0.95; // metres: a low bridge is not higher. Those for people are 0.5 m high, those for cars 0.9 m
 // The steepest ways down, see also tests/ramps.test.js: a footpath, stairs instead of it, stairs of the map (where steeper ones begin in the middle of a
-// footbridge its rail does not open for them, see joined() in roads.js), a street, a motorway.
+// footbridge its rail does not open for them, see floorAt() in roads.js), a street, a motorway.
 const RAMP = 0.35, STAIRS = 0.8, STEEP = 0.85, DRIVE = 0.178, FAST = 0.12;
 const EASY = [0.17, 0.28]; // a low bridge comes down like this if it is long enough: for driving, for walking
 const MORE = 1.5; // metres: if a way would only be a bit too steep, it gets so much longer than on the map
@@ -195,19 +195,20 @@ export function closeEnds(tile, terrain = null) {
     raised ??= boxed(roads.filter((o) => o.lift && !tiny(o)));
     bits ??= roads.filter((o) => o.lift && tiny(o)).map(({ pts: p, n }) => [p[0], p[1], p[n * 2 - 2], p[n * 2 - 1]]);
     if (bits.some(([ax, az, bx, bz]) => (outside(ax) || outside(az) ? Math.hypot(bx - x, bz - z) : outside(bx) || outside(bz) ? Math.hypot(ax - x, az - z) : 1) < 0.1)) return null; // the last bit up to the border
-    let on = false, part = true; // does another way go on there? And only beside it?
+    const drive = e.cls <= ROAD.service;
+    let on = false, part = true; // does another way go on there? And only beside it, or from a road only a footpath?
     for (const { e: o, box } of h < SAME ? [...raised, ...(flat ??= boxed(roads.filter((o) => !o.lift)))] : raised) {
       const room = o.width / 2 + BESIDE;
       const goesOn = (far, k, t) => {
         const high = heightAt(o, k, t), at = (v) => o.pts[k * 2 - 2 + v] + (o.pts[k * 2 + v] - o.pts[k * 2 - 2 + v]) * t, ending = (k === 1 && !t) || (k === o.n - 1 && t === 1);
         if (Math.abs(high - h) >= (high > SAME ? STEP : SAME)) return false;
         if ((at(0) - x) * dx + (at(1) - z) * dz < -Math.max(CLOSE, BEHIND * far) && (ending || far >= o.width / 2)) return false; // it only leads here: this is the end of a short piece behind it
-        if (far < CLOSE && o.cls > ROAD.service) part = false;
+        if (drive ? o.cls <= ROAD.service : far < CLOSE && o.cls > ROAD.service) part = false;
         return true;
       };
       if (o !== e && box(x, z, room) && around(o, x, z, room, goesOn)) on = true;
     }
-    if (on) return part && e.cls > ROAD.service ? { part } : null; // only footpaths get a rail across a part of the breadth
+    if (on) return part ? { part } : null;
 
     houses ??= buildings.filter((b) => b.style !== STYLE.canopy || b.bridge).map((b) => ({ b, box: boxOf(b.rings[0]) }));
     // Those that have a wall at this height, or begin a step above it. On a hillside the roof of a house can lie below a way that is not as high above the ground

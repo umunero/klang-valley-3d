@@ -230,10 +230,10 @@ test('a raised junction has no hole, also from far away, no step, a floor to sta
     const more = ways.map((_, k) => ({ lift: new Float32Array(k === ramp ? [HIGH, HIGH - 3] : [HIGH, HIGH]) }));
     const roads = meet(ways, widths, { more }), tile = tileOf(roads.map(({ e }) => e)), what = `${say(ways, widths)}${ramp === null ? '' : `, number ${ramp + 1} leads down`}`;
     for (const [detail, plain] of [[2, false], [2, true], [1, false], [0, false]]) {
-      const walls = [], { mesh, lifts } = buildRoads(tile, flat, detail, detail === 2 ? walls : null, plain), at = above([mesh, 0, 0]), top = (x, z) => at(x, z).find(([, kind]) => ASPHALT.has(kind))?.[0];
+      const walls = [], { mesh, lifts, tops } = buildRoads(tile, flat, detail, detail === 2 ? walls : null, plain), at = above([mesh, 0, 0]), top = (x, z) => at(x, z).find(([, kind]) => ASPHALT.has(kind))?.[0];
       inJunction(roads, (x, z, how) => assert.ok(top(x, z) > HIGH - 1.8 && top(x, z) < HIGH + 0.1, `${what}, detail ${detail}: a hole ${how}, ${from(x, z)}`));
       if (detail < 2) continue;
-      const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) }), stopped = (x, z, y) => solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit;
+      const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, tops, walls: indexWalls(walls) }]]) }), stopped = (x, z, y) => solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit;
       for (const arm of roads) for (let d = 0.05, last = top(X, Z); d < backOf(arm) + 3; d += 0.1) { // along the line in the middle of each road
         const [x, z] = walk(arm, d), y = top(x, z), foot = solids.floor(x, z, y + 0.3), where = `${what}${plain ? ', on weak devices' : ''}: ${from(x, z)}`;
         assert.ok(Math.abs(y - last) < 0.04, `${where} there is a step of ${Math.abs(y - last).toFixed(2)} m`);
@@ -255,8 +255,8 @@ test('a raised junction has no hole, also from far away, no step, a floor to sta
 test('where two raised roads part, their rails begin, and none stands in the other road', () => {
   const lift = new Float32Array([HIGH, HIGH]);
   for (const turn of [7, -12, 25, 60]) for (const widths of [[7, 4.6, 10.2], [4.6, 4.6, 4.6], [13.4, 7, 13.4]]) for (const flip of [0, 3, 6]) for (const plain of [false, true]) {
-    const ways = [0, turn, 180], roads = meet(ways, widths, { flip, more: Array(3).fill({ lift, long: 110 }) }), walls = [], { mesh, lifts } = buildRoads(tileOf(roads.map(({ e }) => e)), flat, 2, walls, plain), at = above([mesh, 0, 0]);
-    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) }), stopped = (x, z) => solids.push(x, z, 0.32, HIGH + 0.45, HIGH + 1.75).hit;
+    const ways = [0, turn, 180], roads = meet(ways, widths, { flip, more: Array(3).fill({ lift, long: 110 }) }), walls = [], { mesh, lifts, tops } = buildRoads(tileOf(roads.map(({ e }) => e)), flat, 2, walls, plain), at = above([mesh, 0, 0]);
+    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, tops, walls: indexWalls(walls) }]]) }), stopped = (x, z) => solids.push(x, z, 0.32, HIGH + 0.45, HIGH + 1.75).hit;
     // How many metres a place lies outside another road
     const apart = (own, x, z) => Math.min(...roads.filter((arm) => arm !== own).map((arm) => {
       const [x0, z0, dx, dz] = walk(arm, 0), ahead = (x - x0) * dx + (z - z0) * dz;
@@ -284,7 +284,7 @@ test('the rail of a raised junction ends just where another road lies in its way
   for (const higher of [0, 0.6, 1.2, -0.3, -0.8]) for (const side of [-1, 1]) for (const plain of [false, true]) {
     const [x0, z0] = [3.7, 33.7].map((r) => [X + out[0] * r + along[0] * side * 2.5, Z + out[1] * r + along[1] * side * 2.5]), h = HIGH + higher, walls = [];
     const roads = [...meet([0, 180, 90], [7, 7, 7], { more: Array(3).fill({ lift: new Float32Array([HIGH, HIGH]) }) }).map(({ e }) => e), piece(50, 51, [...x0, ...z0], { width: WIDE, lift: new Float32Array([h, h]) })];
-    const { mesh, lifts } = buildRoads(tileOf(roads), flat, 2, walls, plain), at = above([mesh, 0, 0]), solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) });
+    const { mesh, lifts, tops } = buildRoads(tileOf(roads), flat, 2, walls, plain), at = above([mesh, 0, 0]), solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, tops, walls: indexWalls(walls) }]]) });
     for (let c = -3.1; c < 3.15; c += 0.1) {
       const [x, z] = [3.5, 3.65].map((r) => [X + out[0] * r + along[0] * c, Z + out[1] * r + along[1] * c]), inside = WIDE / 2 - Math.abs(c * side - 2.5); // so far it lies in the other road
       const where = `a road ${higher} m higher${plain ? ', on weak devices' : ''}: ${c.toFixed(1)} m from the middle of the rim`, stopped = solids.push(...x, 0.32, HIGH + 0.45, HIGH + 1.75).hit;
@@ -300,8 +300,8 @@ test('a ramp has a rail as soon as it is a step higher than the road beside it',
   const [dx, dz] = [Math.cos(0.4), Math.sin(0.4)], road = (from, to, c, lift) => piece(from, to, [X - dz * c, Z + dx * c, X + dx * 60 - dz * c, Z + dz * 60 + dx * c], { lift: lift && new Float32Array(lift) });
   // The other road lies on the ground, or climbs half as fast. The two touch each other, or overlap by half a metre
   for (const climb of [0, 3]) for (const c of [6.9, -6.9, 6.5, -6.5]) for (const plain of [false, true]) {
-    const walls = [], { lifts } = buildRoads(tileOf([road(50, 51, 0, [0, 6]), road(52, 53, c, climb ? [0, climb] : null)]), flat, 2, walls, plain);
-    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) });
+    const walls = [], { lifts, tops } = buildRoads(tileOf([road(50, 51, 0, [0, 6]), road(52, 53, c, climb ? [0, climb] : null)]), flat, 2, walls, plain);
+    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, tops, walls: indexWalls(walls) }]]) });
     for (let d = 0.5; d < 59; d += 0.5) {
       const y = d * 0.1, step = y - (climb / 60) * d, edge = Math.sign(c) * 3.6, stopped = solids.push(X + dx * d - dz * edge, Z + dz * d + dx * edge, 0.32, y + 0.45, y + 1.75).hit;
       const where = `the other road ${Math.abs(c)} m beside it, up to ${climb} m high${plain ? ', on weak devices' : ''}: ${d} m from its foot, ${step.toFixed(2)} m above the other one,`;
@@ -315,8 +315,8 @@ test('a raised footpath leads over the rim of a raised junction, and beside it t
   const lift = new Float32Array([HIGH, HIGH]);
   for (const turn of [240, 270, 285]) for (const width of [2.2, 4]) for (const plain of [false, true]) {
     const roads = meet([0, 180, 90], [7, 7, 7], { more: Array(3).fill({ lift }) }), a = 0.4 + turn / 57.29578, dx = Math.cos(a), dz = Math.sin(a), walls = [];
-    const path = piece(0, 0, [X + dx * 3, Z + dz * 3, X + dx * 30, Z + dz * 30], { cls: ROAD.path, width, lift }), { lifts } = buildRoads(tileOf([...roads.map(({ e }) => e), path]), flat, 2, walls, plain);
-    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) });
+    const path = piece(0, 0, [X + dx * 3, Z + dz * 3, X + dx * 30, Z + dz * 30], { cls: ROAD.path, width, lift }), { lifts, tops } = buildRoads(tileOf([...roads.map(({ e }) => e), path]), flat, 2, walls, plain);
+    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, tops, walls: indexWalls(walls) }]]) });
     const stopped = (r, c) => solids.push(X + dx * r - dz * c, Z + dz * r + dx * c, 0.32, HIGH + 0.45, HIGH + 1.75).hit, where = `a footpath of ${width} m at ${turn}°${plain ? ', on weak devices' : ''}`;
     // The traveller needs 32 cm to each side, and the opening is exact to 20 cm
     for (let r = 0; r < 28; r += 0.1) for (const c of [0.6 - width / 2, 0, width / 2 - 0.6]) assert.ok(!stopped(r, c), `${where}: a rail stands in the way ${r.toFixed(1)} m from the middle, ${c.toFixed(1)} m beside its line`);
