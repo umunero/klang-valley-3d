@@ -199,7 +199,7 @@ What helped most after that:
 - The edge of the bonnet between its top and its side is crisper on the photo. Its rear edge is a thin line about 3 cm in front of the gap of the door.
 - In the sun the grey ground between the ribs beside the front wheel is lighter than on the photo.
 - The car is 1.625 m wide over its strips, the books say 1.635 m.
-- Never seen on a real phone, and not with a real graphics chip.
+- Never seen on a real phone, and not with a real graphics chip. Drawn by the processor (640 × 400) a picture of it takes 205 ms, before this check 172 ms. A picture of the Viva takes 64 ms, as before.
 
 ## The inside, the engine and the boot
 
