@@ -28,6 +28,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
 | [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)), the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) and the raised ways that ended in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended, and so are the [corners of footbridges](#corners-of-footbridges-done) ([151](https://github.com/umunero/klang-valley-3d/pull/151), [154](https://github.com/umunero/klang-valley-3d/pull/154)) and the [rails of raised roads for cars](#rails-of-raised-roads-for-cars-done) ([155](https://github.com/umunero/klang-valley-3d/pull/155)); open: a photo of the Blue Mosque in Shah Alam |
+| [17. Faults in and before the tunnels](#17-faults-in-and-before-the-tunnels) | nothing special | medium | the six faults are mended, on the branch `main-q0kjph`; open: a look of the owner, and six places where a road or a stair lies in the way of a train |
 
 ## Who does what
 
@@ -79,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 12:46.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 16:07.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -105,9 +106,9 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150), [the way straight from the street into the MRT station Bukit Bintang](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall) (149, with 153),
 [the crossing in front of McDonald's at Bukit Bintang like the real one](handover/bukitbintang.md#121-the-crossing-measured-on-29-december-2026), with [no kerbs across zebra crossings any more](handover/pavements.md#where-people-cross-later-on-29-december-2026) (152),
 [corners of footbridges and doors of stations that nobody falls off any more](handover/corners.md) (151, with 154),
-and [rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155).
+[rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155), and [a check that tells how long the picture stands still on arriving](devices.md#at-a-new-place) (156).
 
-**Finished, and waiting for the owner:** no pull request at the moment. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** [the tunnels](#17-faults-in-and-before-the-tunnels) on the branch `main-q0kjph`, without a pull request yet. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -943,7 +944,11 @@ since 30 December 2026, 14:30 ([155](https://github.com/umunero/klang-valley-3d/
 
 ## 17. Faults in and before the tunnels
 
-Six faults, all of them old: a train of KLIA Transit that drives through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni, grass on the tracks where they begin to go down, a blue strip on the walls of the
-cuttings, a black sky at Ampang Park, and the ragged ends of the underground halls. Where they are, and how the first steps could look: [handover/tunnels.md](handover/tunnels.md#open).
+**Done on 30 December 2026** ("Fix the tunnels"), on the branch `main-q0kjph`. It waits for the owner. Six old faults are mended: a train of KLIA Transit that drove through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni,
+grass on the tracks where they begin to go down, a blue strip on the walls of the cuttings, a black sky at Ampang Park, and the ragged ends of the underground halls. On the way four more things came to light, and they are mended, too: the
+walls of a cutting across a street, for example at Hang Tuah, trains that drove through low walls at 38 places, 91 columns of other bridges on the rails, and slits between two tracks on 48 km. What was wrong, how it is made, how it was checked and what is a guess: [handover/tunnels.md](handover/tunnels.md).
 
-**Done when** pictures from the front window, and from above on "lowest", show none of them.
+**Still open:** at six places a raised road, a stair or a path lies in the way of a train, for example at Titiwangsa and at Taman Equine. They and some smaller things stand in [the list](handover/tunnels.md#open). A photo of the tunnel mouth at
+Pasar Seni with the footbridge to Dayabumi would help.
+
+**Done when** the owner has looked at the pictures, and nothing lies in the way of a train any more.
