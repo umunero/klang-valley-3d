@@ -91,10 +91,10 @@ export function indicator(out, bone, lamp, outline, profile, small) {
 
 export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
   const gap = new Twin(out, BONE.body);
-  // Between the panel and its corner piece is a narrow upright gap
+  // Between the panel and its corner piece is a narrow upright gap, hardly to be seen on the photos
   for (let k = 1; k < LOWER.length; k++) {
-    const [a, b] = [LOWER[k - 1], LOWER[k]].map((level) => { const [p, q, r] = [6, 7, 8].map(level), on = unit(sub(r, p)), up = unit(cross(on, UP)), way = up[0] < 0 ? up.map((v) => -v) : up; return [-0.0011, 0.0011].map((w) => add(add(q, on, w), way, 0.0009)); });
-    gap.look(DEEP, [a[0], a[1], b[1], b[0]], [0.9, -0.2, 0.4], Array(4).fill([0.86, 0]));
+    const [a, b] = [LOWER[k - 1], LOWER[k]].map((level) => { const [p, q, r] = [6, 7, 8].map(level), on = unit(sub(r, p)), up = unit(cross(on, UP)), way = up[0] < 0 ? up.map((v) => -v) : up; return [-0.0008, 0.0008].map((w) => add(add(q, on, w), way, 0.0009)); });
+    gap.look(DEEP, [a[0], a[1], b[1], b[0]], [0.9, -0.2, 0.4], Array(4).fill([0.45, 0]));
   }
   // In its top behind the round edge one sees the dark front of the car, not the sky. At the corner that fades out
   const tops = [CROWN[1], CROWN[2], (j) => [BOW[j][5], BOW[j][7], BOW[j][6]]], dims = [0.25, 0.5, 0.62];

@@ -23,15 +23,54 @@ uniform mat4 uBones[${BONES}];
 uniform vec4 uApart[${ALL}]; // how far each part is moved away from its place when the car is taken apart, see apart.js, and 0 for one that is not shown, 1 for one that is, 2 for the one that somebody has picked
 uniform float uBare; // 0 whole, 1 taken apart: then the light gets to all of it
 int partOf() { return int(aMore.w + 0.5); }
-int boneOf() { int i = partOf(); return i < ${BONES} ? i : 0; } // what does not move on its own stands with the body
+uniform vec4 uCrank; // how far the cranks of the rear windows are turned, right and left, and where their axle is, see joints.crank in sagacranks.js
+int boneOf() { int i = partOf(); return i < ${BONES} ? i : i < ${LOOSE.crankRight} ? 0 : i - ${LOOSE.crankRight - BONE.door - 2}; } // what does not move on its own stands with the body, a crank with its door
+vec2 cranked(vec2 p) { float a = partOf() == ${LOOSE.crankRight} ? uCrank.x : uCrank.y; return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); }
+bool onArm() { return partOf() >= ${LOOSE.crankRight} && distance(aMore.xy, uCrank.zw) < 0.001; } // its knob stands on a place of its own: that is only carried round
 `;
-const MORE = 'varying vec4 vCar, vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js
-const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, C.flesh, C.linen, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
-const PLACE = 'transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);';
+const MORE = 'varying vec4 vCar, vSkin; varying float vUnder; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js, and how much of the light a place does not get, see below
+// Below the car and on the inner side of its wheels hardly any light comes from the sky. p: a place on the car. uWheels: where the axles are, their radius, and how far out the wheels stand
+const UNDER = /* glsl */ `
+float underCar(vec3 p) {
+  float out_ = abs(p.z) - uWheels.w;
+  if (partOf() >= ${BONE.wheel} && partOf() < ${BONE.wheel + 4}) return 1.0 - smoothstep(-0.05, 0.01, out_);
+  return (1.0 - smoothstep(0.25, 0.33, p.y)) * (1.0 - smoothstep(-0.16, -0.1, out_)) * smoothstep(-0.86, -0.76, p.x - uWheels.y) * (1.0 - smoothstep(0.45, 0.53, p.x - uWheels.x));
+}
+// 1 for somebody who looks in from outside, 0 for one who sits in the car. Out there the eye is used to the daylight, and so is a camera: behind the glass the cabin is far darker then than on a photo that was taken in it
+float fromOutside() {
+  vec3 eye = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);
+  return smoothstep(0.0, 0.25, max(max(eye.x - 0.75, -1.35 - eye.x), max(eye.y - 1.4, abs(eye.z) - 0.68)));
+}
+`;
+const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, C.flesh, C.linen, C.lining, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
+const PLACE = `if (partOf() >= ${LOOSE.crankRight}) transformed.xy = uCrank.zw + cranked(aMore.xy - uCrank.zw) + (onArm() ? cranked(transformed.xy - aMore.xy) : transformed.xy - aMore.xy); transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);`;
 const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
-const AJAR = `(aMore.w > ${BONE.door}.0 - 0.5 && aMore.w < ${BONE.door + 3}.5 ? clamp((1.0 - uBones[int(aMore.w + 0.5)][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
-const NORMAL = 'objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
+const AJAR = `(boneOf() >= ${BONE.door} && boneOf() <= ${BONE.door + 3} ? clamp((1.0 - uBones[boneOf()][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
+const OPEN = `max(uBare, clamp((4.0 - uBones[${BONE.door}][0].x - uBones[${BONE.door + 1}][0].x - uBones[${BONE.door + 2}][0].x - uBones[${BONE.door + 3}][0].x) * 1.8, 0.0, 1.0))`; // 1 when a door stands open: then the sun comes in there too
+// The glass from near by. The photos of the real car were taken through a polarising filter, as is usual for cars: it takes the glare off the front and the rear window, and leaves the side windows their blue.
+// So does this: x and y of `f` are what two faces of glass throw back of the light that swings across the way it takes, and of the rest
+const clear = (share) => ({
+  top: `${CAR_FIELD}
+float glare(vec3 d, vec3 n) {
+  float c = abs(dot(d, n)), t = sqrt(1.0 - (1.0 - c * c) / 2.31), across = dot(normalize(cross(d, n) + 1e-5), vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]));
+  vec2 f = vec2((c - 1.52 * t) / (c + 1.52 * t), (t - 1.52 * c) / (t + 1.52 * c));
+  f *= f;
+  f = 2.0 * f / (1.0 + f);
+  return mix(f.y, f.x, mix(0.5, across * across, 0.95));
+}
+// The sun in flat glass is a small bright disc with a faint light around it
+vec3 glint(float hit) { return uSunPower * sunLeft * (pow(max(hit, 0.0), 9000.0) * 120.0 + pow(max(hit, 0.0), 500.0) * 1.5); }
+// The sky as the real windows show it: over the trees hazy, higher up a deep blue, close to the sun and right overhead less so. Measured in eight photos
+vec3 blue(vec3 r) {
+  vec3 high = mix(vec3(7.5, 4.95, 3.1), vec3(0.5, 1.3, 1.6), smoothstep(0.93, 0.985, dot(r, sunIs)));
+  return mix(vec3(0.85, 0.8, 0.55), mix(high, vec3(2.0, 1.5, 1.2), smoothstep(0.84, 0.93, r.y)), smoothstep(0.42, 0.72, r.y));
+}`,
+  seen: `(sunIs = uSun, ${share.toFixed(2)} * (carSky(r, 0.0) * blue(r) + glint(dot(r, uSun))))`,
+  mirror: 'glare(dir, wn) / min(1.0, diffuseColor.a + fres * 0.6 * dull)', // what it throws back is not made weaker by how clear it is
+  tint: 'vec4(0.0, 0.004, 0.003, 0.28)',
+});
+const NORMAL = 'if (onArm()) objectNormal.xy = cranked(objectNormal.xy); objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
 // The inner side of a bonnet or boot lid that is shut is not drawn, nor the lining of a boot that is shut: nobody sees it, and where one looks along its walls and ribs they came through the paint before them as single dark dots.
 const shutAt = (bone) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > 0.9999`;
 const WORN = `partOf() == ${LOOSE.strap} && uBones[${BONE.driver}][0].x != 0.0 && uApart[${BONE.driver}].w > 0.5`; // the belt hangs at the pillar only while nobody wears it
@@ -47,29 +86,30 @@ export class MovingCar {
     this.bones = new Float32Array(BONES * 16);
     this.apart = new Float32Array(ALL * 4); // see apart.js
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 } };
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 }, uWindows: { value: joints.windows.map((w) => new THREE.Vector4(...w)) }, uWide: { value: new THREE.Vector4(...joints.windows.flatMap((w) => w.slice(4))) } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
-      uniforms, vertexTop: `${TOP}${CARRIES}${CLOTH_TOP}${MORE} uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
+      uniforms, vertexTop: `${TOP}${CARRIES}${CLOTH_TOP}${MORE} uniform vec4 uCar, uTint, uWheels;${UNDER}`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
       vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
-        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${cabinVertex(AJAR)} ${SHOWN} ${PLACE} ${HIDDEN}`,
+        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; vUnder = 0.9 * (1.0 - uBare) * underCar(transformed); if (inner(int(aInfo.x + 0.5))) vUnder = 0.72 * (1.0 - ${OPEN}) * fromOutside(); ${cabinVertex(AJAR, OPEN)} ${SHOWN} ${PLACE} ${HIDDEN}`,
       top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace(CAR_SKY, CAR_FIELD).replace('vec3 carSky(', 'vec3 openSky(').replace('vec3 lampInside(', 'vec3 otherLamp(') + LAMP_TOP + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${OUTSIDE_TOP}${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)') + `{ int k = int(vInfo.x + 0.5); ${outsidePaint('vSkin.xyz')} }`,
-      light: (plain ? '' : 'sunIs = uSun;\n') + cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, 0.0)') + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
+      light: (plain ? '' : 'sunIs = uSun;\n') + 'if (!cabin) skyLeft *= 1.0 - vUnder;\n' + cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, dull)') + 'if (cabin) { float left = 1.0 - vUnder * (1.0 - uNight); diffuseColor.rgb *= left; glow *= left; }\n' + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
     });
     paint.shadowSide = THREE.DoubleSide; // with the back sides alone light gets through where two parts touch: a bright line in the fold of a seat
-    const pane = glassMaterial(plain ? 'moving-plain' : 'moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_FIELD, seen: '(sunIs = uSun, (gl_FrontFacing ? 1.0 : 0.12) * (carSky(r, 0.0) + carSun(r, uSun)))', mirror: '0.075 + 0.925 * pow(1.0 - abs(dot(dir, wn)), 4.0)' }), tint: PANE });
+    // First the panes that are seen from inside, on the far side of the car, then the near ones. In one go it would be chance which one covers the other, and they would show stripes
+    const panes = [[THREE.BackSide, 'far', 0.12], [THREE.FrontSide, 'near', 1]].map(([side, word, share]) => Object.assign(glassMaterial(`moving-${plain ? 'plain' : word}`, { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, tint: PANE, ...(plain ? {} : clear(share)) }), { side }));
     const shadow = tune(new THREE.MeshDepthMaterial(), 'moving-shadow', { uniforms, vertexTop: TOP, vertex: `${PLACE} if (${WORN}) transformed = vec3(0.0);` });
-    this.materials = [paint, pane, shadow];
+    this.materials = [paint, ...panes, shadow];
     this.group = new THREE.Group();
     parent.add(this.group);
-    const body = new THREE.Mesh(geometryOf(solid), paint), windows = new THREE.Mesh(geometryOf(glass), pane);
-    for (const { geometry } of [body, windows]) {
+    const body = new THREE.Mesh(geometryOf(solid), paint), sheets = geometryOf(glass), windows = panes.map((pane) => new THREE.Mesh(sheets, pane));
+    for (const geometry of [body.geometry, sheets]) {
       geometry.computeBoundingSphere();
       geometry.boundingSphere.radius += 3; // open doors reach further, and even more what is taken apart
     }
-    windows.renderOrder = 7;
+    windows.forEach((sheet, i) => { sheet.renderOrder = 7 + i / 2; });
     if (shadows) {
       body.castShadow = body.receiveShadow = true;
       body.customDepthMaterial = shadow;
@@ -81,7 +121,7 @@ export class MovingCar {
     b[6] = 13;
     b[7] = this.model.width * 0.62;
     this.beam.mesh.geometry.instanceCount = 1;
-    this.group.add(body, windows, this.beam.mesh);
+    this.group.add(body, ...windows, this.beam.mesh);
   }
 
   color(hex) {
@@ -93,6 +133,11 @@ export class MovingCar {
     const hood = this.uniforms.uHood.value, open = Math.atan2(this.bones[BONE.bonnet * 16 + 1], this.bones[BONE.bonnet * 16]) - 0.187; // shut it slopes down to the front
     hood.z = Math.cos(open);
     hood.w = this.uniforms.uBare.value > 0.02 ? -1 : Math.sin(open); // taken apart there is no bonnet above the engine
+    const { crank } = this.joints, turned = this.uniforms.uCrank.value;
+    if (crank) {
+      turned.x = -pose.windows[2] * crank.turns * 2 * Math.PI; // both go the same way round in the car: from the front down and back
+      turned.y = -pose.windows[3] * crank.turns * 2 * Math.PI;
+    }
     const car = this.uniforms.uCar.value;
     car.x = brake;
     car.y = signal;

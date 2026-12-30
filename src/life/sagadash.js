@@ -341,6 +341,7 @@ function column(pen) {
   for (const v of [-0.0052, 0, 0.0052]) flat(pen, MILK, sign, 0.0088, dots(0.0085, v, 0.0011, 6));
 }
 
+const RIM_SKIN = hideOf(0x4c4847), SPOKES = hardOf(0x565150), FRAME = { hex: 0x9fa3a5, kind: K.cast }, PLATE = hardOf(0x0a1322); // it is browner than the dashboard
 // The steering wheel, with a thick grained rim. In its middle an upright bar, higher than what lies beside it: two broad spokes that begin upright and sweep out to eight and four o'clock.
 // Places on it: to the right, up, and towards the driver.
 export function wheel(pen) {
@@ -349,22 +350,23 @@ export function wheel(pen) {
   // At ten and two o'clock the rim has a hump inside, for the thumbs
   const hump = (t) => [0.39, Math.PI - 0.39].reduce((s, m) => { const d = (m < 1.5 ? t - m : m - t); return s + (d < 0 ? soft(-0.075, 0, d) : 1 - soft(0, 0.17, d)); }, 0), many = 84;
   const around0 = Array.from({ length: many + 1 }, (_, i) => { const t = ((i % many) / many) * TURN - Math.PI / 2, h = hump(((t + TURN) % TURN)); return Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * TURN, c = Math.cos(a), r = RIM + c * THICK - (c < 0 ? 0.0078 * h * c * c : 0); return on(Math.cos(t) * r, Math.sin(t) * r, Math.sin(a) * THICK * 0.97); }); });
-  loft(pen, PAD, around0);
+  loft(pen, RIM_SKIN, around0);
   // A spoke: at each place along it its outer and its inner edge, [across, up], then how high its face is and how high its back
   const SPOKE = [[0.0385, 0.0552, 0.0312, 0.0552, -0.0165, -0.027], [0.0425, 0.0545, 0.03, 0.055, -0.0135, -0.03], [0.0505, 0.0518, 0.0296, 0.0512, -0.012, -0.031], [0.0562, 0.0455, 0.0297, 0.0435, -0.0115, -0.0315], [0.0595, 0.034, 0.03, 0.0315, -0.0112, -0.0315], [0.0622, 0.0185, 0.0303, 0.0155, -0.011, -0.0315], [0.065, 0.003, 0.0308, -0.004, -0.0108, -0.0315],
     [0.0685, -0.012, 0.0316, -0.026, -0.0104, -0.031], [0.0735, -0.0255, 0.0328, -0.0485, -0.0098, -0.03], [0.0798, -0.0352, 0.0342, -0.0672, -0.0088, -0.0285], [0.0876, -0.0424, 0.0378, -0.0772, -0.0074, -0.0268], [0.0974, -0.0484, 0.0452, -0.0868, -0.005, -0.0245], [0.11, -0.0542, 0.0606, -0.096, -0.0008, -0.0215], [0.1265, -0.0596, 0.081, -0.1048, 0.0045, -0.0185], [0.1425, -0.0644, 0.0985, -0.1122, 0.0092, -0.0162], [0.154, -0.0682, 0.1115, -0.117, 0.012, -0.0148], [0.162, -0.0712, 0.1215, -0.12, 0.0128, -0.0136]];
   const slab = ([a, b, c, d, face0, under], s, k = 1) => Array.from({ length: 18 }, (_, i) => { const t = (i / 18) * TURN, p = Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** 0.42 * k, q = Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** 0.62 * k; return on(s * ((a + c) / 2 + (p * (a - c)) / 2), (b + d) / 2 + (p * (b - d)) / 2, (face0 + under) / 2 + (q * (face0 - under)) / 2 + 0.0012 * (1 - p * p) * (q > 0 ? 1 : 0)); });
   for (const s of [-1, 1]) {
-    loft(pen, PAD, [slab(SPOKE[0], s, 0.02), slab(SPOKE[0], s, 0.7), ...SPOKE.map((row) => slab(row, s))]);
+    loft(pen, SPOKES, [slab(SPOKE[0], s, 0.02), slab(SPOKE[0], s, 0.7), ...SPOKE.map((row) => slab(row, s))]);
     // Where it meets the rim its cover goes around that, a little thicker, with a seam at both ends
     const [from, to] = [3.538, 3.905], arc = [0, 0.003, 0.01, ...across(0.03, to - from - 0.03, 0.06), to - from - 0.01, to - from - 0.003, to - from].map((d) => from + d), thick = (i) => { const far = Math.min(i, arc.length - 1 - i); return THICK + [-0.0008, 0.0006, 0.0012][Math.min(2, far)]; };
-    loft(pen, PAD, arc.map((t, i) => Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * TURN, r = RIM + Math.cos(a) * thick(i); return on(-s * Math.cos(t) * r, Math.sin(t) * r, Math.sin(a) * thick(i)); })));
+    loft(pen, RIM_SKIN, arc.map((t, i) => Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * TURN, r = RIM + Math.cos(a) * thick(i); return on(-s * Math.cos(t) * r, Math.sin(t) * r, Math.sin(a) * thick(i)); })));
   }
   const bar0 = arcs([[-0.0316, -0.061, 0.0055], [0.0316, -0.061, 0.0055], [0.0281, 0.0565, 0.0045], [-0.0281, 0.0565, 0.0045]], 4, [2, 4, 2, 4]);
-  pebble(pen, PAD, Object.assign((u, v, c) => on(u, v, c - (v < -0.045 ? (v + 0.045) ** 2 * -9 : 0)), { out: AXIS.map((v) => -v) }), bar0, [[0, -0.033], [0, -0.0082], [0.0006, -0.0054], [0.002, -0.0034], [0.0043, -0.0022]]);
+  pebble(pen, RIM_SKIN, Object.assign((u, v, c) => on(u, v, c - (v < -0.045 ? (v + 0.045) ** 2 * -9 : 0)), { out: AXIS.map((v) => -v) }), bar0, [[0, -0.033], [0, -0.0082], [0.0006, -0.0054], [0.002, -0.0034], [0.0043, -0.0022]]);
   const badge = Object.assign((u, v, c) => on(u, v - 0.02, c - 0.0014), { out: AXIS.map((v) => -v) });
-  bezel(pen, SOOT, badge, panel(-0.0138, 0.0138, -0.016, 0.016, 0.0012, { n: 2 }), 0.0009, 0.0011, -0.0002, GLASSY, { foot: -0.002 });
-  flat(pen, MILK, badge, 0.00045, rect(-0.0126, 0.0126, -0.0148, -0.0078));
+  // The cover of its screw: a dark blue plate in a frame of dull metal that is broader below. The real one has a mark on it, ours has none
+  bezel(pen, FRAME, badge, panel(-0.0138, 0.0138, -0.016, 0.016, 0.0014, { n: 2 }), 0.0009, 0.0011, 0.0003, FRAME, { foot: -0.002 });
+  pebble(pen, PLATE, Object.assign((u, v, c) => badge(u, v, c + 0.0006 * (1 - (u / 0.0124) ** 2)), { out: badge.out }), panel(-0.0124, 0.0124, -0.0098, 0.0146, 0.0012, { n: 2, across: 4 }), [[0, 0.0002], [0.0001, 0.0006], [0.0007, 0.0009]]);
   pebble(pen, SOOT, Object.assign((u, v, c) => on(u, v, -c), { out: AXIS }), panel(-0.05, 0.05, -0.052, 0.048, 0.022, { n: 4 }), [[0, 0.022], [0, 0.034], [0.006, 0.042], [0.02, 0.05]]);
   pen.part(PART.body);
 }
