@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ALWAYS, CARS, MADE, allPhotos, guesses, photoLink, sizeOf } from '../dev/carfacts.js';
+import { ALWAYS, CARS, MADE, allPhotos, guesses, paints, photoLink, sizeOf } from '../dev/carfacts.js';
 import { OPENS, PLACES, TILT, fit, outline, outside } from '../dev/places.js';
 import { canMove, movingShape } from '../src/life/carparts.js';
 import { MODELS, MODEL_IDS } from '../src/life/carshapes.js';
@@ -22,8 +22,9 @@ test('every colour has a name, and the first one is there', () => {
   for (const id of ids) {
     const { colors, first } = CARS[id];
     assert.equal(colors.length, MODELS[id].colors.length, id);
-    assert.equal(new Set(colors).size, colors.length, id);
-    assert.ok(colors[first], id);
+    const all = paints(id);
+    for (const k of [0, 1]) assert.equal(new Set(all.map((paint) => paint[k])).size, all.length, id);
+    assert.ok(all[first] && all.every(([name, hex]) => name && Number.isInteger(hex)), id);
   }
 });
 
@@ -42,7 +43,7 @@ test('every line leads to a place that this car has', () => {
 });
 
 test('the links are links', () => {
-  for (const id of ids) for (const url of [...CARS[id].photos.map(([, file]) => photoLink(file)), allPhotos(CARS[id]), ...CARS[id].from.map(([, to]) => to)]) {
+  for (const id of ids) for (const url of [...CARS[id].photos.map(([, file]) => photoLink(file)), allPhotos(CARS[id]), ...CARS[id].from.map(([, to]) => to), ...(CARS[id].like?.slice(1) ?? [])]) {
     assert.ok(/^https?:\/\/[^ ]+$/.test(url) && new URL(url), `${id}: ${url}`);
   }
   for (const id of ids) for (const [, file] of CARS[id].photos) assert.match(file, /\.jpe?g$/i, id);

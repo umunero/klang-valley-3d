@@ -5,24 +5,33 @@
 //   made     what the shape was measured on: 'photos', 'drawing' or 'picture', with the number of the drawing at Getoutlines
 //   guess    where to look first, and from which place, see PLACES in places.js
 //   meant    what is no mistake
-//   colors   the names of the colours, in the order of the model. first: the one it starts with
+//   colors   the names of the colours, in the order of the model. more: colours that only this page has, [name, colour]. first: the one it starts with
+//   like     the page with photos of the one car that it follows
 //   photos   files on Wikimedia Commons: they are only linked. all: the category with the others
 
 import { BONE } from '../src/life/carparts.js';
+import { MODELS } from '../src/life/carshapes.js';
 
 export const CARS = {
   saga: {
-    maker: 'Proton', name: 'Saga', kind: 'Saloon with 4 doors, as sold in 1985',
+    maker: 'Proton', name: 'Saga', kind: 'Saloon with 4 doors, the 1.5S of 1990',
     size: [4.28, 1.635, 1.36, 2.38], tyres: '155/80 R13',
     from: [['auto-data.net', 'https://www.auto-data.net/en/proton-saga-i-1.3-i-75hp-8237'], ['Wikipedia, which says 4.311 m for the length', 'https://en.wikipedia.org/wiki/Proton_Saga_(first_generation)']],
     made: ['photos'],
+    like: ['The restored car that it follows', 'https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/'],
     guess: [
-      ['The inside is brown. Which colours the real one had is not known here', 'inside'], ['The dashboard: only words about it were found, no photo. Two spokes, a round switch and buttons on the left of the wheel', 'inside'],
-      ['The engine: how such a one of 1.3 litres was built then, not made after a photo', 'engine'], ['The boot: the humps over the wheels, the mat, the arms of the lid', 'boot'], ['The seats and the linings of the doors are made by eye', 'cabin'],
-      ['The lip under the front bumper is about 1 cm flatter than the real one', 'bumper'],
+      ['The boot: its floor, the lower part of its walls and the board behind the seats', 'boot'], ['The black felt in the boot and the mats in its lid: on the photos they are there, but maybe the workshop put them in', 'boot'],
+      ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The roof lining is light grey. On the photos it is black, that is new', 'inside'],
+      ['The brakes behind the wheels, and what hangs below the car', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
     ],
-    meant: ['Only this Saga is built, not the hatchback and not the Iswara.'],
-    colors: ['White', 'Blue', 'Bronze', 'Blue-green'], first: 1,
+    meant: [
+      'This is the car of 1990. The Saga that drives in the city is the one of 1985, and it stays simple.',
+      'Left out, because the workshop added it: belts on the rear bench, mats with letters, a radio in the glove box, the black roof lining.',
+      'The mirrors on the doors are not those of the photos: these come from another car.',
+      'It is 18 mm narrower than the books say: the strip on its doors lies lower than in 1985, and there the body is less wide.',
+      'Only this Saga is built, not the hatchback and not the Iswara.',
+    ],
+    colors: ['White', 'Blue', 'Bronze', 'Blue-green'], more: [['Grey, like the car on the photos', 0x706a68]], first: 4,
     photos: [['Photo 1', 'Proton Saga Sedan in Malaysia (4).jpg'], ['Photo 2', 'Proton Saga Sedan in Malaysia (7).jpg'], ['Photo 3', 'Proton Saga 1985.jpg']],
   },
   wira: {
@@ -173,6 +182,8 @@ export const ALWAYS = {
   meant: ['No names and no logos of the makers: they are left out on purpose. The badges are plain.'],
 };
 export const guesses = (id) => [...CARS[id].guess, ...ALWAYS.guess.filter(([, , ...not]) => !not.includes(id))];
+// All colours of a car on this page: [name, colour]
+export const paints = (id) => [...CARS[id].colors.map((name, i) => [name, MODELS[id].colors[i][0]]), ...(CARS[id].more ?? [])];
 export const MADE = {
   photos: 'Measured on photos of real cars.',
   drawing: 'Measured on a drawing, never compared with a photo.',

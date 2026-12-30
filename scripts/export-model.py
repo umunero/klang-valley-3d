@@ -72,7 +72,7 @@ def faces_of(ob, matrix):
     cut = {}
     for t in mesh.loop_triangles:
         cut.setdefault(t.polygon_index, []).append(tuple(t.loops))
-    looks = mesh.corner_normals
+    looks, laid = mesh.corner_normals, mesh.uv_layers.get("cloth")  # laid: where each place of a cloth lay when it was still flat, in metres, see kit_cloth.py
     slots = [s.material for s in ob.material_slots] or [None]
     for p in mesh.polygons:
         loops, normal = tuple(p.loop_indices), p.normal.copy()
@@ -80,7 +80,7 @@ def faces_of(ob, matrix):
         place = {i: mesh.vertices[mesh.loops[i].vertex_index].co.copy() for i in loops}
         whole = in_one_piece([place[i] for i in loops], normal, round_)
         for part in [loops] if whole else cut.get(p.index, []):
-            yield slots[min(p.material_index, len(slots) - 1)], [place[i] for i in part], [looks[i].vector.copy() for i in part] if round_ else None
+            yield slots[min(p.material_index, len(slots) - 1)], [place[i] for i in part], [looks[i].vector.copy() for i in part] if round_ else None, [tuple(laid.data[i].uv) for i in part] if laid else None
     ob.to_mesh_clear()
 
 
@@ -98,9 +98,9 @@ def everything(weak):
         ob = one.object
         if ob.type not in SOLID or not one.show_self or not wanted(ob.original, weak) or (one.parent and not wanted(one.parent.original, weak)):
             continue
-        for material, places, looks in faces_of(ob, one.matrix_world.copy()):
+        for material, places, looks, laid in faces_of(ob, one.matrix_world.copy()):
             paint, pane = look_of(material, ob.name)
-            groups.setdefault((pane, paint), []).append(([game(p) for p in places], looks and [game(d) for d in looks]))
+            groups.setdefault((not laid, pane, paint), []).append(([game(p) for p in places], looks and [game(d) for d in looks], laid))
     return groups
 
 
@@ -120,25 +120,29 @@ def lighten():
 def pack(groups):
     if not groups:
         raise ValueError("There is nothing to see in this model.")
-    spots = [p for faces in groups.values() for places, _ in faces for p in places]
+    spots = [p for faces in groups.values() for places, *_ in faces for p in places]
     low = [min(p[k] for p in spots) for k in range(3)]
     size = [max(p[k] for p in spots) - low[k] for k in range(3)]
     step = max(0.0005, math.ceil(max(size) / 65535 * 1e6) / 1e6)
-    known, points, counts, corners, dirs, paints, parts = {}, [], [], [], [], [], []
+    known, points, flat, counts, corners, dirs, paints, parts = {}, [], [], [], [], [], [], []
     triangles = 0
-    for (pane, paint), faces in sorted(groups.items()):
+    for (_, pane, paint), faces in sorted(groups.items()):  # cloth comes first: "flat" is only as long as it has points
         if paint not in paints:
             paints.append(paint)
         number = 0
-        for places, looks in faces:
+        for places, looks, laid in faces:
             at = [tuple(round((p[k] - low[k]) / step) for k in range(3)) for p in places]
             keep = [i for i in range(len(at)) if at[i] != at[i - 1]]
+            at = [(p, tuple(round(v * 4 / step) for v in laid[i]) if laid else None) for i, p in enumerate(at)]
             if len(keep) < 3 or area([places[i] for i in keep]) < 1e-7:
                 continue
+            if looks:
+                looks = in_front([at[i][0] for i in keep], {i: looks[i] for i in keep})
             for i in keep:
                 if at[i] not in known:
                     known[at[i]] = len(known)
-                    points.extend(at[i])
+                    points.extend(at[i][0])
+                    flat.extend(at[i][1] or ())
                 corners.append(known[at[i]])
                 if looks:
                     dirs.extend(max(-127, min(127, round(v * 127))) for v in looks[i])
@@ -153,8 +157,22 @@ def pack(groups):
     return {
         "size": [round(v, 2) for v in size], "triangles": triangles, "low": [round(v, 5) for v in low], "step": step,
         "paints": [[color, kind, json.loads(light)] for color, kind, light in paints], "parts": parts,
-        "points": text("H", points), "counts": text("B", counts), "corners": text("H", corners), "dirs": text("b", dirs),
+        "points": text("H", points), "counts": text("B", counts), "corners": text("H", corners), "dirs": text("b", dirs), **({"flat": text("h", flat)} if flat else {}),
     }
+
+
+def in_front(at, looks):
+    """No soft direction may look behind its own face, as they do at the end of a thin cord: the light would come from the wrong side."""
+    keys, spots = list(looks), [Vector(p) for p in at]
+    cakes = [(0, i - 1, i) for i in range(2, len(at))]
+    normals = [(c, n.normalized()) for c in cakes if (n := (spots[c[1]] - spots[c[0]]).cross(spots[c[2]] - spots[c[0]])).length > 0]
+    for _ in range(3):
+        for c, n in normals:
+            for i in c:
+                way = Vector(looks[keys[i]])
+                if (low := way.dot(n)) < 0.02:
+                    looks[keys[i]] = tuple((way + n * (0.04 - low)).normalized())
+    return looks
 
 
 def area(p):

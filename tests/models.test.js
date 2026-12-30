@@ -93,6 +93,16 @@ test('a shape stands where it should, turned like the other pieces', () => {
   assert.ok(t.b.move === move && t.g.move === move);
 });
 
+test('a cloth says for each of its places where that lay before it was sewn', () => {
+  // The first four points have such a place, in quarters of a step: only faces between them are of cloth.
+  const cloth = { full: { ...roof.full, flat: text(Int16Array, [0, 0, 8, 0, 8, -4, 0, -4]), corners: text(Uint16Array, [0, 1, 2, 3, 1, 4, 2, 0, 1, 2]) } }, seen = [];
+  model({ b: { use() {}, move: null, face: (pts, looks, laid) => seen.push(laid) }, g: { use() {}, move: null, face: (pts, looks, laid) => seen.push(laid) } }, cloth);
+  assert.deepEqual(seen[0], [[0, 0], [1, 0], [1, -0.5], [0, -0.5]]);
+  const without = [];
+  model({ b: { use() {}, move: null, face: (pts, looks, laid) => without.push(laid) }, g: { use() {}, move: null, face: (pts, looks, laid) => without.push(laid) } }, roof);
+  assert.ok(without.length === 3 && without.every((laid) => laid === null));
+});
+
 test('weak devices get the light form, and large shapes are put up in pieces', () => {
   assert.equal(made(roof).triangles, 4);
   assert.equal(made(roof, { plain: true }).triangles, 1);
