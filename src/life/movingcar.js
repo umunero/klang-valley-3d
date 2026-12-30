@@ -1,4 +1,4 @@
-// Draws one car whose parts move. plain: for weak devices. The Fleet draws many cars that only roll; this one costs more, so it is for cars that somebody looks at from near by.
+// Draws one car whose parts move. plain: for weak devices. trees: the picture of what stands around, see dev/trees.js. The Fleet draws many cars that only roll; this one costs more, so it is for cars that somebody looks at from near by.
 //
 //   const car = new MovingCar(parent, movingShape({ id: 'kancil' }), { color: 0xa3201f, shadows: true });
 //   car.show(pose, state)   once per picture. pose: see restPose() in carmoves.js, state: { brake, signal, lights }, 0 to 1, signal also -1.
@@ -36,14 +36,17 @@ const shutAt = (bone) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > 0.9999
 const WORN = `partOf() == ${LOOSE.strap} && uBones[${BONE.driver}][0].x != 0.0 && uApart[${BONE.driver}].w > 0.5`; // the belt hangs at the pillar only while nobody wears it
 const HIDDEN = `if (${WORN}) transformed = vec3(0.0); if (uBare < 0.02 && ((partOf() == ${BONE.bonnet} && carries(int(aInfo.x + 0.5)) && ${shutAt(BONE.bonnet)}) || (((partOf() == ${BONE.lid} && carries(int(aInfo.x + 0.5))) || partOf() == ${LOOSE.boot}) && ${shutAt(BONE.lid)}))) transformed = vec3(0.0);`;
 
+const BARE = new THREE.DataTexture(new Uint8Array(4), 1, 1); // nothing stands around, see CAR_FIELD in carshine.js
+BARE.needsUpdate = true;
+
 export class MovingCar {
-  constructor(parent, { solid, glass, joints }, { color, plate = 1234, shadows = false, plain = false } = {}) {
+  constructor(parent, { solid, glass, joints }, { color, plate = 1234, shadows = false, plain = false, trees = null } = {}) {
     this.joints = joints;
     this.model = MODELS[joints.id];
     this.bones = new Float32Array(BONES * 16);
     this.apart = new Float32Array(ALL * 4); // see apart.js
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) } };
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) }, uTrees: { value: trees ?? BARE } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {

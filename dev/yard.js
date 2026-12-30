@@ -18,6 +18,7 @@ import { makeShopArt } from '../src/world/shopart.js';
 import { Sky } from '../src/world/sky.js';
 import { noise } from '../src/world/spots.js';
 import { OPENS, PLACES, TILT, fit, outline, outside, slide } from './places.js';
+import { Trees } from './trees.js';
 
 const SIGHT = 38, INSIDE = 68; // degrees, of the whole height of the picture
 const SHADE = 1.6; // how much brighter the picture is for somebody who sits in the car: the eye gets used to the shade there
@@ -64,6 +65,9 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   }));
   land.receiveShadow = true;
   scene.add(land);
+  const trees = new Trees(renderer);
+  scene.add(trees.wall);
+  trees.make().then(() => { shownHours = -1; again(); });
 
   let car = null, old = null, motion = null, hours = DAY, shownHours = -1, wide = 0, high = 0, tour = null, round = null, last = 0;
   // turn, up: see PLACES. far: metres from the place one looks at: along (forward), aim (up), out (to the right).
@@ -197,7 +201,10 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     }
     stand();
     sky.clouds.update(1 / 60, 40, -0.02);
-    if (hours !== shownHours) sky.set(shownHours = hours);
+    if (hours !== shownHours) {
+      sky.set(shownHours = hours);
+      trees.draw(sky);
+    }
     shared.uEye.value.set(motion.x, 0, motion.z);
     shared.uTime.value = motion.time;
     // At the wheel the driver would sit in front of the eye.
@@ -411,7 +418,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
         old.group.removeFromParent();
       }
       motion = new CarMotion(id, shape.joints.stance.room);
-      car = new MovingCar(scene, shape, { color: hex, shadows: true });
+      car = new MovingCar(scene, shape, { color: hex, shadows: true, trees: trees.texture });
       car.hex = hex;
       car.shape = shape;
       Object.assign(apart, { mode: '', list: [], now: 0, want: 0, home: false, pick: -1 });
@@ -431,6 +438,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     pick(i) { apart.pick = i; },
     spotOf,
     get parts() { return apart; },
+    get trees() { return trees; },
     get motion() { return motion; },
     get car() { return car; },
     get model() { return MODELS[car?.model.id]; },

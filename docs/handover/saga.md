@@ -154,7 +154,7 @@ All in `src/life/`. Nothing else than `carparts.js` loads `sagaparts.js`, a test
 | `sagabonnet.js`, `sagabumper.js`, `sagalamps.js`, `sagasides.js`, `sagatail.js` | the bonnet, the front bumper, the front lamps, the frames, strips and handles of the doors, and all at the back |
 | `sagaengine.js` | the engine and the room around it |
 | `sagaboot.js` | the boot and its lid from the inside |
-| `sagacabin.js` | floor, roof, pillars, belts, mirror, pedals, wipers. It loads `sagadash.js`, `sagaconsole.js`, `sagadoors.js`, `sagaseats.js` and `sagadriver.js` |
+| `sagacabin.js` | floor, pillars, belts, pedals. It loads `sagaroof.js` (the inner roof), `sagamirrors.js`, `sagawipers.js`, `sagadash.js`, `sagaconsole.js`, `sagadoors.js`, `sagaseats.js` and `sagadriver.js` |
 | `sagalight.js` | how much light gets to each place inside. It knows the seats, the dashboard and the console as boxes: whoever moves one moves its box too |
 | `cabinpaint.js` | the surfaces: webbing, cloth, felt, vinyl, hard plastic, lacquer, raw metal, skin with its face, and what the mirror inside shows. See [car-paint.md](car-paint.md#cloth-felt-and-lacquer) |
 | `shaping.js` | tools for round shapes. They know nothing of the Saga, so the next car can use them |

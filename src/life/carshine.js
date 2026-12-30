@@ -24,8 +24,33 @@ vec3 carSky(vec3 r, float rough) {
   return mix(road, seen, smoothstep(-soft, soft, r.y)) * mix(0.35, 1.0, skyLeft);
 }
 `;
-// The same without houses, for a car that stands alone in an open place: on a large even door they would be a dark band with waves
-export const CAR_FIELD = CAR_SKY.replace(/float high = [^;]+;/, 'float high = 0.0;');
+// The same for a car that stands alone in an open place: no houses. What it has around are the trees in the picture uTrees (dev/trees.js), or nothing while that is empty. The picture is a round wall, away metres
+// from the car, seen from its middle at the height eye: once around from left to right, and from low to top metres upwards.
+export const TREE_WALL = { away: 60, low: -3, top: 15, eye: 1.2 };
+const wall = (v) => TREE_WALL[v].toFixed(2);
+export const CAR_FIELD = /* glsl */ `
+uniform vec3 uSunPower;
+uniform sampler2D uTrees;
+vec3 skyLight(vec3 d);
+vec3 carSun(vec3 r, vec3 way) {
+  float hit = max(dot(r, way), 0.0);
+  return uSunPower * sunLeft * (pow(hit, 900.0) * 40.0 + pow(hit, 70.0) * 0.8);
+}
+// The light of the trees in a direction, and how much of the sky they hide. blur: how many times the picture is halved before.
+vec4 treesAt(vec3 d, float blur) {
+  float up = ${wall('eye')} + ${wall('away')} * d.y / max(length(d.xz), 1e-3);
+  return textureLod(uTrees, vec2(atan(d.z, d.x) / 6.2831853 + 0.5, (up - ${wall('low')}) / ${(TREE_WALL.top - TREE_WALL.low).toFixed(2)}), blur);
+}
+vec3 carSky(vec3 r, float rough) {
+  float soft = 0.03 + rough * 0.3;
+  vec3 up = skyLight(normalize(vec3(r.x, max(r.y, 0.03), r.z))), far = skyLight(normalize(vec3(r.x, 0.03, r.z)));
+  vec4 trees = rough < 0.2 ? treesAt(vec3(r.x, max(r.y, 0.004), r.z), 1.5 + rough * 14.0) : treesAt(vec3(r.x, 0.07 * length(r.xz), r.z), 7.0);
+  if (rough >= 0.2) trees *= (1.0 - smoothstep(0.13 - soft, 0.13 + soft, r.y)) / max(trees.a, 0.5);
+  // The yard: in the light far away, in the shade of the car itself right below.
+  vec3 road = (uSunPower * 0.03 * sunLeft + far * 0.17) * (1.0 - 0.7 * smoothstep(0.1, 0.9, -r.y)) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05;
+  return mix(road, up * (1.0 - trees.a) + trees.rgb, smoothstep(-soft, soft, r.y)) * mix(0.35, 1.0, skyLeft);
+}
+`;
 
 // What carPaint() says about a point, for CAR_LIGHT below.
 const CAR_SHINE = /* glsl */ `

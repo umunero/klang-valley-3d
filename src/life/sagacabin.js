@@ -1,21 +1,24 @@
-// The cabin of the first Proton Saga for the car whose parts move: belts, mirrors, floor, pedals, roof, pillars and wipers. The big pieces have files of their own: sagaseats.js, sagadash.js, sagaconsole.js, sagadoors.js.
+// The cabin of the first Proton Saga for the car whose parts move: belts, floor, pedals and the pillars between the doors. The other pieces have files of their own: sagaroof.js, sagamirrors.js, sagawipers.js, sagaseats.js, sagadash.js, sagaconsole.js, sagadoors.js.
 // All of them are round and padded, with the light that really gets to each place. Only sagaparts.js loads this. The Saga in the city keeps the simple inside of carshapes.js.
 //
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: there stands too what they do not show, and what the restorers changed.
 
-import { K, PAINT, PART, SAGA_MIRRORS, add, cross, mix, mix3, soft, sub, unit } from './carshapes.js';
-import { feltOf, hardOf, hideOf, strapOf, viewOf } from './cabinpaint.js';
+import { K, PAINT, PART, add, mix, soft } from './carshapes.js';
+import { feltOf, hardOf, hideOf, strapOf } from './cabinpaint.js';
 import { buckles, middle } from './sagaconsole.js';
-import { HUB, TILT, dash, wheel } from './sagadash.js';
+import { TILT, dash, wheel } from './sagadash.js';
 import { VINYL, card, sills, tube } from './sagadoors.js';
 import { driver } from './sagadriver.js';
 import { around, light } from './sagalight.js';
-import { SEAT_X, SEAT_Z, bench, seat } from './sagaseats.js';
-import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, shrink, spline, strap, turned } from './shaping.js';
+import { doorMirrors, mirror } from './sagamirrors.js';
+import { ROOF, border, roof } from './sagaroof.js';
+import { SEAT_Z, bench, seat } from './sagaseats.js';
+import { wipers } from './sagawipers.js';
+import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, spline, strap, turned } from './shaping.js';
 
-const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827), CREAM = hideOf(0xaeaeac), LINING = hideOf(0x9f9f9d); // the shelf behind the seats, the pillars, the sun visors, the roof
-const CARPET = feltOf(0x33312e), MAT = feltOf(0x1a1a1b), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc);
-const WEBBING = strapOf(0x6b5955), VIEW = viewOf(0x9aa0a4), SEAL = hideOf(0x101113);
+const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827); // the shelf behind the seats, the pillars
+const CARPET = feltOf(0x33312e), MAT = feltOf(0x1a1a1b), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517);
+const WEBBING = strapOf(0x6b5955), SEAL = hideOf(0x101113);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
 const SEAT = { x: 0, z: SEAT_Z };
 
@@ -90,43 +93,6 @@ function post({ out, line, BONE }) {
   }, LEFT);
 }
 
-// ---------- the mirrors ----------
-
-// The one in the middle: a slim housing with a round back, a thin rim, the glass, a lever for the night, and an arm that hangs from the lining over the windscreen. It is turned so that the driver sees the rear window in it.
-const REAR = [-1.19, 1.15, 0];
-function mirror(pen, eye) {
-  const c = [0.318, 1.205, 0], way = unit(add(unit(sub(eye, c)), unit(sub(REAR, c)))), right = unit(cross(UP, way)), on = plane(c, right, cross(way, right));
-  const form = arcs([[-0.107, -0.028, 0.0165], [0.107, -0.028, 0.0165], [0.115, 0.031, 0.021], [-0.115, 0.031, 0.021]], 6, [5, 1, 5, 1]);
-  const { dim } = pen;
-  pen.dim = around(c, 0.05);
-  const back = [[0, 0, -0.0305], [0.34, 0.3, -0.0302], [0.62, 0.58, -0.0288], [0.82, 0.8, -0.025], [0.94, 0.93, -0.0185], [0.988, 0.985, -0.011], [1, 1, -0.004]].map(([a, b, far]) => form.map(([u, v]) => on(u * a, 0.0015 + (v - 0.0015) * b, far)));
-  const rim = [[0, 0.0004], [0.0008, 0.0022], [0.0024, 0.0029], [0.0038, 0.0021], [0.0043, 0.0003]].map(([d, far]) => shrink(form, d).map(([u, v]) => on(u, v, far)));
-  loft(pen, SOOT, [...back, ...rim]);
-  loft(pen, VIEW, [shrink(form, 0.0042).map(([u, v]) => on(u, v, 0.0004)), form.map(() => on(0, 0.0015, 0.0004))], { out: way });
-  pebble(pen, SOOT, on, panel(-0.0105, 0.0105, -0.0435, -0.02, 0.0045, { n: 3 }), [[0.0012, -0.0135], [0, -0.012], [0, -0.0085], [0.0012, -0.007]], { back: true });
-  turned(pen, COATED, on(0, 0.004, -0.0265), way.map((v) => -v), [[0, 0.0135], [0.004, 0.0128], [0.0085, 0.0095], [0.0115, 0.005]], 14, 0);
-  bar(pen, COATED, spline([on(0, 0.004, -0.035), [0.3545, 1.236, -0.0115], [0.34, 1.276, -0.004], [0.303, 1.304, 0], [0.285, 1.313, 0]], 3), (i) => 0.0058 + i * 0.0002, { n: 10 });
-  pebble(pen, SOOT, plane([0.287, 1.3142, 0], RIGHT, [-0.966, 0.26, 0]), panel(-0.026, 0.026, -0.016, 0.016, 0.009, { n: 4 }), [[0, -0.003], [0, 0.004], ...edge(0.0045, 0.0095)]);
-  pen.dim = dim;
-}
-
-// Those at the front doors, each a part that folds. rings: the shape of the simple ones, see mirrors() in carshapes.js: places along the car, how high, half the height, half the width.
-function doorMirrors({ out, BONE }) {
-  const { z, rings, arm: [from, to] } = SAGA_MIRRORS, twin = new Twin(out, BONE.mirror, BONE.mirror + 1), square = (v) => Math.sign(v) * Math.abs(v) ** 0.6, n = 36, at = ([x, y, h, w], less = 0) => Array.from({ length: n }, (_, i) => { const t = ((i + 0.5) / n) * TURN; return [x, y + square(Math.sin(t)) * (h - less), z + square(Math.cos(t)) * (w - less)]; });
-  out.dim = null;
-  const [first] = rings, line = spline(rings, 3), end = line.at(-1), glass = first[0] + 0.0045, shape = [glass, first[1], first[2] - 0.0085, first[3] - 0.0085];
-  const lip = [[0.0045, 0.0085], [0.001, 0.0075], [-0.0008, 0.005], [-0.0004, 0.002], [0.002, 0]].map(([x, less]) => at([first[0] + x, first[1], first[2], first[3]], less));
-  loft(twin, HOUSING, [...lip, ...line.slice(1).map((r) => at(r)), at([end[0] + 0.004, end[1], end[2] * 0.55, end[3] * 0.55]), at([end[0] + 0.0045, end[1], 0, 0])]);
-  loft(twin, VIEW, [at(shape), at([glass, first[1], 0, 0])], { out: [-1, 0, 0] });
-  // Its arm grows out of the corner of the door with a wide foot, and does not come out on the inner side
-  const skin = unit([0, 0.476, 0.879]), foot = [from[0], from[1] - 0.002, 0.7125], way = unit(sub(to, foot)), long = Math.hypot(...sub(to, foot));
-  loft(twin, HOUSING, [[0, 0, 0.0365], [0.0045, 0, 0.0355], [0.0085, 0.03, 0.032], [0.0125, 0.12, 0.0282], [0.02, 0.35, 0.0252], [0.034, 0.75, 0.0238], [long, 1, 0.0232]].map(([far, k, r]) => {
-    const n = unit(mix3(skin, way, k)), u = unit(cross(n, AHEAD)), v = cross(n, u), c = add(mix3(add(foot, skin, far), add(foot, way, far), k), way, 0);
-    return Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * TURN; return add(add(c, u, Math.cos(t) * r * 0.78), v, Math.sin(t) * r); });
-  }));
-}
-const HOUSING = { hex: 0x1d1f22, kind: K.trim };
-
 // ---------- floor, gear lever, pedals ----------
 
 const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)); };
@@ -160,50 +126,6 @@ const lineOf = (sill) => Object.assign((z) => {
   const t = Math.min(1, (s - sill[i - 1][2]) / (sill[i][2] - sill[i - 1][2]));
   return [mix(sill[i - 1][0], sill[i][0], t), mix(sill[i - 1][1], sill[i][1], t)];
 }, { half: sill.at(-1)[2] });
-
-// ---------- the roof ----------
-
-function roof(pen) {
-  // The sun visors lie at the lining, each on a rod at its front edge
-  for (const s of [-1, 1]) {
-    const on = plane([0.2, 1.2975, s * 0.2475], RIGHT, [-0.147, 0.028, 0]);
-    pebble(pen, CREAM, on, panel(-0.15, 0.15, -0.075, 0.075, 0.024, { n: 5, across: 4, up: 2 }), [[0.016, -0.0068], [0.005, -0.0062], [0.0012, -0.0036], [0, 0], [0.0012, 0.0036], [0.005, 0.0062], [0.016, 0.0068]], { back: true });
-    bar(pen, STEEL, [on(-0.158, -0.0695, 0), on(0.158, -0.0695, 0)], 0.0036, { n: 8, ends: true });
-    for (const u of [-0.159, 0.159]) pebble(pen, SOOT, on, panel(u - 0.008, u + 0.008, -0.081, -0.058, 0.004, { n: 3 }), [[0, -0.022], [0, 0.002], ...edge(0.0025, 0.006, 2)]);
-  }
-  // The lamp
-  const at = plane([-0.15, 1.3505, 0], RIGHT, [-1, 0, 0]);
-  pebble(pen, CREAM, at, panel(-0.056, 0.056, -0.034, 0.034, 0.012, { n: 4 }), [[0, 0], [0, 0.006], ...edge(0.004, 0.0125, 2)]);
-  pebble(pen, MILK, at, panel(-0.042, 0.042, -0.0245, 0.0245, 0.009, { n: 4 }), [[0, 0.011], [0, 0.0165], ...edge(0.005, 0.0225, 3)]);
-  // A grip over three doors. Its ends are in the lining, right beside the seal of the opening. high, lean: where they are, and how the edge of the roof goes there
-  const grip = (x, s, high, lean) => {
-    const to = (dx, down, inside) => [x + dx, high + lean * dx - down, s * (0.4125 - inside)];
-    bar(pen, CREAM, spline([to(-0.092, 0, 0), to(-0.084, 0.012, 0.007), to(-0.062, 0.0225, 0.014), to(0, 0.0245, 0.0155), to(0.062, 0.0225, 0.014), to(0.084, 0.012, 0.007), to(0.092, 0, 0)], 2), (i) => 0.0074 + 0.0016 * Math.sin((i / 12) * Math.PI), { n: 10 });
-  };
-  grip(0.02, -1, 1.3255, -0.05);
-  for (const s of [-1, 1]) grip(-0.5, s, 1.3325, 0.003);
-}
-
-// ---------- around the windows ----------
-
-// What lies between the windows on the inside. m: the middle of a piece of it. Only the roof has its light lining; the pillars and the frames of the doors are dark.
-const ROOF = 1.285, border = (m, bone, BONE) => (bone >= BONE.door && bone < BONE.door + 2 && m[0] > 0.1 && (m[0] > 0.76 || m[1] > 0.862) ? SOOT : bone >= BONE.door && bone < BONE.door + 4 ? DARK : m[1] < ROOF ? DARK : LINING);
-
-// ---------- the wipers ----------
-
-// Seen from the seat of the driver they are close: a cap over the bolt, the thick part of the arm with its spring, the thin one, and a blade with its bow and its rubber.
-function wipers({ out, joints: { wipers: list, screen: [sx, sy] }, BONE }) {
-  const away = [sx, sy, 0];
-  list.forEach((root, i) => {
-    const pen = out.part(BONE.wiper + i), { end, tip } = root, along = (t, far = 0) => add(mix3(tip, end, t), away, far), foot = add(root, [0.01, 0, 0]), hold = along(0.45, 0.013), arm = (t, far = 0) => add(mix3(foot, hold, t), away, far - 0.0025 + Math.sin(t * Math.PI) * 0.0025);
-    turned(pen, HOUSING, add(foot, away, -0.012), away, [[0, 0.011], [0.014, 0.0115], [0.019, 0.0095], [0.021, 0.005], [0.0212, 0]], 14, 0);
-    bar(pen, HOUSING, [arm(-0.03, 0.002), arm(0.1, 0.004), arm(0.3, 0.003), arm(0.36, 0.001)], (k) => [0.0072, 0.0078, 0.0058, 0.0042][k], { n: 8, ends: true, up: away });
-    bar(pen, HOUSING, [arm(0.33), arm(0.6), arm(0.85), arm(1)], 0.0036, { n: 6, ends: true, flat: 0.5, up: away });
-    bar(pen, HOUSING, [0.13, 0.24, 0.45, 0.66, 0.77].map((t, k) => along(t, [-0.003, 0.004, 0.0085, 0.004, -0.003][k])), 0.0034, { n: 6, ends: true, flat: 1.15, up: away });
-    for (const t of [0.13, 0.77]) bar(pen, HOUSING, [along(t - 0.09, -0.0075), along(t, -0.003), along(t + 0.09, -0.0075)], 0.0027, { n: 5, ends: true, up: away });
-    bar(pen, SEAL, [along(0, -0.0095), along(1, -0.0095)], 0.0045, { n: 5, ends: true, flat: 0.75, up: away });
-  });
-}
 
 // ---------- all of it ----------
 
