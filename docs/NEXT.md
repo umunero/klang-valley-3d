@@ -79,7 +79,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 11:10.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 11:35.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -106,12 +106,12 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 
 **Finished, and waiting for the owner:**
 
-- [149](https://github.com/umunero/klang-valley-3d/pull/149): at the MRT station Bukit Bintang one walks straight from the street into the hall, and nothing goes dark. The leader has joined it with the newest `main` ("Join 149", 30 December 2026), tried it at all
+- [153](https://github.com/umunero/klang-valley-3d/pull/153), which holds all of [149](https://github.com/umunero/klang-valley-3d/pull/149): at the MRT station Bukit Bintang one walks straight from the street into the hall, and nothing goes dark. The leader has joined it with the newest `main` ("Join 149", 30 December 2026), tried it at all
   five Pintu, and mended what was wrong: [what was found](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026).
-- [151](https://github.com/umunero/klang-valley-3d/pull/151): nobody falls off the corners of footbridges any more, nor beside four doors of stations. Of another session; the leader has only read what it says, and not tried it yet. It clashes with 149 in two files of
+- [151](https://github.com/umunero/klang-valley-3d/pull/151): nobody falls off the corners of footbridges any more, nor beside four doors of stations. Of another session; the leader has only read what it says, and not tried it yet. It clashes with 153 in two files of
   notes only.
 - [152](https://github.com/umunero/klang-valley-3d/pull/152): the crossing in front of McDonald's at Bukit Bintang like the real one, and no kerbs on zebra crossings any more. Of another session; the leader has only read what it says, and not tried it yet. It clashes with
-  149 in `shared/stations.js`, `src/stations/bukitbintang.js`, `src/stations/bukitbintang/street.js` and `tests/stations.test.js`, and with 151 in `src/world/roads.js`. So whoever comes later has to be joined with the ones before.
+  153 in `shared/stations.js`, `src/stations/bukitbintang.js`, `src/stations/bukitbintang/street.js` and `tests/stations.test.js`, and with 151 in `src/world/roads.js`. So whoever comes later has to be joined with the ones before.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.

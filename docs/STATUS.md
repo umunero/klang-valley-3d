@@ -10,7 +10,7 @@ above the other, one red wall goes from the lower one up to the hall, and one wa
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
 ("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
 
-**New: at Bukit Bintang one walks straight from the street into the MRT station** (29 December 2026, "can the 3d map enter station don't loading, i mean straight connect together, don't split"). At all
+**New: at Bukit Bintang one walks straight from the street into the MRT station** (29 December 2026, "can the 3d map enter station don't loading, i mean straight connect together, don't split"; not in `main` yet, [153](https://github.com/umunero/klang-valley-3d/pull/153)). At all
 five Pintu the stairs and escalators go on in one piece from the glass house in the street down to the hall, and back up. Nothing goes dark, and from the stairs one sees both. Three glass houses moved by 0.4 to
 1.9 m for that. The other stations below the ground still have the dark moment at their stairs. How it works, and what is a guess:
 [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall).
