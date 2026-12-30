@@ -19,7 +19,9 @@ tracks apart. When it was joined with the newest `main` ("Join 82", [pull reques
 | Places where a train drove through a wall or another piece of the tracks | 38 | **0** |
 | Columns of other bridges that stood on the rails | 91 | **0** |
 | Beams of other bridges so low that a train went through them | 12 | **0** |
-| Raised roads, stairs and paths in the way of a train | 15 | **0** |
+| Raised roads, stairs and paths in the way of a train | 16 | **0** |
+| Street lamps in the way of a train | 67 | **0** |
+| Trees that grew on the tracks | 172 | **0** |
 | Slits between two tracks, wider than 3 cm: one saw the sky or the street through them | 48 km | **0** |
 | Small holes where the wall of a cutting becomes the low wall of an open track: one saw a white spot below the ground | 266 | **0** |
 
@@ -46,6 +48,8 @@ The stations and their platforms are where they were. **How deep the tunnels rea
 | **Beside it, a footbridge** | Its stairs turned back over the rails. | The bridge goes 1.8 m further, and the stairs lead straight down between the tracks and Jalan PP 31 |
 | **South of the station Taman Equine** | A service road lay 5 cm too low over the rails. | It is up to 1.1 m higher |
 | **Near Universiti, Kelana Jaya Line** | The road "To SPE Highway" stood out over the track beside it. | It lies up to 1.3 m further away |
+| **Near Pudu, Ampang and Sri Petaling lines** | The foot of a stair beside Jalan Sarawak touched the trains. | It stands 1.2 m further away |
+| **Near Raja Chulan, KL Monorail** | The long arm of a column went through the other track, which lies 1.2 m lower. | The column stands on the other side of the street, as its neighbours do |
 | **Near Putrajaya Sentral, KLIA Transit** | Persiaran Tasik was too low for the wire over the rails. The rails followed every bump of the ground, 5 % steep. | The rails come down evenly with 3.4 %, and lie up to 2 m lower there |
 
 The last two beams that hung too low over the KLIA Transit, at `-1593, 20031` and `-608, 38966`, are out of the way, too: the two roads on them are 70 to 80 cm higher there.
@@ -66,19 +70,21 @@ The last two beams that hung too low over the KLIA Transit, at `-1593, 20031` an
 - **Where trains change the track,** and where two tracks run into each other: [src/transit/crossing.js](../../src/transit/crossing.js). A train leaves the last station from the platform where it came in, and goes over a bit further on. The map has
   no rails for that. They are worked out from the way of the train: at KL Sentral, KLIA T2, Kajang, Kwasa Damansara (two lines), Putrajaya Sentral, Johan Setia and Sentul Timur. The low walls beside the other tracks stop there.
 - **Two tracks side by side:** the bed of each goes on a bit beyond the middle, or up to below the wall of the other one. If one is higher, a band closes the step.
-- **Columns:** the map files have them where a bridge needs one, and look only at the roads below. `ASIDE` in [shared/links.js](../../shared/links.js) moves 99 of them off the rails, `BARE` takes two away. When the map is built anew, the lists do
+- **Columns:** the map files have them where a bridge needs one, and look only at the roads below. `ASIDE` in [shared/links.js](../../shared/links.js) moves 104 of them off the rails, `BARE` takes two away. When the map is built anew, the lists do
   not fit any more, and the test says so.
 - **Heights of roads:** the map says of a road only whether it is a bridge, and which of several bridges lies on top. [scripts/lib/roads.mjs](../../scripts/lib/roads.mjs) makes heights of that for the map files. Where it went wrong, the lists in
   [src/world/levels.js](../../src/world/levels.js) say it better, as soon as a tile is unpacked: `FLAT` puts a junction on the ground, `POINTS` gives a point of a way another height and moves it a bit, `WALKS` does the same only for ways on foot.
   The columns below go along. No way is added or taken away: the streets of the jams are known by their number.
+- **Lamps and trees:** the tracks tell `keepClear()` in [src/world/world.js](../../src/world/world.js) where they lie and how high. `besideTracks()` in [src/world/plants.js](../../src/world/plants.js) leaves out the street lamps that would stand in a
+  bridge of the tracks or in the way of a train, 177 of 123,000. The trees kept away before, but now and then one grew in the fine line between two pieces of a track. All other trees stand where they stood.
 - **The round tube:** its shape stands in [src/transit/tube.js](../../src/transit/tube.js), for the tracks and for the halls. `wallRound()` there makes the wall round an opening.
 
 ## When you change something
 
 - `tests/tunnels.test.js`: no tunnel stands in another one, trains can climb the new stretches, the platforms lie where they were, and no train touches the wall between two tunnels, also not in a bend.
 - `tests/track.test.js`: at every mouth it looks from a train that comes, and from a bridge, at 600 spots of the wall, the floor and the tunnel. No look may end in the sky. In every cutting the floor has no gap, and the walls are closed.
-- `tests/crossing.test.js`: every train stays on the rails, nothing of the tracks, no column and no beam is in its way, two tracks have a floor without a slit, where the ground is open something of the tracks lies there, and at the end of a cutting nobody looks below the ground.
-- `tests/levels.test.js`: no road, stair or path lies in the way of a train, on all lines, and no street crosses the rails on the ground. Each entry of the lists still finds its way on the map, no column stands in one of these roads, and where one road
+- `tests/crossing.test.js`: every train stays on the rails, nothing of the tracks, no column, no beam, no lamp and no tree is in its way, two tracks have a floor without a slit, where the ground is open something of the tracks lies there, and at the end of a cutting nobody looks below the ground.
+- `tests/levels.test.js`: no road, stair or path lies in the way of a train, on all lines, also not with the rails at its sides, and no street crosses the rails on the ground. Each entry of the lists still finds its way on the map, no column stands in one of these roads, and where one road
   lies over another there is room for a truck.
 - `tests/overtracks.test.js`: a street crosses a cutting only on a roof, trains have room below it, and the light is right. It also walks over the roof at Pasar Seni, over the bridge and down all stairs.
 - `tests/halls.test.js`: it looks at all 88 ends of the halls below ground, from the platform and from the train.
@@ -111,7 +117,9 @@ The last two beams that hung too low over the KLIA Transit, at `-1593, 20031` an
 - **What it costs:** the tracks of the whole network have 2.26 million triangles instead of 2.18, of which only the near ones are there. The ground of a full tile of the map takes 16 ms longer in the background helper, its streets 10 to 20 ms. At
   the start the tracks take 90 ms instead of 33, but in pieces of at most 22 ms, so that the page answers in between. The code is 13 kB bigger when packed. In the street before Lot 10 there are at most
   87,274 triangles on "lowest" (before 86,288, so 1 % more: the ground of the cuttings near by) and 325,518 on "medium" (before 325,524).
-- **The six places,** in the cloud: pictures before and after, from the front window and from outside, and of both mouths of the new tunnel. TESTS
+- **The six places,** in the cloud: pictures before and after, from the front window and from outside, and of both mouths of the new tunnel. Three rides with a moving train on "medium": out of Taman Equine through the new tunnel, with the
+  monorail over Titiwangsa, and with the KLIA Transit from Putrajaya & Cyberjaya to the south. The avatar's own walk goes up the new stairs, over the bridge and back, and over the new crossing. Programs looked along all lines for roads, columns, beams,
+  lamps, trees and houses in the way of a train; what they found is in the tests now. All 3,106 tests pass, `npm run check:stations` finds nothing new, and the street before Lot 10 has as many triangles as before.
 - **The online page after the merge,** on "medium" and on "lowest": KL Sentral, Pasar Seni and Ampang Park from the front window, Pasar Seni and Hang Tuah from above. All as it should be, no error.
 
 **Not checked:** a real phone, and how smooth it is on a graphics chip.
@@ -123,6 +131,7 @@ All of these are older than this work. They were found on the way, and none of t
 - **Masts through roads:** 28 masts of the KLIA Transit stand about 1 m out of the road above them, for example out of Lebuhraya Salak at `-184, 7037`, and the wire goes through the slabs of the bridges. The roads lie 5.7 m over the rails, the wire 5.35 m, and a
   mast is 6.9 m high.
 - **Three roads close below the bridge of the tracks:** a truck would not fit. Jalan Ampang below the Kelana Jaya Line, `3085, -2849`, and two flyovers below the Putrajaya Line, `-355, 10099` and `-4439, -5473`.
+- **Leaves:** the crowns of 23 big trees beside the tracks still touch a train, most of them by less than half a metre.
 - **A footbridge at Bangsar,** `-3530, 3334`, goes through the bridge of the KLIA Transit. Perhaps the real track lies on the ground there.
 - **Frames below two tracks of different heights** end up to 2.7 m below the higher one, or stand out of the lower one, at 18 places, for example near Subang Alam, `-15478, 17034`, and 16 Sierra, `-6320, 20700`.
 - **Two tracks on one bridge that lie at different heights:** the step between them is closed, but it is still there, up to 1 m. Near Subang Alam, `-15456, 17120`, two walls stand back to back there.

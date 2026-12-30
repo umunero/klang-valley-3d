@@ -125,15 +125,15 @@ export class World {
     return w;
   }
 
-  // Marks a strip where no tree may grow, in every map tile it touches.
-  keepClear(ax, az, bx, bz, width) {
+  // Marks a strip where no tree may grow, in every map tile it touches. ay, by: how high the rails lie at its two ends, if a train runs there. Then no street lamp stands in its way either.
+  keepClear(ax, az, bx, bz, width, ay = NaN, by = NaN) {
     const { avoid } = this;
     const pad = width / 2;
     for (let tx = Math.floor((Math.min(ax, bx) - pad) / 1000); tx <= Math.floor((Math.max(ax, bx) + pad) / 1000); tx++) {
       for (let tz = Math.floor((Math.min(az, bz) - pad) / 1000); tz <= Math.floor((Math.max(az, bz) + pad) / 1000); tz++) {
         const key = `${tx}_${tz}`;
         if (!avoid.has(key)) avoid.set(key, []);
-        avoid.get(key).push(ax - tx * 1000, az - tz * 1000, bx - tx * 1000, bz - tz * 1000, width);
+        avoid.get(key).push(ax - tx * 1000, az - tz * 1000, bx - tx * 1000, bz - tz * 1000, width, ay, by);
       }
     }
   }

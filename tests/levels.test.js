@@ -64,12 +64,12 @@ test('nothing of a road, a stair or a path lies in the way of a train, on all li
   for (const key of under) {
     const tile = await tileAt(key);
     for (const e of tile.roads) for (const [x, z, up] of along(tile, e)) for (const { id, half, low, high, at, y } of cells.get(cell(x) * 65536 + cell(z)) ?? []) {
-      const [d, f] = beside(x, z, ...at);
-      if (d > half + (e.width / 2) * 0.95) continue; // the edge of a road may be some centimetres over the side of a train: its roof is round there
-      const free = terrain.at(x, z) + up - y[0] - (y[1] - y[0]) * f;
+      const [d, f] = beside(x, z, ...at), free = terrain.at(x, z) + up - y[0] - (y[1] - y[0]) * f;
+      if (d > half + e.width / 2 + 0.05 || (free > 2 && d > half + (e.width / 2) * 0.95)) continue; // over the side of a train, its edge may be some centimetres further in: the roof is round there
       if (free > high) over++;
       if (e.cls <= ROAD.service && free <= low && free > -3 && d < half) crossed.add(`${id} at ${x.toFixed(0)}, ${z.toFixed(0)}: "${tile.names[e.name] ?? ''}", ${free.toFixed(1)} m over the rails`);
-      if (free <= low || free - (up > 0.5 ? slab(e) : 0) >= high) continue;
+      const rails = up > (e.cls >= ROAD.path ? 0.02 : 0.5) ? 1 : 0; // metres: at the sides of a raised way. Those of stairs and ramps begin on the ground
+      if (free + rails <= low || free - (up > 0.5 ? slab(e) : 0) >= high) continue;
       if (COVERS.some(({ from, to }) => beside(x, z, ...from, ...to)[0] < 12)) continue; // the way lies on the roof of a tunnel there
       found.add(`${id} at ${x.toFixed(0)}, ${z.toFixed(0)}: "${tile.names[e.name] ?? ''}", ${free.toFixed(1)} m over the rails`);
     }

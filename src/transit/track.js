@@ -230,11 +230,11 @@ export class Tracks {
       if (best) (best.covers ??= []).push(st);
     }
     yield;
-    // Trees keep away from the tracks.
+    // Trees and street lamps keep away from the tracks.
     for (const t of this.tracks) {
       for (let i = 1; i < t.x.length; i++) {
         if (t.kind[i] === 2) continue;
-        this.keepClear(t.x[i - 1], t.z[i - 1], t.x[i], t.z[i], 11);
+        this.keepClear(t.x[i - 1], t.z[i - 1], t.x[i], t.z[i], 11, t.y[i - 1], t.y[i]);
       }
     }
   }

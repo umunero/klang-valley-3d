@@ -218,7 +218,9 @@ const BARE = [
 ];
 // Columns of bridges that stood on the rails of a line, or had their beam so low over them that a train drove through it: where from, and how far to where there is
 // room, in metres to the east and to the south. A fifth number: the legs, two of them so far beside the middle, or with a minus a single one beside the bridge.
+// A sixth one: it is turned by so much, 3.14 for a single leg that comes to stand on the other side.
 const ASIDE = [
+  [-253.4, 563.5, 0, 0, -11.3, 3.14], // the KL Monorail near Raja Chulan: its long arm went through the other track, which lies 1.2 m lower
   [-13282.1, 5131.4, 0.3, -2, -1.5], [-5169.7, 4789.5, 2.5, 0.6, 3.5], [-5287.7, 4786.1, 1.3, 0.7, 0], [-5245.2, 4786.3, 9.5, 1.5, -0.5], [-3372.9, 3152.1, 2, 1.9, 5.75], [-3346.5, 3121.9, 2.1, 1.8, 5.75],
   [-3202.6, 2936.1, 2.4, 2.6], [2600.1, -801.9, 0, -2.5], [2517.3, -768.3, 0, 0, -3], [2547, -772.5, 0, 0, 5.5], [2574, -783.8, 3.8, -3.9], [3021, -2713.1, 0, 0, 0], [3011.1, -2684.8, -4, -1.4, 7.25],
   [3068.9, -2810.3, 0, 0, -4], [3154.3, -3913.2, 1.5, -0.1], [3236.7, -3497.7, 2, 0.1], [2697.6, -4967.7, 7.5, -0.5], [1835.1, -5631.6, 0.4, -2], [515.9, 3884.9, -0.4, 0.9], [419.9, 3618.4, -1.9, -1.6],
@@ -309,7 +311,7 @@ function mendEnds(tile) {
   for (let i = 0; i < c.length; i += 6) if (!BARE.some(([x, z]) => Math.hypot(c[i] / 10 + ox - x, c[i + 1] / 10 + oz - z) < 0.15)) list.push(...c.slice(i, i + 6));
   const each = (x, z, change) => { for (let i = 0; i < list.length; i += 6) if (Math.hypot(list[i] / 10 + ox - x, list[i + 1] / 10 + oz - z) < 0.15) change(i); };
   for (const [x, z, by] of LOWER) each(x, z, (i) => (list[i + 2] -= by * 10));
-  for (const [x, z, dx, dz, legs] of ASIDE) each(x, z, (i) => { list[i] += dx * 10; list[i + 1] += dz * 10; if (legs !== undefined) list[i + 5] = legs * 10; });
+  for (const [x, z, dx, dz, legs, turn = 0] of ASIDE) each(x, z, (i) => { list[i] += dx * 10; list[i + 1] += dz * 10; list[i + 3] += turn * 100; if (legs !== undefined) list[i + 5] = legs * 10; });
   tile.columns = list;
 }
 

@@ -950,7 +950,7 @@ grass on the tracks where they begin to go down, a blue strip on the walls of th
 walls of a cutting across a street, for example at Hang Tuah, trains that drove through low walls at 38 places, 91 columns of other bridges on the rails, and slits between two tracks on 48 km. What was wrong, how it is made, how it was checked and what is a guess: [handover/tunnels.md](handover/tunnels.md).
 
 **The six places where a road or a stair still lay in the way of a train** ("Fix the six places") are mended, too, on the branch `main-q0kjph`: at Titiwangsa, near Taman Mutiara, at two crossings near Taman Equine, near Universiti and near Putrajaya
-Sentral. Near Taman Equine the MRT goes below the crossing now, in a tunnel of 127 m. That follows from the map: nobody has seen it. A test looks along all lines. What was wrong, what is known and what is a guess:
+Sentral. Near Taman Equine the MRT goes below the crossing now, in a tunnel of 127 m. That follows from the map: nobody has seen it. Street lamps and trees on the tracks are gone, too. Tests look along all lines. What was wrong, what is known and what is a guess:
 [handover/tunnels.md](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train).
 
 **Still open:** smaller things, in [the list](handover/tunnels.md#open): masts of the KLIA Transit that stand out of 28 roads, a footbridge at Bangsar, steps between two tracks. A photo of the tunnel mouth at Pasar Seni with the footbridge to Dayabumi

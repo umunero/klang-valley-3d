@@ -39,6 +39,8 @@ export const POINTS = [
 export const WALKS = [
   // Taman Equine: the stairs of the footbridge turned back over the rails. Now the bridge goes 1.8 m further, and the stairs go straight down between the tracks and Jalan PP 31
   [-4155.2, 18425.6, 6.2, -4153.8, 18426.8], [-4158.1, 18429.5, 3.1, -4157.2, 18430.8], [-4153.7, 18433.6, 0, -4160.5, 18434.9],
+  // A footbridge beside Jalan Sarawak, near Pudu: the foot of its stairs touched the trains of the Ampang and Sri Petaling lines
+  [-248.9, 2252.5, 0.1, -248.2, 2251.6],
 ];
 
 // Gives the ways of a tile these heights, and their columns the right length.

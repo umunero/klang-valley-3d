@@ -114,7 +114,7 @@ map, nobody has measured them. Not checked: a real phone, and how smooth it is. 
 
 **New: nothing lies in the way of a train any more** ("Fix the six places"; on the branch `main-q0kjph`, not in `main` yet). At six places a road, a stair or a path still did. At Titiwangsa Jalan Tun Razak comes down before the beams of the
 monorail. Near Taman Mutiara the big roundabout lies on the ground, below two flyovers. Near Taman Equine the MRT goes below the crossing in a tunnel of 127 m, and a footbridge has straight stairs. Near Universiti a road lies further away from the
-track, and near Putrajaya Sentral the KLIA Transit comes down evenly below two bridges. A test looks along all lines. The heights and that tunnel follow from the map, nobody has measured them. Not checked: a real phone.
+track, and near Putrajaya Sentral the KLIA Transit comes down evenly below two bridges. The last beams that hung too low are out of the way, too, and so are 67 street lamps and 172 trees on the tracks. Tests look along all lines. The heights and that tunnel follow from the map, nobody has measured them. Not checked: a real phone.
 [handover/tunnels.md](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
@@ -315,7 +315,7 @@ The next steps are in [NEXT.md](NEXT.md).
   on a computer in the cloud that has no graphics chip: no error, but nobody could see how smooth it is. Firefox on the Mac and real phones are still missing, see job 8 in [NEXT.md](NEXT.md).
 - Nobody has ridden along every line from end to end with all new stations and trains.
 - **Tunnels:** none runs into another one any more, a test looks at all of them. How deep they really lie between the stations is not known, see [Tun Razak Exchange](places/trx.md#the-tunnels-around-the-station).
-  No road, stair or path lies in the way of a train any more, but how high the raised roads really are is not known either.
+  Nothing lies in the way of a train any more, except the leaves of some big trees, but how high the raised roads really are is not known either.
 - The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
 - **Ways that went through a river before:** from the KLCC park to Kampung Baru the guide now walks 2.3 km, because it does not know high bridges with a roof such as
   the Pintasan Saloma. From the south to Batu 11 Cheras it leads over the motorway, the only bridge that the map has there, and ends some 25 m before the
