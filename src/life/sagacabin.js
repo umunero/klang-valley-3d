@@ -165,6 +165,6 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
 }
 
 // The side windows are cut from the body and have its small folds, which would show as stripes in what they mirror. So they look like one smooth curve that was laid through all their places
-const pane = ([x, y, z]) => unit([0.014 - 0.0404 * (y - 1.08) + 0.046 * x, 0.507 + 0.615 * (y - 1.08) - 0.0404 * x, Math.sign(z)]);
+const pane = ([x, y, z], way) => unit(Math.abs(way[0]) < 0.25 ? [0.014 - 0.0404 * (y - 1.08) + 0.046 * x, 0.507 + 0.615 * (y - 1.08) - 0.0404 * x, Math.sign(z)] : way[0] > 0 ? [0.578, 0.816, 0.2 * z] : [-0.552, 0.834, 0.16 * z]);
 
 export const SAGA_CABIN = { pane, inside, cabin, tilt: TILT, post, card, tube, border, lining: VINYL };

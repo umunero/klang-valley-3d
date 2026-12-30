@@ -9,8 +9,8 @@ const ARM = { hex: 0x3a3b3e, kind: K.cast }, BLACK = { hex: 0x27282b, kind: K.ca
 // The one before the driver and the other one. nut: where its axle comes out of the panel under the glass. joint: where the arm is hinged to its root. ends: both ends of the rubber at rest, bow: how far its middle stands out from the line between them.
 // The arms turn by sweep. The windscreen is bowed: meanwhile the arm goes up and down with it (lift), and the blade turns about its pin (rock), each w * (a + w * (b + w * c)) radians, w from 0 at rest to 1. See bonesOf() in carmoves.js.
 const SIDES = [
-  { nut: [0.881, 0.9115, 0.566], joint: [0.905, 0.9385, 0.513], ends: [[0.8436, 0.9217, 0.429], [0.8087, 0.9662, -0.055]], bow: 0.0049, sweep: 1.222, lift: [-0.0037, -0.0144, -0.0482], rock: [0.0118, 0.1289, -0.1039] },
-  { nut: [1.01, 0.9185, 0.043], joint: [0.985, 0.945, -0.045], ends: [[0.8447, 0.9408, -0.131], [0.7455, 0.9576, -0.614]], bow: 0.007, sweep: 1.239, lift: [0.0474, 0.0416, -0.0515], rock: [0.0247, 0.1296, -0.105] },
+  { nut: [0.881, 0.9115, 0.566], joint: [0.905, 0.9385, 0.513], ends: [[0.8436, 0.9217, 0.429], [0.8087, 0.9662, -0.055]], bow: 0.0049, sweep: 1.222, lift: [-0.0076, -0.0051, -0.0534], rock: [0.0039, 0.1627, -0.1283] },
+  { nut: [1.01, 0.9185, 0.043], joint: [0.985, 0.945, -0.045], ends: [[0.8447, 0.9408, -0.131], [0.7455, 0.9576, -0.614]], bow: 0.007, sweep: 1.239, lift: [0.0516, 0.0383, -0.0524], rock: [0.0285, 0.1093, -0.0844] },
 ];
 const AT = 0.51, PIN = 0.027; // where the arm holds the blade: how far along it from its inner end, how high above the edge of the rubber
 

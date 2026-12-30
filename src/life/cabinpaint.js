@@ -202,7 +202,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       float d = texture2D(uNoise, flat2 * 57.0).r - 0.5;
       base *= (1.0 + 0.7 * d * fine) * (1.0 + 0.3 * a * coarse) * (1.0 + 0.12 * b);
       bump = vec3(a, d, c) * 0.16 * fine;
-      sheen = 0.7;
+      sheen = 0.35;
       dull = 0.55;
     } else if (k == ${C.felt}) {
       base *= (1.0 + 1.1 * a * coarse) * (1.0 + 0.5 * b);

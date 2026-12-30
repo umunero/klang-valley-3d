@@ -194,13 +194,12 @@ export function loft(pen, mat, rings, { closed = true, out = null, inside = fals
 export const edge = (r, top, n = 3) => Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * (Math.PI / 2); return [r * (1 - Math.cos(a)), top - r + r * Math.sin(a)]; });
 
 // Something padded or moulded on a plane (or on a curved wall): its outline, and its profile from the foot to the top, [how far in, how high]. lid: another surface on top, false for none. back: it is closed below too. cloth: it is covered with one.
-export function pebble(pen, mat, on, outline, profile, { lid = mat, back = false, across = null, cloth = false } = {}) {
-  const c = mean(outline), forms = profile.map(([d]) => shrink(outline, d)), rings = forms.map((form, r) => form.map(([u, v]) => on(u, v, profile[r][1]))), point = (high) => outline.map(() => on(c[0], c[1], high)), first = back ? 1 : 0;
+export function pebble(pen, mat, on, outline, profile, { lid = mat, back = false, across = null, cloth = false, of = null } = {}) {
+  const c = mean(outline), forms = profile.map(([d]) => shrink(outline, d)), rings = forms.map((form, r) => form.map(([u, v]) => on(u, v, profile[r][1]))), point = (high) => outline.map(() => on(c[0], c[1], high)), first = back ? 1 : 0, lids = profile.length - 1 + first;
   if (lid) rings.push(point(profile.at(-1)[1]));
   if (back) rings.unshift(point(profile[0][1]));
   const laid = cloth ? (r, i) => forms[r - first]?.[i] ?? c : null;
-  const lids = profile.length - 1 + first;
-  loft(pen, mat, rings, { of: lid && lid !== mat ? (r) => (r === lids ? lid : mat) : null, across, laid });
+  loft(pen, mat, rings, { of: of ?? (lid && lid !== mat ? (r) => (r === lids ? lid : mat) : null), across, laid });
 }
 
 // A frame around an opening, with a round rim, and what lies deep in it. wide: how wide the rim is. high: how far it stands out. deep: how far down the opening goes.

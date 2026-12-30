@@ -31,10 +31,10 @@ const SIDES = [{ s: 1, inner: [0.66, 0.9265, 0.736], turn: 0.29, more: 0.003, wa
 const deep = (a) => 0.05 - 0.016 * (a / WIDE); // the box: deeper at its inner end
 const rounded = (q) => { const far = Math.min(1, Math.max(0, (q * 0.034 - 0.006) / 0.028)); return 0.018 * (1 - Math.sqrt(1 - far * far)); }; // its outer end goes over into the front
 const inside = (q, v, more = 0) => { const t = (q - CUT) / (1 - CUT); return t < 0 ? mix(-0.0045, -0.0075, v) * (q / CUT) : mix(-0.0045 + 0.0085 * t, -0.0075 - 0.0045 * t, v) - more * t; }; // its inner side: v from its lower to its upper edge
-// The outline so far to the front, q from 0 to 1, and so much smaller all around
-const outline = (q, less = 0, more = 0) => {
+// The outline so far to the front, q from 0 to 1, and so much smaller all around. beside: the same at its inner side, where the front has a narrow edge beside the foot
+const outline = (q, less = 0, more = 0, beside = less) => {
   const low = -0.0585 + 0.0075 * q + less, high = 0.0585 - 0.006 * q - less, end = rounded(q) + less, r = (v) => Math.max(v - less * 0.7, 0.0015);
-  return arcs([[inside(q, 0, more) + less, low, r(0.005)], [WIDE - end, low + 0.006 - 0.001 * q, r(0.024)], [WIDE + 0.0025 - end, -0.006, 0.4], [WIDE - end, high, r(0.019)], [inside(q, 1, more) + less, high, r(0.005)]], 4);
+  return arcs([[inside(q, 0, more) + beside, low, r(0.005)], [WIDE - end, low + 0.006 - 0.001 * q, r(0.024)], [WIDE + 0.0025 - end, -0.006, 0.4], [WIDE - end, high, r(0.019)], [inside(q, 1, more) + beside, high, r(0.005)]], 4);
 };
 const door = (x, y) => 0.7305 - 0.0425 * (x - 0.66) - 0.45 * (y - 0.87); // the black corner of the door on which the foot stands
 
@@ -46,8 +46,8 @@ export function doorMirrors({ out, joints, eye, BONE }) {
     const on = (a, b, far) => add(add(add(inner, along, a), up, b), back, -far), opening = outline(0), rim = (less, far) => outline(0, less).map(([a, b]) => on(a, b, far)), last = opening.length - 1;
 
     // The box: a round lip, the walls, and a front with round edges. Its inner side is painted only as far as the foot
-    const pen = out.part(BONE.mirror + i), walls = [[0.14, 0], [0.3, 0], [CUT, 0], [0.56, 0], [0.68, 0], [0.8, 0], [0.89, 0.0005], [0.95, 0.0018], [0.985, 0.0034], [1, 0.0058]];
-    const shell = [...[[0.0034, 0.0018], [0.003, 0.0005], [0.002, -0.0002], [0.0009, 0.0003], [0.0002, 0.0013], [0, 0.0028]].map(([less, far]) => rim(less, far)), ...walls.map(([q, less]) => outline(q, less, more).map(([a, b]) => on(a, b, q * deep(a))))];
+    const pen = out.part(BONE.mirror + i), walls = [[0.14, 0], [0.3, 0], [CUT, 0], [0.56, 0], [0.69, 0], [0.796, 0.0008], [0.889, 0.003, 0.0005], [0.953, 0.0061, 0.0018], [0.988, 0.0094, 0.0034], [1, 0.013, 0.0058]]; // 13 mm round to the front
+    const shell = [...[[0.0034, 0.0018], [0.003, 0.0005], [0.002, -0.0002], [0.0009, 0.0003], [0.0002, 0.0013], [0, 0.0028]].map(([less, far]) => rim(less, far)), ...walls.map(([q, less, beside]) => outline(q, less, more, beside ?? 0).map(([a, b]) => on(a, b, q * deep(a))))];
     shell.push(outline(1, 0.022, more).map(([a, b]) => on(a, b, deep(a) + 0.0008)), opening.map(() => on(0.07, -0.002, deep(0.07) + 0.0014)));
     // The front is a little round all over: each place on it looks where that takes it, or its paint would show the rays that run to its middle
     const flat = shell.length - 3, bulge = (r, k) => { if (r < flat) return null; const d = sub(shell[r][k], on(0.07, -0.002, deep(0.07))); return unit(add(add(add(add([0, 0, 0], back, -1), along, 0.016 / WIDE), along, dot(d, along) * 1.4), up, dot(d, up) * 1.8)); };

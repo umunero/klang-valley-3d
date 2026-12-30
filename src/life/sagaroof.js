@@ -4,12 +4,12 @@
 // How the lining is fixed under the roof is not known, so it has no seams across. Places are those of the car, for its right side; the left one is the mirror image.
 
 import { K, add, cross, mix, mix3, sub, unit } from './carshapes.js';
-import { hardOf, hideOf, liningOf } from './cabinpaint.js';
+import { feltOf, hardOf, hideOf, liningOf } from './cabinpaint.js';
 import { around } from './sagalight.js';
 import { RIGHT, Twin, bar, edge, loft, panel, pebble, plane, spline, turned } from './shaping.js';
 
-const CLOTH = liningOf(0x5c5c60), DULL = liningOf(0x515154), COVER = hideOf(0x2e2e30), PADDED = hideOf(0x464648), FRAME = hideOf(0x363637); // the lining, the pillars behind and in front, the sun visors, the frames of the doors. All black: so light because little light gets there, measured beside the photo
-const SOOT = hardOf(0x262628), GRIP = hardOf(0x232325), MILK = hardOf(0xb4b2a8), STEEL = { hex: 0x8e9191, kind: K.cast };
+const CLOTH = liningOf(0x5c5c60), DULL = liningOf(0x515154), COVER = hideOf(0x2e2e30), PADDED = hideOf(0x464648), TOP = feltOf(0x101011), FRAME = hideOf(0x363637); // the lining, the pillars behind and in front, the sun visors and their upper side, the frames of the doors. All black: so light because little light gets there, measured beside the photo
+const SOOT = hardOf(0x262628), GRIP = liningOf(0x1c1c1e), MILK = hardOf(0xb4b2a8), STEEL = { hex: 0x8e9191, kind: K.cast };
 
 // What the shape of the car would draw on the inside between its windows. m: the middle of a piece of it. null: here one of the sheets below lies instead of it.
 export const border = (m, bone, BONE) => (bone < BONE.door || bone >= BONE.door + 4 ? null : bone < BONE.door + 2 && m[0] > 0.1 && (m[0] > 0.76 || m[1] > 0.862) ? SOOT : FRAME);
@@ -102,7 +102,7 @@ function visors(pen) {
   const { dim } = pen;
   for (const s of [-1, 1]) {
     const on = plane([0.2545, 1.2873, s * 0.2235], [-0.076 * s, -0.012 * s, 1], [-0.147, 0.042, 0]), inner = -s; // inner: the end at the middle of the car
-    pebble(pen, PADDED, on, panel(-0.1835, 0.1835, -0.0775, 0.0775, 0.026, { n: 4, across: 5, up: 2 }), [[0.025, -0.0068], [0.0235, -0.0068], [0.0165, -0.0061], [0.0098, -0.0044], [0.0064, -0.0016], [0.0048, -0.001], [0.0004, -0.001], [0.0004, 0.001], [0.0048, 0.001], [0.0064, 0.0016], [0.0098, 0.0044], [0.0165, 0.0061]], { back: true });
+    pebble(pen, PADDED, on, panel(-0.1835, 0.1835, -0.0775, 0.0775, 0.026, { n: 4, across: 5, up: 2 }), [[0.025, -0.0068], [0.0235, -0.0068], [0.0165, -0.0061], [0.0098, -0.0044], [0.0064, -0.0016], [0.0048, -0.001], [0.0004, -0.001], [0.0004, 0.001], [0.0048, 0.001], [0.0064, 0.0016], [0.0098, 0.0044], [0.0165, 0.0061]], { back: true, of: (r) => (r < 7 ? TOP : PADDED) }); // its upper side stands before the glass: on the photos it is as dark as the roof behind it
     pen.dim = around(on(0, -0.07, 0), 0.03);
     bar(pen, STEEL, [on(inner * 0.2065, -0.0712, 0), on(-inner * 0.197, -0.0712, 0)], 0.0033, { n: 8, ends: true });
     // The hook at its inner end, and the foot on which it swings to the side window

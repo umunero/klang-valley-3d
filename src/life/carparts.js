@@ -246,7 +246,10 @@ export function movingShape({ id, dressed = true }) {
     if (mat === GLASS) return Math.abs(unit(spread(pts))[0]) > 0.25 && Math.abs(z) < 0.72 ? (x > 0 ? LOOSE.windscreen : LOOSE.rearWindow) : BONE.body;
     return LAMPS.includes(mat.kind) && Math.abs(x) > end ? (x > 0 ? LOOSE.lamps : LOOSE.tailLamps) : BONE.body;
   };
-  const put = (f, bone) => out.part(bone === BONE.body ? taken(f) : bone).face(f.mat, f.pts, f.n ?? null, f.uv ?? null);
+  const put = (f, bone) => {
+    const way = own?.pane && f.mat === GLASS ? unit(spread(f.pts)) : null; // its panes are bowed evenly, whatever the few points of their shape say
+    out.part(bone === BONE.body ? taken(f) : bone).face(f.mat, f.pts, way ? f.pts.map((p) => own.pane(p, way)) : (f.n ?? null), f.uv ?? null);
+  };
 
   // ---- whose piece is it? ----
 
@@ -256,6 +259,7 @@ export function movingShape({ id, dressed = true }) {
   const whose = (f) => {
     const m = middle(f.pts), own = middle(f.pts.slice(0, 3)), n = unit(spread(f.pts));
     for (const [i, bone] of [[0, BONE.bonnet], [1, BONE.lid]]) if ([own, ...(f.mat === GLASS ? [] : f.pts)].every((p) => cells[i].some((t) => apart(p, t) < (f.mat === GLASS ? 0.02 : 0.004)))) return bone;
+    if (OWN[id] && f.mat === GLASS && Math.abs(n[0]) > 0.25) return BONE.body; // the windscreen beside its pillar, which stands before the door
     const door = (Math.abs(n[2]) > 0.25 || (ways.eaves.size && m[1] > 0.9)) && Math.abs(m[2]) > 0.35 ? inDoor(m) : -1;
     return door < 0 ? BONE.body : BONE.door + door * 2 + (m[2] < 0 ? 1 : 0);
   };
@@ -355,7 +359,6 @@ export function movingShape({ id, dressed = true }) {
     if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { put(own && f.what === 'under' && Math.abs(m[2]) > 0.4 ? { ...f, pts: f.pts.map(m[0] < 0 ? own.arch : Math.abs(Math.abs(m[2]) - 0.42) < 1e-4 ? own.well : (p) => p) } : f, BONE.body); continue; }
     const i = base.indexOf(f), near = i < 0 ? rubbered(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
-      if (own?.pane) f.n = f.pts.map(own.pane);
       if (spec.slide && bone >= BONE.door + 2) { put(f, bone); continue; } // the pane of a sliding door is fixed
       const n = bone - BONE.door, k = n >> 1, moving = k ? clip(f, (p) => p[0] - barAt(p[1]) + 0.004) : f, still = k ? clip(f, (p) => barAt(p[1]) - p[0] - 0.004) : null;
       if (still) put(still, bone);

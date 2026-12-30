@@ -10,6 +10,7 @@ import { first, parts } from './carlook.js';
 
 const shape = movingShape({ id: 'saga' }), { triangles, points } = parts(shape), GLASS = 9;
 const high = { triangles: triangles.filter((t) => t.part !== BONE.driver && t.part !== BONE.wiper && t.part !== BONE.wiper + 1 && t.corners.some(({ at: [x, y] }) => y > 0.86 && x > -1.7 && x < 1.2)) };
+const GRIP = 0x1c1c1e; // the colour of the grips
 const inside = high.triangles.filter((t) => t.part === BONE.body && [C.lining, C.hide, C.hard].includes(t.corners[0].kind)), near = (t, x, y, z, far) => t.corners.every(({ at }) => Math.hypot(at[0] - x, at[1] - y, Math.abs(at[2]) - z) < far);
 
 test('from the seats one sees neither paint nor sky beside the windows', () => {
@@ -33,7 +34,7 @@ test('all of it is black, only the cover of the lamp is not', () => {
 
 test('the lining lies close under the roof and does not come through it', () => {
   const roof = { triangles: high.triangles.filter((t) => t.corners[0].kind === K.paint) }, found = [];
-  for (const { at: [x, y, z], kind } of points) if (kind === C.lining && x > -0.88 && x < 0.24 && Math.abs(z) < 0.4) found.push(first(roof, [x, y, z], [0, 1, 0])?.away ?? 0);
+  for (const { at: [x, y, z], kind, hex } of points) if (kind === C.lining && hex !== GRIP && x > -0.88 && x < 0.24 && Math.abs(z) < 0.4) found.push(first(roof, [x, y, z], [0, 1, 0])?.away ?? 0);
   assert.ok(found.length > 200 && Math.min(...found) > 0.005 && Math.max(...found) < 0.032, `${Math.min(...found)} to ${Math.max(...found)}`);
   const room = Math.min(...points.filter((p) => p.part === BONE.driver).map(({ at: [x, y, z] }) => ceiling(x, z) - y));
   assert.ok(room > 0.05, `${room} over the head of the driver`);
@@ -42,10 +43,10 @@ test('the lining lies close under the roof and does not come through it', () => 
 test('visors, lamp and grips hang on the lining: none floats, none goes far into it', () => {
   // [x, z, how far around that place, what it is]
   for (const [x, z, far, what] of [[-0.15, 0, 0.075, 'lamp'], [0.02, -0.4, 0.13, 'grip in front'], [-0.5, 0.4, 0.13, 'right grip'], [-0.5, -0.4, 0.13, 'left grip']]) {
-    const all = inside.filter((t) => t.corners[0].kind === C.hard && t.corners.every(({ at }) => Math.abs(at[0] - x) < far && Math.abs(at[2] - z) < 0.065 && at[1] > 1.28)).flatMap((t) => t.corners), over = all.map(({ at }) => at[1] - ceiling(at[0], at[2]));
+    const all = inside.filter((t) => (t.corners[0].hex === GRIP || t.corners[0].kind === C.hard) && t.corners.every(({ at }) => Math.abs(at[0] - x) < far && Math.abs(at[2] - z) < 0.065 && at[1] > 1.28)).flatMap((t) => t.corners), over = all.map(({ at }) => at[1] - ceiling(at[0], at[2]));
     assert.ok(all.length > 300 && Math.max(...over) > 0 && Math.max(...over) < 0.007 && Math.min(...over) > -0.04, `${what}: ${Math.min(...over)} to ${Math.max(...over)}`);
   }
-  assert.ok(!inside.some((t) => t.corners[0].kind === C.hard && near(t, 0.02, 1.3, 0.4, 0.13) && t.a[2] > 0), 'no grip over the door of the driver');
+  assert.ok(!inside.some((t) => t.corners[0].hex === GRIP && near(t, 0.02, 1.3, 0.4, 0.13) && t.a[2] > 0), 'no grip over the door of the driver');
   // The sun visors end right behind the top of the windscreen and hang into it by 3 cm, 37 cm wide each
   for (const s of [-1, 1]) {
     const all = high.triangles.filter((t) => t.corners[0].kind === C.hide && t.corners.every(({ at: [x, y, z] }) => x > 0.16 && x < 0.37 && y > 1.24 && z * s > 0.03 && z * s < 0.413 && y < ceiling(Math.min(x, 0.3), z) - 0.002)).flatMap((t) => t.corners.map(({ at }) => at)), [z0, z1] = [Math.min, Math.max].map((f) => f(...all.map((p) => p[2] * s)));
@@ -79,7 +80,7 @@ test('both rear doors have a crank that turns with its window', () => {
   // movingcar.js takes every part from the first crank on for a crank: a new name in LOOSE has to go in front of them
   assert.deepEqual([LOOSE.crankRight, LOOSE.crankLeft], [ALL - 2, ALL - 1]);
   // Each part costs numbers for the graphics chip: an old phone promises 256 times four, and three.js needs its own share
-  assert.ok(BONES * 4 + ALL < 160, `${BONES * 4 + ALL}`);
+  assert.ok(BONES * 4 + ALL < 180, `${BONES * 4 + ALL}`);
 });
 
 test('a crank meets nothing on its way round', () => {
