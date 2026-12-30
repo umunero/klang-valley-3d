@@ -4,8 +4,8 @@ Some raised roads and footbridges of the map stop above the ground, and nothing 
 air. No wall and no rail stood across, so the traveller walked off them, and from the side one looked into the road. Now every such end is closed, in the whole city. The map files are the same as before: it is done when
 a tile is unpacked.
 
-It is [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147), and stands on [pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), the sides of ramps and footbridges: [ramps.md](ramps.md). What came
-after it, the corners of footbridges and four doors of stations, stands in [corners.md](corners.md).
+It came with [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147), and builds on the sides of ramps and footbridges: [ramps.md](ramps.md). What came after it,
+the corners of footbridges and four doors of stations, stands in [corners.md](corners.md).
 
 ## What it brought
 
@@ -78,7 +78,9 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **At a very sharp turn** the lower flight still goes through the floor of the upper way beside it. Some ways of the map cross each other too low to walk under: -4361, 18578; -1272, 1365; -11386, 250.
 - **At -1182, 5731** stairs lead down into the side of another ramp, and one can get stuck between the two. It was so before.
 - **The covered way at Abdullah Hukum** has no drawn side at the outside of two sharp bends, only something to bump into: -4263, 4334 and -4267, 4346.
-- **The first step at the top of stairs** can be high, as at all stairs of the map: they lead to the middle of a footbridge, and at its edge they are still up to 1 m lower. One gets up and down there.
+- **The first step at the top of stairs** can be high where they come off the side of a footbridge that goes straight on: the map lets them begin in the middle of it, and at its edge they are already 50 to 80 cm lower. One gets up and down there.
+  Since the corners it is more than 45 cm at 56 of 354 raised stairs within 4 km, before at 130.
+- **At Pasar Seni,** -1865.1, 1701.1, steep stairs of the map lead up below a raised cycle path. He gets stuck under it, 2 m above the ground, and his legs twitch. It was so before, and was only tried without the station.
 - **Who jumps gets over a rail,** at the ends as at the sides of every raised way. Only above the water nobody does, see `walk()` in `src/life/player.js`.
 - **Stairs that go through a roof:** at -9976, 8107 stairs of the map lead through the roof of a covered way. That is older, now they only reach the ground.
 - **At -67, 1651 the front of Berjaya Times Square closes the end,** so no rail stands there. The mall comes with the file of the station Imbi. If that does not arrive, the mall is missing and the end is open.
@@ -98,4 +100,5 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **Once more after it was joined with the newest `main`** (30 December 2026, by the leader), with the new walk of the avatar and the houses of [146](wrong-shops.md): all 2,997 tests, the station check with nothing new, six stairs of stations up and down.
   He walked and ran, straight on and slanted, to the end in the 28 views of the list that look along a way: before he fell off in 134 of 168 tries, now in none. He also gets up again on the nine ways that come down there. At Bukit Bintang
   14 triangles more, to unpack a tile takes at most 0.3 ms more. `check:stations` reads the map with the heights of the land now, as the city does.
+- **Both joins in one** (30 December 2026, [148](https://github.com/umunero/klang-valley-3d/pull/148)), that of 142 itself and that of 147, together with [the mended walk on raised stairs](avatar.md#his-walk-29-december-2026): all 3,000 tests pass, the build works, and the station check shows nothing new.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.

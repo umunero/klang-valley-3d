@@ -51,16 +51,10 @@ Around 190 stations and landmarks the shoes were in the ground on 32,135 m², no
 **New: another walk for the avatar** (29 December 2026, "Fix the feet first"; in `main` and online since 20:51, [143](https://github.com/umunero/klang-valley-3d/pull/143)). The shoe that stood slid forward, about 45 cm with every step, and on stairs both shoes hovered over the steps for more than half of the time. Now a shoe that stands stays where it is until the body has gone over it,
 on level ground, at kerbs and on stairs. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
 At first he sank as if he squatted before the first step down a stair, and at the ends of a stair the shoes slid a little. That is mended, in `main` and online since 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)).
+And when he walked down raised stairs of the map, he stayed up in the air at about every third of them. That is mended since 30 December 2026, and comes into `main` together with this note ([148](https://github.com/umunero/klang-valley-3d/pull/148)): [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
 
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
-
-**Finished, not in `main` yet: no raised road and no footbridge ends in the open** (29 December 2026; [142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground on the map, and the traveller
-walked off them. Now a rail stands across, or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. [handover/ends.md](handover/ends.md)
-
-**Finished, not in `main` yet: nobody falls off the corners of footbridges** (29 December 2026). Where raised stairs met a footbridge at a bend, the outside of the corner had
-neither floor nor rail. Now both go around every corner, in the whole city. Before, one fell at 1,407 corners. One is left that people get to, beside a raised road for cars: those roads still have gaps in their rails at 21 places. The slits beside the doors of Abdullah Hukum, Hang Tuah
-and the KL Monorail station Bukit Bintang are closed, too, with small rails, plates and panels that the owner has not seen yet. Not checked: a real phone, and how smooth it is. [handover/corners.md](handover/corners.md)
 
 **New: every train has its own inside** (28 December 2026; "i saw the interior had issue"; in `main` and online since 29 December, 15:03, [117](https://github.com/umunero/klang-valley-3d/pull/117) with [135](https://github.com/umunero/klang-valley-3d/pull/135)). One could look through the trains at every way into the next car and beside the benches, poles stood in each other or ended in the air, and he walked
 through them. Now the trains of every line have the seats, poles, handles, ceilings and lamps of the real ones, after photos, and he walks around the poles. **Seven buses stand at the hub of Pasar Seni** ("Place the buses"), at the platforms of
@@ -85,6 +79,13 @@ by day, at 21 o'clock and on "lowest", walked in and out, and opened the online 
 **New: ramps, footbridges and stairs stand on the ground** (29 December 2026; "Join 137"; in `main` and online since 20:51, [137](https://github.com/umunero/klang-valley-3d/pull/137) with [143](https://github.com/umunero/klang-valley-3d/pull/143)). The lowest piece of many ramps and stairs hung in the
 air like a sheet of paper, without sides and without a rail, also close to stations like Titiwangsa, Bangsar, Sultan Ismail, Pasar Seni and Ampang Park. Now the sides and the rails begin on the ground. The leader compared 48 places before and after,
 walked up and down six stairs at stations, and mended small bright dots on the rails of weak devices. Not checked: a real phone, and how smooth it is. [handover/ramps.md](handover/ramps.md)
+
+**New: no raised road and no footbridge ends in the open** (29 December 2026; [142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground, because the map knows no more there, and the traveller walked off them. Now a rail stands across,
+or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. Not checked: a real phone, and how smooth it is. [handover/ends.md](handover/ends.md)
+
+**Finished, not in `main` yet: nobody falls off the corners of footbridges** (30 December 2026; [151](https://github.com/umunero/klang-valley-3d/pull/151)). Where raised stairs met a footbridge at a bend, the outside of the corner had
+neither floor nor rail. Now both go around every corner, in the whole city. Before, one fell at 1,407 corners. One is left that people get to, beside a raised road for cars: those roads still have gaps in their rails at 21 places. The slits beside the doors of Abdullah Hukum, Hang Tuah
+and the KL Monorail station Bukit Bintang are closed, too, with small rails, plates and panels that the owner has not seen yet. Not checked: a real phone, and how smooth it is. [handover/corners.md](handover/corners.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
@@ -206,7 +207,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 3,014 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 3,017 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
