@@ -15,6 +15,7 @@ export class OnFoot {
     this.station = null; // the one this part belongs to
     this.look = null; // { room, dark, deep, open, view }, see Passage.look()
     this.gates = null; // on which side of the ticket gates they are, see Passage.gates()
+    this.low = null; // the station whose rooms one is in then, or sees
     this.peek = false; // in the street, where one sees down into the rooms below: so near a door, or from so high, see Passage.peek() and above()
   }
 
@@ -35,6 +36,7 @@ export class OnFoot {
       if (part.top !== undefined && !high.inner?.ready) stations.need(high);
       this.part = part;
       this.passage = passage;
+      this.low = low;
       this.station = list[passage.home(part).id];
       this.look = passage.look(part, x, z);
       // Where the part does not tell, it counts where they come from: from a train and from behind some gates, or else from the street.
@@ -50,6 +52,7 @@ export class OnFoot {
       // Somebody who was put there at once: the stairs have to be there before they are at them. From far above they may also come later.
       if (this.peek && !low.inner?.ready) stations.need(low);
       if (!this.peek && camera && low.inner?.ready) this.peek = passage.above(camera.position);
+      if (this.peek) this.low = low;
     }
     return room;
   }

@@ -43,7 +43,7 @@ import { shortWay } from './world/shortway.js';
 import { Sky } from './world/sky.js';
 import { World } from './world/world.js';
 
-const STILL = { x: 0, y: 0 };
+const STILL = { x: 0, y: 0 }, NOTHING = [];
 
 const SURE = 700; // metres: a place so close to the start is shown on every level
 const PATIENCE = 8000; // milliseconds the start waits for the places around it
@@ -187,7 +187,7 @@ const CITY = {
     if (!this.catching || chores.urgent) chores.run(this.busy && chores.urgent ? 12 : this.spare);
     // Where one walks from the street into a station and nothing goes dark, the graphics chip gets what one sees there before.
     if (this.mode || !this.stations?.nearStairs) this.ahead.clear();
-    else if (!this.catching) this.ahead.next();
+    else if (!this.catching) this.ahead.next(this.travel.hidden);
     this.chored = performance.now() - from;
   },
 
@@ -233,7 +233,11 @@ const CITY = {
     this.light.update(p.x, this.terrain.at(p.x, p.z), p.z, this.sky.dir, this.gone ?? 0.016);
     if (!this.travel?.inside) this.sky.clouds.update(this.gone ?? 0.016, this.clock, this.cover ?? this.cloudy());
     if (this.quality.shadows) this.sky.follow(this.player.x, this.player.y, this.player.z);
+    // Where the street and the rooms below are both there, only what one sees of them is drawn.
+    const hidden = this.travel?.unseen(camera) ?? NOTHING;
+    for (const o of hidden) o.visible = false;
     this.picture.draw(this.scene, camera);
+    for (const o of hidden) o.visible = true;
   },
 
   run() {

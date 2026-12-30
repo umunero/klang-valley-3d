@@ -27,11 +27,11 @@ const faces = ({ pos, dir, idx }) => Array.from({ length: idx.length / 3 }, (_, 
   return { p: c.map((n) => [pos[n * 3], pos[n * 3 + 1], pos[n * 3 + 2]]), n: [0, 1, 2].map((k) => dir[c[0] * 4 + k] / 127) };
 });
 
-// The heights of all that is drawn over or below a place and looks up (to: 1) or down (-1).
-export function heights(list, x, z, to) {
+// The heights of all that is drawn over or below a place and looks up (to: 1) or down (-1). least: so much of that way it has to look, 1 is level.
+export function heights(list, x, z, to, least = 0.5) {
   const out = [];
   for (const { p: [a, b, c], n } of list) {
-    if (n[1] * to < 0.5) continue;
+    if (n[1] * to < least) continue;
     const d = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]), q = ((x - a[0]) * (c[2] - a[2]) - (z - a[2]) * (c[0] - a[0])) / d, r = ((b[0] - a[0]) * (z - a[2]) - (b[2] - a[2]) * (x - a[0])) / d;
     if (q >= 0 && r >= 0 && q + r <= 1) out.push(a[1] + q * (b[1] - a[1]) + r * (c[1] - a[1]));
   }
