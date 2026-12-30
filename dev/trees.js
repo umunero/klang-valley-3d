@@ -61,7 +61,7 @@ void main() {
   float side = min(abs(whole.x - 0.066), abs(whole.x - 0.47)), red = 1.0 - smoothstep(0.02, 0.03, side + (light - 1.0) * 0.012 + 0.05 * abs(whole.y - 0.42) + 0.02 * smoothstep(0.24, 0.16, whole.y));
   vec3 wood = deep * mix(vec3(0.052, 0.058, 0.026), vec3(0.075, 0.078, 0.023), glow);
   wood = mix(wood, deep * vec3(0.078, 0.05, 0.034), 0.5 * smoothstep(0.5, 0.8, knots(place * 0.13 + 5.0)) * smoothstep(0.3, 0.65, twigs)); // here and there young leaves, reddish brown
-  gl_FragColor = vec4(mix(wood, deep * vec3(0.095, 0.043, 0.032), red * 0.85), sum.a) * shown;
+  gl_FragColor = vec4(mix(wood, deep * vec3(0.095, 0.043, 0.032), red * 0.85) * vec3(0.93, 0.98, 1.16), sum.a) * shown;
 }`;
 // The same once more for what the car mirrors: the two rows become one, and it is much softer.
 const SOFTER = /* glsl */ `

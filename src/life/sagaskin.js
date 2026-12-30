@@ -2,7 +2,7 @@
 // Places and sizes were measured in photos of one restored car, see docs/handover/saga.md. The body with its windows, doors and lids is built like that in the city, but along other lines: SHAPE below, and DOORS in sagasides.js.
 // Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
-import { BLINK, CHROME, DEEP, FINS, K, KNOWN, PAINT, SHADED, TRIM, add, at, backwards, bowed, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
+import { BLINK, CHROME, DEEP, FINS, K, KNOWN, MATT, PAINT, SHADED, TRIM, add, at, backwards, bowed, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
 import { nozzles } from './sagabonnet.js';
 import { STRIP } from './outsidepaint.js';
 import { AMBER, FRONT, HOLLOW, RUBBER, TIP, bumper, edged, indicator, strip } from './sagabumper.js';
@@ -55,6 +55,7 @@ export const SHAPE = { ...DOORS, dressed: { hollow: HOLLOW }, ribbon: upTo(RIBBO
 const lip = (high, out) => [[0, -0.004], [0, 0.6], [0.06, 0.88], [0.16, 1], [0.3, 0.95], [0.6, 0.62], [0.88, 0.24], [1, -0.004]].map(([v, h]) => [v * high, h === -0.004 ? h : h * out]);
 
 // The middle of the strips and how high they are, by x: one line from the rear door to the front bumper
+const FLANGE = { hex: 0x4b4b4d, kind: K.trim };
 const LINE = [[-1.38, 0.5622], [-0.763, 0.5505], [-0.142, 0.54], [0.408, 0.5288], [0.857, 0.5232], [0.98, 0.5216], [1.61, 0.508]], HIGH = [[-1.38, 0.035], [-0.76, 0.037], [0.857, 0.041]];
 function strips({ out, side, BONE, paint }) {
   const D = 0.012, frame = (x, y) => { const o = side([x, y]), up = unit(sub(side([x, y + D]), side([x, y - D]))); return { o, up, out: unit(cross(unit(sub(side([x + D, y]), side([x - D, y]))), up)) }; };
@@ -69,6 +70,14 @@ function strips({ out, side, BONE, paint }) {
   // The same edge right below the doors, on the sill, and on in front of them
   const low = (x) => at([[-0.716, 0.2895], [-0.163, 0.2815], [0.41, 0.2738], [0.9, 0.2735]], x), sill = new Twin(out, BONE.body);
   for (const [x0, x1] of [[-0.717, 0.8055], [0.8135, 0.8895]]) moulding(sill, PAINT, line(x0, x1, low), lip(0.0145, 0.0125), { ends: [0.0008, 0.0008] });
+  // Below that the sill ends in a round edge. Behind it hangs the flange where its sheets are welded, grey from the dirt of the road, and behind that lies a black rail
+  const xs = [-0.735, -0.66, -0.5, -0.3, 0, 0.3, 0.6, 0.8, 0.892], foot = [[-0.66, 0.2235], [-0.3, 0.2185], [0.72, 0.2125], [0.88, 0.2095]];
+  const wall = (x, y, deep) => { const [, , z] = side([x, 0.27]); return [x, y, z + 0.0005 - (0.27 - y) * 0.3125 - deep]; }, rings = (from, list) => xs.slice(from).map((x) => list(x).map(([y, deep]) => wall(x, y, deep)));
+  loft(sill, PAINT, rings(0, () => [[0.268, 0], [0.246, 0], [0.2425, 0.0015], [0.2405, 0.005], [0.24, 0.012], [0.2402, 0.03]]), { closed: false, out: [0, -0.3, 1] });
+  out.dim = ([, y]) => 0.9 * soft(0.2265, 0.2355, y);
+  loft(sill, FLANGE, rings(1, (x) => { const y = at(foot, x); return [[0.2402, 0.0195], [0.236, 0.0196], [0.2255, 0.02], [y + 0.0015, 0.0205], [y, 0.022], [y + 0.0015, 0.0235], [0.2402, 0.0245]]; }), { closed: false });
+  out.dim = () => 0;
+  loft(sill, MATT, [[-0.44, 0.214], [-0.32, 0.198], [0, 0.197], [0.45, 0.1965], [0.89, 0.1925]].map(([x, y]) => [[x, 0.25, 0.625], [x, y + 0.004, 0.625], [x, y, 0.621], [x, y, 0.585], [x, 0.25, 0.58]]), { closed: false });
 }
 
 // How far out the bulge is, so far from the edge of the arch. The lip goes straight at first, then round

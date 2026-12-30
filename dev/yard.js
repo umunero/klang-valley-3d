@@ -27,7 +27,7 @@ const LEFT = 0.4; // where the one who looks at the car has the sun: so far to t
 const GAP = 0.3; // metres: nearer than that nobody comes to the car
 const ROOM = 26; // metres that the car may drive away from the middle of the yard before the trees come along
 const WHITE = new THREE.Color(1, 1, 1);
-const STONE = [0.198, 0.188, 0.182]; // how light the yard is
+const STONE = [0.18, 0.168, 0.163]; // how light the yard is
 const AROUND = ['apart', 'pieces', 'corner', 'front', 'side', 'back', 'top']; // views of PLACES that also show a car in its pieces
 
 // The edge of a shadow is looked up at five places. From near by, where the light only brushes a surface, that leaves teeth: here at fourteen.
@@ -66,7 +66,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
       float joint = max(band(vP.x / 5.0 + 0.5, -0.0024, 0.0024, w.x / 5.0), band(vP.y / 5.0 + 0.5, -0.0024, 0.0024, w.y / 5.0));
       float near = 1.0 - smoothstep(0.004, 0.02, max(w.x, w.y)), far = 1.0 - smoothstep(0.02, 0.12, max(w.x, w.y));
       vec4 wide = texture2D(uNoise, vP * 0.031), grain = texture2D(uNoise, vP * 1.7), dust = texture2D(uNoise, vP * 7.3), fine = texture2D(uNoise, vP.yx * 17.9 + 0.37);
-      float light = 0.78 + 0.3 * texture2D(uNoise, vP * 0.21).r + 0.14 * wide.b + far * 0.3 * (grain.g - 0.5) + near * (0.42 * (dust.r - 0.5) + 0.5 * (fine.g - 0.5) - 0.2 * smoothstep(0.6, 0.78, dust.b) + 0.22 * smoothstep(0.64, 0.82, dust.g));
+      float light = 0.78 + 0.3 * texture2D(uNoise, vP * 0.21).r + 0.14 * wide.b + far * (0.75 * (grain.g - 0.5) + 0.55 * (grain.b - 0.5)) + near * (0.42 * (dust.r - 0.5) + 0.5 * (fine.g - 0.5) - 0.2 * smoothstep(0.6, 0.78, dust.b) + 0.22 * smoothstep(0.64, 0.82, dust.g));
       vec3 stone = vec3(${STONE.join(', ')}) * light * (1.0 - joint * 0.5);
       float lawn = smoothstep(49.0, 50.5, distance(vP, uMiddle) + wide.r * 3.0);
       diffuseColor.rgb = mix(stone, vec3(0.085, 0.098, 0.032) * (0.7 + 0.6 * texture2D(uNoise, vP * 0.11).g), lawn);`,
