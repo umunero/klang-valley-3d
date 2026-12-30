@@ -25,3 +25,15 @@ export const inWorld = (tx, tz) =>
   REGIONS.some((r) => tx >= r.tx0 && tx <= r.tx1 && tz >= r.tz0 && tz <= r.tz1);
 
 export const tileKey = (tx, tz) => `${tx}_${tz}`;
+
+// Puts a ring [x, z, x, z, ...] of the world into the list of every tile that it touches, in metres of that tile. lists: a Map by tileKey.
+export function ringInTiles(lists, ring) {
+  const [x0, z0, x1, z1] = [0, 1, 2, 3].map((k) => Math.floor(Math[k < 2 ? 'min' : 'max'](...ring.filter((_, i) => i % 2 === k % 2)) / TILE));
+  for (let tx = x0; tx <= x1; tx++) {
+    for (let tz = z0; tz <= z1; tz++) {
+      const key = tileKey(tx, tz);
+      if (!lists.has(key)) lists.set(key, []);
+      lists.get(key).push(ring.map((v, i) => v - (i % 2 ? tz : tx) * TILE));
+    }
+  }
+}

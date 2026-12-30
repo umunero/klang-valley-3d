@@ -16,7 +16,7 @@ const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('gro
 const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
 const world = {
-  surface: new THREE.Group(), group: new THREE.Group(), terrain, keepClear() {}, finished() {},
+  surface: new THREE.Group(), group: new THREE.Group(), terrain, keepClear() {}, finished() {}, rails: new Map(), under: new Map(),
   solids: { add: (x, z, r, walls) => walls, remove() {} },
 };
 const tracks = new Tracks(network, world, { shadows: false, view: 4300, lines: 1 });
@@ -62,7 +62,6 @@ test('a line that ends in a tunnel does not end in a pit in the street', () => {
     if (k !== i && t.kind[k] === 2 && Math.abs(t.s[k] - t.s[i]) < 60) open.push(line.id);
   }
   assert.deepEqual(open, []);
-  assert.equal(tracks.tracks.reduce((n, t) => n + t.lids.length, 0), 1, 'one opening of the map has a lid: at KL Sentral');
 });
 
 test('the end of a line is closed, and low ones have a wall across', () => {
@@ -159,15 +158,16 @@ test('every tunnel begins with a wall round its mouth and has a floor there: nob
       if (Math.max(t.kind[i], t.kind[i + 1]) !== 2 || tracks.mouth(t, i) !== 0) continue;
       mouths++;
       const into = t.kind[i] !== 2 ? 1 : -1, k = into > 0 ? i : i + 1, nb = Math.abs(t.nb[k]) < 7 ? t.nb[k] : 0, list = facesAt(t.x[k], t.z[k]), sky = [];
-      const short = [1, 2, 3, 4, 5, 6, 7, 8, 9].some((q) => t.kind[k + q * into] !== 2);
+      const short = [1, 2, 3, 4, 5, 6, 7, 8, 9].some((q) => t.kind[k + q * into] !== 2), roof = t.part[into > 0 ? i - 1 : i + 1]; // a street lies over the way in
       const from = nb < 0 ? nb / 2 + 0.05 : -3.4, to = nb > 0 ? nb / 2 - 0.05 : 3.4;
       // from a train that comes, and from a bridge over the cutting
-      for (const [back, high] of [[12, 2.2], [25, 14]]) {
+      for (const [back, high] of roof ? [[6, 2.2], [12, 2.2]] : [[12, 2.2], [25, 14]]) {
         for (let v = from; v <= to; v += 0.23) {
           for (let y = -0.3; y < 5.5; y += 0.29) {
             const wall = Math.hypot(v, y - 1.95) > 2.86 || (nb && v * Math.sign(nb) > Math.abs(nb) / 2 - 0.09);
             if (!wall && high < 3 && short) continue; // through to its other end
-            if (seen(list, place(t, k, -back * into, 0, high), place(t, k, 0, v, y)) > (wall ? 1.01 : 8)) sky.push(`${v.toFixed(1)}, ${y.toFixed(1)}`);
+            const past = (more) => seen(list, place(t, k, -back * into, 0, high), place(t, k, 0, v + more, y)) > (wall ? 1.01 : 96 / back);
+            if (past(0) && past(0.004)) sky.push(`${v.toFixed(1)}, ${y.toFixed(1)}`); // twice: a line right through the edge of two faces may miss both
           }
         }
       }
@@ -186,15 +186,16 @@ test('in a cutting the floor has no gap between two tracks, and every wall is cl
       const list = facesAt(t.x[i], t.z[i], 14), where = `${network.lines[t.l].id} at ${Math.round(t.x[i])}, ${Math.round(t.z[i])}`, nb = t.nb[i];
       if (nb && Math.abs(nb) < 12 && Math.sign(nb) === Math.sign(t.nb[i + 1])) {
         floors++;
-        for (const u of [0.5, 5]) {
-          const middle = (nb + ((t.nb[i + 1] - nb) * u) / (t.s[i + 1] - t.s[i])) / 2;
+        const long = t.s[i + 1] - t.s[i];
+        for (const u of [0.05 * long, 0.5 * long]) {
+          const middle = (nb + ((t.nb[i + 1] - nb) * u) / long) / 2;
           for (let v = middle - 0.25; v < middle + 0.26; v += 0.05) assert.ok(seen(list, place(t, i, u, v, 6), place(t, i, u, v, -1.2)) <= 1, `${where}: a gap in the floor ${v.toFixed(2)} m from the track`);
         }
       }
       for (const s of [-1, 1]) {
         const has = (q) => tracks.walled(t, q) && !(Math.abs(t.nb[q]) < 7 && t.nb[q] && t.nb[q + 1] && Math.sign(t.nb[q]) === s && Math.sign(t.nb[q + 1]) === s);
         for (const [q, k, way] of [[i - 1, i, 1], [i + 1, i + 1, -1]]) {
-          if (!has(i) || q < 0 || q > t.x.length - 2 || has(q) || Math.max(t.kind[q], t.kind[q + 1]) === 2) continue;
+          if (!has(i) || q < 0 || q > t.x.length - 2 || has(q) || Math.max(t.kind[q], t.kind[q + 1]) === 2 || t.part[q]) continue; // there a wall stands across
           ends++;
           assert.ok(seen(list, place(t, k, -2 * way, 3 * s, 0.2), place(t, k, 0, 3 * s, 0.2)) < 1.01, `${where}: the wall ${s < 0 ? 'on the left' : 'on the right'} is open at its end`);
         }

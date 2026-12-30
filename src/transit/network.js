@@ -48,7 +48,8 @@ export class Path {
     this.s = new Float64Array(n);
     for (let i = 1; i < n; i++) this.s[i] = this.s[i - 1] + Math.hypot(this.x[i] - this.x[i - 1], this.z[i] - this.z[i - 1]);
     this.length = this.s[n - 1];
-    this.deep = raw.deep.map(([a, b]) => [this.s[a], this.s[Math.min(b, n - 1)]]); // tunnels, in metres
+    this.deep = raw.deep.map(([a, b]) => [this.s[a], this.s[Math.min(b, n - 1)]]); // tunnels as the map has them, in metres
+    this.tunnels = this.dark = this.deep; // as they are drawn, and with the roofs over open cuttings: see dig() in cover.js
     this.line = raw.l;
     this.dir = raw.d;
   }
@@ -78,7 +79,7 @@ export class Path {
   // underground line is in the tunnel as a whole.
   isDeep(s) {
     const at = Math.max(0, Math.min(this.length, s));
-    return this.deep.some(([a, b]) => at >= a && at <= b);
+    return this.tunnels.some(([a, b]) => at >= a && at <= b);
   }
 
   // How fast a train can be at each point, so that no curve pushes people too hard.

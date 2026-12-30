@@ -5,10 +5,10 @@
 import { TILE } from '../../shared/geo.js';
 import { AREA, ROAD } from '../../shared/kinds.js';
 import { SOLID, pavementWidth, vergeWidth } from './roads.js';
+import { HOLE } from './tile.js';
 import { SHORT } from './walls.js';
 
 export const WIDE = 4; // metres: over what is narrower, a ditch or a stream, one steps
-const HOLE = 99; // an opening in the ground, see make.js
 const RAIL = 0.3; // how far the rails of a bridge stand out
 const BESIDE = 0.04; // metres to each side of an edge: is there water?
 const CLOSE = 4 * BESIDE; // metres: so far from the end of an edge the line of the shore goes on, see close()
