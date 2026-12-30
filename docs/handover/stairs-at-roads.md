@@ -4,7 +4,8 @@
 stairs that end at the side of a road or below it, the avatar walked through the concrete, and at some places nobody got up. Now they are as high as the road at its edge, and come down from there. The map files are the same as before: it is
 done when a tile is unpacked.
 
-It builds on the rails of raised roads, [road-rails.md](road-rails.md), and is joined with `main` as it was with [162](https://github.com/umunero/klang-valley-3d/pull/162), that is with the new Jalan Sultan. No way there changed.
+It builds on the rails of raised roads, [road-rails.md](road-rails.md), and is joined with `main` as it was with [162](https://github.com/umunero/klang-valley-3d/pull/162), the new Jalan Sultan, and [164](https://github.com/umunero/klang-valley-3d/pull/164), the picture that no longer stands still.
+No way at Jalan Sultan changed, and with 164 it has only notes in common.
 
 ## What it brought
 
@@ -93,7 +94,7 @@ Nearly all of it is in `reachRoads()` in `src/world/stairs.js`. It is the last s
 - `tests/stairs-at-roads.test.js`: every edge of a raised road in the 144 tiles around the centre, also across the borders of tiles; 16 places near stations, where one walks and runs down such stairs and up again, and the guide knows them;
   nothing sticks out of the asphalt; and made-up stairs, with a pavement beside the road, with enough room, between two roads, below another road, at the border of a tile, and where something is in the way. With the code of before all ten tests
   fail. `tests/road-rails.test.js` is stricter now: five places where one got only up are open both ways.
-- `npm test`: 3,137 tests, all pass. `npm run build` works. `npm run check:stations`: 175 stations, nothing new.
+- `npm test`: 3,152 tests, all pass. `npm run build` works. `npm run check:stations`: 175 stations, nothing new.
 - The whole map: every edge of a raised road; walks along all raised ways, both ways; who presses against the rails around all changed ways (one falls deeper than 1.6 m at 16 places, before at 17, all of them older); and how much of the
   stripes one sees.
 - Pictures before and after, by day, at 23:00 and with `--level=lowest`: `node scripts/look-town.mjs scripts/views/stairs-at-roads-town.json`.
