@@ -78,7 +78,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const crossed = (ax, az, bx, bz) => cells(ax, az, bx, bz, 12).some((c) => decks.has(c) || roofs.has(c)); // may a raised footpath lead over this line?
   if (near) {
     for (const e of [...tile.roads, ...(tile.beyond?.roads ?? []).filter((e) => e.cls <= ROAD.service)]) {
-      if (e.flags & COVERED && e.cls <= ROAD.service) continue;
+      if (e.flags & COVERED && e.cls <= ROAD.service && !e.lift) continue; // below a house, not a ramp or a bridge with a roof
       const maps = e.cls <= ROAD.service ? (e.lift ? [grid, flyovers] : [grid]) : [e.lift ? (e.flags & COVERED ? roofs : decks) : trails], { total, ta, tb } = lengths(e);
       for (let i = 1, run = 0; i < e.n; i++) {
         const k = i * 2;

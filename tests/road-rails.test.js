@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BRIDGE, ROAD } from '../shared/kinds.js';
+import { BRIDGE, COVERED, ROAD } from '../shared/kinds.js';
 import { buildBuildings } from '../src/world/buildings.js';
 import { closeEnds } from '../src/world/ends.js';
 import { SURFACE } from '../src/world/roads.js';
@@ -218,6 +218,18 @@ test('nor where narrower stairs or a narrower path go on, at the end of a road o
     if (!leads([[x - 4, 0, H], place(0.3), place(4)], [0.5])) wrong.push(`${where}: one does not get on to it`);
     const eyes = [[x - 1, 0, H], [x - 1, 2, H], [x - 1, -2, H], place(2)].map(([ex, ez, y]) => [M + ex, y + 1.4, M + ez]);
     if (!plain) for (const at of hollow(mesh, [M + x, H, M + z], eyes)) wrong.push(`${where}: one looks into it at ${at}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('and a roof over the road changes nothing: one gets on to it from a footpath and from the next road', () => {
+  const wrong = [], half = SIZE / 2, roofed = { flags: BRIDGE | COVERED };
+  for (const plain of [false, true]) for (const height of [0.8, 1.4, H]) for (const [name, x, z, degrees] of [['at its end', 0, 0, 20], ['at its side', -8, half - 0.3, 90], ['in its middle', -8, 0, 60]]) {
+    const [dx, dz] = heading(degrees), place = (d) => [x + dx * d, z + dz * d, height], where = `a path ${name}, ${height} m high${plain ? ', weak devices' : ''}`;
+    const { fallsFrom, leads } = city([way(ROAD.service, SIZE, [[-10, 0, height], [-20, 0, height]]), way(ROAD.service, SIZE, [[0, 0, height], [-10, 0, height]], roofed), way(ROAD.path, 2.2, [place(0), place(14)])], plain);
+    for (const how of [WALK, RUN]) for (const f of height > LOW ? new Set(fallsFrom([[-1, 2.5, height], [-1, -2.5, height], [-6, 2.5, height], place(5)], how)) : []) wrong.push(`${where}: falls at ${f}`);
+    if (!leads([[x - 3, 0, height], place(0.3), place(4)], [0.5])) wrong.push(`${where}: one does not get on to it`);
+    if (!leads([[-15, 1, height], [-5, 1, height]])) wrong.push(`${where}: a rail stands across the road`);
   }
   assert.deepEqual(wrong, []);
 });
