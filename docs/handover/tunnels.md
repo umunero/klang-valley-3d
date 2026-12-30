@@ -3,7 +3,7 @@
 **29 December.** From the front window of a train the floor of another tunnel hung in the air ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64)). [Pull request 82](https://github.com/umunero/klang-valley-3d/pull/82) laid the
 tracks apart. When it was joined with the newest `main` ("Join 82", [pull request 138](https://github.com/umunero/klang-valley-3d/pull/138)), the ends of the tunnels were looked at as well: there one saw the sky through the ground.
 
-**30 December, "Fix the tunnels".** Six old faults were still open. They are mended, and so is what was found beside them: streets with the walls of a cutting across them, trains that drove through low walls at the ends of the lines, columns on the rails, slits between two tracks.
+**30 December, "Fix the tunnels"** ([pull request 157](https://github.com/umunero/klang-valley-3d/pull/157)). Six old faults were still open. They are mended, and so is what was found beside them: streets with the walls of a cutting across them, trains that drove through low walls at the ends of the lines, columns on the rails, slits between two tracks.
 
 ## What it brought
 

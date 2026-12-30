@@ -107,7 +107,7 @@ gate could not walk out of it any more, only jump. Not checked: a real phone, an
 Now they are closed there, and the ways on to the roads are still open. In the whole city one could fall off a raised road at 1,114 places, now at 12, none of them within 4 km of the centre. Not checked: a real phone, and how smooth it is.
 [handover/road-rails.md](handover/road-rails.md)
 
-**New: whole tunnels, and trains that stay on their rails** (30 December 2026; "Fix the tunnels"; on the branch `main-q0kjph`, it waits for the owner). Behind KL Sentral the train to KLIA T2 drove through a wall and through 40 m of black nothing: now it changes the
+**Finished, not in `main` yet: whole tunnels, and trains that stay on their rails** (30 December 2026; "Fix the tunnels"; [157](https://github.com/umunero/klang-valley-3d/pull/157)). Behind KL Sentral the train to KLIA T2 drove through a wall and through 40 m of black nothing: now it changes the
 track in a wide hall. At Pasar Seni a footpath lay across the tracks: now it leads over the tunnel. Grass on the tracks, a blue strip on the walls of the cuttings, a black sky at Ampang Park and gaps at the ends of the halls below ground are
 gone, too. Found on the way and mended: the walls of a cutting stood across a street at Hang Tuah and Sri Rampai, trains drove through low walls at 38 places, 91 columns of other bridges stood on the rails, and on 48 km one looked through a slit between two tracks. Heights, columns and the place at Pasar Seni follow from the
 map, nobody has measured them. Not checked: a real phone, and how smooth it is. [handover/tunnels.md](handover/tunnels.md)
