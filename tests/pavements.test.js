@@ -136,6 +136,25 @@ test('the asphalt between two roads has no holes: all its points are numbers', a
   }
 });
 
+// The material paints a kerb black and white where its third number, how wide the pavement is, is more than 1 m
+test('kerbs are black and white only towards the road, behind the pavement they are plain', () => {
+  for (const turn of [60, 90, 140]) {
+    const roads = three(turn), { mesh: { pos, dir, a } } = build(roads), seen = { painted: 0, plain: 0 };
+    const away = (x, z) => Math.min(...roads.map(({ pts: [ax, az, bx, bz], width }) => {
+      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(ax + dx * t - x, az + dz * t - z) - width / 2;
+    }));
+    for (let i = 0; i < a.length / 4; i++) {
+      const x = pos[i * 3], z = pos[i * 3 + 2], [u, v] = [dir[i * 4], dir[i * 4 + 2]].map((n) => (n / Math.hypot(dir[i * 4], dir[i * 4 + 2])) * 0.5), nearer = away(x, z) - away(x + u, z + v);
+      if ((a[i * 4 + 3] & 0xffff) >> 8 !== SURFACE.kerb || Math.abs(nearer) < 0.49) continue; // not along a road: there a pavement stops
+      const how = a[i * 4 + 2] > 100 ? 'painted' : 'plain';
+      assert.equal(how, nearer > 0 ? 'painted' : 'plain', `at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      seen[how]++;
+    }
+    assert.ok(seen.painted > 20 && seen.plain > 20, `${turn}°: ${JSON.stringify(seen)}`);
+  }
+});
+
 test('between two roads side by side the pavement fills the room, and asphalt where there is too little', () => {
   const across = (gap, { ways = ONEWAY, back = 0, weak = false } = {}) => { // what lies between two roads that are so far apart, from the first one to the second one
     const roads = [piece(1, 2, [X - 40, Z, X + 40, Z], { flags: ways }), piece(...(back ? [4, 3, [X + 40, Z + 7 + gap, X - 40, Z + 7 + gap]] : [3, 4, [X - 40, Z + 7 + gap, X + 40, Z + 7 + gap]]), { flags: ways })], at = above([build(roads, { weak }).mesh, 0, 0]);

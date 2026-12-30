@@ -18,6 +18,8 @@
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // stripes: a crossing whose stripes are only between the kerbs, by its first point: [x, z, metres without stripes at its beginning, and at its end].
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
+// stones: the same for white ones that the file of the street covers with small stones. The stripes of the map show only from high up there. At both kinds the file lays the ground beside the road.
+// unlit: street lamps of the city that do not stand there, as circles [x, z, radius]. lit: where the file sets up lamps of its own, [x, z]: their light falls on the ground at night.
 // crossing: one that was measured and is not made from the roads of the map, see shared/crossing.js. The zebra crossings of the map there stay as ways on foot,
 // and `roads`, `broad` and `move` have to lead the streets and these ways to it.
 // halls: a raised station whose ticket hall is longer or shorter than the usual 42 m, by its code: [from, to] along the platforms, in metres
@@ -246,7 +248,7 @@ export const SITES = [
     },
     // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
     // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
-    // gates and the lamps of the green roof that the file builds, so it goes. The last two are Entrance C and the bridge over the
+    // gates and the lamps of the curved roof that the file builds, so it goes. The last two are Entrance C and the bridge over the
     // road to the LRT, as closed blocks: one walks through both, see src/transit/walks/pasarseni.js.
     // The walkway from exit E goes over the river and on through this building (OpenStreetMap: footways, steps and stairs inside of it). What the inside
     // looks like is not known: it is only cut open around these ways.
@@ -510,13 +512,68 @@ export const SITES = [
       [[-1609.8, 1741.5], [-1618.4, 1740.7]], [[-1614.3, 1784.6], [-1619.8, 1784.6]], [[-1619.1, 1826.9], [-1620.6, 1826.9]],
     ],
     town: [-1609, 1764, 75],
-    yellow: [-1608, 1705, 14, 3.2],
+    stones: [-1608, 1705, 14, 3.2],
     stripes: [[-1601, 1705.5, 5.7, 1.2]],
     // The pavement before house 1, that before the row with its covered walkway, and that before house 10: the file lays them. They begin and end at the lanes. The
     // small one is a rest of the footpath of the map, beside the kerb at the lane.
     floors: [
       [[-1599.7, 1705], [-1606.25, 1705], [-1605.75, 1741], [-1602.5, 1741]], [[-1602.7, 1745.2], [-1605, 1745.03], [-1607.36, 1801.08], [-1605.9, 1801.18]],
       [[-1606.05, 1806], [-1608.36, 1805.87], [-1608.4, 1824.6], [-1606.7, 1824.6]], [[-1607.3, 1800], [-1607.64, 1800], [-1607.68, 1801.08], [-1607.3, 1801.08]],
+    ],
+  },
+  {
+    // Jalan Sultan across from Entrance A of Pasar Seni, up to the gate of Petaling Street: the second street with real shapes. See docs/places/jalansultan.md: everything here
+    // was measured in photos of 2018 to about 2025. It comes after `panggong`, whose places it goes on from.
+    id: 'jalansultan', codes: [],
+    // House 1, the tower beside it, the old part of the houses 3 and 4 behind their low fronts, both hotel towers, the low row 8 and the yellow corner house 10. Then three
+    // that one sees over the gap: the white house, the low pale one before it, and a pale block.
+    tall: [
+      [-1657.5, 1677.2, 2, 9.8], [-1623.3, 1662.3, 2, 46.3], [-1603.6, 1669.1, 2, 9.75], [-1597.7, 1669.1, 2, 9.85], [-1558.4, 1681.1, 2, 25.2], [-1557.9, 1687.3, 2, 24],
+      [-1552.8, 1692.1, 2, 7.2], [-1517, 1692, 2, 6.9], [-1560.8, 1669.5, 2, 25.4], [-1558.4, 1675.2, 2, 7.65], [-1559.6, 1663.2, 2, 16],
+    ],
+    // House 3 has an outline of its own, whose corner at the street is that of the tower as well. So it goes, and the one beside it takes its place.
+    hide: [[-1609.2, 1669.2, 2]],
+    // House 10 is no "shop": the city would paint made-up names on its sides.
+    style: [[-1517, 1692, 2, STYLE.office]],
+    // The bodies stand back behind the fronts of the file: house 1 by 2.4 m behind its walkway, which is open at the cut corner as well, the tower and the houses 3 and 4 by 3 m,
+    // house 8 by 1.3 m behind its open shops. The same numbers are in src/stations/jalansultan/plan.js, and a test compares them. House 8 goes on almost to the gate, 6 m farther than on
+    // the map.
+    corners: [
+      [[-1634.3, 1658.9], [-1633.3, 1658.99]], [[-1636.8, 1683.7], [-1635.5, 1680.83]], [[-1613.7, 1685.9], [-1613.41, 1682.91]],
+      [[-1642.1, 1682.8], [-1641.74, 1680.43]], [[-1666.1, 1679.4], [-1667.21, 1676.82]], [[-1669.3, 1676.1], [-1667.5, 1672.31]],
+      [[-1607.8, 1686.5], [-1613.42, 1682.91]], [[-1604.6, 1651.8], [-1610.6, 1652.4]], [[-1602.5, 1687], [-1602.24, 1684]], [[-1596.2, 1687.6], [-1595.92, 1684.61]],
+      [[-1568.1, 1693.1], [-1568.02, 1691.8]], [[-1537.1, 1695], [-1531.1, 1694.19]], [[-1537.8, 1689], [-1531.3, 1689]],
+    ],
+    // The road. The map has it 10.2 m wide and up to 2 m too near to the houses on this side. In the photos it has three lanes of together 8.8 m, and bays for taxis on the side
+    // of the station. Those are left out: our glass stair of Entrance A stands where they are. So the kerb on that side stays where it was there.
+    broad: [
+      [-1506.5, 1702.9, -1510.7, 1703.4, 8.8], [-1523, 1703.7, -1531, 1703.5, 8.8], [-1582.7, 1696.8, -1611.1, 1693.4, 8.8], [-1611.1, 1693.4, -1640.2, 1690, 8.8], [-1640.2, 1690, -1669.4, 1686.1, 8.8],
+    ],
+    roads: [
+      [[-1566.8, 1698.7], [-1566.8, 1700.2]], [[-1577.2, 1697.5], [-1577.2, 1699.2]], [[-1582.7, 1696.8], [-1582.7, 1698.6]], [[-1611.1, 1693.4], [-1611.1, 1695.2]], [[-1640.2, 1690], [-1640.2, 1690.5]],
+      [[-1669.4, 1686.1], [-1669.4, 1686.6]],
+    ],
+    // The zebra crossings go with it.
+    move: [[[-1566.8, 1698.7], [-1566.8, 1700.2]], [[-1669.4, 1686.1], [-1669.4, 1686.6]]],
+    // Four lamps of the city stand where the photos show none. The dark brown ones with two arms are drawn by the file, see LAMPS in src/stations/jalansultan/street.js.
+    unlit: [[-1624.5, 1698.4, 2], [-1605.7, 1708.2, 2], [-1593.7, 1702.6, 2], [-1572.4, 1705, 2]],
+    lit: [[-1653.7, 1683.5], [-1603.3, 1690.9], [-1605.6, 1706.9], [-1580, 1704.1]],
+    town: [-1600, 1692, 90],
+    // The ground that the file lays: before house 1 and in its walkway, before the houses 2 to 4, before the fence, along the side of house 5, before house 8 and in its open shops, and
+    // between Entrance A of the MRT station and Jalan Panggong. The last one lies before the corner house of Jalan Panggong.
+    // Petaling Street is paved from house to house, from gate to gate; the map has a way of 5 m there. Then the yard between the food front and the low house behind it, and the ground
+    // before Entrance A of the MRT station, up to the corner of Jalan Tun H.S. Lee.
+    paved: [
+      [[-1520.7, 1698], [-1526, 1645.3], [-1532.5, 1604.1], [-1535.5, 1587.2], [-1538.4, 1562.4], [-1540.4, 1543.3], [-1547.5, 1489.2], [-1554.5, 1443.9], [-1559.8, 1430], [-1570.2, 1434], [-1565.5, 1446.1], [-1558.5, 1490.8], [-1551.6, 1544.7], [-1549.6, 1563.6], [-1546.5, 1588.8], [-1543.5, 1605.9], [-1537.2, 1646.7], [-1531.9, 1699.2]],
+      [[-1581.9, 1667], [-1577.9, 1667], [-1577.1, 1680], [-1575, 1682.6], [-1581.2, 1683.1]],
+      [[-1678, 1692.6], [-1669.5, 1691.8], [-1640.3, 1695.7], [-1634.8, 1696.6], [-1636.3, 1706.6], [-1639, 1706.6], [-1642.6, 1701.2], [-1678.6, 1704], [-1678.1, 1712.2], [-1683, 1712.2], [-1680, 1702.8]],
+    ],
+    floors: [
+      [[-1666.1, 1679.6], [-1666.5, 1682.1], [-1642.75, 1685.4], [-1642.35, 1682.9]], [[-1642.4, 1682.7], [-1642, 1680.4], [-1665.2, 1677.1], [-1665.8, 1679.4]],
+      [[-1636.8, 1683.7], [-1637, 1686.1], [-1610.6, 1690.35], [-1596.6, 1692], [-1596.2, 1687.6]], [[-1613.4, 1685.9], [-1596.2, 1687.6], [-1595.95, 1684.9], [-1613.15, 1683.2]],
+      [[-1596.29, 1687.64], [-1596.73, 1692.16], [-1586.35, 1693.4], [-1586.11, 1690.96]], [[-1580.1, 1691.93], [-1580.24, 1694.14], [-1568.14, 1695.31], [-1567.92, 1691.81]],
+      [[-1568.02, 1691.8], [-1568.24, 1695.31], [-1531.29, 1698.73], [-1530.99, 1694.2]], [[-1634.58, 1696.19], [-1616.85, 1699.03], [-1616.36, 1700.3], [-1616.4, 1709.7], [-1636.24, 1706.55]],
+      [[-1569.52, 1707.5], [-1569.3, 1704.71], [-1580.74, 1703.6], [-1605.98, 1700.6], [-1606.27, 1704.24]],
     ],
   },
   // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.
@@ -600,10 +657,13 @@ export function mend(tile, sites = SITES) {
     }
     const ways = site.through?.filter(([ax, az, bx, bz]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(az, bz) > z0 && Math.min(az, bz) < z1) ?? [];
     if (ways.length) through(tile, ways);
-    if (site.yellow && near(site.yellow)) {
-      const [x, z, r, width] = site.yellow, here = (px, pz) => within(px, pz)([x, z, r]);
-      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && here(e.pts[0], e.pts[1])) Object.assign(e, { width, flags: e.flags | ONEWAY }); // see roadMaterial
+    for (const [place, flag] of [[site.yellow, ONEWAY], [site.stones, 0]]) { // see roadMaterial
+      if (!place || !near(place)) continue;
+      const [x, z, r, width] = place;
+      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && within(e.pts[0], e.pts[1])([x, z, r])) Object.assign(e, { width, flags: e.flags | flag, laid: true });
     }
+    for (const [x, z, r] of site.unlit?.filter(near) ?? []) (tile.unlit ??= []).push([x - ox, z - oz, r]);
+    for (const [x, z] of site.lit?.filter(mine) ?? []) (tile.lit ??= []).push([x - ox, z - oz]);
     if (site.crossing) {
       const { around } = site.crossing, [x, z, r] = around;
       if (x + r > ox && x - r < ox + TILE && z + r > oz && z - r < oz + TILE) (tile.crossings ??= []).push(site.crossing);

@@ -7,7 +7,7 @@ import { arc, beside, column, ledge, moulding, opening, plate, reveal, shutters,
 import { awning, bamboo, capital, card, lamp, palm, pipe } from '../kit/things.js';
 import * as lane from './lane.js';
 import { BACK, WAY } from './plan.js';
-import { edge, roof } from './roof.js';
+import { edge, roof } from '../kit/roof.js';
 
 // xs: the middles of the windows. moulding: how far beside a window it begins, how wide it is, how much higher it goes over the arch than beside it. lamps: small ones on the ledge.
 export const LOOKS = {

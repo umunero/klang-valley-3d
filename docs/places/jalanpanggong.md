@@ -144,7 +144,7 @@ While it was built, more points of the photos were laid on the ground and on the
   ones, as in plan 1.
 - **The hedge** across the road, at the square, 0.9 m high, loose and round: from -1616.75, 1707.6 to -1616.85, 1738.
 - **House 6 has an awning** over its open shop, thin, pale and almost flat, 3.05 to 3.2 m high and 1.25 m deep. The drawing left it out.
-- **The stripes of the yellow crossing** lie between the kerbs only (`stripes` of `SITES`).
+- **The stripes of the crossing** lie between the kerbs only (`stripes` of `SITES`). They were yellow here, as in the photos of 2021. Newer photos show small grey stones with white stripes, so that is how it is built since 30 December 2026, see [jalansultan.md](jalansultan.md).
 
 ## Not known, so it is a guess or left empty
 
@@ -173,7 +173,7 @@ From these places the photos were taken. The same view in our city shows best wh
 
 ## What is still different
 
-- The row round the corner, on Jalan Sultan, is measured and drawn since 30 December 2026, but not built: [jalansultan.md](jalansultan.md). In its photos house 1 was measured again: 3.54 m from floor to floor. Here it is built with 3.67. That is within what photos can tell, so it stays.
+- The row round the corner, on Jalan Sultan, has real shapes since 30 December 2026, too: [jalansultan.md](jalansultan.md). The pavement along house 1 on that street is laid by its file. In its photos house 1 was measured again: 3.54 m from floor to floor. Here it is built with 3.67. That is within what photos can tell, so it stays.
 - Cars, scooters and people: the owner wants none here, to save work for the processor. There are cars only on the 22 roads of the jams.
 - The other side of the street: the square, the car park and the houses south of it are still those of the city. In P1 one sees a big tree and Wisma Tun Sambanthan there.
 - The five houses behind house 10, along the lane: P6 shows a green one with blue shutters and a yellow one at the far end. Their heights are not known; they keep those of the map and the made-up shops of the city.
