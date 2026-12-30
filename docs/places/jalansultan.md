@@ -4,7 +4,7 @@ The second street with real shapes, step 5 of [job 15](../NEXT.md#15-buildings-a
 
 ## Where it stands (30 December 2026)
 
-- **Built like plan 1,** after the yes of the owner ("Build plan 1", 30 December 2026). That yes was for building it. It goes to `main`, and with that online, only after another yes: [pull request 162](https://github.com/umunero/klang-valley-3d/pull/162). In `main` are the drawing and the first version of these notes ([159](https://github.com/umunero/klang-valley-3d/pull/159)).
+- **Built like plan 1,** after the yes of the owner ("Build plan 1", 30 December 2026). In `main` and online since 31 December 2026, 0:28 ([162](https://github.com/umunero/klang-valley-3d/pull/162)); the drawing came before with [159](https://github.com/umunero/klang-valley-3d/pull/159).
 - The street: the north side of Jalan Sultan, from the corner of Jalan Tun H.S. Lee to the gate of Petaling Street, about 155 m. Eight houses, the gate, and the low front in a gap between them. With it the curved roof over Petaling Street, the covered walkway at
   Entrance A, the pavements, the crossings of small stones, lamps, lights and signs.
 - Why this one: it is the first thing one sees when one comes out of Entrance A, it goes on from Jalan Panggong, and almost every house can be seen in photos.
