@@ -7,7 +7,7 @@
 import { K } from './carshapes.js';
 import { OUTSIDE } from './outsidepaint.js';
 
-export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55, lining: 56 }, LACQUER = 50, RAW = 51;
+export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55, lining: 56 }, LACQUER = 50, RAW = 51, ROAD = 58;
 const own = (kind) => (hex) => ({ hex, kind, shady: true });
 export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view), tweedOf = own(C.tweed), liningOf = own(C.lining);
 // Both cloths have three numbers for each place: its shade, and where it lay across and along the cloth before that was sewn, in metres. So the threads follow the cloth around every edge, see Fine in carparts.js.
@@ -63,7 +63,7 @@ float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and 
 float grit = 0.2, spot = 0.0; // how much its grain disturbs what it mirrors, and how sharp the sun shines on it, 0: not at all
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
 varying vec2 vCloth;    // the place on a cloth, across and along
-bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE}; }
+bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE} && k != ${ROAD}; }
 ${FACE}// Both cloths are the same twill, measured on a photo of the bench that was laid flat: pale wool along, a thread every 0.87 mm, dark wool across, one every 0.9 mm. Each goes over two of the others and under two,
 // and one further in every row, so its rows slant, 2.5 mm from one to the next. In the light cloth they all slant to the same side. In the dark one the side changes every 16 threads: a fishbone. There pale lines go up
 // the middle of every other column, 28 mm apart, and blue stitches between them, with rust brown lines across, also 28 mm apart, and dark blue ones halfway.
@@ -139,7 +139,7 @@ vec3 carSky(vec3 r, float rough) {
 `;
 
 // In the vertex shader: an open door stands in the light. ajar: GLSL for how far the door is open that a point belongs to, 0 to 1. open: the same for all four doors together, which goes on to the light in the second number of the uv.
-export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE}; }\n`;
+export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE} && k != ${ROAD}; }\n`;
 export const cabinVertex = (ajar, open) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM.x = aMore.x; if (inner(int(aInfo.x + 0.5))) { vM.x *= 1.0 - 0.8 * ${ajar}; if (int(aInfo.x + 0.5) != ${C.strap}) vM.y = ${open}; }`;
 
 // The colour. skin: GLSL for the place on the car in metres. metallic: GLSL, 1 when the car has a metallic paint.
@@ -150,7 +150,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
   if (k == ${LACQUER}) {
     // Under the bonnet: paint with a deep shine, black or in the colour of the car. There too each place carries how little light gets to it.
     float left = 1.0 - clamp(vM.x, 0.0, 1.0), own = vInfo.w / 255.0;
-    diffuseColor.rgb = lin(vPaint.rgb) * left;
+    diffuseColor.rgb = lin(vPaint.rgb) * left * (1.0 + own * step(0.86, ${skin}.x)); // in the bay each sheet also gets the light of those around it
     coat = 0.55 * left;
     flake = ${metallic} * own * 0.8;
   }
@@ -167,6 +167,13 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     diffuseColor.rgb = lin(vPaint.rgb) * left * (1.0 + 0.5 * a * near) * (1.0 + 0.3 * b);
     bump = vec3(a, c, b) * 0.3 * near;
     mirror = 0.2;
+  }
+  if (k == ${ROAD}) {
+    // The road as one sees it below the engine: small stones in tar. It lies in the light of the yard, not in the shade of the bay
+    vec2 q = ${skin}.xz;
+    float near = 1.0 - smoothstep(0.003, 0.01, fwidth(q.x) + fwidth(q.y)), a = texture2D(uNoise, q * 3.1).r - 0.5, b = texture2D(uNoise, q.yx * 7.3 + 0.37).r - 0.5;
+    diffuseColor.rgb = lin(vPaint.rgb) * max(0.15, 1.0 + near * (1.4 * a + 2.4 * b));
+    gloss = 0.0;
   }
   underHood = (k == ${LACQUER} || k == ${RAW} || k == ${K.cast} || k == ${K.vinyl}) && ${skin}.x > 0.86;
   if (inner(k)) {
