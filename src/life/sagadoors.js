@@ -5,7 +5,7 @@
 import { add, mix, soft, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, tweedOf } from './cabinpaint.js';
 import { around, light } from './sagalight.js';
-import { LEFT, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
+import { LEFT, Twin, UP, arcs, bar, calm, edge, flat, loft, panel, pebble, plane, shrink, spline, thin, turned } from './shaping.js';
 
 export const VINYL = hideOf(0x41403f);
 const GRIP = hideOf(0x434241), TWEED = tweedOf(0x6c6c69), CARPET = feltOf(0x33312e), SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), PLATED = hardOf(0x2b2a29);
@@ -68,7 +68,7 @@ function rest(pen, on, rows, a = 0.66, b = 0.3) {
   const [bow, stern] = [rings[0], rings.at(-1)], mid = (Math.min(...bow.map((p) => p[1])) + Math.max(...bow.map((p) => p[1]))) / 2, end = stern.reduce((sum, p) => add(sum, p, 1 / stern.length), [0, 0, 0]);
   for (const [k, far] of [[0.62, 0.0012], [0, 0.0026]]) rings.unshift(bow.map(([x, y, z]) => [x + far, mix(mid, y, k), z]));
   rings.push(stern.map(() => end));
-  loft(pen, GRIP, rings, { closed: false, out: LEFT });
+  loft(pen, GRIP, thin(rings, 0.0005), { closed: false, out: LEFT });
 }
 
 // ---------- the handle ----------
@@ -135,15 +135,15 @@ function rubber(pen, ring, belt) {
   const n = ring.length, high = (p) => p[1] > belt(p[0]) + 0.002, first = ring.findIndex((p, k) => high(p) && !high(ring.at(k - 1))), run = [first - 1];
   while (high(ring[(run.at(-1) + 1) % n])) run.push(run.at(-1) + 1);
   run.push(run.at(-1) + 1);
-  const sheets = RUBBED.map(([far]) => shrink(ring, far));
-  loft(pen, SEAL, run.map((k) => (k + n) % n).map((k) => RUBBED.map(([, deep], q) => { const [x, y] = sheets[q][k]; return [x, y, ring[k][2] + 0.54 * (ring[k][1] - y) - deep]; })), { closed: false, out: LEFT });
+  const kept = calm(ring, RUBBED.at(-1)[0]), some = kept.map((k) => ring[k]), sheets = RUBBED.map(([far]) => { const all = shrink(some, far), whole = shrink(ring, far); return ring.map((_, k) => all[kept.indexOf(k)] ?? whole[k]); });
+  loft(pen, SEAL, run.map((k) => (k + n) % n).filter((k) => kept.includes(k)).map((k) => RUBBED.map(([, deep], q) => { const [x, y] = sheets[q][k]; return [x, y, ring[k][2] + 0.54 * (ring[k][1] - y) - deep]; })), { closed: false, out: LEFT });
 }
 // On the edge of the body, around both doors: a soft tube on which they press. inner: the inner edge of the frame. lower: which of its places lie below the windows, there the lining of the door lies over the tube.
-const TUBE = [[-0.001, 0.0035], [0.004, 0.0058], [0.0105, 0.004], [0.0145, -0.001], [0.0145, -0.007], [0.0115, -0.0115], [0.0055, -0.0135], [0.0018, -0.0165], [0.0014, -0.0235], [-0.001, -0.024]]; // so far towards the door, so much nearer to the middle of the car. Its foot runs on along the frame, or one would see paint in the gap from the seat of the driver
+const TUBE = [[-0.0016, -0.036], [-0.001, 0.0035], [0.004, 0.0058], [0.0105, 0.004], [0.0145, -0.001], [0.0145, -0.007], [0.0115, -0.0115], [0.0055, -0.0135], [0.0018, -0.0165], [0.0014, -0.0235], [-0.001, -0.024]]; // so far towards the door, so much nearer to the middle of the car. Its foot runs on along the frame, or one would see paint in the gap from the seat of the driver, and beside the windows a lip runs along the back of it to the lining
 export function tube({ out, inner, lower, BONE }) {
-  const sheets = TUBE.map(([far]) => shrink(inner, far)), was = out.dim;
+  const kept = calm(inner, 0.0145), some = kept.map((k) => inner[k]), sheets = TUBE.map(([far]) => shrink(some, far)), was = out.dim;
   out.dim = (p, way) => (way[2] * p[2] > 0 ? 0.96 : light(p, way)); // its back is in the gap behind the door: no sky is mirrored there
-  loft(new Twin(out, BONE.body), SEAL, [...inner.keys(), 0].map((k) => TUBE.map(([, deep], q) => { const [x, y] = sheets[q][k]; return [x, y, inner[k][2] - deep + (lower[k] ? 0.005 : 0.54 * (inner[k][1] - y))]; })), { closed: false });
+  loft(new Twin(out, BONE.body), SEAL, [...kept.keys(), 0].map((i) => { const k = kept[i]; return TUBE.map(([, far], q) => { const [x, y] = sheets[q][i], deep = q || !lower[k] ? far : TUBE[1][1]; return [x, y, inner[k][2] - deep + (lower[k] ? 0.005 : 0.54 * (inner[k][1] - y))]; }); }), { closed: false });
   out.dim = was;
 }
 // The plate on the sill below each door, with three thin ribs along it. wall: how far the side is from the middle of the car

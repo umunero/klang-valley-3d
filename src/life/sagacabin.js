@@ -3,14 +3,14 @@
 //
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: there stands too what they do not show, and what the restorers changed.
 
-import { CHROME, DEEP, K, PAINT, SAGA_HANDLES, SAGA_MIRRORS, SHADED, add, cross, dot, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { K, PAINT, SAGA_MIRRORS, add, cross, driver, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, strapOf, viewOf } from './cabinpaint.js';
 import { buckles, middle } from './sagaconsole.js';
 import { HUB, TILT, dash, wheel } from './sagadash.js';
 import { VINYL, card, sills, tube } from './sagadoors.js';
 import { around, light } from './sagalight.js';
 import { SEAT_X, SEAT_Z, bench, seat } from './sagaseats.js';
-import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, rect, shrink, spline, strap, turned } from './shaping.js';
+import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, shrink, spline, strap, turned } from './shaping.js';
 
 const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827), CREAM = hideOf(0xaeaeac), LINING = hideOf(0x9f9f9d); // the shelf behind the seats, the pillars, the sun visors, the roof
 const CARPET = feltOf(0x33312e), MAT = feltOf(0x1a1a1b), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc);
@@ -120,32 +120,6 @@ function doorMirrors({ out, BONE }) {
 }
 const HOUSING = { hex: 0x1d1f22, kind: K.trim };
 
-// ---------- the handles outside ----------
-
-// Which pieces of the simple shape are the handles and the lock: they are left out, and made anew here.
-const LOCK_AT = SAGA_HANDLES.lock, WIDE = 0.148, TALL = 0.079;
-const anew = ({ mat, pts }) => (mat === CHROME ? pts.every(([x, y]) => Math.hypot(x - LOCK_AT[0], y - LOCK_AT[1]) < 0.013) : pts.every((p) => Math.abs(p[2]) > 0.6) && SAGA_HANDLES.at.some(([a, b]) => pts.every(([x, y]) => x > a - 0.002 && x < a + WIDE + 0.002 && y > b - 0.002 && y < b + TALL + 0.002)));
-// A frame in the colour of the car with a hollow for the fingers, and over that a dark flap that one pulls. The hollow is lit as if it were 14 mm deep, but it lies in the 5 mm of the frame: the door behind it has no hole.
-// painted: on the car of 1990 the flap has the colour of the car too, and the hollow below it is black.
-function handles({ out, side, BONE }, painted) {
-  const on = (x, y) => { const o = side([x, y]); return plane(o, sub(side([x + 0.03, y]), side([x - 0.03, y])), sub(side([x, y + 0.03]), side([x, y - 0.03]))); };
-  SAGA_HANDLES.at.forEach(([x, y], i) => {
-    const place = on(x + WIDE / 2, y + TALL / 2), twin = new Twin(out, BONE.door + 2 - i * 2, BONE.door + 3 - i * 2), form = panel(-WIDE / 2, WIDE / 2, -TALL / 2, TALL / 2, 0.009);
-    out.dim = () => 1; // for paint: far from any gap
-    pebble(twin, PAINT, place, form, [[0, -0.004], [0, 0.0016], [0.0008, 0.0034], [0.0026, 0.0047], [0.005, 0.005], [0.0068, 0.0046]], { lid: false });
-    // Its hollow: the directions are those of a deep one
-    const flatter = Object.create(twin, { face: { value: (mat, pts, n, uv) => twin.face(mat, pts.map((p) => { const far = dot(sub(p, place(0, 0)), place.out); return add(p, place.out, 0.0046 + (far - 0.0046) * 0.13 - far); }), n, uv) } });
-    out.dim = (p, way) => { const v = dot(sub(p, place(0, 0)), unit(sub(place(0, 1), place(0, 0)))); return Math.min(0.92, 0.25 + 0.6 * soft(-0.026, 0.002, v) + 0.25 * Math.max(0, -way[1])); };
-    const ring = (d, far, k = 1) => panel(d - WIDE / 2, WIDE / 2 - d, d - TALL / 2, TALL / 2 - d, Math.max(0.003, 0.009 - d)).map(([u, v]) => place(u, v * k, far));
-    loft(flatter, painted ? DEEP : SHADED, [ring(0.0068, 0.0046), ring(0.0082, 0.002), ring(0.0108, -0.003), ring(0.0148, -0.0072), ring(0.0193, -0.0092), ring(0.0248, -0.0098), ring(0.0248, -0.0098, 0)], { out: place.out });
-    out.dim = painted ? () => 9 : null;
-    pebble(twin, painted ? PAINT : HOUSING, place, painted ? panel(-0.0595, 0.0595, -0.0045, 0.0265, 0.005) : panel(-0.0705, 0.0705, -0.003, 0.0295, 0.006), [[0.002, 0.001], [0, 0.0024], [0, 0.0058], ...edge(0.0032, 0.0088)]);
-  });
-  const lock = on(...LOCK_AT), twin = new Twin(out, BONE.door, BONE.door + 1);
-  turned(twin, CHROME, lock(0, 0, -0.003), lock.out, [[0, 0.0116], [0.0046, 0.0116], [0.0064, 0.0108], [0.007, 0.0092], [0.0066, 0.0078], [0.0066, 0]], 22, 0);
-  flat(twin, HOUSING, lock, 0.0038, rect(-0.0007, 0.0007, -0.0045, 0.0045));
-}
-
 // ---------- floor, gear lever, pedals ----------
 
 const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)); };
@@ -194,13 +168,13 @@ function roof(pen) {
   const at = plane([-0.15, 1.3505, 0], RIGHT, [-1, 0, 0]);
   pebble(pen, CREAM, at, panel(-0.056, 0.056, -0.034, 0.034, 0.012, { n: 4 }), [[0, 0], [0, 0.006], ...edge(0.004, 0.0125, 2)]);
   pebble(pen, MILK, at, panel(-0.042, 0.042, -0.0245, 0.0245, 0.009, { n: 4 }), [[0, 0.011], [0, 0.0165], ...edge(0.005, 0.0225, 3)]);
-  // A grip over three doors. Its ends are in the lining, right above the door
-  const grip = (x, s) => {
-    const to = (dx, down, inside) => [x + dx, 1.2985 - 0.0192 * (x - 0.02) - down, s * (0.462 - 0.0125 * (x - 0.02) - inside)];
+  // A grip over three doors. Its ends are in the lining, right beside the seal of the opening. high, lean: where they are, and how the edge of the roof goes there
+  const grip = (x, s, high, lean) => {
+    const to = (dx, down, inside) => [x + dx, high + lean * dx - down, s * (0.4125 - inside)];
     bar(pen, CREAM, spline([to(-0.092, 0, 0), to(-0.084, 0.012, 0.007), to(-0.062, 0.0225, 0.014), to(0, 0.0245, 0.0155), to(0.062, 0.0225, 0.014), to(0.084, 0.012, 0.007), to(0.092, 0, 0)], 2), (i) => 0.0074 + 0.0016 * Math.sin((i / 12) * Math.PI), { n: 10 });
   };
-  grip(0.02, -1);
-  for (const s of [-1, 1]) grip(-0.5, s);
+  grip(0.02, -1, 1.3255, -0.05);
+  for (const s of [-1, 1]) grip(-0.5, s, 1.3325, 0.003);
 }
 
 // ---------- around the windows ----------
@@ -252,8 +226,7 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   mirror(pen, [eye.x, eye.y, eye.z]);
   doorMirrors({ out, BONE });
   wipers({ out, joints, BONE });
-  handles({ out, side, BONE }, parts.spec.dressed);
   out.dim = light;
 }
 
-export const SAGA_CABIN = { inside, cabin, tilt: TILT, post, card, tube, anew, border, roof: ROOF, lining: VINYL };
+export const SAGA_CABIN = { inside, cabin, tilt: TILT, post, card, tube, border, roof: ROOF, lining: VINYL };

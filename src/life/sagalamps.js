@@ -49,7 +49,7 @@ vec3 lampLight(vec3 v, float c, float s) {
   return light + uSunPower * sunLeft * 0.3 * exp(-high * high - aside * aside * 2.2);
 }
 ${TAIL_TOP}vec3 lampInside(vec3 p, vec3 d, vec3 n, vec3 bowl, vec2 size, float c, float s, vec3 tone) {
-  if (bowl.y < 0.01 && size.x >= 4.0 && size.x < 5.0) return tailInside(p, d, n, vec2(size.x - 4.0, size.y), c, s, tone);
+  if (bowl.y < 0.01 && size.x > 3.9 && size.x < 5.0) return tailInside(p, d, n, vec2(size.x - 4.0, size.y), c, s, tone);
   if (size.x < 2.0 || bowl.y < 0.01) return otherLamp(p, d, n, bowl, size, c, s, tone);
   bool round_ = size.x > 3.0;
   size.x -= round_ ? 3.0 : 2.0;

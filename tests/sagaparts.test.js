@@ -150,11 +150,12 @@ test('the city does not load it: only the form whose parts move does', () => {
   assert.deepEqual(loads('/sagabumper.js'), ['life/sagaskin.js', 'life/sagatail.js']);
   assert.deepEqual(loads('/sagalamps.js'), ['life/movingcar.js', 'life/sagaskin.js']);
   assert.deepEqual(loads('/sagatail.js'), ['life/sagalamps.js', 'life/sagaskin.js']);
+  assert.deepEqual(loads('/sagasides.js'), ['life/sagaskin.js']);
   for (const name of ['/sagadash.js', '/sagaconsole.js', '/sagadoors.js']) assert.deepEqual(loads(name), ['life/sagacabin.js']);
   assert.deepEqual(loads('/sagaseats.js'), ['life/sagacabin.js', 'life/sagalight.js']);
   for (const name of ['/saga-seat.js', '/saga-bench.js']) assert.deepEqual(loads(name), ['life/sagaseats.js']);
   // Their tools, their light and their paint
-  const own = ['bonnet', 'boot', 'bumper', 'cabin', 'console', 'dash', 'doors', 'engine', 'lamps', 'parts', 'seats', 'skin', 'tail'].map((what) => `life/saga${what}.js`), others = (name) => loads(name).filter((f) => !own.includes(f));
+  const own = ['bonnet', 'boot', 'bumper', 'cabin', 'console', 'dash', 'doors', 'engine', 'lamps', 'parts', 'seats', 'sides', 'skin', 'tail'].map((what) => `life/saga${what}.js`), others = (name) => loads(name).filter((f) => !own.includes(f));
   assert.deepEqual(['/shaping.js', '/sagalight.js'].flatMap(others), []);
   assert.deepEqual(others('/cabinpaint.js'), ['life/movingcar.js']);
   assert.deepEqual(loads('/carparts.js'), ['life/apart.js', 'life/carmoves.js', 'life/movingcar.js']);

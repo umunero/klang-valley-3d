@@ -1,7 +1,7 @@
 // Tools to build things with round shapes in code: what is turned, bent, padded or poured into a mould. For sagaparts.js and sagacabin.js; the city never loads them.
 // Places are [x, y, z] in metres, forward is +x, up is +y, the right side is +z. A pen is a Pen of carshapes.js.
 
-import { Pen, add, carriesShade, cross, dot, eased, spread, sub, unit } from './carshapes.js';
+import { Pen, add, carriesShade, cross, dot, eased, mix3, spread, sub, unit } from './carshapes.js';
 
 export const TURN = Math.PI * 2, UP = [0, 1, 0], RIGHT = [0, 0, 1], LEFT = [0, 0, -1], AHEAD = [1, 0, 0];
 
@@ -133,6 +133,30 @@ export function shrink(ring, d) {
   return ring.map(([x, y], i) => { const a = side(i, -1), b = side(i, 1), k = d / Math.max(0.3, 1 + a[0] * b[0] + a[1] * b[1]); return [x + (a[0] + b[0]) * k, y + (a[1] + b[1]) * k]; });
 }
 
+// Rings that lie on the straight way between others are left out, if none of their places is further from it than so much. most: no gap gets longer than that
+export function thin(rings, off = 0.0003, most = 0.07) {
+  const far = [0];
+  for (let i = 1; i < rings.length; i++) far.push(far[i - 1] + rings[i].reduce((sum, p, k) => sum + Math.hypot(...sub(p, rings[i - 1][k])), 0) / rings[i].length);
+  const between = (a, b) => {
+    let [worst, at] = [0, -1];
+    for (let i = a + 1; i < b; i++) { const t = (far[i] - far[a]) / (far[b] - far[a]), d = Math.max(...rings[i].map((p, k) => Math.hypot(...sub(p, mix3(rings[a][k], rings[b][k], t))))); if (d > worst) [worst, at] = [d, i]; }
+    if (at < 0 || (worst < off && far[b] - far[a] < most)) return [a];
+    return [...between(a, at), ...between(at, b)];
+  };
+  return [...between(0, rings.length - 1), rings.length - 1].map((i) => rings[i]);
+}
+
+// Which places of a ring stay if it is drawn so far in: beside a corner that is nearer than that they would pass it, and the skin would fold back
+export function calm(ring, d) {
+  const kept = [...ring.keys()], area = (a, b, c) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  for (;;) {
+    const n = kept.length, now = kept.map((k) => ring[k]), inner = shrink(now, d), back = now.findIndex((p, i) => { const j = (i + 1) % n; return (now[j][0] - p[0]) * (inner[j][0] - inner[i][0]) + (now[j][1] - p[1]) * (inner[j][1] - inner[i][1]) <= 0; });
+    if (back < 0 || n < 4) return kept;
+    const flat = (i) => area(now[(i + n - 1) % n], now[i % n], now[(i + 1) % n]);
+    kept.splice(flat(back) < flat(back + 1) ? back : (back + 1) % n, 1);
+  }
+}
+
 // A skin over rings of places, all with the same number of them. It is smooth all over: each place has one direction and one light, whichever piece it belongs to.
 //   closed: false if the rings are open lines. out: where most of a sheet looks. Without it the skin looks away from the middle of its rings; a part that is folded inwards then looks inwards.
 //   inside: it is the wall of a hole, and looks to that middle.
@@ -206,7 +230,7 @@ export function bar(pen, mat, line, r, { n = 8, closed = false, ends = false, fl
     const w = way(i), list = [[0.5, 0.87], [0.87, 0.5], [1, 0]].map(([along, k]) => ring(add(line[i], w, along * thick(i) * s), w, thick(i) * k));
     if (s < 0) rings.unshift(...list.reverse()); else rings.push(...list);
   }
-  loft(pen, mat, rings);
+  loft(pen, mat, many > 3 ? thin(rings, 0.00025, 0.06) : rings);
 }
 
 // A flat piece of any outline, also with hollows, cut into triangles.

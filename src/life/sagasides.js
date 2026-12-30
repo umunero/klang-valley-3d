@@ -1,0 +1,147 @@
+// The sides of the Proton Saga of 1990 from near by: the frames of its door windows, the strip below them, the plates that carry the mirrors, and the handles of chrome.
+// All places were measured in photos of one restored car, see docs/handover/saga.md. They are those of the right side, [x, y]: x forward, y up. Only sagaskin.js loads this.
+//
+// Its doors are pressed in one piece with the frame of their window. That frame covers the pillar of the windscreen and the edge of the roof: the gap around a door runs along the rubber of the windscreen
+// and below the roof, not beside the window.
+
+import { CHROME, K, KNOWN, SHADED, add, at, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
+import { Twin, flat, loft, moulding, panel, pebble, plane, rect, shrink, spline, turned } from './shaping.js';
+
+const BLACK = { hex: 0x17181a, kind: K.vinyl }, BRIGHT = { hex: 0x525457, kind: K.vinyl }, WORN = { hex: 0x2a2c2f, kind: K.vinyl }, SKY = { hex: 0x45484c, kind: K.vinyl }; // the strip stands in the sun: its rubber is greyer than that of the windows
+const BOWL = { hex: 0xb9bec2, kind: K.cast }, SLOT = { hex: 0x0c0d0e, kind: K.vinyl };
+
+// ---------- where the doors end ----------
+
+// The frame around each window: [x, y] where the paint ends, and [x, y] where the glass begins, from its lower front corner up and back
+const FRONT = [
+  [0.65, 0.8665, 0.627, 0.8665], [0.648, 0.983, 0.627, 0.972], [0.509, 1.0915, 0.4976, 1.0763], [0.4306, 1.1515, 0.418, 1.1347], [0.352, 1.2085, 0.3395, 1.1905], [0.2734, 1.2616, 0.2605, 1.2405], [0.2342, 1.2844, 0.2255, 1.2658],
+  [0.195, 1.2998, 0.189, 1.2785], [0.156, 1.3066, 0.154, 1.2815], [0.0783, 1.31, 0.077, 1.2861], [-0.0384, 1.3144, -0.0389, 1.2922], [-0.2151, 1.318, -0.1875, 1.295], [-0.184, 1.1225, -0.1557, 1.1229], [-0.1568, 0.9686, -0.1367, 0.9689], [-0.1432, 0.8905, -0.1255, 0.8905],
+];
+const REAR = [
+  [-0.2181, 0.8925, -0.2405, 0.8925], [-0.2272, 0.9676, -0.2496, 0.9673], [-0.246, 1.1216, -0.2688, 1.1213], [-0.2652, 1.32, -0.2885, 1.295], [-0.5, 1.3212, -0.5, 1.296], [-0.716, 1.318, -0.705, 1.2934], [-0.733, 1.3145, -0.7175, 1.2918], [-0.744, 1.304, -0.727, 1.284],
+  [-0.757, 1.2903, -0.7425, 1.2705], [-0.8139, 1.2425, -0.7985, 1.2236], [-0.9271, 1.1383, -0.9108, 1.1208], [-1.01, 1.056, -0.987, 1.044], [-1.0381, 1.0294, -1.011, 1.02], [-1.0523, 1.0137, -1.0222, 1.0065], [-1.0675, 0.9866, -1.0308, 0.9871], [-1.0706, 0.9634, -1.0342, 0.9639],
+  [-1.0662, 0.9404, -1.0271, 0.9409], [-1.059, 0.9213, -1.0183, 0.9218],
+];
+// The hole in the paint: a little larger than the glass that one sees, so its edge and the rim of the glass lie under the frame
+// Where three places lie on one line the middle one is left out
+const straight = (a, b, c) => Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) < 0.0013 * Math.hypot(c[0] - a[0], c[1] - a[1]);
+const RUBBER = 0.018, hole = (frame) => shrink(frame.map((r) => r.slice(2)).filter((p, i, all) => !i || i === all.length - 1 || !straight(all[i - 1], p, all[i + 1])), -RUBBER - 0.0015).map((p) => [...p, 2]);
+const HOLES = [FRONT, REAR].map(hole);
+// The strip below the windows: x, its lower and its upper edge
+const BELT = [[-1.14, 0.8973, 0.9246], [-1.0735, 0.8953, 0.9226], [-0.9574, 0.8935, 0.9169], [-0.7639, 0.8885, 0.9112], [-0.609, 0.883, 0.9061], [-0.4543, 0.8779, 0.9009], [-0.2995, 0.8724, 0.895], [-0.2028, 0.868, 0.8929], [-0.0869, 0.8673, 0.8903], [0.0871, 0.8616, 0.8851], [0.2418, 0.8549, 0.8795], [0.3965, 0.8494, 0.874], [0.5511, 0.8438, 0.868], [0.66, 0.8391, 0.8662]];
+const [LOW, HIGH] = [1, 2].map((k) => (x) => at(BELT.map((r) => [r[0], r[k]]), x));
+// The gap behind the rear door, from the belt up to the roof, and the crease that runs beside it
+const BEHIND = [[-1.1465, 0.898], [-1.1536, 0.9195], [-1.161, 0.947], [-1.1613, 0.9615], [-1.1548, 0.976], [-1.1385, 0.997]]; // and on, straight, to where the row -0.9 of the ribbon ends. The real one bulges 3 mm there: each bend in it would be a small step in the drawn line
+const CREASE = [[-1.1364, 0.9185], [-1.144, 0.936], [-1.1475, 0.9546], [-1.1465, 0.9635], [-1.1384, 0.9745], [-1.1186, 0.9935], [-1.0411, 1.0694], [-0.9284, 1.1758], [-0.815, 1.2763], [-0.7885, 1.299], [-0.7771, 1.3085], [-0.7617, 1.3143], [-0.735, 1.3158], [-0.712, 1.3195]];
+
+// What the net of the body gets from here in place of the numbers of the city's car, see sagaskin.js
+//   eaves: the upper edges of both doors, from the front corner to the gap between them, and on to the corner behind. In front of the rear window and behind the windscreen it is the outer edge of the roof, column 3 of the ribbon.
+const ROOF = 3, SIDE = 6, SAGA = KNOWN.saga;
+// Where the gaps turn down from the roof to the side the rows of the ribbon end elsewhere: [x, y] on the side, then of the edge of the roof, and the corner [x, y, z] between both
+const TURNS = new Map([[0.9, [[0.8165, 0.9035]]], [-0.24, [[-0.2395, 1.323]]], [-0.75, [[-0.772, 1.3315], [-0.742, 1.3385], [-0.7575, 1.3375, 0.4905]]], [-0.9, [[-0.8155, 1.297], [-0.8495, 1.3335], [-0.8316, 1.3328, 0.5115]]]]);
+export const upTo = (ribbon) => ribbon.map((r) => { const [low, edge = r.slice(2, 4), bend = []] = TURNS.get(r[0]) ?? [r.slice(6, 8)]; return [...r.slice(0, 2), ...edge, ...r.slice(4, 6), ...low, ...bend, ...r.slice(8)]; });
+export const DOORS = {
+  doors: [SAGA.doors[0], [[-0.1775, 0.872], ...SAGA.doors[1].slice(1)], [BEHIND[0], ...SAGA.doors[2].slice(1)]],
+  windows: HOLES, rubber: [0.028, RUBBER], corner: [[0.764, 0.8395], [0.7255, 0.912], [...HOLES[0][1].slice(0, 2)], [...HOLES[0][0].slice(0, 2)]], bar: [[-0.683, 0.9], [-0.663, 0.9], [-0.644, 1.297], [-0.664, 1.297]],
+  behind: BEHIND,
+  eaves: ({ rows, rim, begin, foot, head, rear }) => {
+    const across = (r) => rows[r].slice(ROOF, SIDE), edge = rows.map((r) => r[ROOF]);
+    return [[rim[begin], rim[foot], ...across(foot).reverse(), ...edge.slice(foot + 1, head), ...across(head), rim[head]], [rim[head], ...across(head).reverse(), ...edge.slice(head + 1, rear - 1), ...across(rear - 1), rim[rear - 1], rim[rear]]];
+  },
+};
+
+// ---------- the frames of the windows ----------
+
+// Across the frame: so far in from the paint and so high, then for the rest of its width a share of that. A dark line, a bright one, and black rubber down to the glass.
+const LINES = [[0, -0.0015], [0.0003, 0.0012], [0.0034, 0.0014], [0.0043, 0.0031], [0.0072, 0.0038], [0.0099, 0.0029], [0.0113, 0.001]], REST = [[0.22, 0.002], [0.6, 0.0009], [1, -0.0062]];
+const framed = (i) => (i > 1 && i < 5 ? BRIGHT : BLACK);
+
+// A place on the side of the car, so far out from its skin
+const skinOf = (side) => (x, y, h = 0) => {
+  const D = 0.012, o = side([x, y]), n = unit(cross(unit(sub(side([x + D, y]), side([x - D, y]))), unit(sub(side([x, y + D]), side([x, y - D])))));
+  return add(o, n, n[2] < 0 ? -h : h);
+};
+
+function frames({ out, on, BONE }) {
+  [FRONT, REAR].forEach((frame, k) => {
+    const rim = frame.map((r) => r.slice(0, 2)), pane = frame.map((r) => r.slice(2)), first = LINES.map(([d]) => shrink(rim, d)), last = first.at(-1);
+    // Both ends go on down behind the strip
+    const rings = frame.map((_, i) => [...LINES.map(([, h], q) => [...first[q][i], h]), ...REST.map(([t, h]) => [mix(last[i][0], pane[i][0], t), mix(last[i][1], pane[i][1], t), h])]);
+    const ends = [0, frame.length - 1].map((i) => rings[i].map(([x, , h]) => [x, HIGH(x) + 0.0015, h]));
+    const down = (ring) => ring.map(([x, y, h]) => [x, y - 0.012, h]);
+    const all = [down(ends[0]), ends[0], ...rings.slice(1, -1), ends[1], down(ends[1])];
+    loft(new Twin(out, BONE.door + k * 2, BONE.door + 1 + k * 2), BLACK, all.map((ring) => ring.map(([x, y, h]) => on(x, y, h))), { closed: false, out: [0, 0.4, 0.9], of: (_, i) => framed(i) });
+  });
+  // The upright in the rear window: rubber on both sides of a bright bar
+  const pen = new Twin(out, BONE.door + 2, BONE.door + 3), across = [[-0.0132, -0.0064], [-0.0124, 0.0006], [-0.009, 0.0018], [-0.0052, 0.001], [-0.0044, 0.0026], [0, 0.0034], [0.0044, 0.0026], [0.0052, 0.001], [0.009, 0.0018], [0.0124, 0.0006], [0.0132, -0.0064]];
+  loft(pen, BLACK, [0.892, 1.03, 1.17, 1.299].map((y) => across.map(([d, h]) => on(-0.6703 + (y - 0.9614) * 0.048 + d, y, h))), { closed: false, out: [0, 0.4, 0.9], of: (_, i) => (i > 3 && i < 6 ? BRIGHT : BLACK) });
+}
+
+// ---------- the strip below them, and the lines behind them ----------
+
+// From below to above, as shares of its height: round and black, then a slope that looks up at the sky, and down to the glass
+const STRIP = [[0, -0.002], [0, 0.0032], [0.07, 0.0052], [0.25, 0.006], [0.48, 0.0054], [0.63, 0.004], [0.67, 0.0042], [0.77, 0.0038], [0.87, 0.0024], [0.9, 0.0004], [1.03, -0.0066]];
+function belt({ out, on, BONE }) {
+  for (const [door, from, to] of [[0, -0.1695, 0.66], [2, -1.1385, -0.182]]) {
+    const xs = [from, ...BELT.map((r) => r[0]).filter((x) => x > from + 0.03 && x < to - 0.03), to], pen = new Twin(out, BONE.door + door, BONE.door + 1 + door);
+    const places = xs.map((x) => { const o = on(x, LOW(x)), up = unit(sub(on(x, HIGH(x)), o)), n = unit(sub(on(x, (LOW(x) + HIGH(x)) / 2, 0.01), on(x, (LOW(x) + HIGH(x)) / 2))); return { o, up, out: n }; });
+    moulding(pen, WORN, places, (i) => STRIP.map(([v, h]) => [v * (HIGH(xs[i]) - LOW(xs[i])), h]), { of: (_, i) => (i > 4 && i < 8 ? SKY : i > 7 ? BLACK : WORN), ends: door ? [0.0015, 0.0015] : [0.0015, 0] });
+  }
+}
+// A crease in the paint: a flat line on it, darker than the paint. wide: at each share of its way. The paint is made of flat pieces: the line gets a place wherever it goes over the edge of one.
+function line(pen, on, curve, wide, dark) {
+  const fine = curve.flatMap((p, i) => { const q = curve[i + 1]; if (!q) return [p]; const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.003); return Array.from({ length: n }, (_, k) => [mix(p[0], q[0], k / n), mix(p[1], q[1], k / n)]); }), at3 = fine.map(([x, y]) => on(x, y));
+  const need = (a, b) => { let far = 0.00025, k = 0; const w = unit(sub(at3[b], at3[a])); for (let i = a + 1; i < b; i++) { const v = sub(at3[i], at3[a]), d = Math.hypot(...cross(v, w)); if (d > far) [far, k] = [d, i]; } return k ? [...need(a, k), ...need(k, b).slice(1)] : [a, b]; };
+  const kept = need(0, fine.length - 1), places = kept.map((i) => fine[i]), share = kept.map((i) => i / (fine.length - 1));
+  const way = (i) => { const [a, b] = [places[Math.max(0, i - 1)], places[Math.min(places.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  pen.out.dim = () => dark;
+  loft(pen, SHADED, places.map(([x, y], i) => [-1, 0, 1].map((s) => { const [u, v] = way(i), d = (s * wide(share[i])) / 2; return on(x + u * d, y + v * d, 0.0007); })), { closed: false, out: [0, 0.3, 0.9] });
+}
+
+// ---------- the plates of the mirrors ----------
+
+const PLATE = [[0.6265, 0.9986], [0.6656, 0.9695], [0.7, 0.9395], [0.7205, 0.9215], [0.7345, 0.9075], [0.7478, 0.8895], [0.758, 0.8715], [0.7655, 0.8525], [0.7688, 0.8425], [0.7683, 0.8372], [0.7635, 0.8352], [0.633, 0.8405]];
+const plates = ({ out, on, BONE }) => pebble(new Twin(out, BONE.door, BONE.door + 1), BLACK, on, PLATE, [[0, -0.002], [0, 0.0016], [0.0012, 0.0034], [0.0035, 0.0044]]);
+
+// ---------- the handles ----------
+
+// A round frame of chrome, a flap of chrome in its upper half, and below that a bowl for the fingers. at: its middle. lean: how much it sinks towards the front.
+const GRIPS = [{ door: 2, at: [-0.9215, 0.8172], lean: -0.0497 }, { door: 0, at: [-0.0282, 0.7892], lean: -0.0565 }], LOCK = [-0.08, 0.716];
+const OUTER = panel(-0.075, 0.075, -0.0373, 0.0373, 0.0142), inner = (d) => panel(d - 0.0608, 0.0608 - d, d - 0.0262, 0.0226 - d, Math.max(0.0015, 0.0095 - d), { top: Math.max(0.0015, 0.006 - d) }), INNER = inner(0);
+const SWELL = [[0, 0.002], [0.03, 0.0056], [0.16, 0.0088], [0.42, 0.0104], [0.7, 0.0098], [0.9, 0.0074], [1, 0.0044]]; // from the outer to the inner edge of the frame
+const FLAP = [[0.0206, 0.004], [0.0206, 0.0078], [0.0196, 0.0104], [0.0168, 0.0122], [0.0118, 0.0132], [0.0062, 0.0134], [0.0008, 0.0128], [-0.0028, 0.0114], [-0.0046, 0.0088], [-0.005, 0.0062], [-0.0036, 0.004]], FLAP_ENDS = [[-0.0574, 0], [-0.0572, 0.62], [-0.0556, 0.9], [-0.0525, 1], [0.0525, 1], [0.0556, 0.9], [0.0572, 0.62], [0.0574, 0]];
+function handles({ out, side, BONE }) {
+  const place = ([x, y], lean) => { const o = side([x, y]); return plane(o, sub(side([x + 0.05, y + lean * 0.05]), side([x - 0.05, y - lean * 0.05])), sub(side([x, y + 0.03]), side([x, y - 0.03]))); };
+  for (const { door, at: middle, lean } of GRIPS) {
+    const on = place(middle, lean), twin = new Twin(out, BONE.door + door, BONE.door + 1 + door), ring = (t, h) => OUTER.map(([u, v], i) => on(mix(u, INNER[i][0], t), mix(v, INNER[i][1], t), h));
+    // A thin line of rubber lies around it
+    out.dim = () => 0;
+    loft(twin, CHROME, [OUTER.map(([u, v]) => on(u * 1.032, v * 1.075 - 0.0004, -0.001)), OUTER.map(([u, v]) => on(u * 1.026, v * 1.06 - 0.0004, 0.001)), ...SWELL.map(([t, h]) => ring(t, h))], { out: on.out, of: (r) => (r < 2 ? BLACK : CHROME) });
+    // The bowl. It is drawn 4 mm deep, but it has the directions of one that goes 16 mm in: the door behind it has no hole
+    const deep = Object.create(twin, { face: { value: (mat, pts, n, uv) => twin.face(mat, pts.map((p) => { const far = dot(sub(p, on(0, 0)), on.out); return add(p, on.out, far > 0.0044 ? 0 : 0.0044 + (far - 0.0044) * 0.24 - far); }), n, uv) } });
+    const up = unit(sub(on(0, 1), on(0, 0)));
+    out.dim = (p) => { const v = dot(sub(p, on(0, 0)), up); return 0.3 + 0.68 * soft(-0.0245, -0.0135, v); }; // below the flap it is dark
+    const floor = [[0, 0.0044], [0.0008, 0.0005], [0.0028, -0.005], [0.0062, -0.0094], [0.0105, -0.0115], [0.0155, -0.012]].map(([d, h]) => inner(d).map(([u, v]) => on(u, v, h)));
+    loft(deep, BOWL, [...floor, INNER.map(([u]) => on(clamp01((u + 0.045) / 0.09) * 0.09 - 0.045, -0.0018, -0.012))], { out: on.out });
+    // Black gaps at both sides of the flap and above it, then the flap itself: one round section, with round ends
+    out.dim = () => 0;
+    flat(twin, SLOT, on, 0.0047, rect(-0.0604, 0.0604, -0.0035, 0.0222));
+    loft(twin, CHROME, FLAP_ENDS.map(([u, k]) => FLAP.map(([v, h]) => on(u, 0.0078 + (v - 0.0078) * mix(1, k, 0.4), 0.004 + (h - 0.004) * k))), { closed: false, out: on.out });
+  }
+  const lock = place(LOCK, 0), twin = new Twin(out, BONE.door, BONE.door + 1);
+  turned(twin, CHROME, lock(0, 0, -0.003), lock.out, [[0, 0.0116], [0.0046, 0.0116], [0.0064, 0.0108], [0.007, 0.0092], [0.0066, 0.0078], [0.0066, 0]], 18, 0);
+  flat(twin, SLOT, lock, 0.0038, rect(-0.0007, 0.0007, -0.0045, 0.0045));
+}
+
+export function sides({ out, side, BONE, paint }) {
+  const on = skinOf(side), all = { out, on, side, BONE };
+  out.dim = () => 0;
+  frames(all);
+  belt(all);
+  plates(all);
+  const rear = new Twin(out, BONE.door + 2, BONE.door + 3);
+  line(rear, on, spline(CREASE, 3), (t) => 0.0046 * soft(0, 0.12, t + 0.02) * soft(1.01, 0.95, t), 0.86);
+  line(rear, on, [[-1.1355, 0.9188], [-1.105, 0.9183], [-1.0745, 0.9172], [-1.056, 0.916]].map(([x, y]) => [x, Math.max(y, HIGH(x) - 0.004)]), () => 0.0026, 0.42);
+  handles(all);
+  out.dim = paint;
+}

@@ -2,19 +2,20 @@
 // Places and sizes were measured in photos of one restored car, see docs/handover/saga.md. The body itself, its windows, doors and lids are those of the city.
 // Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
-import { BLINK, CHROME, DEEP, FINS, K, KNOWN, MATT, PAINT, PLATE, SHADED, TRIM, TYRE, add, at, backwards, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
+import { BLINK, CHROME, DEEP, FINS, K, KNOWN, PAINT, SHADED, TRIM, TYRE, add, at, backwards, clamp01, cross, dot, mix, mix3, sagaPanel, soft, sub, unit } from './carshapes.js';
 import { nozzles } from './sagabonnet.js';
 import { FRONT, GUM, RUBBER, TIP, bumper, ridge, strip } from './sagabumper.js';
 import { BOWLS, lamps } from './sagalamps.js';
+import { DOORS, sides, upTo } from './sagasides.js';
 import { BACK, HEM, OPENS, RIBBON, corner, isOpen, lidLines, tail } from './sagatail.js';
-import { AHEAD, Pair, RIGHT, TURN, Twin, UP, bar, edge, flat, loft, moulding, panel, pebble, plane, rect, spline, turned } from './shaping.js';
+import { AHEAD, Pair, TURN, Twin, UP, bar, edge, flat, loft, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
 
 const SILVER = { hex: 0xb9bdc3, kind: K.steel }, BARE = { hex: 0x8d9194, kind: K.metal };
 // Paint without its shine and its metal: walls that go in. Little of the sky gets there, but the light of what is around them does
 const PLATE2 = { hex: 0x606466, kind: K.trim };
 const MATTE = { hex: 0xffffff, kind: K.vinyl, tint: 1 };
 const BADGE = { hex: 0x1a2350, kind: K.dark };
-const AMBER = { hex: 0xff9a1e, kind: K.right, twin: { hex: 0xff9a1e, kind: K.left } }, RED = { hex: 0xb01a1e, kind: K.tail };
+const AMBER = { hex: 0xff9a1e, kind: K.right, twin: { hex: 0xff9a1e, kind: K.left } };
 const cast = (hex) => ({ hex, kind: K.cast }), IRON = cast(0x5d5a57), DRUM = cast(0x3a3a3b), DARK = cast(0x3c3e41), PIPE = { hex: 0x747372, kind: K.vinyl }, TIN = { hex: 0x3e3f42, kind: K.vinyl }, SHEET = { hex: 0x74767b, kind: K.vinyl }, FLAP = { hex: 0x2f3239, kind: K.vinyl }; // the last four are below the car, where they mirror no sky
 
 // ---------- what the shape of the body itself does differently ----------
@@ -30,7 +31,7 @@ const arches = [
 const hind = KNOWN.saga.bends.filter((v) => v !== 0.568);
 // How the car of the photos stands, measured in eight of them at once: with its nose a little down, and lower than a wheel is high, because a tyre is flat where it touches the road
 export const STANCE = { low: 0.0386, nose: 0.0092, flat: 0.027 };
-export const SHAPE = { dressed: true, ribbon: RIBBON, opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, hind, hem: HEM, bowls: BOWLS };
+export const SHAPE = { ...DOORS, dressed: true, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, hind, hem: HEM, bowls: BOWLS };
 
 // ---------- wheels ----------
 
@@ -223,22 +224,6 @@ function trims(out, { rows, side, skin: { above }, BONE, paint }) {
     const middle = mix3(a[0], b[0], 0.5), into = (p, i) => { const w = unit(sub(line[Math.min(line.length - 1, i + 1)], line[Math.max(0, i - 1)])), q = unit(cross(away, w)); return dot(q, sub(middle, p)) < 0 ? q.map((v) => -v) : q; };
     bar(twin, CHROME, line.map((p, i) => add(add(p, into(p, i), 0.0125), away, -0.0022)), 0.0021, { n: 5, up: away });
   }
-  // The gutter along the edge of the roof: a round band in the colour of the car with a dark line above it, that goes on down the pillar of the windscreen. In its middle is a joint
-  const band = (list) => {
-    const lines = list.map(([r, t = 0]) => rows[r].map((p, c) => (t ? mix3(p, rows[r + 1][c], t) : p)));
-    // tall: at its ends it goes flat into the roof
-    const rings = lines.map((row, i) => {
-      const tall = list[i][2] ?? 1, w = unit(sub(lines[Math.min(lines.length - 1, i + 1)][6], lines[Math.max(0, i - 1)][6])), out3 = (a, b) => { const q = unit(cross(w, sub(b, a))); return q[2] < 0 ? q.map((v) => -v) : q; };
-      const [d, c, b, a] = row.slice(3), [n0, n1, n2] = [out3(a, b), out3(b, c), out3(c, d)], down = unit(sub(a, b)), n01 = unit(add(n0, n1)), n12 = unit(add(n1, n2)), end = mix3(c, d, 0.2), low = (n, h) => [n, tall === 1 ? h : h * tall];
-      return { paint: [add(a, down, 0.0035 * tall), add(add(a, down, 0.0035 * tall), ...low(n0, 0.0035)), add(add(a, down, 0.001 * tall), ...low(n0, 0.0052)), add(b, ...low(n01, 0.0062)), add(c, ...low(n12, 0.0056)), add(mix3(c, d, 0.12), ...low(n2, 0.0036)), add(end, ...low(n2, 0.0004))], dark: [add(end, n2, 0.0011), add(mix3(c, d, 0.42), n2, 0.0011)] };
-    });
-    out.dim = paint;
-    loft(twin, PAINT, rings.map((ring) => ring.paint), { closed: false, out: [0.1, 0.5, 0.9] });
-    out.dim = null;
-    for (let i = 1; i < rings.length; i++) twin.look(TRIM, [...rings[i - 1].dark, ...backwards(rings[i].dark)], [0, 0.8, 0.6]);
-  };
-  band([[8, 0.33, 0.04], [8, 0.37], [9], [10], [11], [12], [13], [14], [15], [15, 0.98], [15, 0.988, 0.04]]);
-  band([[16, 0.01, 0.04], [16, 0.016], [17], [18], [19], [19, 0.26], [19, 0.32, 0.04]]);
   // The aerial on the front edge of the roof, on the right side only, leans to the middle of the car
   const pen = out.part(BONE.body), x = 0.128, z = 0.45, root = [x, above(x, z), z], tip = [-0.602, 1.816, 0.155], way = unit(sub(tip, root));
   out.dim = () => 0;
@@ -311,6 +296,7 @@ export function dress({ out, spec, rows, skin: places, side, high, BONE, LOOSE }
   wheels(out, spec, BONE);
   strips(all);
   flanges(all);
+  sides(all);
   out.dim = () => 0;
   bumper(all);
   lamps(all);

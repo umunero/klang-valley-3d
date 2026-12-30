@@ -228,6 +228,6 @@ function carriers({ out, pen, twin }) {
   turned(twin, STEEL, [HINGE.x, HINGE.y, 0.597], LEFT, [[0, 0], [0, 0.0062], [0.0012, 0.0072], [0.004, 0.0072], [0.004, 0.0044], [0.0265, 0.0044], [0.0275, 0.0034], [0.0275, 0]], 14, 0);
   // Thirty turns of wire, and a hook at each end
   const N = 20, [z0, z1] = [-0.7, -0.6], r = 0.0122, at = (t) => [-1.4408 + Math.cos(t) * r, 0.8725 + Math.sin(t) * r];
-  const turns = Array.from({ length: N * 12 + 1 }, (_, i) => { const t = (i / 12) * TURN; return [...at(t), mix(z0, z1, i / (N * 12))]; });
-  bar(pen, STEEL, [[-1.4262, 0.876, -0.7135], [-1.4285, 0.8755, -0.707], ...turns, [-1.4275, 0.8765, -0.5965], [-1.402, 0.89, -0.5945], [-1.366, 0.9, -0.594]], 0.00135, { n: 5 });
+  const turns = Array.from({ length: N * 8 + 1 }, (_, i) => { const t = (i / 8) * TURN; return [...at(t), mix(z0, z1, i / (N * 8))]; });
+  bar(pen, STEEL, [[-1.4262, 0.876, -0.7135], [-1.4285, 0.8755, -0.707], ...turns, [-1.4275, 0.8765, -0.5965], [-1.402, 0.89, -0.5945], [-1.366, 0.9, -0.594]], 0.0014, { n: 4 });
 }

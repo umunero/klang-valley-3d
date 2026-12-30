@@ -1638,7 +1638,7 @@ function panelsOf(parts) {
   body.side(TRIM, corner);
   if (sail.length) body.side(TRIM, [front[0], ...sail, front[1]], folds(spec.wing));
   const lines = [
-    ...(spec.coupe ? [front, middle, [front.at(-1), ...feet[0], middle.at(-1)], upper] : [front, middle, last, [front.at(-1), ...feet[0], middle[above]], [middle.at(-1), ...feet[1], last.at(-1)], ...(framed ? [] : [upper, rim.slice(head, rear + 1), [...behind, rim[rear]]])]), // the doors
+    ...(spec.coupe ? [front, middle, [front.at(-1), ...feet[0], middle.at(-1)], upper] : [front, middle, last, [front.at(-1), ...feet[0], middle[above]], [middle.at(-1), ...feet[1], last.at(-1)], ...(spec.eaves ? [...spec.eaves(parts), [rim[head], middle[0]], [...behind, rim[rear]]] : framed ? [] : [upper, rim.slice(head, rear + 1), [...behind, rim[rear]]])]), // the doors
     ...spec.seams(parts),
   ];
   body.gaps = lines.flatMap((line) => line.slice(1).map((p, i) => [line[i], p]));
@@ -1840,7 +1840,7 @@ function windowsOf(pen, { spec, lod, near, on, rows, foot, top, high, low, windo
     const a = rows[i0], b = rows[i1], edge = backwards(rows.slice(i0 + 1, i1).map((r) => r[3])), arc = (from, tip, to) => [curve(from, tip, to, 1 / 3), curve(from, tip, to, 2 / 3)];
     const arc0 = arc(b[2], b[3], edge[0]), arc1 = arc(edge.at(-1), a[3], a[2]);
     body.add(PAINT, [b[3], edge[0], ...backwards(arc0), b[2]]);
-    body.add(PAINT, [a[3], a[2], ...backwards(arc1), edge.at(-1)]);
+    body.add(spec.dressed && i0 === foot ? TRIM : PAINT, [a[3], a[2], ...backwards(arc1), edge.at(-1)]); // below the windscreen of the dressed car all is black
     body.meet();
     const half = [b[0], b[1], b[2], ...arc0, ...edge, ...arc1, a[2], a[1], a[0]], n = half.length - 1;
     const inner = rubber([...half, ...backwards(half.slice(1, -1)).map(mirror)], n, spec.rubber[0]);
@@ -2422,10 +2422,10 @@ function sagaOutside(pen, { spec: { dressed }, lod, near, on, ribbon, rows, fron
   else if (!near) lay(-1, TAIL, block(0.4, 0.63, 0.713, 0.837), 0.012);
   // Black strips: from the nose to the wheel, below the windows, along the doors and the wings
   const far = near ? 0.004 : 0.016, stripe = (...ring) => black.add(TRIM, aside(ring.map(on), far));
-  stripe([-0.166, 0.8676], [0.766, 0.8361], [0.755, 0.864], [-0.17, 0.8951]);
-  stripe([-1.137, 0.904], [-0.178, 0.868], [-0.182, 0.8955], [-1.143, 0.9315]);
-  if (near) stripe([-1.144, 0.978], [-0.8, 1.286], [-0.808, 1.295], [-1.152, 0.987]);
   if (!dressed) {
+    stripe([-0.166, 0.8676], [0.766, 0.8361], [0.755, 0.864], [-0.17, 0.8951]);
+    stripe([-1.137, 0.904], [-0.178, 0.868], [-0.182, 0.8955], [-1.143, 0.9315]);
+    if (near) stripe([-1.144, 0.978], [-0.8, 1.286], [-0.808, 1.295], [-1.152, 0.987]);
     stripe([1.585, 0.545], [1.84, 0.545], [1.9, 0.592], [1.551, 0.6]);
     lump(TRIM, [[-0.145, 0.606], [0.85, 0.592], [0.85, 0.621], [-0.145, 0.635]], 0.0125);
     lump(TRIM, [[-1.018, 0.626], [-0.168, 0.607], [-0.168, 0.636], [-1.032, 0.655]], 0.0125);
