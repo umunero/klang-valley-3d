@@ -56,7 +56,7 @@ function sides({ out, body, ring, floor, clear }) {
     }
   }
   twin.look(SHEET, [[PIT, KNEE, 0.4126], [PIT, floor, 0.4126], [FOOT, floor, 0.4126]], [0, 0, -1]);
-  const line = [PIT, 1.69, 1.755, 1.824, 1.862].map((x) => { const [y, z] = at(x); return [[x, y, z], [x, y - 0.03, z - 0.004], [x, y - 0.045, Math.min(z - 0.02, wide)], [x, KNEE, wide], [Math.max(x, FOOT), floor, wide]]; });
+  const line = [PIT, 1.69, 1.755, 1.824, 1.862, 1.8845].map((x) => { const [y, z] = at(x); return [[x, y, z], [x, y - 0.03, z - 0.004], [x, y - 0.045, Math.min(z - 0.02, wide)], [x, KNEE, wide], [Math.max(x, FOOT), floor, wide]]; });
   loft(twin, SHEET, line, { closed: false, out: LEFT, of: (_, i) => (i > 2 ? BLACK : SHEET) }); // its foot is seen from the side, below the bumper
   // The end of the frame that carries the engine: a beam of sheet from the wheel to the lamps
   loft(twin, SHEET, [PIT - 0.01, 1.7, 1.8, 1.856].map((x) => [[x, 0.36, 0.412], [x, 0.482, 0.412], [x, 0.49, 0.416], [x, 0.494, 0.424], [x, 0.494, 0.468], [x, 0.49, 0.476], [x, 0.482, 0.48], [x, 0.36, 0.48]]), { closed: false, out: UP });
@@ -65,17 +65,22 @@ function sides({ out, body, ring, floor, clear }) {
   loft(right, soot(0x34302b), [1.49, 1.515, 1.545, 1.575, 1.6].map((x) => { const y = shelf(x, 0.44) + 0.004; return [[x, y - 0.06, 0.408], [x, y - 0.003, 0.408], [x, y, 0.411], [x, y, 0.47], [x, y - 0.004, 0.4715]]; }), { closed: false, out: UP });
   pebble(right, soot(0x34302b), over(1.63, 0.4945, 0.43), [[0.034, -0.052], [0.002, -0.054], [-0.03, 0.026], [-0.041, 0.064], [0.008, 0.06], [0.03, 0.012]], [[0, -0.024], [0, 0.0016], [0.0012, 0.0028]], { back: true });
   nut(right, [1.642, 0.4972, 0.428], UP, 0.0066, 0.004);
-  // Black behind the grille and the lamps, or light paint would shine through them
-  const front = [[1.862, at(1.862)[0], wide], ...ring.slice(13).map(([x, y, z]) => [x, y, Math.min(z, wide)])];
-  for (let i = 1; i < front.length; i++) {
-    const [a, b] = [front[i - 1], front[i]], down = ([x, y, z]) => [clear(x, y, z), floor, z];
-    twin.look(dull(0x232325), [a, b, down(b), down(a)], [-1, 0, 0]);
+  // Black behind the lamps, or light paint would shine through them. Between them the grille is open: one sees the road through its black slats
+  const [c, d] = ring.slice(13), low = [c[0], c[1] - 0.045, wide], down = ([x, y, z]) => [clear(x, y, z), floor, Math.min(z, wide)], inner = dull(0x232325), slat = dull(0x141517);
+  twin.look(inner, [d, c, [c[0], c[1] - 0.03, c[2] - 0.004], low], [-1, 0, 0]);
+  twin.look(inner, [low, d, down(d), down(c)], [-1, 0, 0]);
+  twin.look(inner, [d, ...[[1.955, d[1]], [1.966, 0.63], [2.01, 0.57], [2.06, 0.5], [2.06, 0.405]].map(([x, y]) => [x, y, d[2]]), down(d)], [0, 0, -1]);
+  for (const [x, y] of [[1.909, 0.63], [1.941, 0.57], [1.973, 0.51]]) {
+    twin.look(slat, [[x, y, 0], [x + 0.007, y, 0], [x + 0.007, y, d[2]], [x, y, d[2]]], UP);
+    twin.look(slat, [[x, y - 0.004, 0], [x, y, 0], [x, y, d[2]], [x, y - 0.004, d[2]]], [-1, 0, 0]);
   }
+  twin.look(slat, [[1.929, 0.45, 0.158], [1.929, 0.68, 0.158], [1.929, 0.68, 0.162], [1.929, 0.45, 0.162]], [-1, 0, 0]);
   const dirt = dull(0x2a2724);
   twin.look(dirt, [[0.862, floor, 0], [0.862, floor, 0.413], [PIT, floor, 0.413], [PIT, floor, 0]], UP);
   // In front of the engine the real car is open below, one sees the road there. The belly of this one is shut, so a grey as of a road lies on it.
-  const foot = front.map(([x, y, z]) => [clear(x, y, z), floor, z]);
-  twin.look(TAR, [[PIT, floor, 0], [PIT, floor, wide], ...foot], UP);
+  twin.look(TAR, [[PIT, floor, 0], [PIT, floor, wide], ...ring.slice(13).map(down)], UP);
+  // Ahead of the grille it lies in the sun
+  twin.look({ ...TAR, hex: 0x77716a }, [[2.07, 0.405, 0], [2.058, 0.405, d[2]], ...ring.slice(14).map(down)], UP);
   // Across the car below the engine a beam of sheet, on it lies the rack of the steering
   loft(twin, { ...SHEET, hex: 0x857f7a }, [0, 0.413].map((z) => [[1.283, floor], [1.287, 0.392], [1.293, 0.399], [1.301, 0.402], [1.382, 0.402], [1.39, 0.399], [1.396, 0.392], [1.4, floor]].map(([x, y]) => [x, y, z])), { closed: false, out: UP });
 
@@ -126,12 +131,13 @@ function bulkhead({ out, body, ring }) {
   // The strip of rubber
   hose(pen, lacquer(0x1d1f22), 0.0082, [-0.6, -0.56, -0.5, -0.42, -0.3, 0, 0.3, 0.42, 0.5, 0.56, 0.6].map((z) => { const [x, y] = edgeAt(z); return [x - 0.003, y - 0.006, z]; }), { n: 9, caps: true });
 
-  // Small plates, black and shiny in a thin frame of silver, their words left out
-  const plate = lacquer(0x0b0c0f);
-  for (const [u, y, a, b, lean] of [[-0.204, 0.8055, 0.034, 0.009, 0], [-0.0935, 0.7935, 0.0345, 0.0185, 0], [-0.0275, 0.831, 0.0258, 0.0148, 0], [0.0505, 0.811, 0.0425, 0.0232, 0], [0.1885, 0.8055, 0.0385, 0.022, 0.004]]) {
+  // Small plates, black and shiny in a thin frame of silver. Instead of words they have thin grey lines: how long each is, from the top
+  const plate = cast(0x34373b), print = soot(0x7d8184);
+  for (const [u, y, a, b, lean, rows] of [[-0.204, 0.8055, 0.034, 0.009, 0, [0.5, 0.8]], [-0.0935, 0.7935, 0.0345, 0.0185, 0, [0.35, 0.7, 0.6, 0.75, 0.5]], [-0.0275, 0.831, 0.0258, 0.0148, 0, [0.6, 0.8, 0.7, 0.75, 0.4]], [0.0505, 0.811, 0.0425, 0.0232, 0, [0.45, 0, 0.6, 0.75]], [0.1885, 0.8055, 0.0385, 0.022, 0.004, [0.4, 0, 0.5, 0.65]]]) {
     const d = dent(y, -u), on = Object.assign((p, q, c) => [edgeAt(u)[0] + 0.0055 + d + c, q, -p], { out: AHEAD }), form = (e) => [[u - a + e + lean, y - b + e], [u + a - e - lean, y - b + e], [u + a - e, y + b - e], [u - a + e, y + b - e]];
     flat(pen, BRIGHT, on, 0.0008, form(0));
     flat(pen, plate, on, 0.0013, form(0.0013));
+    rows.forEach((long, i) => { const v = y + b - (2 * b * (i + 1)) / (rows.length + 1); if (long) flat(pen, print, on, 0.0018, rect(u - a * 0.8 + lean * 0.3, u + a * (long * 1.6 - 0.8), v - 0.0005, v + 0.0005)); });
   }
   screw(pen, face(-0.005, 0.8), AHEAD, 0.0026, WHITE);
   // Behind and below it: a stud, a screw, holes with plugs of rubber, and the thin pale pipes for the brakes
