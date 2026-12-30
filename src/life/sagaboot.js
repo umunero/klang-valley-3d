@@ -190,7 +190,7 @@ export function boot({ out, both: two, rim, mouth, BONE, LOOSE, fawn }) {
   for (const [a, b] of grid(along)) wall(FELT, [[a, STEP, LOW], [b, STEP, LOW], [b, STEP, wide(b)], [a, STEP, wide(a)]], UP);
   for (const [y0, y1, z] of [[FLOOR, 0.54, LOW], [0.54, STEP, LOW], [STEP, 0.7, wide(REAR)], [0.7, last[0][1], wide(REAR)]]) for (const [a, b] of grid([0, 0.35, z])) wall(FELT, [[REAR, y0, a], [REAR, y0, b], [REAR, y1, b], [REAR, y1, a]], AHEAD);
   // Below the shelf, and the board behind the seats
-  for (const [a, b] of grid([0, 0.3, 0.55, 0.7])) wall(RUBBER, [[seat(SHELF), SHELF, a], [seat(SHELF), SHELF, b], [-1.445, SHELF, b], [-1.445 - (b > 0.6 ? 0 : 0.033), SHELF, a]], DOWN);
+  for (const [a, b] of grid([0, 0.3, 0.55, 0.64, 0.7])) wall(RUBBER, [[a > 0.6 ? -1.175 : seat(SHELF), SHELF, a], [a > 0.6 ? -1.175 : seat(SHELF), SHELF, b], [-1.445, SHELF, b], [-1.445 - (b > 0.6 ? 0 : 0.033), SHELF, a]], DOWN);
   for (const [y0, y1] of grid([FLOOR, 0.54, 0.62, 0.7, 0.8, SHELF])) for (const [a, b] of grid([0, 0.35, LOW])) wall(FELT, [[seat(y0), y0, a], [seat(y0), y0, b], [seat(y1), y1, b], [seat(y1), y1, a]], [-1, 0, 0]);
   // The mat, and the humps over the wheels
   for (const [a, b] of grid([seat(FLOOR), -1.2, -1.45, -1.7, REAR])) for (const [c, d] of grid([0, 0.3, LOW])) wall(FELT, [[a, FLOOR, c], [a, FLOOR, d], [b, FLOOR, d], [b, FLOOR, c]], UP);

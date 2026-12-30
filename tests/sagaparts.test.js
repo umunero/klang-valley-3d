@@ -164,7 +164,7 @@ test('the city does not load it: only the form whose parts move does', () => {
   // The models made with Blender, the tools and the paint
   for (const name of ['/saga-seat.js', '/saga-bench.js']) assert.deepEqual(loads(name), ['life/sagaseats.js']);
   assert.deepEqual(loads('/saga-driver.js'), ['life/sagadriver.js']);
-  assert.deepEqual(others('/shaping.js'), []);
+  assert.deepEqual(others('/shaping.js'), ['life/carparts.js']); // for the round hole of the petrol, and no car in the city loads that
   assert.deepEqual(others('/cabinpaint.js'), ['life/movingcar.js']);
   assert.deepEqual(others('/outsidepaint.js'), ['life/cabinpaint.js', 'life/movingcar.js']);
   assert.deepEqual(loads('/carparts.js'), ['life/apart.js', 'life/carmoves.js', 'life/movingcar.js']);

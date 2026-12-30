@@ -62,7 +62,7 @@ bool cabin = false, looksBack = false;
 float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and how blurred they are in it
 float grit = 0.2, spot = 0.0; // how much its grain disturbs what it mirrors, and how sharp the sun shines on it, 0: not at all
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
-varying vec2 vCloth;    // the place on a cloth, across and along
+varying vec2 vCloth;    // the place on a cloth, across and along; on all others the second number is how far the door is open to which they belong
 bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE} && k != ${ROAD}; }
 ${FACE}// Both cloths are the same twill, measured on a photo of the bench that was laid flat: pale wool along, a thread every 0.87 mm, dark wool across, one every 0.9 mm. Each goes over two of the others and under two,
 // and one further in every row, so its rows slant, 2.5 mm from one to the next. In the light cloth they all slant to the same side. In the dark one the side changes every 16 threads: a fishbone. There pale lines go up
@@ -140,7 +140,7 @@ vec3 carSky(vec3 r, float rough) {
 
 // In the vertex shader: an open door stands in the light. ajar: GLSL for how far the door is open that a point belongs to, 0 to 1. open: the same for all four doors together, which goes on to the light in the second number of the uv.
 export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE} && k != ${ROAD}; }\n`;
-export const cabinVertex = (ajar, open) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM.x = aMore.x; if (inner(int(aInfo.x + 0.5))) { vM.x *= 1.0 - 0.8 * ${ajar}; if (int(aInfo.x + 0.5) != ${C.strap}) vM.y = ${open}; }`;
+export const cabinVertex = (ajar, open) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM.x = aMore.x; else vCloth.y = ${ajar}; if (inner(int(aInfo.x + 0.5))) { vM.x *= 1.0 - 0.8 * ${ajar}; if (int(aInfo.x + 0.5) != ${C.strap}) vM.y = ${open}; }`;
 
 // The colour. skin: GLSL for the place on the car in metres. metallic: GLSL, 1 when the car has a metallic paint.
 export const cabinPaint = (skin, metallic) => /* glsl */ `
@@ -195,7 +195,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     if (vinyl) {
       // Soft vinyl has cushions of about a millimetre, and behind the seats, where it is stretched, long creases across. It shines, but wide and soft. Hard plastic has a grain like fine sand. Only what is black is smooth, and shines as if it were wet.
       bool hard = k == ${C.hard};
-      float many = hard ? 38.0 : k == ${C.skin} ? 9.0 : 13.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) : 1.0, near = sand * (1.0 - smoothstep(0.003, 0.0105, dotSize * many));
+      float many = hard ? 38.0 : k == ${C.skin} ? 9.0 : 27.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) : 1.0, near = sand * (1.0 - smoothstep(0.003, 0.0105, dotSize * many));
       vec4 wide = texture2D(uNoise, at2 * 2.3 + 0.13) - 0.5;
       vec3 h = near > 0.0 ? grainOf(k == ${C.skin} ? flat2 * vec2(0.5, 1.0) : flat2, many) : vec3(0.0, 0.0, 0.75);
       vec2 lean = -(hard ? 0.35 : k == ${C.skin} ? 0.13 : 0.4) * near * h.xy + (hard ? 0.02 : k == ${C.skin} ? 0.14 : 0.04) * sand * wide.gb;
@@ -358,11 +358,13 @@ if (cabin) {
     float brush = 1.0 - clamp(-dot(dir, wn), 0.0, 1.0);
     vec3 turned = vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y);
     bool soft = dull > 0.3 && inside > 0.0;
+    float ajar = clamp(vCloth.y, 0.0, 1.0); // an open door does not mirror the windows of the cabin, but what is around the car
     vec4 seen = soft ? vec4(vec3(0.03), windows(${skin}, turned, 5.0 / (dull * dull))) : cabinSeen(${skin}, turned, dull);
+    seen.a = mix(seen.a, 1.0, ajar);
     // A wide cone always finds the sky above the trees too. Out there it is far brighter than a picture can show, and so all vinyl on the photos has a cool shine
-    if (soft) r = normalize(vec3(r.x, max(r.y, 0.4), r.z));
+    if (soft) r = normalize(vec3(r.x, mix(max(r.y, 0.4), r.y, ajar), r.z));
     vec3 air = ${sky};
-    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), soft ? 0.65 : 0.7) * (soft ? 5.0 : 2.0), seen.a) * sheen * sqrt(room) * ((soft ? 0.018 : 0.04) + max(0.75 - dull * 0.9, 0.25) * brush * brush * brush * brush);
+    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), soft ? 0.65 : 0.7) * mix(soft ? 5.0 : 2.0, 1.6, ajar), seen.a) * sheen * sqrt(room) * ((soft ? 0.018 : 0.04) + max(0.75 - dull * 0.9, 0.25) * brush * brush * brush * brush);
   }
   // What looks down gets its light from the ground outside only by way of the seats and the floor, and so it is less coloured
   vec3 dust = uEarthPower / max(dot(uEarthPower, vec3(0.3333)), 1e-4);

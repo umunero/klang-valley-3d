@@ -7,7 +7,8 @@ import { nozzles } from './sagabonnet.js';
 import { STRIP } from './outsidepaint.js';
 import { AMBER, FRONT, HOLLOW, RUBBER, TIP, bumper, edged, indicator, strip } from './sagabumper.js';
 import { BOWLS, SHADE, lamps } from './sagalamps.js';
-import { BENDS, DOORS, sharesOf, sides, upTo } from './sagasides.js';
+import { HOLE, petrolOf } from './sagaflap.js';
+import { BENDS, DOORS, look as lookAt, sharesOf, sides, upTo } from './sagasides.js';
 import { below } from './sagabelow.js';
 import { BACK, HEM, OPENS, REST, RIBBON, corner, isOpen, lidLines, tail } from './sagatail.js';
 import { MARKS, roofNet, roofOf } from './sagatop.js';
@@ -249,7 +250,8 @@ function housings(out, { side, BONE }) {
 
 // ---------- all of it ----------
 
-export function dress({ out, spec, rows, skin: places, side, look, high, BONE, LOOSE }) {
+export { HOLE };
+export function dress({ out, spec, rows, skin: places, side, look, high, joints, BONE, LOOSE }) {
   const before = out.dim, paint = () => 9; // for paint: far from any gap
   const all = { out, rows, side, look, skin: places, BONE, LOOSE, paint };
   wheels(out, spec, BONE);
@@ -266,5 +268,6 @@ export function dress({ out, spec, rows, skin: places, side, look, high, BONE, L
   below(out, all);
   housings(out, all);
   tail(all);
+  petrolOf({ out, side, look: lookAt, joints, BONE });
   out.dim = before;
 }

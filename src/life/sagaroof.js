@@ -45,7 +45,7 @@ export function ceiling(x, z) {
 
 // ---------- the pillars ----------
 
-// A cover from the window of a door over its frame and over the rubber around it to the glass in front or behind. rows: [its edge at that window, where it crosses the rubber, its edge at the glass, [how much further out it lies at the rubber and at the glass]: there it goes under the lining, ...] from above to below.
+// A cover from the seal around the opening of a door to the glass in front or behind. rows: [its edge at that opening, where it crosses the seal, its edge at the glass, [how much further out it lies at the rubber and at the glass]: there it goes under the lining, ...] from above to below.
 // form(so long to the rubber, so long from there, row): its line from edge to edge: 0 before and 1 behind the rubber, how far along, how far out
 function cover(twin, mat, rows, form, dark = null) {
   const mid = rows.map(([, b, c]) => mix3(b, c, 0.5)), hollow = new Set(), rings = rows.map((row, i) => {
@@ -59,11 +59,11 @@ function cover(twin, mat, rows, form, dark = null) {
 }
 const EDGE = [[0, 0.0012, 0.0115], [0, -0.0008, 0.0062], [0, 0.0002, 0.002], [0, 0.003, 0.0002], [0, 0.0085, -0.0006]]; // round, and back towards the door
 
-// Behind the rear door: [at its window, at the rubber, at the rear window, where the seam is between the last two, 1 is at the rubber]
+// Behind the rear door: [at the seal of its opening, under that, at the rear window, where the seam is between the last two, 1 is at the seal]. Where the seal runs: wayOf() in sagaframe.js
 const REAR = [
-  [[-0.7455, 1.2872, 0.4851], [-0.803, 1.279, 0.4655], [-0.952, 1.294, 0.4615], 0.8], [[-0.7452, 1.2795, 0.4915], [-0.806, 1.274, 0.467], [-0.964, 1.2866, 0.4707], 0.76], [[-0.7735, 1.2454, 0.513], [-0.8333, 1.2487, 0.4827], [-0.9987, 1.262, 0.4842], 0.6], [[-0.8231, 1.2018, 0.5445], [-0.8605, 1.2234, 0.4984], [-1.0373, 1.235, 0.4976], 0.51],
-  [[-0.8759, 1.1535, 0.5745], [-0.9122, 1.1754, 0.5298], [-1.1088, 1.185, 0.5218], 0.5], [[-0.93, 1.1019, 0.605], [-0.9671, 1.1244, 0.5617], [-1.1803, 1.135, 0.5448], 0.54], [[-0.985, 1.0455, 0.634], [-1.022, 1.0734, 0.5896], [-1.2519, 1.085, 0.5666], 0.585], [[-1.022, 1.003, 0.6535], [-1.0737, 1.0254, 0.6124], [-1.3162, 1.04, 0.586], 0.64],
-  [[-1.04, 0.976, 0.662], [-1.1278, 0.9752, 0.6354], [-1.3801, 0.995, 0.6012], 0.69], [[-1.068, 0.952, 0.6635], [-1.1445, 0.9515, 0.649], [-1.392, 0.968, 0.612], 0.72], [[-1.11, 0.94, 0.6625], [-1.1466, 0.9384, 0.6586], [-1.392, 0.948, 0.62], 0.72], [[-1.132, 0.924, 0.6605], [-1.142, 0.9245, 0.6589], [-1.392, 0.925, 0.628], 0.72],
+  [[-0.8008, 1.274, 0.4731], [-0.8091, 1.2789, 0.465], [-0.952, 1.294, 0.4615], 0.8], [[-0.8049, 1.2702, 0.4754], [-0.8132, 1.2751, 0.4673], [-0.964, 1.2866, 0.4707], 0.76], [[-0.8322, 1.2448, 0.4907], [-0.8405, 1.2497, 0.4826], [-0.9987, 1.262, 0.4842], 0.6], [[-0.8594, 1.2196, 0.5062], [-0.8677, 1.2245, 0.4982], [-1.0373, 1.235, 0.4976], 0.51],
+  [[-0.9111, 1.1716, 0.5374], [-0.9194, 1.1765, 0.5294], [-1.1088, 1.185, 0.5218], 0.5], [[-0.966, 1.1206, 0.5689], [-0.9743, 1.1255, 0.5608], [-1.1803, 1.135, 0.5448], 0.54], [[-1.0209, 1.0696, 0.5965], [-1.0292, 1.0745, 0.5885], [-1.2519, 1.085, 0.5666], 0.585], [[-1.0552, 1.0377, 0.6125], [-1.0636, 1.0425, 0.6045], [-1.3162, 1.04, 0.586], 0.64],
+  [[-1.0697, 0.9866, 0.6404], [-1.0811, 0.9827, 0.6368], [-1.3801, 0.995, 0.6012], 0.69], [[-1.0619, 0.9632, 0.6547], [-1.0726, 0.9576, 0.651], [-1.392, 0.968, 0.612], 0.72], [[-1.0528, 0.941, 0.6574], [-1.0639, 0.9377, 0.6526], [-1.392, 0.948, 0.62], 0.72], [[-1.0454, 0.916, 0.6569], [-1.0562, 0.9121, 0.6519], [-1.392, 0.925, 0.628], 0.72],
 ];
 function rearForm(near, long, [, , , , seam]) {
   // Above, where the seam comes close to the rubber, there is no room to go far out
@@ -75,7 +75,7 @@ function rearForm(near, long, [, , , , seam]) {
 }
 
 // Beside the windscreen: the rubber of the door and the glass, by how far down one is
-const DOOR = [[-0.026, 0.2506, 1.2693, 0.4624], [0.0815, 0.305, 1.2309, 0.4894], [0.3536, 0.4445, 1.1324, 0.5501], [0.6625, 0.6063, 1.0181, 0.6034], [0.9138, 0.7402, 0.9236, 0.6362], [1.0315, 0.804, 0.8786, 0.6483]], GLASS = [[0, 0.2842, 1.2786, 0.4582], [0.07, 0.3202, 1.2512, 0.4694], [0.2, 0.3887, 1.2041, 0.4923], [1, 0.8083, 0.9087, 0.6303]];
+const DOOR = [[-0.026, 0.2506, 1.2693, 0.4494], [0.0815, 0.305, 1.2309, 0.4764], [0.3536, 0.4445, 1.1324, 0.5371], [0.6625, 0.6063, 1.0181, 0.5904], [0.9138, 0.7402, 0.9236, 0.6232], [1.0315, 0.804, 0.8786, 0.6353]], GLASS = [[0, 0.2842, 1.2786, 0.4582], [0.07, 0.3202, 1.2512, 0.4694], [0.2, 0.3887, 1.2041, 0.4923], [1, 0.8083, 0.9087, 0.6303]];
 const frontForm = (near, long, [, , , , bulge]) => [
   ...EDGE, [0, near * 0.7, -0.0016], [1, 0.002, -0.0014], [1, long * 0.2, -0.0066 * bulge], [1, long * 0.4, -0.0102 * bulge], [1, long * 0.6, -0.0106 * bulge], [1, long * 0.79, -0.0078 * bulge], [1, long - 0.006, -0.0032], [1, long - 0.0015, -0.0004], [1, long, 0.0022],
 ];

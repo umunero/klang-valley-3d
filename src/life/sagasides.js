@@ -4,7 +4,7 @@
 // Its doors are pressed in one piece with the frame of their window. That frame covers the pillar of the windscreen and the edge of the roof: the gap around a door runs along the rubber of the windscreen
 // and below the roof, not beside the window.
 
-import { CHROME, K, KNOWN, PAINT, SHADED, add, at, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
+import { CHROME, K, KNOWN, SHADED, add, at, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
 import { Twin, flat, loft, moulding, panel, pebble, plane, rect, shrink, spline, turned } from './shaping.js';
 import { screens } from './sagatop.js';
 
@@ -54,7 +54,7 @@ const PILLAR = [0.875, 0.93, 0.985, 1.04, 1.095, 1.15, 1.205, 1.26];
 // Which way the side looks. The paint is made of flat pieces from bend to bend, and its light goes evenly from one bend to the next. A place between two bends gets the light that those pieces have there
 const steep = (list) => [SILL, ...BENDS, ...PILLAR, 1.315, 1.36].map((v) => [v, (at(list, v + 0.005) - at(list, v - 0.005)) / 0.01]), [FOLDED, EVEN] = [LEAN, PLAIN].map(steep);
 const asked = new Map(); // every corner is asked for by all the pieces around it
-const look = ([x, y]) => {
+export const look = ([x, y]) => {
   const place = `${x} ${y}`, known = asked.get(place);
   if (known) return known;
   const D = 0.005, v = level(x, y), t = tilted(x, y), g = gone(x), slope = (f) => (f(D) - f(-D)) / (2 * D), out = (a) => at(WIDTH, a) * share(a, y) * mix(at(LEAN, level(a, y)), at(PLAIN, tilted(a, y)), gone(a));
@@ -174,13 +174,6 @@ function channel(pen, on) {
   pen.out.dim = () => 0.2;
   loft(pen, CHANNEL, gap.map((p) => { const q = beside(p), far = Math.hypot(q[0] - p[0], q[1] - p[1]); return [0.0022 / far, 0.5, 1].map((t) => on(mix(p[0], q[0], t), mix(p[1], q[1], t), 0.0004)); }), { closed: false, out: [0, 0.3, 0.9] });
 }
-// The round flap for the petrol, on the left side. It is lit like the wing around it, so that one sees only the line at its edge
-const PETROL = { x: -1.282, y: 0.816, r: 0.0665, n: 24 };
-function petrol(pen) {
-  const { x, y, r, n } = PETROL, place = (far, i) => { const a = (i / n) * Math.PI * 2, p = [x + Math.cos(a) * far, y + Math.sin(a) * far], [u, v, w] = look(p); return { p: [...p, -wideAt(...p) - 0.003], n: [u, v, -w], uv: [-1.45 * (r - far) - 1e-5, p[1]] }; };
-  const draw = (list) => { const seen = [...list].reverse(); pen.face(PAINT, seen.map((q) => q.p), seen.map((q) => q.n), seen.map((q) => q.uv)); };
-  [0, 0.024, 0.046, r].forEach((far, k, all) => { if (k) for (let i = 0; i < n; i++) { const [a, b, c, d] = [place(all[k - 1], i), place(far, i), place(far, i + 1), place(all[k - 1], i + 1)]; draw([a, b, c]); if (k > 1) draw([a, c, d]); } });
-}
 
 // ---------- the plates of the mirrors ----------
 
@@ -227,7 +220,6 @@ export function sides({ out, side, BONE, paint }) {
   // The gap between the doors beside their windows: each door has its half of it
   for (const [pen, d] of [[fore, 0.0012], [rear, -0.0012]]) line(pen, on, [[-0.1804, 0.8935], [-0.2395, 1.3262]].map(([x, y]) => [x + d, y]), () => 0.0024, 1);
   channel(rear, on);
-  petrol(out.part(BONE.flap));
   line(rear, on, spline(CREASE, 3), (t) => 0.0046 * soft(0, 0.12, t + 0.02) * soft(1.01, 0.95, t), 0.86);
   line(rear, on, [[-1.1355, 0.9188], [-1.105, 0.9183], [-1.0745, 0.9172], [-1.056, 0.916]].map(([x, y]) => [x, Math.max(y, HIGH(x) - 0.004)]), () => 0.0026, 0.42);
   handles(all);

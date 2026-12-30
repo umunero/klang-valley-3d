@@ -232,16 +232,22 @@ export function bar(pen, mat, line, r, { n = 8, closed = false, ends = false, fl
   loft(pen, mat, many > 3 ? thin(rings, 0.00025, 0.06) : rings);
 }
 
-// A flat piece of any outline, also with hollows, cut into triangles.
-export function filled(pen, mat, pts, way) {
-  const list = [...pts], turn = (a, b, c) => dot(cross(sub(b, a), sub(c, a)), way), sum = pts.reduce((s, p, i) => s + (i > 1 ? turn(pts[0], pts[i - 1], p) : 0), 0);
-  if (sum < 0) list.reverse();
+// An outline, also one with hollows, cut into triangles: a list of three places each. turn(a, b, c): twice the area of such a triangle, more than 0 if it goes around like the whole. small: what is not bigger than that is left out.
+export function ears(pts, turn, small = 0) {
+  const list = [...pts], out = [];
   while (list.length > 2) {
     const free = (b, i) => { const a = list.at(i - 1), c = list[(i + 1) % list.length]; return turn(a, b, c) > 0 && !list.some((p) => p !== a && p !== b && p !== c && turn(a, b, p) > 0 && turn(b, c, p) > 0 && turn(c, a, p) > 0); };
     const k = Math.max(0, list.findIndex(free)), one = [list.at(k - 1), list[k], list[(k + 1) % list.length]];
-    if (turn(...one) > 1e-9) pen.look(mat, one, way);
+    if (turn(...one) > small) out.push(one);
     list.splice(k, 1);
   }
+  return out;
+}
+
+// A flat piece of any outline
+export function filled(pen, mat, pts, way) {
+  const turn = (a, b, c) => dot(cross(sub(b, a), sub(c, a)), way), sum = pts.reduce((s, p, i) => s + (i > 1 ? turn(pts[0], pts[i - 1], p) : 0), 0);
+  for (const one of ears(sum < 0 ? [...pts].reverse() : pts, turn, 1e-9)) pen.look(mat, one, way);
 }
 
 // Something long that runs from side to side: its outline [x, y] at some places z, and how round its left and its right end is, 0 for an end that stays open. form: one outline, or a function of z whose outlines all have the same number of places.
@@ -278,6 +284,8 @@ const SIGNS = {
   0: [[0, 1], [0, 5], [1, 6], [3, 6], [4, 5], [4, 1], [3, 0], [1, 0], [0, 1]], 1: [[0.8, 5], [2.2, 6], [2.2, 0]], 2: [[0, 5], [1, 6], [3, 6], [4, 5], [4, 3.9], [0, 0], [4, 0]], 3: [[0, 6], [4, 6], [2, 3.6], [3, 3.6], [4, 2.6], [4, 1], [3, 0], [1, 0], [0, 1]],
   4: [[3, 0], [3, 6], [0, 1.8], [4, 1.8]], 5: [[4, 6], [0.5, 6], [0, 3.4], [3, 3.7], [4, 2.7], [4, 1], [3, 0], [1, 0], [0, 1]], 6: [[3.6, 5.6], [2.6, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1], [4, 2.6], [3, 3.6], [1, 3.6], [0, 2.8]], 7: [[0, 6], [4, 6], [1.4, 0]],
   8: [[1, 3.2], [0, 4.1], [0, 5.1], [1, 6], [3, 6], [4, 5.1], [4, 4.1], [3, 3.2], [4, 2.2], [4, 0.9], [3, 0], [1, 0], [0, 0.9], [0, 2.2], [1, 3.2], [3, 3.2]], 9: [[0.4, 0.4], [1.4, 0], [3, 0], [4, 1], [4, 5], [3, 6], [1, 6], [0, 5], [0, 3.4], [1, 2.4], [3, 2.4], [4, 3.2]], E: [[[4, 6], [0, 6], [0, 0], [4, 0]], [[0, 3.1], [3.2, 3.1]]], F: [[[4, 6], [0, 6], [0, 0]], [[0, 3.1], [3.2, 3.1]]], C: [[4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1]], H: [[[0, 0], [0, 6]], [[0, 3], [4, 3]], [[4, 0], [4, 6]]],
+  A: [[[0, 0], [2, 6], [4, 0]], [[0.8, 2.2], [3.2, 2.2]]], K: [[[0, 0], [0, 6]], [[4, 6], [0, 2.3]], [[1.4, 3.6], [4, 0]]], N: [[0, 0], [0, 6], [4, 0], [4, 6]], O: [[0, 1.4], [0, 4.6], [1.2, 6], [2.8, 6], [4, 4.6], [4, 1.4], [2.8, 0], [1.2, 0], [0, 1.4]], T: [[[0, 6], [4, 6]], [[2, 6], [2, 0]]],
+  '+': [[[0.2, 3], [3.8, 3]], [[2, 1.2], [2, 4.8]]], '(': [[3, 7], [2, 5.4], [1.7, 3], [2, 0.6], [3, -1]], ')': [[1, 7], [2, 5.4], [2.3, 3], [2, 0.6], [1, -1]],
 };
 export function write(pen, mat, on, far, u, v, size, text, wide = size * 0.13) {
   const k = size / 6, step = 5.6 * k;

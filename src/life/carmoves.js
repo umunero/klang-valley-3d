@@ -9,6 +9,7 @@ export const restPose = () => ({ doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bon
 
 export const WIDE = [1.13, 1.2]; // how far the front and the rear doors open
 const FOLD = 1.05, FLAP = 1.9, SWEEP = 1.55;
+const UPRIGHT = [0, 1, 0];
 
 const M = new Float64Array(16), N = new Float64Array(16);
 const one = (m, o = 0) => { m.fill(0, o, o + 16); m[o] = m[o + 5] = m[o + 10] = m[o + 15] = 1; };
@@ -94,6 +95,6 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
     copy(out, BONE.wiper + i, BONE.blade + i);
     turn(out, (BONE.blade + i) * 16, pin[0], pin[1], pin[2], bx, by, bz, w * (rock[0] + w * (rock[1] + w * rock[2])));
   }
-  if (joints.flap) turn(out, BONE.flap * 16, joints.flap.x, 0, joints.flap.z, 0, 1, 0, FLAP * pose.flap * joints.flap.side);
+  if (joints.flap) { const { x, y = 0, z, axis = UPRIGHT, wide = FLAP, side } = joints.flap; turn(out, BONE.flap * 16, x, y, z, axis[0], axis[1], axis[2], wide * pose.flap * side); }
   return out;
 }

@@ -3,7 +3,7 @@
 
 import { DEEP, K, MATT, PAINT, PLATE, SHADED, add, at, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { STRIP } from './outsidepaint.js';
-import { Pair, Twin, UP, arcs, bar, edge, flat, lit, loft, moulding, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
+import { Pair, Twin, UP, arcs, bar, edge, flat, loft, moulding, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
 export const RUBBER = { hex: 0x1b1d20, kind: K.trim };
 export const AMBER = { hex: 0xff7a04, kind: K.right, twin: { hex: 0xff7a04, kind: K.left } };
