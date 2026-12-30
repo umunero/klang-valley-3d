@@ -103,7 +103,8 @@ vec3 grainOf(vec2 p, float many) {
 `;
 // In place of carSky() of carshine.js, which gets the name openSky(): the engine mirrors the open bonnet above it, not the sky behind that. at, way: GLSL for the place on the car and the cosine and sine of its direction.
 // uHood: where the bonnet turns, and the way in which it points.
-export const HOOD_TOP = 'uniform vec4 uHood, uTint;\nbool underHood = false;\nfloat thin = 0.0;\nvec3 carSky(vec3 r, float rough);\n';
+// straight: the way in which a place on the upper side of the car mirrors, or 0. uWindows, uWide: see joints.windows in carparts.js
+export const HOOD_TOP = 'uniform vec4 uHood, uTint, uWide;\nuniform vec4 uWindows[2];\nbool underHood = false;\nfloat thin = 0.0;\nvec3 straight = vec3(0.0);\nvec3 carSky(vec3 r, float rough);\n';
 export const hoodSky = (at, way) => /* glsl */ `
 vec3 carSky(vec3 r, float rough) {
   vec3 seen = openSky(r, rough);
@@ -111,6 +112,21 @@ vec3 carSky(vec3 r, float rough) {
   // Over the Klang Valley the sky is pale on most days. With the blue one above the yard a silver car would be a blue car
   float pale = dot(seen, vec3(0.3, 0.5, 0.2));
   seen = mix(seen, vec3(pale), 0.5 * smoothstep(0.0, 0.35, (seen.b - seen.r) / (seen.b + 1e-4)));
+  if (straight.y > 0.0) {
+    // The bonnet mirrors the windscreen behind it and not the sky behind that, and so does the lid of the boot with the rear window: dark glass with some sky in it, and black rubber around it
+    vec3 p = ${at}.xyz, d = vec3(straight.x * ${way}.x + straight.z * ${way}.y, straight.y, straight.z * ${way}.x - straight.x * ${way}.y);
+    bool front = d.x < 0.0;
+    vec4 line = front ? uWindows[0] : uWindows[1];
+    vec2 wide = front ? uWide.xy : uWide.zw, l = line.zw - line.xy, h = line.xy - p.xy;
+    float turn = d.x * l.y - d.y * l.x, t = (h.x * l.y - h.y * l.x) / turn, s = (h.x * d.y - h.y * d.x) / turn;
+    if (t > 0.0 && (front ? h.x < 0.0 : h.x > 0.0)) {
+      float e = 0.03 + rough * 0.6, off = abs(p.z + d.z * t) - mix(wide.x, wide.y, clamp(s, 0.0, 1.0)), hides = (1.0 - smoothstep(1.06 - e, 1.06 + e, s)) * (1.0 - smoothstep(-0.4 * e, 0.4 * e, off - 0.05));
+      vec3 n = normalize(vec3(front ? l.y : -l.y, abs(l.x), 0.0)), up = reflect(d, n);
+      float pane = smoothstep(0.02, 0.06 + e * 0.5, s) * (1.0 - smoothstep(0.94 - e * 0.5, 1.0, s)) * (1.0 - smoothstep(-0.06 - 0.3 * e, -0.02, off)), graze = 1.0 - abs(dot(d, n));
+      vec3 glass = openSky(normalize(vec3(up.x * ${way}.x - up.z * ${way}.y, max(up.y, 0.1), up.x * ${way}.y + up.z * ${way}.x)), 0.3) * (0.05 + 0.6 * graze * graze * graze * graze) * pane;
+      seen = mix(seen, mix(glass, vec3(dot(glass, vec3(0.3, 0.5, 0.2))), 0.55) * 0.75 + pale * 0.03, hides);
+    }
+  }
   if (!underHood || uHood.w < 0.0) return seen; // shut, or taken away
   vec2 d = vec2(r.x * ${way}.x + r.z * ${way}.y, r.y), h = uHood.xy - ${at}.xy;
   float z = r.z * ${way}.x - r.x * ${way}.y, turn = d.x * uHood.w - d.y * uHood.z;
@@ -234,7 +250,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
 export const CABIN_VIEW = /* glsl */ `
 // 1 in the cabin, 0 for what is outside of its windows, in front of the dashboard or below the shelf behind the rear bench
 float within(vec3 p) {
-  return p.x < 0.87 && (p.x > -1.2 || p.y > 0.86) && p.y < 1.345 && dot(vec2(-0.5737, 0.8193), p.xy) < 1.66 && dot(vec2(0.618, 0.786), p.xy) < 1.215 && 0.438 * p.y + 0.899 * abs(p.z) < 1.04 ? 1.0 : 0.0;
+  return p.x < 0.87 && (p.x > -1.2 || p.y > 0.86) && p.y < 1.4 && dot(vec2(-0.5737, 0.8193), p.xy) < 1.66 && dot(vec2(0.618, 0.786), p.xy) < 1.215 && 0.438 * p.y + 0.899 * abs(p.z) < 1.04 ? 1.0 : 0.0;
 }
 // How much of the windows a surface mirrors that is not polished. It does not look along one line but into a wide cone around it. For each window that is measured at the place which is nearest to the line, so nothing has a border. sharp: how narrow the cone is.
 float windows(vec3 p, vec3 d, float sharp) {
@@ -299,7 +315,14 @@ vec3 mirrorView(vec3 p, vec3 d, vec3 r, vec2 way, vec3 sun, vec3 warm, vec3 pain
   float lit = max(dot(sun, vec3(-hand * way.y, 0.0, hand * way.x)), 0.0);
   vec3 side = paint / 3.1416 * (uSunPower * lit * 0.8 + mix(uEarthPower, uSkyPower, 0.5)) + air * 0.05;
   side = mix(side, side * 0.35, smoothstep(0.5 - w, 0.5 + w, h.y) * (1.0 - smoothstep(0.53 - w, 0.53 + w, h.y)));
-  side = mix(side, vec3(0.012) + air * 0.12, smoothstep(0.9 - w, 0.9 + w, h.y));
+  if (h.y > 0.9 - w) {
+    // Its window: some of the sky in it, more of it the flatter one looks along it, and behind it the cabin with the windows on the other side
+    vec3 n = vec3(0.0, 0.4, 0.916 * hand), b = reflect(d, n);
+    vec4 cab = cabinSeen(h, d, 0.0);
+    float flat3 = pow(1.0 - abs(dot(d, n)), 4.0);
+    vec3 over = mix(skyLight(normalize(vec3(b.x * way.x - b.z * way.y, max(b.y, 0.05), b.x * way.y + b.z * way.x))), air, flat3);
+    side = mix(side, mix(cab.rgb * warm, mix(seen, over, 0.25), cab.a) * 0.65 + over * (0.11 + 0.6 * flat3), smoothstep(0.9 - w, 0.9 + w, h.y));
+  }
   return mix(seen, side, own);
 }
 `;

@@ -10,7 +10,7 @@ import { first, parts } from './carlook.js';
 
 const shape = movingShape({ id: 'saga' }), { triangles, points } = parts(shape), GLASS = 9;
 const high = { triangles: triangles.filter((t) => t.part !== BONE.driver && t.part !== BONE.wiper && t.part !== BONE.wiper + 1 && t.corners.some(({ at: [x, y] }) => y > 0.86 && x > -1.7 && x < 1.2)) };
-const GRIP = 0x1c1c1e; // the colour of the grips
+const GRIP = 0x1c1c1e, VISOR = 0x303032; // the colours of the grips and of the sun visors
 const inside = high.triangles.filter((t) => t.part === BONE.body && [C.lining, C.hide, C.hard].includes(t.corners[0].kind)), near = (t, x, y, z, far) => t.corners.every(({ at }) => Math.hypot(at[0] - x, at[1] - y, Math.abs(at[2]) - z) < far);
 
 test('from the seats one sees neither paint nor sky beside the windows', () => {
@@ -34,7 +34,7 @@ test('all of it is black, only the cover of the lamp is not', () => {
 
 test('the lining lies close under the roof and does not come through it', () => {
   const roof = { triangles: high.triangles.filter((t) => t.corners[0].kind === K.paint) }, found = [];
-  for (const { at: [x, y, z], kind, hex } of points) if (kind === C.lining && hex !== GRIP && x > -0.88 && x < 0.24 && Math.abs(z) < 0.4) found.push(first(roof, [x, y, z], [0, 1, 0])?.away ?? 0);
+  for (const { at: [x, y, z], kind, hex } of points) if (kind === C.lining && hex !== GRIP && hex !== VISOR && x > -0.88 && x < 0.24 && Math.abs(z) < 0.4) found.push(first(roof, [x, y, z], [0, 1, 0])?.away ?? 0);
   assert.ok(found.length > 200 && Math.min(...found) > 0.005 && Math.max(...found) < 0.032, `${Math.min(...found)} to ${Math.max(...found)}`);
   const room = Math.min(...points.filter((p) => p.part === BONE.driver).map(({ at: [x, y, z] }) => ceiling(x, z) - y));
   assert.ok(room > 0.05, `${room} over the head of the driver`);
@@ -49,7 +49,7 @@ test('visors, lamp and grips hang on the lining: none floats, none goes far into
   assert.ok(!inside.some((t) => t.corners[0].hex === GRIP && near(t, 0.02, 1.3, 0.4, 0.13) && t.a[2] > 0), 'no grip over the door of the driver');
   // The sun visors end right behind the top of the windscreen and hang into it by 3 cm, 37 cm wide each
   for (const s of [-1, 1]) {
-    const all = high.triangles.filter((t) => t.corners[0].kind === C.hide && t.corners.every(({ at: [x, y, z] }) => x > 0.16 && x < 0.37 && y > 1.24 && z * s > 0.03 && z * s < 0.413 && y < ceiling(Math.min(x, 0.3), z) - 0.002)).flatMap((t) => t.corners.map(({ at }) => at)), [z0, z1] = [Math.min, Math.max].map((f) => f(...all.map((p) => p[2] * s)));
+    const all = high.triangles.filter((t) => t.corners[0].hex === VISOR && t.corners.every(({ at: [x, y, z] }) => x > 0.16 && x < 0.37 && y > 1.24 && z * s > 0.03 && z * s < 0.413 && y < ceiling(Math.min(x, 0.3), z) - 0.002)).flatMap((t) => t.corners.map(({ at }) => at)), [z0, z1] = [Math.min, Math.max].map((f) => f(...all.map((p) => p[2] * s)));
     assert.ok(z1 - z0 > 0.36 && z1 - z0 < 0.38 && Math.min(...all.map((p) => p[1])) < 1.27, `${z0} to ${z1}`);
   }
 });

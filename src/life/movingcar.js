@@ -28,13 +28,18 @@ int boneOf() { int i = partOf(); return i < ${BONES} ? i : i < ${LOOSE.crankRigh
 vec2 cranked(vec2 p) { float a = partOf() == ${LOOSE.crankRight} ? uCrank.x : uCrank.y; return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); }
 bool onArm() { return partOf() >= ${LOOSE.crankRight} && distance(aMore.xy, uCrank.zw) < 0.001; } // its knob stands on a place of its own: that is only carried round
 `;
-const MORE = 'varying vec4 vCar, vSkin; varying float vUnder; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js, and how much of the sky the car hides from a place below it
+const MORE = 'varying vec4 vCar, vSkin; varying float vUnder; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js, and how much of the light a place does not get, see below
 // Below the car and on the inner side of its wheels hardly any light comes from the sky. p: a place on the car. uWheels: where the axles are, their radius, and how far out the wheels stand
 const UNDER = /* glsl */ `
 float underCar(vec3 p) {
   float out_ = abs(p.z) - uWheels.w;
   if (partOf() >= ${BONE.wheel} && partOf() < ${BONE.wheel + 4}) return 1.0 - smoothstep(-0.05, 0.01, out_);
   return (1.0 - smoothstep(0.25, 0.33, p.y)) * (1.0 - smoothstep(-0.16, -0.1, out_)) * smoothstep(-0.86, -0.76, p.x - uWheels.y) * (1.0 - smoothstep(0.45, 0.53, p.x - uWheels.x));
+}
+// 1 for somebody who looks in from outside, 0 for one who sits in the car. Out there the eye is used to the daylight, and so is a camera: behind the glass the cabin is far darker then than on a photo that was taken in it
+float fromOutside() {
+  vec3 eye = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);
+  return smoothstep(0.0, 0.25, max(max(eye.x - 0.75, -1.35 - eye.x), max(eye.y - 1.4, abs(eye.z) - 0.68)));
 }
 `;
 const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, C.flesh, C.linen, C.lining, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
@@ -79,16 +84,16 @@ export class MovingCar {
     this.bones = new Float32Array(BONES * 16);
     this.apart = new Float32Array(ALL * 4); // see apart.js
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 } };
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 }, uWindows: { value: joints.windows.map((w) => new THREE.Vector4(...w)) }, uWide: { value: new THREE.Vector4(...joints.windows.flatMap((w) => w.slice(4))) } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
       uniforms, vertexTop: `${TOP}${CARRIES}${CLOTH_TOP}${MORE} uniform vec4 uCar, uTint, uWheels;${UNDER}`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
       vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
-        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; vUnder = 0.9 * (1.0 - uBare) * underCar(transformed); ${cabinVertex(AJAR, OPEN)} ${SHOWN} ${PLACE} ${HIDDEN}`,
+        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; vUnder = 0.9 * (1.0 - uBare) * underCar(transformed); if (inner(int(aInfo.x + 0.5))) vUnder = 0.72 * (1.0 - ${OPEN}) * fromOutside(); ${cabinVertex(AJAR, OPEN)} ${SHOWN} ${PLACE} ${HIDDEN}`,
       top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace(CAR_SKY, CAR_FIELD).replace('vec3 carSky(', 'vec3 openSky(').replace('vec3 lampInside(', 'vec3 otherLamp(') + LAMP_TOP + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${OUTSIDE_TOP}${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)') + `{ int k = int(vInfo.x + 0.5); ${outsidePaint('vSkin.xyz')} }`,
-      light: (plain ? '' : 'sunIs = uSun;\n') + 'skyLeft *= 1.0 - vUnder;\n' + cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, dull)') + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
+      light: (plain ? '' : 'sunIs = uSun;\n') + 'if (!cabin) skyLeft *= 1.0 - vUnder;\n' + cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, dull)') + 'if (cabin) { float left = 1.0 - vUnder * (1.0 - uNight); diffuseColor.rgb *= left; glow *= left; }\n' + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
     });
     paint.shadowSide = THREE.DoubleSide; // with the back sides alone light gets through where two parts touch: a bright line in the fold of a seat
     // First the panes that are seen from inside, on the far side of the car, then the near ones. In one go it would be chance which one covers the other, and they would show stripes

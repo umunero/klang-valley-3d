@@ -383,6 +383,14 @@ export function movingShape({ id, dressed = true }) {
   const [foot, top] = [rows[parts.foot][0], rows[parts.top][0]];
   joints.screen = unit([top[1] - foot[1], foot[0] - top[0], 0]).slice(0, 2); // which way the windscreen looks
   joints.glass = panes.map((pts, i) => glide(i, pts));
+  // Both end windows, which the bonnet and the lid of the boot mirror: where their lower and their upper edge is in the middle of the car (x, y, x, y), and how far to the side they reach there
+  joints.windows = [1, -1].map((s) => {
+    const pts = notes.list.flatMap((f) => (f.mat === GLASS && unit(spread(f.pts))[0] * s > 0.25 ? f.pts : [])).sort((a, b) => a[1] - b[1]);
+    if (!pts.length) return [s * 9, 0, s * 9, 0, 0, 0];
+    const near = pts.filter((p) => Math.abs(p[2]) < 0.25), [low, high] = [near[0] ?? pts[0], near.at(-1) ?? pts.at(-1)], tall = high[1] - low[1];
+    const wide = (from, to) => Math.max(...pts.filter((p) => p[1] >= low[1] + tall * from - 0.05 && p[1] <= low[1] + tall * to + 0.05).map((p) => Math.abs(p[2])));
+    return [low[0], low[1], high[0], high[1], wide(0, 0), wide(1, 1)];
+  });
 
   // ---- what one sees when something is open ----
 

@@ -164,7 +164,7 @@ ${fine ? '  high = skin.y;\n' : ''}  float facingUs = clamp(-dot(dir, wn), 0.0, 
   float edge = pow(1.0 - facingUs, ${fine ? '3.5' : '4.0'});
   vec3 r = reflect(dir, wn);
   float hit = max(dot(r, uSun), 0.0);
-  ${fine ? 'float bend = length(fwidth(wn));\n  thin = smoothstep(0.3, 0.9, bend);\n  vec3 whole = uSunPower * sunLeft, sun = whole * (1.0 - 0.9 * thin);' : 'vec3 sun = uSunPower * sunLeft;'}
+  ${fine ? 'if (wn.y > 0.6 && !underHood) straight = r;\n  float bend = length(fwidth(wn));\n  thin = smoothstep(0.3, 0.9, bend);\n  vec3 whole = uSunPower * sunLeft, sun = whole * (1.0 - 0.9 * thin);' : 'vec3 sun = uSunPower * sunLeft;'}
   if (flake > 0.001) {
     // Metal flakes in the paint: they mirror all around in the colour of the car, bright where one looks straight at them and dark towards the edges.
     vec3 all = ${fine ? 'carSky(normalize(r + wn * 0.25), 0.4) * 0.82' : 'carSky(normalize(r + wn * 0.35), 0.6) * (0.4 + 1.1 * facingUs * facingUs)'};
