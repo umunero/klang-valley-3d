@@ -125,7 +125,7 @@ function facesAt(x, z, far = 70) {
     for (const { at, idx, o } of near.get(p)) {
       for (let k = 0; k < idx.length; k += 3) {
         const c = [0, 1, 2].flatMap((q) => [at[idx[k + q] * 3] + o.x, at[idx[k + q] * 3 + 1] + o.y, at[idx[k + q] * 3 + 2] + o.z]);
-        if (Math.abs(c[0] - x) < far && Math.abs(c[2] - z) < far) list.push(c);
+        if ([0, 3, 6].some((q) => Math.abs(c[q] - x) < far && Math.abs(c[q + 2] - z) < far)) list.push(c);
       }
     }
   }
@@ -184,7 +184,7 @@ test('in a cutting the floor has no gap between two tracks, and every wall is cl
     for (let i = 0; i < t.x.length - 1; i++) {
       if (!tracks.walled(t, i)) continue;
       const list = facesAt(t.x[i], t.z[i], 14), where = `${network.lines[t.l].id} at ${Math.round(t.x[i])}, ${Math.round(t.z[i])}`, nb = t.nb[i];
-      if (nb && Math.abs(nb) < 12 && Math.sign(nb) === Math.sign(t.nb[i + 1])) {
+      if (nb && Math.sign(nb) === Math.sign(t.nb[i + 1]) && !tracks.wallAt(t, i, Math.sign(nb))) { // behind a wall the ground is whole
         floors++;
         const long = t.s[i + 1] - t.s[i];
         for (const u of [0.05 * long, 0.5 * long]) {
@@ -193,7 +193,7 @@ test('in a cutting the floor has no gap between two tracks, and every wall is cl
         }
       }
       for (const s of [-1, 1]) {
-        const has = (q) => tracks.walled(t, q) && !(Math.abs(t.nb[q]) < 7 && t.nb[q] && t.nb[q + 1] && Math.sign(t.nb[q]) === s && Math.sign(t.nb[q + 1]) === s);
+        const has = (q) => tracks.wallAt(t, q, s) === 2;
         for (const [q, k, way] of [[i - 1, i, 1], [i + 1, i + 1, -1]]) {
           if (!has(i) || q < 0 || q > t.x.length - 2 || has(q) || Math.max(t.kind[q], t.kind[q + 1]) === 2 || t.part[q]) continue; // there a wall stands across
           ends++;

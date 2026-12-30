@@ -534,8 +534,8 @@ async function fillCity(game, { shop, files, lines, from, back, share }) {
   for (const wait of waits) wait.catch(() => {}); // seen below
   const parts = {
     tracks: async () => {
-      const tracks = new Tracks(network, world, quality, surfaces.tracks);
-      await rest();
+      const tracks = new Tracks(network, world, quality, surfaces.tracks, true);
+      for (const _ of tracks.plan(network)) await rest();
       dig(network.paths, world.terrain, tracks.cuts);
       return tracks;
     },

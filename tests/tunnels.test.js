@@ -77,12 +77,12 @@ test('no tunnel stands in another one', () => {
 test('trains can climb the new stretches, and nobody feels a kink', () => {
   for (const { line, d, points } of BENDS) {
     const path = network.lines.find((l) => l.id === line).paths[d], at = ([x, z]) => path.s.reduce((b, s, i) => (Math.hypot(path.x[i] - x, path.z[i] - z) < Math.hypot(path.x[b] - x, path.z[b] - z) ? i : b), 0);
-    let was = null, way = null;
+    let was = null, way = null; // the direction is looked at only where a track was moved to the side: other entries change nothing but heights, also where the track of the map bends
     for (let s = path.s[at(points[0])] - 10; s < path.s[at(points.at(-1))] + 10; s += 10) {
       const [x, y, z] = path.at(s, []), [x1, y1, z1] = path.at(s + 10, []), slope = (y1 - y) / 10, turn = Math.atan2(z1 - z, x1 - x), where = `${line} ${d}, ${x.toFixed(0)}, ${z.toFixed(0)}`;
       assert.ok(Math.abs(slope) < 0.05, `${where}: ${(slope * 100).toFixed(1)} %`);
       if (was !== null) assert.ok(Math.abs(slope - was) < 0.015, `${where}: a kink of ${((slope - was) * 100).toFixed(1)} %`);
-      if (way !== null) assert.ok(Math.abs(Math.atan2(Math.sin(turn - way), Math.cos(turn - way))) < 0.1, `${where}: a bend of ${(turn - way).toFixed(3)}`);
+      if (way !== null && points.some((q) => q[3])) assert.ok(Math.abs(Math.atan2(Math.sin(turn - way), Math.cos(turn - way))) < 0.1, `${where}: a bend of ${(turn - way).toFixed(3)}`);
       [was, way] = [slope, turn];
     }
   }
