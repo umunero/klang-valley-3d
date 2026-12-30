@@ -124,19 +124,23 @@ export class Shape {
 }
 
 // Where two tunnels begin beside each other, their mouths stand in one line, half way between the places where each would begin. A roof that goes on there moves with them.
-function sideBySide(lines) {
-  const mouths = lines.flatMap((line) => line.tunnels.flatMap((way) => [0, 1].filter((end) => way[end] > 1 && way[end] < line.s.at(-1) - 1).map((end) => {
+// And so do the ends of roofs.
+function sideBySide(lines, part = 'tunnels') {
+  const same = (a, b) => Math.abs(a - b) < 0.01, isMouth = (line, s) => part !== 'tunnels' && line.tunnels.some((way) => same(way[0], s) || same(way[1], s));
+  const mouths = lines.flatMap((line) => line[part].flatMap((way) => [0, 1].filter((end) => way[end] > 1 && way[end] < line.s.at(-1) - 1 && !isMouth(line, way[end])).map((end) => {
     const s = way[end], i = line.s.findIndex((v) => v >= s), f = (s - line.s[i - 1]) / (line.s[i] - line.s[i - 1]), k = end ? -1 : 1; // k: which way it goes in
-    return { line, way, end, x: line.x[i - 1] + (line.x[i] - line.x[i - 1]) * f, z: line.z[i - 1] + (line.z[i] - line.z[i - 1]) * f, y: line.y[i], dx: line.dx[i] * k, dz: line.dz[i] * k, k, move: 0 };
+    const [x, z, y, dx, dz] = ['x', 'z', 'y', 'dx', 'dz'].map((key) => line[key][i - 1] + (line[key][i] - line[key][i - 1]) * f);
+    return { line, way, end, x, z, y, dx: dx * k, dz: dz * k, k, move: 0 };
   })));
   for (const m of mouths) for (const o of mouths) {
     const x = o.x - m.x, z = o.z - m.z, u = x * m.dx + z * m.dz;
     if (o.line !== m.line && Math.abs(u) < 12 && Math.abs(z * m.dx - x * m.dz) < 7 && Math.abs(o.y - m.y) < 2 && o.dx * m.dx + o.dz * m.dz > 0.9) m.move = (u / 2) * m.k;
   }
   for (const { line, way, end, move } of mouths) {
-    for (const roof of line.roofs) for (const e of [0, 1]) if (Math.abs(roof[e] - way[end]) < 0.01) roof[e] += move;
+    for (const roof of part === 'tunnels' ? line.roofs : []) for (const e of [0, 1]) if (same(roof[e], way[end])) roof[e] += move;
     way[end] += move;
   }
+  if (part === 'tunnels') sideBySide(lines, 'roofs');
 }
 
 // Does a track run straight from one point to another, and the one beside it, too? off: so many metres beside the line are still straight.
@@ -278,11 +282,14 @@ export class Tracks {
     for (const t of this.tracks) {
       if (t.l === this.beam) continue;
       const last = t.s.length - 1, walled = (i) => i < 0 || i === last || Math.max(t.kind[i], t.kind[i + 1]) === 2 || t.part[i] === STREET; // a wall stands across there
+      const ramp = (i) => t.part[i] === STREET && !!this.roofAt(t, i).roof;
       let from = 0, wide = 0, side = 0;
       for (let i = 0; i <= last; i++) {
         const w = i < last ? this.gapAt(t, i) : 0, k = w && twin(t, i)[2];
         if (wide && (w !== wide || k !== side || !straight(t, from, i + 1, wide > OUT ? 0.25 : 0.06))) { // the wall of a cutting is 0.9 m thick, others less
-          cut(rails, t, from, i, side, wide, [from - 1, i].map((q) => (walled(q) ? 0.2 : 0.05)));
+          // Where a roof only just comes out of the ground, that goes on for a bit.
+          const more = (q) => (!walled(q) || ramp(q) ? 0.05 : ramp(from) ? -0.5 : 0.2);
+          cut(rails, t, from, i, side, wide, [more(from - 1), more(i)]);
           wide = 0;
         }
         if (w && !wide) [from, wide, side] = [i, w, k];
@@ -608,9 +615,9 @@ export class Tracks {
 
   // A wall across the cutting that looks at the trains that come in. k: the point where it stands. into: 1 if they go in along the track, -1 against it. ring: the opening in it,
   // as [v, y] from its foot on the right over its top to its foot on the left. wide: how far to the sides it reaches. least: so high over the rails its top is at least. flat: only
-  // up to there, below a roof. from, to: its front and its back, in metres further in.
-  across(g, t, k, into, ring, land, walls, { wide = WALL[1], least = 0, flat = 0, from = 0, to = 0.5 }) {
-    const nb = Math.abs(t.nb[k]) < 7 ? t.nb[k] : 0, [L, R] = [-1, 1].map((s) => s * (Math.sign(nb) === s ? Math.abs(nb) / 2 : wide)); // beside another track it ends in the middle
+  // up to there, below a roof. from, to: its front and its back, in metres further in. back: how high over the rails its back begins, where that is not in the ground.
+  across(g, t, k, into, ring, land, walls, { wide = WALL[1], least = 0, flat = 0, from = 0, to = 0.5, back = null }) {
+    const nb = Math.abs(t.nb[k]) < 7 ? t.nb[k] : 0, [L, R] = [-1, 1].map((s) => s * (Math.sign(nb) === s ? Math.abs(nb) / 2 + 0.05 : wide)); // beside another track it ends in the middle
     const over = (v, y) => land(k, v, y)[1] - t.y[k]; // so far over the rails is what lies y metres over the ground
     const l = flat || Math.max(over(L, BANK), least), r = flat || Math.max(over(R, BANK), least), top = (v) => l + ((r - l) * (v - L)) / (R - L);
     const { s0, s1 } = g;
@@ -630,7 +637,7 @@ export class Tracks {
       if (y0 + y1 > 3.9) strip(v0, y0, top(v0), v1, y1, top(v1));
       else strip(v0, DECK, y0, v1, DECK, y1);
     }
-    const a = Math.min(...sides), b = Math.max(...sides), low = (v) => over(v, -0.4);
+    const a = Math.min(...sides), b = Math.max(...sides), low = (v) => over(v, -0.4), behind = (v) => back ?? low(v);
     strip(L, DECK, top(L), a, DECK, top(a));
     strip(b, DECK, top(b), R, DECK, top(R));
     [g.s0, g.s1] = [from, to];
@@ -647,12 +654,13 @@ export class Tracks {
     const foot = ring[1][1];
     if (from < 0) face(p(from, a, foot), p(0, a, foot), p(0, b, foot), p(from, b, foot), C.slab);
     face(p(from, L, l), p(from, R, r), p(to, R, r), p(to, L, l), C.side);
-    face(p(to, R, low(R)), p(to, L, low(L)), p(to, L, l), p(to, R, r), C.wall);
-    face(p(to, L, low(L)), p(from, L, low(L)), p(from, L, l), p(to, L, l), C.wall);
-    face(p(from, R, low(R)), p(to, R, low(R)), p(to, R, r), p(from, R, r), C.wall);
+    face(p(to, R, behind(R)), p(to, L, behind(L)), p(to, L, l), p(to, R, r), C.wall);
+    // Its ends. Beside another track it goes on there.
+    if (Math.sign(nb) !== -1) face(p(to, L, low(L)), p(from, L, low(L)), p(from, L, l), p(to, L, l), C.wall);
+    if (Math.sign(nb) !== 1) face(p(from, R, low(R)), p(to, R, low(R)), p(to, R, r), p(from, R, r), C.wall);
     [g.s0, g.s1] = [s0, s1];
     const x = land(k, L, 0), z = land(k, R, 0);
-    walls.push(x[0], x[2], z[0], z[2], Math.min(x[1], z[1]) - 1, Math.max(x[1], z[1]) + 1.1);
+    walls.push(x[0], x[2], z[0], z[2], Math.min(x[1], z[1]) - 1, Math.max(x[1] + 1.1, z[1] + 1.1, t.y[k] + l, t.y[k] + r)); // it may stand on a roof
   }
 
   // The slab of a roof at a point: how high over the rails its underside and its top are. A street stays where it is: the slab is thinner where little room is left.
@@ -671,24 +679,23 @@ export class Tracks {
   // ground and the street lie on it as everywhere. Only where the rails are too high for that, it stands out of the ground, with low walls along its edges.
   box(g, t, i, at, land, band, walls) {
     const j = i + 1, side = twin(t, i)[2], roof = this.roofAt(t, i), slabs = [i, j].map((k) => this.slab(t, k, roof)), of = (k) => slabs[k - i];
-    const edge = (k, s, v) => (side === s ? t.nb[k] / 2 : s * v);
+    const edge = (k, s, v, more = 0) => (side === s ? t.nb[k] / 2 + s * more : s * v);
     // On the side s, from a to b: upwards or outwards it looks at the track, else away from it.
     const strip = (s, a, b, color) => (s > 0 ? band(g, i, a(i), b(i), a(j), b(j), color) : band(g, i, b(i), a(i), b(j), a(j), color));
-    for (const s of [-1, 1]) {
-      const v = (k) => edge(k, s, WALL[0]);
-      if (side !== s) strip(s, (k) => at(k, v(k), DECK), (k) => at(k, v(k), of(k).under), C.shade);
-      else strip(s, (k) => at(k, v(k), of(k).top - 0.03), (k) => at(k, v(k), of(k).under), C.slab); // the slab over the other track may lie a little higher
-    }
-    const across = (y, v, color, k = 1) => band(g, i, ...[i, j].flatMap((q) => [-k, k].map((s) => at(q, edge(q, s, v), of(q)[y]))), color); // k: 1 it looks up, -1 down
-    across('under', WALL[0], C.slab, -1);
+    for (const s of [-1, 1]) if (side !== s) strip(s, (k) => at(k, edge(k, s, WALL[0]), DECK), (k) => at(k, edge(k, s, WALL[0]), of(k).under), C.shade);
+    const across = (y, v, color, k = 1, more = 0, up = 0) => band(g, i, ...[i, j].flatMap((q) => [-k, k].map((s) => at(q, edge(q, s, v, more), of(q)[y] + up))), color); // k: 1 it looks up, -1 down
+    // The slab over the other track lies up to 4 cm higher or lower: the undersides reach over each other. An edge between them would shine through the ground, which is
+    // drawn up to 0.2 m farther away than it is, see uPush in src/world/materials.js.
+    across('under', WALL[0], C.slab, -1, 0.05);
+    across('top', WALL[0], C.slab, -1, 0.05, -0.06); // unseen, for the shadow: that of the underside begins a bit below it, and the sun would shine on the top of the walls
     if (roof.roof) {
-      across('top', OUT, C.path);
+      across('top', OUT, C.path, 1, 0, -0.04); // the way on it has paving of its own, see `links` in shared/stations.js
       for (const s of [-1, 1]) if (side !== s) this.rim(g, t, i, s, roof, of, at, land, strip, walls);
     }
     for (const [k, q, into] of [[i, i - 1, 1], [j, j, -1]]) {
       if (q < 0 || q > t.s.length - 2 || t.part[q] === STREET || Math.max(t.kind[q], t.kind[q + 1]) === 2) continue; // another roof goes on there, or a tunnel
       const [L, R] = [-1, 1].map((s) => edge(k, s, WALL[0])), { under, top } = of(k), ring = [[R, DECK], [R, under], [L, under], [L, DECK]];
-      this.across(g, t, k, into, ring, land, walls, t.part[q] === SUNKEN ? { wide: WALL[0], from: -0.13, to: 0.13 } : { least: roof.roof ? top + RIM : 0 }); // in line with the wall of the station
+      this.across(g, t, k, into, ring, land, walls, t.part[q] === SUNKEN ? { wide: WALL[0], from: -0.13, to: 0.13 } : roof.roof ? { least: top + RIM, from: -0.02, back: top - 0.05 } : {}); // in line with the wall of the station
     }
   }
 

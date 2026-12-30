@@ -9,6 +9,14 @@ export const COVERS = [
   { name: 'Hang Tuah', from: [-681.3, 1938.6], to: [-655, 1958.6] }, // both sides of Jalan Hang Tuah, and the paths beside them
   { name: 'Sri Rampai, Jalan 1/27A', from: [2844.4, -4614.4], to: [2837, -4647.2] }, // a loop: it leads over the tracks twice
   { name: 'Sri Rampai, the mouth of the tunnel', from: [2893.5, -4386], to: [2890.5, -4401.5] },
+  // Pasar Seni, beside the river: a path of the map runs right over the tracks up to a place where a footbridge over the river and three stairs meet. So the tunnel goes
+  // on below it, and its roof comes out of the ground as a ramp. The ways on it are in shared/stations.js. No photo of it is known: this follows from the map.
+  { name: 'Pasar Seni', from: [-1840, 1360], to: [-1843.74, 1378.6] },
+  {
+    name: 'Pasar Seni, the ramp', from: [-1843.74, 1378.6], to: [-1848.71, 1410.4],
+    roof: [[-1843.74, 1378.6, 36.92], [-1845.15, 1386, 37.38], [-1846.57, 1394, 37.87], [-1847.8, 1402, 38.36], [-1848.33, 1406.9, 38.66], [-1848.71, 1410.4, 38.66]],
+    doors: [[-1853.1, 1407.9, 1.1], [-1843.89, 1408.9, 1.1]],
+  },
 ];
 
 // How high the top of a roof is at a place, along the line between its places.

@@ -5,7 +5,7 @@
 // hide: buildings and canopies of the map that the file builds itself, as circles [x, z, radius] around their corners' middle.
 // cut: steps of the map that are really below ground, or part of a station: gone when both ends lie in the circle.
 // links: raised footways that the map lacks. Each joins points [x, z, metres above the ground]; `wide(line, metres)` gives one a width. `stairs(line)` makes a flight of steps, `own(line)` leaves its look to the file of the station.
-// drop: raised footways and steps of the map that do not exist or are made new in `links`: [x, z, x, z] are the first two points.
+// drop: footways and steps of the map, raised or on the ground, that do not exist or are made new in `links`: [x, z, x, z] are the first two points.
 // move: puts a point of a footpath somewhere else, so that it goes around an entrance: [x, z] becomes [x, z]. A third
 // number is the new height of a raised one, in metres above the ground.
 // oneway: roads for cars that are one-way in reality, each as [x, z, x, z]: its first two points the way the cars drive.
@@ -262,6 +262,33 @@ export const SITES = [
       [-1959.9, 1755, -1958.5, 1771, 1.6, 0, 46.6], [-1945.3, 1754, -1944.1, 1770, 1.6, 0, 46.6], [-1932, 1752.6, -1930.7, 1769, 1.6, 0, 46.6], // three stairs to the street
     ],
     hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3], [-1760, 1701.6, 3], [-1788.5, 1700, 3]],
+    // Beside the river, 300 m north of the LRT station, a path runs right over the tracks up to a place where the footbridge to Dayabumi and three stairs meet
+    // (OpenStreetMap, 30 December 2026). The map says nothing of heights: here all of it lay on the ground, across the cutting before the tunnel. Now the path leads up on
+    // the roof of the tunnel, see "Pasar Seni" in shared/overtracks.js, to a level place 38.66 m above the sea. That is as low as trains allow. The stairs stand beside
+    // the tunnel, up to 4.4 m from where the map has them, because it is as wide as the path and the stairs together.
+    drop: [
+      [-1854.1, 1408.2, -1851, 1408.4], [-1849.5, 1408.5, -1845.6, 1403.4], [-1850.9, 1405.5, -1849.5, 1408.5], [-1841.6, 1410.8, -1841.8, 1408.6], // to that place, from
+      [-1852.6, 1401.6, -1850.9, 1405.5], [-1845.6, 1403.4, -1844.1, 1395.7], [-1841.8, 1420.3, -1841.6, 1410.8], // the stairs in the west, in the east and in the south
+    ],
+    move: [
+      // The bridge is as high as that place, so the paths on both banks lead below it, as on the map. At its west end a ramp and stairs lead down to the square of
+      // Dayabumi: that may be as high as the bridge in reality, here it is as low as the land around it.
+      [[-1854.1, 1408.2], [-1855.06, 1407.69, 2.94]], [[-1867.1, 1407.2], [-1867.1, 1407.2, 3.5]], [[-1880, 1406.2], [-1880, 1406.2, 3.66]],
+      [[-1892.9, 1405.2], [-1892.9, 1405.2, 3.12]], [[-1904.8, 1402.9], [-1904.8, 1402.9, 2.62]], [[-1907.9, 1402.2], [-1907.9, 1402.2, 2.27]],
+      [[-1904.9, 1403.7], [-1904.95, 1404.1, 2.64]], [[-1905.6, 1408.5], [-1905.6, 1408.5, 0.69]], [[-1902.7, 1408.9], [-1902.7, 1408.9, 0.81]],
+      [[-1849.5, 1408.5], [-1843.74, 1378.6]], [[-1848.4, 1402], [-1842.83, 1374]], // the path: only up to where the roof comes out of the ground
+      [[-1852.6, 1401.6], [-1853.97, 1398.57]], [[-1844.1, 1395.7], [-1840.8, 1399.6]], [[-1840, 1376.7], [-1836.95, 1378.28]], [[-1841.8, 1420.3], [-1841.8, 1416.4]], // to the stairs
+      [[-1854.5, 1401.1], [-1856.96, 1399.53]], [[-1854.9, 1411.3], [-1858.07, 1410.52]], // the one along the river, around the stairs
+      [[-1855, 1418.1], [-1855.77, 1417.83]], [[-1855.3, 1426], [-1855.73, 1426.24]], [[-1854.6, 1432.8], [-1855.24, 1433.51]], // and beside the wall of the cutting, not on it
+    ],
+    links: [
+      own(wide([[-1843.74, 1378.6, 0], [-1845.15, 1386, 0.69], [-1846.57, 1394, 1.43], [-1847.8, 1402, 2.16], [-1848.33, 1406.9, 2.59], [-1848.49, 1408.4, 2.64], [-1848.71, 1410.4, 2.69]], 9.4)), // the roof
+      own(wide([[-1853.13, 1407.9, 2.85], [-1848.49, 1408.4, 2.64], [-1843.86, 1408.9, 2.44]], 0.6)), // across it, for the guide
+      wide([[-1855.06, 1407.69, 2.94], [-1853.13, 1407.9, 2.85]], 2.2), wide([[-1843.86, 1408.9, 2.44], [-1841.93, 1409.11, 2.44]], 2.2), // on to it, from both sides
+      stairs([[-1853.97, 1398.57, 0], [-1854.69, 1404.29, 2.84]]), [[-1854.69, 1404.29, 2.84], [-1855.06, 1407.69, 2.94]], // in the west
+      stairs([[-1840.8, 1399.6, 0], [-1841.39, 1404.11, 2.2]]), [[-1841.39, 1404.11, 2.2], [-1841.93, 1409.11, 2.44]], // in the east
+      stairs([[-1841.8, 1416.4, 0], [-1841.7, 1410.9, 2.44]]), [[-1841.7, 1410.9, 2.44], [-1841.93, 1409.11, 2.44]], // in the south
+    ],
   },
   {
     id: 'merdeka', codes: ['KG17', 'AG8', 'SP8'],
@@ -591,7 +618,7 @@ export function mend(tile, sites = SITES) {
     }
     for (const [ax, az, bx, bz] of site.drop?.filter(([x, z]) => near([x, z])) ?? []) {
       const at = (e, i, x, z) => Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < 0.12;
-      tile.roads = tile.roads.filter((e) => !(e.lift && at(e, 0, ax, az) && at(e, 1, bx, bz)));
+      tile.roads = tile.roads.filter((e) => !((e.lift || e.cls > ROAD.service) && at(e, 0, ax, az) && at(e, 1, bx, bz)));
     }
     for (const [from, to] of site.move?.filter(([p]) => near(p)) ?? []) {
       for (const { cls, pts, n, lift } of tile.roads) {
