@@ -158,7 +158,7 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   roof({ out, BONE });
   out.part(BONE.body);
   mirror(pen, [eye.x, eye.y, eye.z]);
-  doorMirrors({ out, BONE });
+  doorMirrors({ out, joints, eye, BONE });
   wipers({ out, joints, BONE });
   cranks({ out, joints, wall, BONE, LOOSE });
   out.dim = light;

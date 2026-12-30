@@ -14,8 +14,8 @@ import { SAGA_PARTS } from './sagaparts.js';
 const OWN = { saga: SAGA_PARTS }; // cars that have a cabin, an engine and a boot of their own. All others share the simple ones below
 
 // The parts by their numbers. Doors and windows: front right, front left, rear right, rear left. Wheels in the same order.
-export const BONE = { body: 0, wheel: 1, steering: 5, driver: 6, door: 7, glass: 11, bonnet: 15, lid: 16, wiper: 17, flap: 19, prop: 20, mirror: 21 };
-export const BONES = 23;
+export const BONE = { body: 0, wheel: 1, steering: 5, driver: 6, door: 7, glass: 11, bonnet: 15, lid: 16, wiper: 17, flap: 19, prop: 20, mirror: 21, blade: 23 }; // blade: those of the wipers, only where they turn on their arms
+export const BONES = 25;
 // What does not move on its own but can be taken out, for the page that takes a car apart, see apart.js: it has a number too, and stands with the body.
 export const LOOSE = Object.fromEntries(['block', 'head', 'cover', 'belt', 'timing', 'mount', 'exhaust', 'intake', 'pan', 'paper', 'lid', 'duct', 'ignition', 'gearbox', 'dynamo', 'radiator', 'fan', 'hoses', 'battery', 'tank', 'brake', 'steering',
   'seatRight', 'seatLeft', 'bench', 'dash', 'console', 'windscreen', 'rearWindow', 'lamps', 'tailLamps', 'pistons', 'camshaft', 'clutch', 'boot', 'strap', 'crankRight', 'crankLeft'].map((name, i) => [name, BONES + i]));

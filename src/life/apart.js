@@ -8,7 +8,7 @@
 import { ALL, BONE, LOOSE } from './carparts.js';
 import { KNOWN } from './carshapes.js';
 
-const { body, wheel, steering, driver, door, glass, bonnet, lid, wiper, flap, prop, mirror } = BONE, L = LOOSE;
+const { body, wheel, steering, driver, door, glass, bonnet, lid, wiper, blade, flap, prop, mirror } = BONE, L = LOOSE;
 
 // parts: those on the right side or in the middle, left: those on the left, which go the other way. way: metres to the front, up and to the right. from, to: when it goes, of the whole way from 0 to 1.
 const item = (name, parts, way, from = 0, to = 1, left = []) => ({ name, parts, left, way, from, to });
@@ -60,7 +60,7 @@ const SAGA = [
   item('Rear window', [L.rearWindow], [-0.26, UP + 0.4, 0], 0.05, 1),
   item('Front lamps', [L.lamps], [0.3, UP, 0], 0.15, 1),
   item('Tail lamps', [L.tailLamps], [-0.3, UP, 0], 0.15, 1),
-  item('Wipers', [wiper, wiper + 1], [0.36, UP + 0.24, 0], 0.05, 1),
+  item('Wipers', [wiper, wiper + 1, blade, blade + 1], [0.36, UP + 0.24, 0], 0.05, 1),
   item('Petrol flap', [flap], [0, UP, 0.24], 0.15, 1),
   item('Front seats', [L.seatRight], [0, 0, 0.06], 0.5, 1, [L.seatLeft]),
   item('Back seat', [L.bench], [-0.3, 0, 0], 0.5, 1),
