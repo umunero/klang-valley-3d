@@ -68,9 +68,9 @@ All of it is in `src/world/roads.js`, if nothing else is said.
 
 ## Checked
 
-- `tests/road-rails.test.js`: the 21 places, walking and at full speed, and nine others; every way on to those roads and every way from road to road there; and made-up roads: a footpath beside a road and beside a junction, higher and lower and
+- `tests/road-rails.test.js`: the 21 places (20 since the evening of 30 December: the junction near Taman Equine at -4059, 18243 lies on the ground now, see [tunnels.md](tunnels.md#roads-and-stairs-in-the-way-of-a-train)), walking and at full speed, and nine others; every way on to those roads and every way from road to road there; and made-up roads: a footpath beside a road and beside a junction, higher and lower and
   at all distances; two roads that part, level, up and down; a path and stairs at the end and at the side of a road, at many angles; a road with a roof, one that goes on as a narrower one, two side by side on a slope, and the foot of a ramp.
   Most of it also as weak devices see it, and with a look into the ends of the rails. With the code of before nine of the ten tests fail; the tenth asks whether the ways on to the roads are open.
 - Joined with `main`: all 3,073 tests, the build, and `npm run check:stations`, 175 stations: nothing new. The walks over the whole map were done again after that.
-- 21 views before and after, by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/road-rails-town.json --out=check-results/road-rails.jpg`, with `--hour=23` or `--level=lowest`.
+- 21 views before and after (20 are left, for the same reason), by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/road-rails-town.json --out=check-results/road-rails.jpg`, with `--hour=23` or `--level=lowest`.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.

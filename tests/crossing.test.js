@@ -8,6 +8,7 @@ import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
+import { LOOKS } from '../src/transit/cars.js';
 import { Network } from '../src/transit/network.js';
 import { Tracks } from '../src/transit/track.js';
 import { readTile } from '../src/world/make.js';
@@ -196,8 +197,25 @@ test('in a tunnel, and in the wide hall where a train changes the track, there i
   assert.deepEqual(holes, []);
 });
 
-test('no column stands on the rails, also not of another bridge', async () => {
+test('where the wall of a cutting goes on as the low wall of an open track, nobody looks below the ground between the two', () => {
+  const holes = [];
+  let ends = 0;
+  for (const t of laid) for (let k = 1; k < t.x.length - 1; k++) for (const side of [-1, 1]) {
+    if (tracks.wallAt(t, k - 1, side) + tracks.wallAt(t, k, side) !== 3) continue;
+    ends++;
+    const v = 2.47 * side, closed = cut([t.x[k] - t.dz[k] * v, t.y[k], t.z[k] + t.dx[k] * v], t.dx[k], t.dz[k], 0.3).filter(([a, , b]) => Math.abs(a) < 0.02 && Math.abs(b) < 0.02).flatMap(([, y, , z]) => [y, z]);
+    if (!(Math.min(...closed) < -0.3 && Math.max(...closed) > 0.7)) holes.push(`${network.lines[t.l].id} ${t.d} at ${where([t.x[k], 0, t.z[k]])}`);
+  }
+  assert.ok(ends > 200, `only ${ends} such ends`);
+  assert.deepEqual(holes, []);
+});
+
+test('no column stands on the rails, also not of another bridge, and no beam on top of one hangs too low over them', async () => {
   const files = new Set(grid.files), tiles = new Set(trains.flatMap(({ path }) => Array.from(path.x, (x, i) => `${Math.floor(x / 1000)},${Math.floor(path.z[i] / 1000)}`))), found = [];
+  const on = ([t, n], x, z) => { // how far a place is from the middle of a track, and how high the rails are there
+    const dx = t.x[n] - t.x[n - 1], dz = t.z[n] - t.z[n - 1], f = Math.max(0, Math.min(1, ((x - t.x[n - 1]) * dx + (z - t.z[n - 1]) * dz) / (dx * dx + dz * dz)));
+    return [Math.hypot(t.x[n - 1] + dx * f - x, t.z[n - 1] + dz * f - z), t.y[n - 1] + (t.y[n] - t.y[n - 1]) * f];
+  };
   let looked = 0, odd = 0;
   for (const [tx, tz] of [...tiles].map((t) => t.split(',').map(Number))) {
     const tile = await readTile({ packed: takeTile(data(`t/${fileOf(tx, tz, files)}.bin`), tx, tz), tx, tz }, terrain), spots = columnSpots(tile), c = tile.columns;
@@ -207,12 +225,21 @@ test('no column stands on the rails, also not of another bridge', async () => {
         const [x, z, r] = [spots[k] + tile.ox, spots[k + 1] + tile.oz, spots[k + 2]], low = terrain.at(x, z) - 0.5;
         looked++;
         let own = Infinity;
-        for (const [t, n] of rails.at(x, z)) {
-          const dx = t.x[n] - t.x[n - 1], dz = t.z[n] - t.z[n - 1], f = Math.max(0, Math.min(1, ((x - t.x[n - 1]) * dx + (z - t.z[n - 1]) * dz) / (dx * dx + dz * dz))), far = Math.hypot(t.x[n - 1] + dx * f - x, t.z[n - 1] + dz * f - z), y = t.y[n - 1] + (t.y[n] - t.y[n - 1]) * f;
-          if (far < 1.4 + r * 0.9 && top > y + 0.25 && low < y + 3.5) found.push(`${network.lines[t.l].id} ${t.d}: a column at ${x.toFixed(1)}, ${z.toFixed(1)}, ${far.toFixed(1)} m from the middle`);
+        for (const p of rails.at(x, z)) {
+          const [far, y] = on(p, x, z), { l, d } = p[0];
+          if (far < 1.4 + r * 0.9 && top > y + 0.25 && low < y + 3.5) found.push(`${network.lines[l].id} ${d}: a column at ${x.toFixed(1)}, ${z.toFixed(1)}, ${far.toFixed(1)} m from the middle`);
           if (far < 3 && Math.abs(top - y + 1.9) < Math.abs(own)) own = top - y + 1.9;
         }
         if (Math.abs(own) > 0.5 && Math.abs(own) < 3) odd++;
+      }
+      // The beam: 1.35 m high, across the way that lies on it, see "Columns under flyovers" in src/world/roads.js
+      const r = spots[k - 1], legs = c[i + 5] / 10, reach = legs > 0 ? legs + r + 0.4 : Math.max(r + 0.2, c[i + 4] / 20 - 0.5), a = c[i + 3] / 100;
+      for (let o = -reach; o <= Math.max(reach, r - legs); o += 0.5) {
+        const x = c[i] / 10 + tile.ox - Math.sin(a) * o, z = c[i + 1] / 10 + tile.oz + Math.cos(a) * o;
+        for (const p of rails.at(x, z)) {
+          const [far, y] = on(p, x, z), { l, d } = p[0];
+          if (far < 1.4 && top > y + 0.25 && top - 1.35 < y + LOOKS[network.lines[l].id === 'SP' ? 'AG' : network.lines[l].id].high) found.push(`${network.lines[l].id} ${d}: a beam at ${x.toFixed(1)}, ${z.toFixed(1)}, ${(top - 1.35 - y).toFixed(1)} m over the rails`);
+        }
       }
     }
   }

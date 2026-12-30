@@ -112,6 +112,11 @@ track in a wide hall. At Pasar Seni a footpath lay across the tracks: now it lea
 gone, too. Found on the way and mended: the walls of a cutting stood across a street at Hang Tuah and Sri Rampai, trains drove through low walls at 38 places, 91 columns of other bridges stood on the rails, and on 48 km one looked through a slit between two tracks. Heights, columns and the place at Pasar Seni follow from the
 map, nobody has measured them. Not checked: a real phone, and how smooth it is. [handover/tunnels.md](handover/tunnels.md)
 
+**New: nothing lies in the way of a train any more** ("Fix the six places"; on the branch `main-q0kjph`, not in `main` yet). At six places a road, a stair or a path still did. At Titiwangsa Jalan Tun Razak comes down before the beams of the
+monorail. Near Taman Mutiara the big roundabout lies on the ground, below two flyovers. Near Taman Equine the MRT goes below the crossing in a tunnel of 127 m, and a footbridge has straight stairs. Near Universiti a road lies further away from the
+track, and near Putrajaya Sentral the KLIA Transit comes down evenly below two bridges. A test looks along all lines. The heights and that tunnel follow from the map, nobody has measured them. Not checked: a real phone.
+[handover/tunnels.md](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train)
+
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
 [places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
@@ -310,7 +315,7 @@ The next steps are in [NEXT.md](NEXT.md).
   on a computer in the cloud that has no graphics chip: no error, but nobody could see how smooth it is. Firefox on the Mac and real phones are still missing, see job 8 in [NEXT.md](NEXT.md).
 - Nobody has ridden along every line from end to end with all new stations and trains.
 - **Tunnels:** none runs into another one any more, a test looks at all of them. How deep they really lie between the stations is not known, see [Tun Razak Exchange](places/trx.md#the-tunnels-around-the-station).
-  At six places a raised road, a stair or a path still lies [in the way of a train](handover/tunnels.md#open).
+  No road, stair or path lies in the way of a train any more, but how high the raised roads really are is not known either.
 - The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
 - **Ways that went through a river before:** from the KLCC park to Kampung Baru the guide now walks 2.3 km, because it does not know high bridges with a roof such as
   the Pintasan Saloma. From the south to Batu 11 Cheras it leads over the motorway, the only bridge that the map has there, and ends some 25 m before the

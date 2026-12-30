@@ -22,7 +22,7 @@ const show = ({ x, z, deep }) => `${x.toFixed(1)}, ${z.toFixed(1)}: ${deep.toFix
 const FOUND = {
   'above a lower footpath': [[-2247.7, -741.2], [-1171.6, 1003.4], [892.5, 1947.7], [-4359, 4503.7], [-5235, 4777], [-29198.5, 12349.8], [-6127.6, -3552.9], [-9619, 3012.9], [-18440.9, 6109.4], [5319.6, 6527.2]],
   'between two roads that part': [[-1150, 970.8], [-3230.1, 2888], [-3270.9, 3681.5], [-5258.3, -3501.1], [-4721.6, 25513.7], [-2669.4, 27315.1]],
-  'beside narrower stairs or a narrower path': [[817.5, 1896.2], [-2176.8, 359.5], [-4059, 18242.8], [-10849.5, 16268.4], [-10893.2, 16250.1]],
+  'beside narrower stairs or a narrower path': [[817.5, 1896.2], [-2176.8, 359.5], [-10849.5, 16268.4], [-10893.2, 16250.1]], // and at -4059, 18242.8, near Taman Equine: that junction lies on the ground now, see src/world/levels.js
 };
 // Found on 30 December 2026 by a walk over all raised roads of the map
 const ALSO = {
@@ -44,7 +44,7 @@ async function tileOver(x, z) {
   }
   return tiles.get(key);
 }
-// The tiles within r metres of a place, and what one stands on and bumps into there. One of the 21 places is 13 m from the border of its tile
+// The tiles within r metres of a place, and what one stands on and bumps into there. One of the 20 places is 13 m from the border of its tile
 async function placeOf(x, z, r) {
   const near = new Set();
   for (const a of [-r, r]) for (const b of [-r, r]) near.add(await tileOver(x + a, z + b));
@@ -77,7 +77,7 @@ async function fallsAt(places) {
   return [...new Set(falls)];
 }
 
-test('at the 21 places where one fell off a raised road nobody falls any more, neither walking nor running', async () => assert.deepEqual(await fallsAt(PLACES), []));
+test('at the 20 places where one fell off a raised road nobody falls any more, neither walking nor running', async () => assert.deepEqual(await fallsAt(PLACES), []));
 test('nor at nine others, where two raised roads meet or lie side by side', async () => assert.deepEqual(await fallsAt(placesOf(ALSO)), []));
 
 const EVERY = 0.25; // metres from one dot to the next
@@ -143,7 +143,7 @@ test('and every way on to those roads is open, from footpaths, stairs and other 
     }
   }
   assert.deepEqual([...new Set(shut)], []);
-  assert.ok(paths > 50 && roads > 200 && low.length < 30, `${paths} times over the edge, ${roads} times from road to road, ${low.length} of them below another road`);
+  assert.ok(paths > 50 && roads > 150 && low.length < 30, `${paths} times over the edge, ${roads} times from road to road, ${low.length} of them below another road`);
 });
 
 // ---------- made-up roads, on flat land ----------

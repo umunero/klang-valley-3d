@@ -5,6 +5,8 @@ tracks apart. When it was joined with the newest `main` ("Join 82", [pull reques
 
 **30 December, "Fix the tunnels"** ([pull request 157](https://github.com/umunero/klang-valley-3d/pull/157), in `main` and online since 16:29). Six old faults were still open. They are mended, and so is what was found beside them: streets with the walls of a cutting across them, trains that drove through low walls at the ends of the lines, columns on the rails, slits between two tracks.
 
+**30 December, "Fix the six places"** (on the branch `main-q0kjph`, not in `main` yet). At six places a raised road, a stair or a path still lay in the way of a train. Now the way is free on all lines, see [below](#roads-and-stairs-in-the-way-of-a-train).
+
 ## What it brought
 
 | | Before | Now |
@@ -16,8 +18,10 @@ tracks apart. When it was joined with the newest `main` ("Join 82", [pull reques
 | Streets and paths that hung over a cutting like a sheet of paper, with its walls across them: Hang Tuah, Sri Rampai (two), Stadium Shah Alam, KL Sentral, Putrajaya Sentral | 6 | **0** |
 | Places where a train drove through a wall or another piece of the tracks | 38 | **0** |
 | Columns of other bridges that stood on the rails | 91 | **0** |
-| Beams of other bridges so low that a train went through them | 12 | 2 |
+| Beams of other bridges so low that a train went through them | 12 | **0** |
+| Raised roads, stairs and paths in the way of a train | 15 | **0** |
 | Slits between two tracks, wider than 3 cm: one saw the sky or the street through them | 48 km | **0** |
+| Small holes where the wall of a cutting becomes the low wall of an open track: one saw a white spot below the ground | 266 | **0** |
 
 The stations and their platforms are where they were. **How deep the tunnels really lie is not known**, see [Tun Razak Exchange](../places/trx.md#the-tunnels-around-the-station).
 
@@ -31,6 +35,20 @@ The stations and their platforms are where they were. **How deep the tunnels rea
 | **Where tracks begin to go down** | About 8 m of grass lay on the tracks. | The opening begins where the rails come close to the ground |
 | **Ampang Park, Kelana Jaya Line** | The sky was black for the last 40 m of the open cutting. The light went by the tunnel of the map, and that is longer than the one that is drawn. | The light and the sounds go by the tunnel that is drawn |
 | **All 22 stations below ground** | The round tube stood a little way in the square hall, with black gaps beside it. | The hall ends with a wall that has a round opening |
+
+### Roads and stairs in the way of a train
+
+| Where | What was wrong | Now |
+| --- | --- | --- |
+| **Titiwangsa, KL Monorail** | One half of the flyover of Jalan Tun Razak lay as high as the beams, and the trains drove through it. | It comes down before the beams, as the other half beside it does. One column of the monorail has two legs there, another one stands between the two halves |
+| **Near Taman Mutiara, Kajang Line** | The whole roundabout "Bulatan Billion" hung in the air, up to 12 m high, and one of its ramps went right through the train. | The roundabout lies on the ground, below Jalan Cheras and the Middle Ring Road 2. The ramp goes below the train and in a loop up to the ring road |
+| **Near Taman Equine, Putrajaya Line** | The junction of Jalan Putra Permai and Persiaran Lestari Perdana stood on ramps, and its paths and stairs came down on the rails. | The junction lies on the ground, and the trains go below it in a tunnel of 127 m |
+| **Beside it, a footbridge** | Its stairs turned back over the rails. | The bridge goes 1.8 m further, and the stairs lead straight down between the tracks and Jalan PP 31 |
+| **South of the station Taman Equine** | A service road lay 5 cm too low over the rails. | It is up to 1.1 m higher |
+| **Near Universiti, Kelana Jaya Line** | The road "To SPE Highway" stood out over the track beside it. | It lies up to 1.3 m further away |
+| **Near Putrajaya Sentral, KLIA Transit** | Persiaran Tasik was too low for the wire over the rails. The rails followed every bump of the ground, 5 % steep. | The rails come down evenly with 3.4 %, and lie up to 2 m lower there |
+
+The last two beams that hung too low over the KLIA Transit, at `-1593, 20031` and `-608, 38966`, are out of the way, too: the two roads on them are 70 to 80 cm higher there.
 
 ## How it works
 
@@ -50,13 +68,18 @@ The stations and their platforms are where they were. **How deep the tunnels rea
 - **Two tracks side by side:** the bed of each goes on a bit beyond the middle, or up to below the wall of the other one. If one is higher, a band closes the step.
 - **Columns:** the map files have them where a bridge needs one, and look only at the roads below. `ASIDE` in [shared/links.js](../../shared/links.js) moves 99 of them off the rails, `BARE` takes two away. When the map is built anew, the lists do
   not fit any more, and the test says so.
+- **Heights of roads:** the map says of a road only whether it is a bridge, and which of several bridges lies on top. [scripts/lib/roads.mjs](../../scripts/lib/roads.mjs) makes heights of that for the map files. Where it went wrong, the lists in
+  [src/world/levels.js](../../src/world/levels.js) say it better, as soon as a tile is unpacked: `FLAT` puts a junction on the ground, `POINTS` gives a point of a way another height and moves it a bit, `WALKS` does the same only for ways on foot.
+  The columns below go along. No way is added or taken away: the streets of the jams are known by their number.
 - **The round tube:** its shape stands in [src/transit/tube.js](../../src/transit/tube.js), for the tracks and for the halls. `wallRound()` there makes the wall round an opening.
 
 ## When you change something
 
 - `tests/tunnels.test.js`: no tunnel stands in another one, trains can climb the new stretches, the platforms lie where they were, and no train touches the wall between two tunnels, also not in a bend.
 - `tests/track.test.js`: at every mouth it looks from a train that comes, and from a bridge, at 600 spots of the wall, the floor and the tunnel. No look may end in the sky. In every cutting the floor has no gap, and the walls are closed.
-- `tests/crossing.test.js`: every train stays on the rails, nothing of the tracks and no column stands in its way, two tracks have a floor without a slit, and where the ground is open something of the tracks lies there.
+- `tests/crossing.test.js`: every train stays on the rails, nothing of the tracks, no column and no beam is in its way, two tracks have a floor without a slit, where the ground is open something of the tracks lies there, and at the end of a cutting nobody looks below the ground.
+- `tests/levels.test.js`: no road, stair or path lies in the way of a train, on all lines, and no street crosses the rails on the ground. Each entry of the lists still finds its way on the map, no column stands in one of these roads, and where one road
+  lies over another there is room for a truck.
 - `tests/overtracks.test.js`: a street crosses a cutting only on a roof, trains have room below it, and the light is right. It also walks over the roof at Pasar Seni, over the bridge and down all stairs.
 - `tests/halls.test.js`: it looks at all 88 ends of the halls below ground, from the platform and from the train.
 - A wall between two tunnels stands in the middle between the tracks, less 10 cm. The narrowest place is on the Kelana Jaya Line: 3.6 m from track to track, for cars that are 2.65 m wide.
@@ -70,6 +93,11 @@ The stations and their platforms are where they were. **How deep the tunnels rea
 - **Where the columns stand.** They were a guess before, and they still are.
 - **The tunnel mouth at Pasar Seni.** The map has a path right over the tracks, up to a place where the footbridge to Dayabumi and three stairs meet. It says nothing of heights. Here all of it is as low as the trains allow, 2.6 m over the ground.
   A photo of the place would help.
+- **How high the roads at the six places are.** What is known:
+  - "Bulatan Billion" has [three levels](https://www.penang-traveltips.com/malaysia/kuala-lumpur/middle-ring-road-2.htm). On the map only Jalan Cheras and the ring road are bridges there, so the roundabout is the lowest.
+  - The junction near Taman Equine has no bridge on the map, and neither have the tracks. One of the two has to go below the other. The station planned right beside it, [Taman Universiti](https://en.wikipedia.org/wiki/Taman_Universiti_MRT_station),
+    is described as half-sunken, so here it is the train that goes below. How deep, and how long the tunnel is, is a guess.
+  - All other heights only follow from the ways beside them, and from the room that a train needs. A photo or a film from the front window of a train near Taman Equine would help most.
 
 ## How it was checked
 
@@ -83,6 +111,7 @@ The stations and their platforms are where they were. **How deep the tunnels rea
 - **What it costs:** the tracks of the whole network have 2.26 million triangles instead of 2.18, of which only the near ones are there. The ground of a full tile of the map takes 16 ms longer in the background helper, its streets 10 to 20 ms. At
   the start the tracks take 90 ms instead of 33, but in pieces of at most 22 ms, so that the page answers in between. The code is 13 kB bigger when packed. In the street before Lot 10 there are at most
   87,274 triangles on "lowest" (before 86,288, so 1 % more: the ground of the cuttings near by) and 325,518 on "medium" (before 325,524).
+- **The six places,** in the cloud: pictures before and after, from the front window and from outside, and of both mouths of the new tunnel. TESTS
 - **The online page after the merge,** on "medium" and on "lowest": KL Sentral, Pasar Seni and Ampang Park from the front window, Pasar Seni and Hang Tuah from above. All as it should be, no error.
 
 **Not checked:** a real phone, and how smooth it is on a graphics chip.
@@ -91,13 +120,9 @@ The stations and their platforms are where they were. **How deep the tunnels rea
 
 All of these are older than this work. They were found on the way, and none of them is a tunnel.
 
-- **A road, a stair or a path in the way of a train,** at six places. The map only says that they are raised, and how high was worked out without a look at the tracks:
-  - Titiwangsa, `-1533, -1772`: Jalan Tun Razak goes through the way of the KL Monorail.
-  - Near Taman Mutiara, `2874, 6585`: a ramp of the motorway goes through the Kajang Line.
-  - Near Taman Equine, `-4038, 18270` and `-4157, 18428`: stairs and paths come down on the rails of the Putrajaya Line. At `-4529, 18881` a road is a little too low over it.
-  - Near Universiti, `-5252, 4786`: the road "To SPE Highway" touches the bridge of the Kelana Jaya Line.
-  - Near Putrajaya Sentral, `-4910, 26359`: Persiaran Tasik is a little too low beside the KLIA Transit.
-- **Two beams** hang about 30 cm too low over the KLIA Transit, `-1593, 20031` and `-608, 38966`.
+- **Masts through roads:** 28 masts of the KLIA Transit stand about 1 m out of the road above them, for example out of Lebuhraya Salak at `-184, 7037`, and the wire goes through the slabs of the bridges. The roads lie 5.7 m over the rails, the wire 5.35 m, and a
+  mast is 6.9 m high.
+- **Three roads close below the bridge of the tracks:** a truck would not fit. Jalan Ampang below the Kelana Jaya Line, `3085, -2849`, and two flyovers below the Putrajaya Line, `-355, 10099` and `-4439, -5473`.
 - **A footbridge at Bangsar,** `-3530, 3334`, goes through the bridge of the KLIA Transit. Perhaps the real track lies on the ground there.
 - **Frames below two tracks of different heights** end up to 2.7 m below the higher one, or stand out of the lower one, at 18 places, for example near Subang Alam, `-15478, 17034`, and 16 Sierra, `-6320, 20700`.
 - **Two tracks on one bridge that lie at different heights:** the step between them is closed, but it is still there, up to 1 m. Near Subang Alam, `-15456, 17120`, two walls stand back to back there.

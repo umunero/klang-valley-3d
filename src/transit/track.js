@@ -439,11 +439,14 @@ export class Tracks {
           const strip = (a, b, color) => (flip ? band(g, i, a(i), b(i), a(j), b(j), color) : band(g, i, b(i), a(i), b(j), a(j), color));
           strip((k) => at(k, v, floor), (k) => at(k, v, hi), C.side);
           strip((k) => at(k, v, hi), (k) => at(k, w, hi), C.side);
-          // The end of the wall, where the next piece has none like it on this side
+          // The end of the wall, where the next piece has none like it on this side. The wall of a cutting stands a bit further away from the rails: the end reaches over to it.
+          // Between the two one looked below the ground, into the sky.
           for (const [k, q, turn] of [[i, i - 1, 1], [j, j, -1]]) {
-            if (q < 0 || q > t.s.length - 2 || Math.max(t.kind[q], t.kind[q + 1]) === 2 || this.wallAt(t, q, s) === 1) continue;
-            const end = [at(k, w, floor), at(k, w, hi), at(k, v, hi), at(k, v, floor)];
+            const next = q < 0 || q > t.s.length - 2 || Math.max(t.kind[q], t.kind[q + 1]) === 2 ? 1 : this.wallAt(t, q, s), x = next === 2 ? (WALL[0] + 0.01) * s : w;
+            if (next === 1) continue;
+            const end = [at(k, x, floor), at(k, x, hi), at(k, v, hi), at(k, v, floor)], back = [at(k, w, -1.2), at(k, w, hi), at(k, x, hi), at(k, x, -1.2)];
             g.quad(...(s * turn > 0 ? end : end.reverse()), C.side);
+            if (next === 2) g.quad(...(s * turn > 0 ? back : back.reverse()), C.side);
           }
           const low = (k) => t.y[k] - t.ground[k] < 2.6;
           if (low(i) || low(j)) {
