@@ -23,6 +23,7 @@ import { Places } from './places.js';
 import { loadStreets, tilesNear } from './roads/streets.js';
 import { preload } from './stations/index.js';
 import { Buses } from './transit/buses.js';
+import { dig } from './transit/cover.js';
 import { Guide } from './transit/guide.js';
 import { Planner } from './transit/planner.js';
 import { Stations, stationSurfaces } from './transit/stations.js';
@@ -537,7 +538,12 @@ async function fillCity(game, { shop, files, lines, from, back, share }) {
   waits.push(files.towers.then((rows) => shop.make('distance', { grid: world.grid, heights: world.terrain.h, rows })).then((far) => world.addDistance(far)));
   for (const wait of waits) wait.catch(() => {}); // seen below
   const parts = {
-    tracks: () => new Tracks(network, world, quality, surfaces.tracks),
+    tracks: async () => {
+      const tracks = new Tracks(network, world, quality, surfaces.tracks, true);
+      for (const _ of tracks.plan(network)) await rest();
+      dig(network.paths, world.terrain, tracks.cuts);
+      return tracks;
+    },
     stations: () => new Stations(network, world, game.tracks, quality, surfaces.stations),
     landmarks: () => new Landmarks(world, surfaces.landmarks),
     trains: async () => new Trains(network, world, quality, await trains, surfaces.trains),

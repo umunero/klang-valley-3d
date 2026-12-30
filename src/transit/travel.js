@@ -393,15 +393,13 @@ export class Travel {
     if (ride?.now.line) {
       const path = ride.line.paths[ride.now.d];
       const s = ride.now.s + (ride.car - (ride.line.cars - 1) / 2) * ride.line.carLen + ride.x;
-      let away = Infinity, depth = 0;
-      for (const [a, b] of path.deep) {
-        if (s >= a && s <= b) depth = Math.min(a < 60 ? Infinity : s - a, b > path.length - 60 ? Infinity : b - s);
-        else away = Math.min(away, Math.abs(s - a), Math.abs(s - b));
-      }
+      let away = Infinity, depth = 0; // metres to the next tunnel, 0 in one, and back to the daylight
+      for (const [a, b] of path.tunnels) away = Math.min(away, Math.max(0, a - s, s - b));
+      for (const [a, b] of path.dark) if (s >= a && s <= b) depth = Math.min(a < 60 ? Infinity : s - a, b > path.length - 60 ? Infinity : b - s);
       want = smooth(0, 45, depth);
-      deep = depth > 0 || away < 700;
+      deep = away < 700;
       open = depth < 330;
-      world.underground = depth > 4;
+      world.underground = !away && depth > 4;
     }
     this.inside = Math.abs(this.inside - want) < 0.002 ? want : ease(this.inside, want, 4, dt);
     sky.inside = this.inside;

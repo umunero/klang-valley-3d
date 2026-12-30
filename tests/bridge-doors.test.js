@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
 import { Streets } from '../src/stations/index.js';
+import { Tracks } from '../src/transit/track.js';
 import { bridgeDoors } from '../src/transit/turns.js';
 import { buildBuildings } from '../src/world/buildings.js';
 import { city } from './hallwalk.js';
@@ -13,6 +14,9 @@ import { around, go, press, solidsOf } from './press.js';
 import { cityTile } from './streets.js';
 
 const { terrain, world, stations } = city(), streets = new Streets(stations), tiles = new Map();
+// The roofs over tracks that stand out of the ground have their walls from the tracks: shared/overtracks.js
+const tracks = new Tracks(stations.network, Object.assign(world, { rails: new Map() }), { shadows: false, view: 4300, lines: 1 });
+for (const p of tracks.pieces) if (p.t.roofs.some(([a, b, { roof }]) => roof && a < p.t.s[p.to] && b > p.t.s[p.from])) for (const _ of tracks.build(p));
 const tileAt = async (tx, tz) => {
   const key = `${tx},${tz}`;
   if (!tiles.has(key)) {

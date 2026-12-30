@@ -7,6 +7,10 @@ import { mendLinks } from '../../shared/links.js';
 import { mend } from '../../shared/stations.js';
 import { closeEnds } from './ends.js';
 
+// An opening in the ground, as makeTile() notes it for the grass. The files have some over the tracks, from a time when these were see-through places in the picture of
+// the ground. Now the tracks tell where the ground is cut open, see openGround() in src/transit/track.js.
+export const HOLE = 99;
+
 function reader(a) {
   let i = 0;
   const points = (n) => {
@@ -55,7 +59,10 @@ export function decode(t, tx, tz, terrain) {
     tile.roads.push(e);
   }
   r = reader(t.a);
-  while (r.more()) tile.areas.push({ kind: r.next(), rings: r.rings() });
+  while (r.more()) {
+    const area = { kind: r.next(), rings: r.rings() };
+    if (area.kind !== HOLE) tile.areas.push(area);
+  }
   settle(tile); // before mend(): what somebody says there by hand has the last word
   r = reader(t.w);
   while (r.more()) tile.rivers.push({ width: r.next() / 10, pts: r.points(r.next()) });

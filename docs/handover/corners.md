@@ -4,7 +4,7 @@ Where raised stairs met a footbridge at a bend, the stairs ended square and the 
 the doors of raised stations there was a slit of 30 cm. Who pressed into the corner there fell 6 to 8 m. Both are closed now, the corners in the whole city. The map files are the same as before: it is done when a tile
 is built.
 
-It is [pull request 151](https://github.com/umunero/klang-valley-3d/pull/151), joined with the newest `main` as [154](https://github.com/umunero/klang-valley-3d/pull/154), and builds on the ends of raised ways: [ends.md](ends.md). What is left stands [there](ends.md#what-is-left), too.
+It is [pull request 151](https://github.com/umunero/klang-valley-3d/pull/151), joined with the newest `main` as [154](https://github.com/umunero/klang-valley-3d/pull/154), in `main` and online since 30 December 2026, 12:44. It builds on the ends of raised ways: [ends.md](ends.md). What is left stands [there](ends.md#what-is-left), too.
 
 ## What it brought
 
@@ -112,6 +112,7 @@ which stands there, too.
 
 **Also checked:** all 3,063 tests, the build, all 175 stations: nothing new. 45 views before and after, by day, by night and as weak devices see them. All five Pintu of the MRT station Bukit Bintang down and up, walking on "medium"
 and running on "lowest": he always arrives, never dark, never stuck. All eleven rows of stripes of the new crossing there, both ways: he always arrives. Six real stairs at stations with the picture of the city: no fall.
-In the street before Lot 10 there is 0.1 % more to draw, on "medium" and on "lowest".
+In the street before Lot 10 there is 0.1 % more to draw, on "medium" and on "lowest". In the online page, after the merge: 18 times against the corner at 591, -292, walking and running, no fall; out of a ticket gate at Hang Tuah he walks at once;
+no errors.
 
 **Seen, and left as it is:** on weak devices a slit of 3 cm in the rail at the very sharp turn at -28885, 13695, and at Hang Tuah a small notch at the foot of the pillar beside the door, where the bridge lies 15 cm higher than the hall.

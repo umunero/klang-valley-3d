@@ -9,9 +9,8 @@ import { brushFor, newCanvas, pictureOf } from './canvas.js';
 import { cutOut, seal } from './cut.js';
 import { pavementWidth, vergeWidth } from './roads.js';
 import { limitOf, spots } from './spots.js';
-import { isField } from './tile.js';
+import { HOLE, isField } from './tile.js';
 
-const HOLE = 99;
 const N = 16; // ground cells per tile
 const HEM = 0.2; // metres: so far below the ground the curtain at the edge of a tile ends where a way leads through under it
 

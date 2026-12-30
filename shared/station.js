@@ -43,6 +43,9 @@ export function pastHead(stairs, platform, u) {
   return u;
 }
 
+// Below ground: how far from the middle of a station the space for the trains reaches. There the round tubes begin.
+export const tubesAt = (st) => st.platform / 2 + 8;
+
 export function stationLayout(st) {
   // Platforms reach a little past the train. Below ground the walls at their ends stand 5 m further out, or where the station says.
   const long = st.walls ? st.walls.u : st.platform / 2 + 3, end = st.walls ? st.walls.u : long + 5;
