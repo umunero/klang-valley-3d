@@ -101,17 +101,17 @@ and the switch for notifications that stay (126), small faults of the notificati
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
 ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144),
-[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146), [raised roads and footbridges that no longer end in the open](handover/ends.md) (142, with 147 and 148), and
-[the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150).
+[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146), [raised roads and footbridges that no longer end in the open](handover/ends.md) (142, with 147 and 148),
+[the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150), and [the way straight from the street into the MRT station Bukit Bintang](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall) (149).
 
 **Finished, and waiting for the owner:**
 
-- [153](https://github.com/umunero/klang-valley-3d/pull/153), which holds all of [149](https://github.com/umunero/klang-valley-3d/pull/149): at the MRT station Bukit Bintang one walks straight from the street into the hall, and nothing goes dark. The leader has joined it with the newest `main` ("Join 149", 30 December 2026), tried it at all
-  five Pintu, and mended what was wrong: [what was found](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026).
+- [153](https://github.com/umunero/klang-valley-3d/pull/153): what the leader found and mended when they joined 149 ("Join 149", 30 December 2026). The stairs of the MRT station Bukit Bintang are about half as much to draw, no brown wall stands in the hall between Pintu D and E, and the
+  escalators have no thin lines of light. Until it is merged these three faults are online: [what was found](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026).
 - [151](https://github.com/umunero/klang-valley-3d/pull/151): nobody falls off the corners of footbridges any more, nor beside four doors of stations. Of another session; the leader has only read what it says, and not tried it yet. It clashes with 153 in two files of
   notes only.
-- [152](https://github.com/umunero/klang-valley-3d/pull/152): the crossing in front of McDonald's at Bukit Bintang like the real one, and no kerbs on zebra crossings any more. Of another session; the leader has only read what it says, and not tried it yet. It clashes with
-  153 in `shared/stations.js`, `src/stations/bukitbintang.js`, `src/stations/bukitbintang/street.js` and `tests/stations.test.js`, and with 151 in `src/world/roads.js`. So whoever comes later has to be joined with the ones before.
+- [152](https://github.com/umunero/klang-valley-3d/pull/152): the crossing in front of McDonald's at Bukit Bintang like the real one, and no kerbs on zebra crossings any more. Of another session; the leader has only read what it says, and not tried it yet. Since 149 is in
+  `main` it clashes with that in `shared/stations.js`, `src/stations/bukitbintang.js`, `src/stations/bukitbintang/street.js` and `tests/stations.test.js`, and with 151 in `src/world/roads.js`. So it has to be joined first.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.

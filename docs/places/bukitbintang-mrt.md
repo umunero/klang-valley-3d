@@ -268,7 +268,7 @@ hall below at the same time. The monorail station next door never had such a mom
 ### Joined and tested on 30 December 2026
 
 "Join 149", the owner said. The leader brought it together with the newest `main` and sent a robot with the real camera down and up at all five Pintu, walking and running, on "lowest" and "medium". It always arrives, it is never dark, it is never
-stuck or in the air, and on the stairs the street and the hall are both there. Also looked at: every glass house from outside before and after, the way at Pintu F at 21 o'clock, six other stairs of the city. Three things were wrong and are mended:
+stuck or in the air, and on the stairs the street and the hall are both there. Also looked at: every glass house from outside before and after, the way at Pintu F at 21 o'clock, six other stairs of the city. Three things were wrong. 149 went into `main` as it was, and what mends them is [153](https://github.com/umunero/klang-valley-3d/pull/153):
 
 **1. The stairs were up to three times as much to draw as before,** because both worlds were drawn there in every direction. Whoever looks from one into the other looks through two openings: the one in the ground, and the mouth of the
 stairs in the wall of the hall. Now a world is left out of a picture while one does not see its opening ([inview.js](../../src/transit/inview.js)). It still goes to the graphics chip early, and it still throws its shadow

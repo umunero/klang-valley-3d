@@ -10,12 +10,12 @@ above the other, one red wall goes from the lower one up to the hall, and one wa
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
 ("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
 
-**New: at Bukit Bintang one walks straight from the street into the MRT station** (29 December 2026, "can the 3d map enter station don't loading, i mean straight connect together, don't split"; not in `main` yet, [153](https://github.com/umunero/klang-valley-3d/pull/153)). At all
+**New: at Bukit Bintang one walks straight from the street into the MRT station** (29 December 2026, "can the 3d map enter station don't loading, i mean straight connect together, don't split"; in `main` since 30 December, 11:31, [149](https://github.com/umunero/klang-valley-3d/pull/149)). At all
 five Pintu the stairs and escalators go on in one piece from the glass house in the street down to the hall, and back up. Nothing goes dark, and from the stairs one sees both. Three glass houses moved by 0.4 to
 1.9 m for that. The other stations below the ground still have the dark moment at their stairs. How it works, and what is a guess:
 [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall).
-The leader joined it with the newest `main` on 30 December 2026 ("Join 149") and mended three things: the stairs were up to three times as much to draw, a brown wall stood in the hall between Pintu D and E, and the escalators had thin
-lines of light. [The numbers](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026)
+The leader tested it on 30 December 2026 ("Join 149") and mended three things (not in `main` yet, [153](https://github.com/umunero/klang-valley-3d/pull/153)): the stairs were up to three times as much to draw, a brown wall stood in the hall between
+Pintu D and E, and the escalators had thin lines of light. [The numbers](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026)
 
 **New: roads with jams and accidents on the map** (28 December 2026, "show roads in-game", "then simulate on the map for the traffic jam"). The map has a fourth tab, "Traffic". **Jams** lets a
 working day pass on 22 roads, simulated and marked as such: free in the night, redder and slower in the morning and in the evening. **Accidents** shows 38 roads and places that lists of the police and
