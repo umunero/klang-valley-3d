@@ -945,7 +945,11 @@ since 30 December 2026, 14:30 ([155](https://github.com/umunero/klang-valley-3d/
 
 **Two things came on top** ("Ways and sky strips", 30 December 2026). On 26 footpaths and stairs and on 38 raised roads a rail, or the wall behind it that one does not see, still stood in the way: now one gets through. And below the rails of
 1,139 raised junctions one saw a strip of sky from the street: it is gone. The rails stayed as they are. In `main` and online since 19:09 that day ([160](https://github.com/umunero/klang-valley-3d/pull/160)): [what was done](handover/road-rails.md#open-ways-and-no-sky-below-the-rails), and
-[what is left](handover/road-rails.md#what-is-left), above all stairs that seem to end at the side of a road, because on the map they begin in its middle.
+[what is left](handover/road-rails.md#what-is-left).
+
+**The stairs end at the road now** ("Repair the stairs", 30 December 2026; on the branch `claude/laughing-hopper-424ok7`, not in `main` yet). On the map stairs and footpaths on to a raised road begin in its middle, so at its edge they were up to 5 m
+too low. From the street they ended at the side of the road, the avatar walked through the concrete, and at some nobody got up. At 128 places less than 500 m from a station they were more than 30 cm too low, now at 6, and none of these is within
+3 km of the Petronas Towers: [what was done](handover/stairs-at-roads.md), and [what is left](handover/stairs-at-roads.md#what-is-left). How these stairs really look is not known. The owner may know some of them.
 
 **Done when** the owner has looked at the pictures.
 

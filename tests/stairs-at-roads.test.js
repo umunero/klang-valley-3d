@@ -91,6 +91,9 @@ const PLACES = {
   'Maharajalela, west': [[-1762.5, 2347.9], [-1756.6, 2371.1]],
   PWTC: [[-2251.2, -743], [-2251.3, -761.5]],
   "Dato' Keramat": [[2582.3, -698.7], [2582.2, -685.5]],
+  Bangsar: [[-3276, 3681.6], [-3290.2, 3683]],
+  'Taman Jaya': [[-7168.3, 5712.4], [-7172.8, 5722.5]],
+  'Phileo Damansara': [[-7567.8, 3231.8], [-7571.6, 3222.7]],
 };
 const made = new Map();
 async function tileOver(x, z) {
