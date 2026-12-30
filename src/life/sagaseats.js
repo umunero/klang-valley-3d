@@ -11,13 +11,15 @@ import { AHEAD, RIGHT, arcs, bar, edge, panel, pebble, plane, turned } from './s
 const DARK = hardOf(0x1e1d1c), BROWN = hardOf(0x464441), COATED = hardOf(0x141517), IRON = { hex: 0x3b3b36, kind: K.cast }, STEEL = { hex: 0xaeb1b1, kind: K.cast };
 export const SEAT_Z = 0.34, SEAT_X = -0.09; // how far the middle of a front seat is from the middle of the car, and how far it is pushed back on its rails
 
+const COLORS = { [C.skin]: 0x2c2928 }; // of what comes from Blender, measured again on the photos: the vinyl is a brownish black
+
 // The pieces of a shape from Blender, and how deep each of their places lies between its neighbours: 0 where the cloth bulges, more in a seam and beside the piping. Less light gets there.
 const known = new Map();
 function piecesOf(shape) {
   if (known.has(shape)) return known.get(shape);
   const list = [], at = new Map();
   let mat = null;
-  model({ b: { move: null, use: (hex, kind) => { mat = { hex, kind, shady: true }; }, face: (pts, ns, laid) => { const flat = ns ? null : unit(spread(pts)); list.push({ mat, pts, ns: ns ?? pts.map(() => flat), laid }); } } }, shape);
+  model({ b: { move: null, use: (hex, kind) => { mat = { hex: COLORS[kind] ?? hex, kind, shady: true }; }, face: (pts, ns, laid) => { const flat = ns ? null : unit(spread(pts)); list.push({ mat, pts, ns: ns ?? pts.map(() => flat), laid }); } } }, shape);
   for (const f of list) {
     f.at = f.pts.map((p, i) => {
       const key = p.map((v) => Math.round(v * 2000)).join(), one = at.get(key) ?? { way: [0, 0, 0], beside: [] };

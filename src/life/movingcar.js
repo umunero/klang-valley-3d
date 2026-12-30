@@ -42,6 +42,7 @@ const PLACE = `if (partOf() >= ${LOOSE.crankRight}) transformed.xy = uCrank.zw +
 const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const AJAR = `(boneOf() >= ${BONE.door} && boneOf() <= ${BONE.door + 3} ? clamp((1.0 - uBones[boneOf()][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
+const OPEN = `max(uBare, clamp((4.0 - uBones[${BONE.door}][0].x - uBones[${BONE.door + 1}][0].x - uBones[${BONE.door + 2}][0].x - uBones[${BONE.door + 3}][0].x) * 1.8, 0.0, 1.0))`; // 1 when a door stands open: then the sun comes in there too
 // The glass from near by. The photos of the real car were taken through a polarising filter, as is usual for cars: it takes the glare off the front and the rear window, and leaves the side windows their blue.
 // So does this: x and y of `f` are what two faces of glass throw back of the light that swings across the way it takes, and of the rest
 const clear = (share) => ({
@@ -85,9 +86,9 @@ export class MovingCar {
       uniforms, vertexTop: `${TOP}${CARRIES}${CLOTH_TOP}${MORE} uniform vec4 uCar, uTint, uWheels;${UNDER}`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
       vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
-        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; vUnder = 0.9 * (1.0 - uBare) * underCar(transformed); ${cabinVertex(AJAR)} ${SHOWN} ${PLACE} ${HIDDEN}`,
+        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; vUnder = 0.9 * (1.0 - uBare) * underCar(transformed); ${cabinVertex(AJAR, OPEN)} ${SHOWN} ${PLACE} ${HIDDEN}`,
       top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace(CAR_SKY, CAR_FIELD).replace('vec3 carSky(', 'vec3 openSky(').replace('vec3 lampInside(', 'vec3 otherLamp(') + LAMP_TOP + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${OUTSIDE_TOP}${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)') + `{ int k = int(vInfo.x + 0.5); ${outsidePaint('vSkin.xyz')} }`,
-      light: (plain ? '' : 'sunIs = uSun;\n') + 'skyLeft *= 1.0 - vUnder;\n' + cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, 0.0)') + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
+      light: (plain ? '' : 'sunIs = uSun;\n') + 'skyLeft *= 1.0 - vUnder;\n' + cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, dull)') + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
     });
     paint.shadowSide = THREE.DoubleSide; // with the back sides alone light gets through where two parts touch: a bright line in the fold of a seat
     // First the panes that are seen from inside, on the far side of the car, then the near ones. In one go it would be chance which one covers the other, and they would show stripes
