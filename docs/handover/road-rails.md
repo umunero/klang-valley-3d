@@ -61,7 +61,8 @@ All of it is in `src/world/roads.js`, if nothing else is said.
 | Raised junctions with a strip of sky below their rail, for who looks up from the street: of 1,144 | 1,139 | **0** |
 | Places where one falls | the same | the same |
 
-The 26 and the 39 were found by comparing 155 with another version of the rails, which was made at the same time. No walk that arrived before stops now. Of the 26 footpaths 14 are open both ways and 12 only up on to the road, see [below](#what-is-left).
+The 26 and the 39 were found by comparing 155 with another version of the rails, which was made at the same time. Most of them were closed before 155, too: it had closed only 5 of these footpaths and 2 of these roads. No walk that arrives in `main` stops now.
+At 14 of the 26 footpaths one gets past the place in both directions, at 12 only up on to the road, see [below](#what-is-left). Four of the 14 still stop at another place in one direction, so 10 are open from end to end both ways.
 On about ten of the roads nobody got through, or only in one direction. On the others one got past what stood there, but who ran along the whole road stopped at it. The nearest footpath is 2.1 km from the Petronas Towers (-1261, 1689), the
 nearest road 2.4 km (998, 2186). Of the junctions 112 are within 3 km. In the whole map the strips were 16 km long.
 
@@ -103,6 +104,7 @@ The price: 10 % more walls to bump into, because on slopes they are short pieces
 - **Raised roads that 155 closed, and that are still closed or nearly closed:** at -4776, -7939 a ramp leaves a motorway 0.7 to 1.3 m below its edge. Before 155 one got down on one side of the ramp and up on the other, and fell in between. Now a wall
   stands along that step. At 4863, 14316 one gets past only in one direction. Another program, which runs along all raised roads over their whole breadth, names three more that have become narrower with 155: -5401.5, 4765.5, 145 m from
   Universiti; -10404.7, 1418.3, 111 m from Bandar Utama; -21923, -6754. They were narrow before, too, and runs over 12, 30 and 60 m found no difference there.
+  The footpath at 5194, 6622 is open only from the north-east since 155.
 - **One raised road that the other version had open is still closed:** at -10194.7, -4367.1 there is only 1.74 m of room below another road. It was closed before 155, too.
 - **At a bend where a raised road gets narrower** one can still look into the end of a rail from below. That was found with made-up roads, nobody has looked for it in the city.
 - **Some roads of the map lead over others that are only 1.3 to 2.5 m lower.** A road is 1.1 m thick, so nobody gets through below: -4367, 4516; -4369, 4530; -4371, 4510; -3230, 2876; -3250, 2882; -3253, 2903. It was so before.
