@@ -87,6 +87,36 @@ export function first({ triangles }, from, way, all = () => true) {
   }
   return best && { what: best.what, piece: best, outside: dot(best.n, way) < 0, away: near, share, u: between(best, share, ({ uv }) => uv[0]) };
 }
+// The same for very many rays through one shape: the space is cut into small boxes, and only what lies in those on the way is tried. It answers which piece comes first and whether it looks at whoever comes this way.
+export function caster(triangles, size = 0.03) {
+  const list = numbersOf(triangles), boxes = new Map(), box = (v) => Math.floor(v / size) + 512, tried = new Int32Array(triangles.length);
+  for (let t = 0; t < triangles.length; t++) {
+    const [lo, hi] = [Math.min, Math.max].map((most) => [0, 1, 2].map((k) => { const a = list[t * 9 + k]; return box(most(a, a + list[t * 9 + k + 3], a + list[t * 9 + k + 6])); }));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const key = (x * 1024 + y) * 1024 + z; if (!boxes.has(key)) boxes.set(key, []); boxes.get(key).push(t); }
+  }
+  let ray = 0;
+  return (from, way, far = 6) => {
+    const at = from.map(box), step = way.map((v) => (v < 0 ? -1 : 1)), each = way.map((v) => size / Math.max(1e-9, Math.abs(v))), next = way.map((v, k) => (((at[k] - 512 + (v < 0 ? 0 : 1)) * size - from[k]) * step[k]) / Math.max(1e-9, Math.abs(v)));
+    let near = Infinity, best = -1, back = false;
+    ray++;
+    for (let gone = 0; gone < Math.min(near, far);) {
+      for (const t of boxes.get((at[0] * 1024 + at[1]) * 1024 + at[2]) ?? []) {
+        if (tried[t] === ray) continue;
+        tried[t] = ray;
+        const i = t * 9, ux = list[i + 3], uy = list[i + 4], uz = list[i + 5], wx = list[i + 6], wy = list[i + 7], wz = list[i + 8], [dx, dy, dz] = way;
+        const px = dy * wz - dz * wy, py = dz * wx - dx * wz, pz = dx * wy - dy * wx, det = ux * px + uy * py + uz * pz;
+        if (Math.abs(det) < 1e-14) continue;
+        const sx = from[0] - list[i], sy = from[1] - list[i + 1], sz = from[2] - list[i + 2], a = (sx * px + sy * py + sz * pz) / det;
+        if (a < -EDGE || a > 1 + EDGE) continue;
+        const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, b = (dx * qx + dy * qy + dz * qz) / det, d = (wx * qx + wy * qy + wz * qz) / det;
+        if (b >= -EDGE && a + b <= 1 + EDGE && d > 1e-6 && d < near) [near, best, back] = [d, t, det < 0];
+      }
+      const k = next[0] < next[1] ? (next[0] < next[2] ? 0 : 2) : next[1] < next[2] ? 1 : 2;
+      gone = next[k]; at[k] += step[k]; next[k] += each[k];
+    }
+    return best < 0 ? null : { piece: triangles[best], outside: !back, away: near };
+  };
+}
 // A number between those of the three corners of a piece
 const between = ({ corners }, share, of) => corners.reduce((sum, c, i) => sum + of(c) * share[i], 0);
 // Where the surface looks for the light at the place that was met

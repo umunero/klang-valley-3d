@@ -80,7 +80,7 @@ These are the places of the car in the city. The car of 1990 begins with the sam
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 381,854 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 385,430 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
@@ -160,6 +160,8 @@ More photos of [the same article](https://paultan.org/2023/06/23/proton-saga-1-5
 | --- | --- |
 | **The end of an open door** was a stack of flat bands, each with its own shade | A pressed sheet: the outer skin folded over by about 1 cm, round edges, the latch in its hollow, rubber stops, screws. The board of the lining stands off it with an edge of its own. On the body the wide painted frame, one thick seal that goes around the opening, the hinges, the gold striker and the cable to the rear door |
 | **The petrol flap** was a hole with twelve corners, with a dark ring and a dark cap | A round hole with a rolled edge, a deep bowl behind it, neck and cap, and the flap with a folded rim, a stiffener with its catch, the arm on which it swings and the label |
+| **The line behind the rear window**, which the second picture shows too, had hard corners and two steps | A round line: a black bead that goes around the corner of the window and up along the frame, beside it a hair of paint, then a dark channel, then the body, as on the photo of the petrol flap. The rubber around the window has round bends, and a grey bar above the strip is gone |
+| **From the seats** one saw the bare back of the paint in three places, since the ends of the doors are new: under the seal at the foot of the pillar, and through two slits in the board of the front door | The painted sheet goes on under the seal to the plate on the sill, and the pieces of the board overlap |
 | **The instruments** were a picture, the odometer stood still | Needles and drums are pieces of their own. The odometer has six drums, the trip meter four: each one takes the last step of the one behind it. They begin where they stand on the photo, 001019 and 145.1 km. The lamps for the hand brake, an open door, battery, oil and both indicators light up when they should |
 | **The gear stick did not move** | It goes through the gate into each of five gears and back, with its rubber bellows. The engine turns as fast as the gear asks for, and the needles show it. On the page: the row R, N, 1 to 5 under "Engine and gears", and in words in the picture, like "Gear 3 · 52 km/h · 2,450 r/min" |
 | **Hand brake, pedals and the levers at the wheel** did not move, the pedals were three boxes | The hand brake is up while the car is parked and goes down before it pulls away. The driver's feet push the clutch and the gas. The lever on the right turns with the indicators, and its end with the head lights; the one on the left goes with the wipers |
@@ -176,7 +178,7 @@ More photos of [the same article](https://paultan.org/2023/06/23/proton-saga-1-5
 the lock and the slanted end. All numbers stand in `sagalevers.js` and `sagacolumn.js`, counted from the middle of the rim: how far behind it, to the right, up.
 Beside the wheel the instruments are 7 to 12 % wider here than on the photos, and the middle part with vents, heater and radio stands 4 to 8 cm too far to the driver. That is still open.
 
-`tests/sagaopen.test.js` looks at the open doors and the petrol filler, `tests/carhands.test.js` tries gears, needles, counters and levers, `tests/sagacolumn.test.js` that the wheel turns freely and both levers stay in their slots, `tests/sagaparts.test.js` where the numbers of the dials stand,
+`tests/sagaopen.test.js` looks at the open doors, the petrol filler and the line behind the rear window, and from the seats for daylight, `tests/carhands.test.js` tries gears, needles, counters and levers, `tests/sagacolumn.test.js` that the wheel turns freely and both levers stay in their slots, `tests/sagaparts.test.js` where the numbers of the dials stand,
 `tests/shaping.test.js` that no piece of a letter turns its back and that moulded pieces look the right way.
 
 ### Taken apart
@@ -270,6 +272,9 @@ What helped most after that:
 - **`spline`** swings too far where its points lie very unevenly.
 - **A flat piece is drawn as a fan from its first corner.** If another corner goes inwards, one part of the fan turns its back: that corner has to be the first.
 - **Light that is worked out for a box** goes wrong where a thin sheet stands before it. Ask first which places can be seen at all: painted metal behind the new carpet came through beside the brake pedal.
+- **A long straight edge on a bent side** is cut away: the program that cuts the side into triangles leaves out places that lie on one line, and the paint takes the short way, up to 1 cm below its own edge. `bowed` in `sagasides.js` tells it that they do not lie on one line, as for the post between the doors.
+- **Send rays from the seats in all directions.** Not one may leave the car, or meet the paint from behind. This found in seconds what pictures had not shown.
+- **What lies close behind the paint and is seen exactly from its edge** comes through as a row of dark dots. So the inner sheet of a bonnet, a lid, a flap or a door that is shut is not drawn, see `HIDDEN` in `movingcar.js`.
 - A light lining shows what a dark one hides: around the open doors its rim lay on the same line as the paint or came 0.7 mm through it, as a row of light dots. It ends 2 mm earlier now, and the seal covers
   the panel above the windows by 3 mm. A test looks along these edges.
 - The driver has to see the dials between the spokes. A test looks at them from his eye.
@@ -287,7 +292,7 @@ What helped most after that:
 - **Lamps:** the dark cap in the front lamp has a clearer outline than on the photo, the fine grid in the indicators breaks into dashes from some distances.
 - **Engine room:** the gearbox is lighter than on the photo, battery and water tank are darker, both bottles on the right stand 1 to 3 cm further in. With the bonnet half open it was not looked at.
 - **Inside:** vinyl, wheel and webbing shine less than on the photos, the lower backs of the seats are too dark. Not built: the mat over the tunnel and the lap part of the left belt. With a rear door open the end of the shelf behind the bench shows beside its cloth.
-- **Doors:** two tiny steps in the black seal behind the rear window, a slightly crumpled corner of the front door beside the mirror. Not built: the black round stop low on the pillar, and the bracket of the strap that holds the door.
+- **Doors:** the line behind the rear window has steps of less than 1 mm at its upper end, a slightly crumpled corner of the front door beside the mirror. Not built: the black round stop low on the pillar, and the bracket of the strap that holds the door.
 - **Driver:** his shoes have no sole and no laces.
 - **Below:** the room behind the rear bumper is darker than on the photo, the beam below the radiator lighter. Small rods in the opening of the front bumper are not built.
 - The car is 1.625 m wide over its strips, the books say 1.635 m.

@@ -8,7 +8,7 @@ import { SHEET } from './sagaboot.js';
 import { APART, SOOT, STEEL } from './sagaedge.js';
 import { TURN, UP, arcs, dots, loft, panel, pebble, plane, stroke, strap, turned, write } from './shaping.js';
 
-const X = -1.282, Y = 0.816, R = 0.0665, GAP = 0.0023, LIP = 0.0026, N = 48; // the middle of the flap, how big it is, the gap around it, and how far out the edge of the wing begins to roll in
+const X = -1.282, Y = 0.816, R = 0.0665, GAP = 0.0023, LIP = 0.0026, N = 72, POCKET = N / 24; // the middle of the flap, how big it is, the gap around it, how far out the edge of the wing begins to roll in, how many corners the circle has, and over how many of them the pocket for the arm goes to each side
 const LABEL = hardOf(0xdfe2ea), GREEN = hardOf(0x1f7a38), RUBBER = hideOf(0x101113), CATCH = { ...SHEET, hex: 0x9b9ea1, tint: 0 };
 export const HOLE = dots(X, Y, R + GAP + LIP, N); // what is left out of the skin of the wing
 // The pin on which the arm turns lies behind the wing in front of the hole. The arm goes down into the bowl and around the edge of the wing: so the open flap stands free in front of it
@@ -33,14 +33,14 @@ export function petrolOf({ out, side, look, joints, BONE }) {
   const mark = { across: () => APART }; // no light gets there while it is shut, see EDGES in movingcar.js
 
   // ---- the hole ----
-  const front = (i) => i < 2 || i >= N - 2; // the part of the bowl where the pocket is
+  const front = (i) => i < POCKET || i >= N - POCKET; // the part of the bowl where the pocket is
   // Above it lies in the shade of the wing, below the light falls on it
   out.dim = tone(BOWL.flatMap(([, d, s]) => dots(0, 0, 1, N).map(([, v]) => clamp01(s + (0.3 * v + 0.06) * soft(0.004, 0.02, d)))));
   loft(pen, SHEET, BOWL.map(([r, d]) => round(r, d)), { inside: true, seen: (r, i) => { if (r) return null; const [f, v] = dots(0, 0, R + GAP + LIP, N)[i], [a, b, c] = look([X + f, Y + v]); return [a, b, -c]; }, of: (r, i) => (r >= FROM && r < TILL && front(i) ? null : SHEET), across: (r) => (r < 3 ? Y : APART) });
-  const rows = BOWL.slice(FROM, TILL + 1), corner = (s, [r, d]) => [r * Math.cos((2 / N) * TURN), s * r * Math.sin((2 / N) * TURN), d];
+  const rows = BOWL.slice(FROM, TILL + 1), corner = (s, [r, d]) => [r * Math.cos((POCKET / N) * TURN), s * r * Math.sin((POCKET / N) * TURN), d];
   out.dim = () => 0.86;
   for (const s of [-1, 1]) loft(pen, SHEET, rows.map((row) => { const [f, v, d] = corner(s, row); return [at(f, v, d), at(0.112, v, d)]; }), { closed: false, out: [0, -s, 0], ...mark });
-  for (const [row, way] of [[rows[0], 1], [rows.at(-1), -1]]) loft(pen, SHEET, [-2, -1, 0, 1, 2].map((k) => { const a = (k / N) * TURN; return [at(row[0] * Math.cos(a), row[0] * Math.sin(a), row[1]), at(0.112, row[0] * Math.sin(a), row[1])]; }), { closed: false, out: inward.map((q) => q * way), ...mark });
+  for (const [row, way] of [[rows[0], 1], [rows.at(-1), -1]]) loft(pen, SHEET, Array.from({ length: POCKET * 2 + 1 }, (_, k) => k - POCKET).map((k) => { const a = (k / N) * TURN; return [at(row[0] * Math.cos(a), row[0] * Math.sin(a), row[1]), at(0.112, row[0] * Math.sin(a), row[1])]; }), { closed: false, out: inward.map((q) => q * way), ...mark });
   pen.look(SHEET, [-1, 1].flatMap((s) => (s < 0 ? rows : [...rows].reverse()).map((row) => { const [, v, d] = corner(s, row); return at(0.112, v, d); })), [-1, 0, 0], rows.concat(rows).map(() => [0.9, APART]));
 
   // The neck looks a little to the back: around it a boot of rubber with rings, in it the cap

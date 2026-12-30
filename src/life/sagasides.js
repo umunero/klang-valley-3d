@@ -4,7 +4,7 @@
 // Its doors are pressed in one piece with the frame of their window. That frame covers the pillar of the windscreen and the edge of the roof: the gap around a door runs along the rubber of the windscreen
 // and below the roof, not beside the window.
 
-import { CHROME, K, KNOWN, SHADED, add, at, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
+import { CHROME, K, KNOWN, PAINT, SHADED, add, at, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
 import { Twin, flat, loft, moulding, panel, pebble, plane, rect, shrink, spline, turned } from './shaping.js';
 import { screens } from './sagatop.js';
 
@@ -76,6 +76,12 @@ const REAR = [
   [-0.757, 1.2903, -0.7425, 1.2705], [-0.8139, 1.2425, -0.7985, 1.2236], [-0.9271, 1.1383, -0.9108, 1.1208], [-1.01, 1.056, -0.987, 1.044], [-1.0381, 1.0294, -1.011, 1.02], [-1.0523, 1.0137, -1.0222, 1.0065], [-1.0675, 0.9866, -1.0308, 0.9871], [-1.0706, 0.9634, -1.0342, 0.9639],
   [-1.0662, 0.9404, -1.0271, 0.9409], [-1.059, 0.9213, -1.0183, 0.9218],
 ];
+// The places of a frame, with two more between those of each bend: [from, to]. A bend goes on as it lies in the straight pieces before and behind it: so far as its own places are apart
+const round = (frame, ...bends) => bends.reverse().reduce((list, [from, to]) => {
+  const next = (a, b, c) => { const far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]); return a && a.map((v, i) => mix(list[b][i], v, Math.min(1, far(list[b], list[c]) / far(list[b], a)))); };
+  const first = next(list[from - 1], from, from + 1), last = next(list[to + 1], to, to - 1), all = [...(first ? [first] : []), ...list.slice(from, to + 1), ...(last ? [last] : [])];
+  return [...list.slice(0, from), ...spline(all, 3).slice(first ? 3 : 0, last ? -3 : undefined), ...list.slice(to + 1)];
+}, frame);
 // The hole in the paint: a little larger than the glass that one sees, so its edge and the rim of the glass lie under the frame
 // Where three places lie on one line the middle one is left out
 const straight = (a, b, c) => Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) < 0.0013 * Math.hypot(c[0] - a[0], c[1] - a[1]);
@@ -86,10 +92,13 @@ const HOLES = [FRONT, REAR].map((frame) => more(hole(frame)));
 const BELT = [[-1.14, 0.8973, 0.9246], [-1.0735, 0.8953, 0.9226], [-0.9574, 0.8935, 0.9169], [-0.7639, 0.8885, 0.9112], [-0.609, 0.883, 0.9061], [-0.4543, 0.8779, 0.9009], [-0.2995, 0.8724, 0.895], [-0.2028, 0.868, 0.8929], [-0.0869, 0.8673, 0.8903], [0.0871, 0.8616, 0.8851], [0.2418, 0.8549, 0.8795], [0.3965, 0.8494, 0.874], [0.5511, 0.8438, 0.868], [0.66, 0.8391, 0.8662]];
 const [LOW, HIGH] = [1, 2].map((k) => (x) => at(BELT.map((r) => [r[0], r[k]]), x));
 // The gap behind the rear door, from the belt up to the roof, and the crease that runs beside it
-const BEHIND = [[-1.1465, 0.898], [-1.1536, 0.9195], [-1.161, 0.947], [-1.1613, 0.9615], [-1.1548, 0.976], [-1.1385, 0.997], ...[0.17, 0.33, 0.5, 0.67, 0.83].map((t) => [mix(-1.1385, -0.8155, t), mix(0.997, 1.297, t)])]; // and on, straight, to where the row -0.81 of the ribbon ends, and over the edge of the roof. The real one bulges 3 mm there: each bend in it would be a small step in the drawn line
+const upward = (t) => [mix(-1.1385, -0.8155, t), mix(0.997, 1.297, t)]; // its straight part, to where the row -0.81 of the ribbon ends, and over the edge of the roof. The real one bulges 3 mm there: each bend in it would be a small step in the drawn line
+const BEHIND = [...spline([[-1.1465, 0.898], [-1.1536, 0.9195], [-1.161, 0.947], [-1.1613, 0.9615], [-1.1548, 0.976], upward(0), upward(0.061)], 3).slice(0, -3), ...[0.17, 0.33, 0.5, 0.67, 0.83].map(upward)];
 // The same gap from the belt down: straight to the fold, there it turns round to the front, and after 13 cm down again beside the wheel
 const AFTER = [...spline([[-1.1318, 0.8395], [-1.1017, 0.7629], [-1.0859, 0.7246], [-1.0525, 0.6479], [-1.0462, 0.633], [-1.0402, 0.6268], [-1.03, 0.6239], [-0.9903, 0.6218], [-0.913, 0.6198], [-0.8937, 0.6174], [-0.8742, 0.6099], [-0.8548, 0.6005], [-0.8354, 0.5873], [-0.8159, 0.5682], [-0.7964, 0.5452], [-0.7768, 0.5125], [-0.7572, 0.4662], [-0.7396, 0.4175], [-0.7179, 0.336]], 1), [-0.703, 0.309]];
 const CREASE = [[-1.1364, 0.9185], [-1.144, 0.936], [-1.1475, 0.9546], [-1.1465, 0.9635], [-1.1384, 0.9745], [-1.1186, 0.9935], [-1.0411, 1.0694], [-0.9284, 1.1758], [-0.815, 1.2763], [-0.7885, 1.299], [-0.7771, 1.3085], [-0.7617, 1.3143], [-0.735, 1.3158], [-0.712, 1.3195]];
+// The bead of rubber on that crease. It comes up beside the end of the strip below the window
+const BEAD = spline([[-1.1427, 0.8985], [-1.144, 0.911], [-1.146, 0.926], [-1.1478, 0.941], [-1.1482, 0.9546], ...CREASE.slice(3)], 3);
 
 // What the net of the body gets from here in place of the numbers of the city's car, see sagaskin.js
 //   eaves: the upper edges of both doors, from the front corner to the gap between them, and on to the corner behind. In front of the rear window and behind the windscreen it is the outer edge of the roof, column 3 of the ribbon.
@@ -112,7 +121,8 @@ export const DOORS = {
   look, width: WIDTH, lean: LEAN, level, pinch, bends: BENDS, wing,
   doors: [SAGA.doors[0], [[-0.1775, 0.872], ...SAGA.doors[1].slice(1)], [BEHIND[0], ...AFTER]], post: [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => [mix(-0.1775, -0.2395, t), mix(0.872, 1.3262, t)]),
   windows: HOLES, rubber: [0.022, RUBBER], tight: true, screens, pillar: PILLAR, corner: [[0.764, 0.8395], [0.7255, 0.912], [...HOLES[0][1].slice(0, 2)], [...HOLES[0][0].slice(0, 2)]], bar: [[-0.683, 0.9], [-0.663, 0.9], [-0.644, 1.297], [-0.664, 1.297]],
-  behind: BEHIND,
+  // Its straight part is bent in by up to 1 cm for the cut into triangles, see cut() in carshapes.js: else the paint of the door goes the short way from one end to the other, up to 1 cm under its own edge
+  behind: BEHIND, bowed: (x) => 0.3 * (x + 1.1613) * (x + 0.7985),
   eaves: ({ rows, rim, begin, foot, head, rear }) => {
     const across = (r) => rows[r].slice(ROOF, SIDE), edge = rows.map((r) => r[ROOF]);
     return [[rim[begin], rim[foot], ...across(foot).reverse(), ...edge.slice(foot + 1, head), ...across(head), rim[head]], [rim[head], ...across(head).reverse(), ...edge.slice(head + 1, rear - 1), ...across(rear - 1), rim[rear - 1], rim[rear]]];
@@ -132,7 +142,7 @@ const skinOf = (side) => (x, y, h = 0) => {
 };
 
 function frames({ out, on, BONE }) {
-  [FRONT, REAR].map(more).forEach((frame, k) => {
+  [round(FRONT, [5, 8]), round(REAR, [5, 8], [11, 17])].map(more).forEach((frame, k) => {
     const rim = frame.map((r) => r.slice(0, 2)), pane = frame.map((r) => r.slice(2)), first = LINES.map(([d]) => shrink(rim, d)), last = first.at(-1);
     // Both ends go on down behind the strip
     const rings = frame.map((_, i) => [...LINES.map(([, h], q) => [...first[q][i], h]), ...REST.map(([t, h]) => [mix(last[i][0], pane[i][0], t), mix(last[i][1], pane[i][1], t), h])]);
@@ -151,28 +161,51 @@ function frames({ out, on, BONE }) {
 // From below to above, as shares of its height: round and black, then a slope that looks up at the sky, and down to the glass
 const STRIP = [[0, -0.002], [0, 0.0032], [0.07, 0.0052], [0.25, 0.006], [0.48, 0.0054], [0.63, 0.004], [0.67, 0.0042], [0.77, 0.0038], [0.87, 0.0024], [0.9, 0.0004], [1.03, -0.0066]];
 function belt({ out, on, BONE }) {
-  for (const [door, from, to] of [[0, -0.1695, 0.66], [2, -1.1385, -0.182]]) {
+  for (const [door, from, to] of [[0, -0.1695, 0.66], [2, -1.1402, -0.182]]) {
     const xs = [from, ...BELT.map((r) => r[0]).filter((x) => x > from + 0.03 && x < to - 0.03), to], pen = new Twin(out, BONE.door + door, BONE.door + 1 + door);
     const places = xs.map((x) => { const o = on(x, LOW(x)), up = unit(sub(on(x, HIGH(x)), o)), n = unit(sub(on(x, (LOW(x) + HIGH(x)) / 2, 0.01), on(x, (LOW(x) + HIGH(x)) / 2))); return { o, up, out: n }; });
     moulding(pen, WORN, places, (i) => STRIP.map(([v, h]) => [v * (HIGH(xs[i]) - LOW(xs[i])), h]), { of: (_, i) => (i > 4 && i < 8 ? SKY : i > 7 ? BLACK : WORN), ends: door ? [0.0015, 0.0015] : [0.0015, 0] });
   }
 }
 // A crease in the paint: a flat line on it, darker than the paint. wide: at each share of its way. The paint is made of flat pieces: the line gets a place wherever it goes over the edge of one.
-function line(pen, on, curve, wide, dark) {
+function along(on, curve) {
   const fine = curve.flatMap((p, i) => { const q = curve[i + 1]; if (!q) return [p]; const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.003); return Array.from({ length: n }, (_, k) => [mix(p[0], q[0], k / n), mix(p[1], q[1], k / n)]); }), at3 = fine.map(([x, y]) => on(x, y));
   const need = (a, b) => { let far = 0.00025, k = 0; const w = unit(sub(at3[b], at3[a])); for (let i = a + 1; i < b; i++) { const v = sub(at3[i], at3[a]), d = Math.hypot(...cross(v, w)); if (d > far) [far, k] = [d, i]; } return k ? [...need(a, k), ...need(k, b).slice(1)] : [a, b]; };
   const kept = need(0, fine.length - 1), places = kept.map((i) => fine[i]), share = kept.map((i) => i / (fine.length - 1));
   const way = (i) => { const [a, b] = [places[Math.max(0, i - 1)], places[Math.min(places.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  return { places, share, way };
+}
+function line(pen, on, curve, wide, dark) {
+  const { places, share, way } = along(on, curve);
   pen.out.dim = () => dark;
   loft(pen, SHADED, places.map(([x, y], i) => [-1, 0, 1].map((s) => { const [u, v] = way(i), d = (s * wide(share[i])) / 2; return on(x + u * d, y + v * d, 0.0007); })), { closed: false, out: [0, 0.3, 0.9] });
 }
 
-// Between the gap behind the rear door and the crease on its frame lies a dark channel, from the belt up to the roof
+// The gap behind the rear door beside its window, once more on the paint: each half on its own part, as wide as the painted line. That one has a small step at each bend, and it gets narrower where a piece does not touch the gap
+function seam({ out, on, BONE }) {
+  const { places, way } = along(on, [...BEHIND, upward(1), upward(1.09)]);
+  // Both halves overlap a little, or there would be a row of light dots between them. That of the door ends where the dark channel begins.
+  for (const [pen, s, wide] of [[new Twin(out, BONE.door + 2, BONE.door + 3), -1, 0.0022], [new Twin(out, BONE.body, BONE.body), 1, 0.0024]]) {
+    const rows = places.map(([x, y], i) => { const [u, v] = way(i); return [-0.0004, wide].map((d) => { const q = [x + u * d * s, y + v * d * s]; return { p: on(...q, 0.0009), n: look(q), m: [-0.0004 - (s < 0 ? 1 : 1.35) * Math.max(0, d), y] }; }); });
+    for (let i = 1; i < rows.length; i++) { const four = [rows[i - 1][0], rows[i - 1][1], rows[i][1], rows[i][0]], list = s > 0 ? four.reverse() : four; pen.face(PAINT, list.map((c) => c.p), list.map((c) => c.n), list.map((c) => c.m)); }
+  }
+}
+
+// Between that gap and the bead on the frame of the door lies a dark channel, from the strip up to the roof. Beside the bead one sees a hair of paint, down to where both meet
+const PAINTED = 0.0075;
 function channel(pen, on) {
-  const gap = [...BEHIND.slice(1, 6), ...[0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.96, 1.077].map((t) => [mix(-1.1385, -0.8155, t), mix(0.997, 1.297, t)])], crease = spline(CREASE, 3);
-  const beside = ([x, y]) => crease.slice(1).map((b, i) => { const a = crease[i], w = [b[0] - a[0], b[1] - a[1]], t = clamp01(((x - a[0]) * w[0] + (y - a[1]) * w[1]) / (w[0] ** 2 + w[1] ** 2)); return [a[0] + w[0] * t, a[1] + w[1] * t]; }).reduce((p, q) => (Math.hypot(q[0] - x, q[1] - y) < Math.hypot(p[0] - x, p[1] - y) ? q : p));
+  const { places } = along(on, [...BEHIND, upward(1)]);
+  const beside = ([x, y]) => BEAD.slice(1).map((b, i) => { const a = BEAD[i], w = [b[0] - a[0], b[1] - a[1]], t = clamp01(((x - a[0]) * w[0] + (y - a[1]) * w[1]) / (w[0] ** 2 + w[1] ** 2)); return [a[0] + w[0] * t, a[1] + w[1] * t]; }).reduce((p, q) => (Math.hypot(q[0] - x, q[1] - y) < Math.hypot(p[0] - x, p[1] - y) ? q : p));
   pen.out.dim = () => 0.2;
-  loft(pen, CHANNEL, gap.map((p) => { const q = beside(p), far = Math.hypot(q[0] - p[0], q[1] - p[1]); return [0.0022 / far, 0.5, 1].map((t) => on(mix(p[0], q[0], t), mix(p[1], q[1], t), 0.0004)); }), { closed: false, out: [0, 0.3, 0.9] });
+  loft(pen, CHANNEL, places.map((p) => { const q = beside(p), far = Math.hypot(q[0] - p[0], q[1] - p[1]), from = Math.min(0.5, 0.0018 / far), end = mix(from, 1 - Math.min(0.7, (PAINTED * soft(0.915, 0.945, p[1])) / far), soft(-0.815, -0.9, p[0])); return [0, 0.5, 1].map((t) => on(mix(p[0], q[0], mix(from, end, t)), mix(p[1], q[1], mix(from, end, t)), 0.0005)); }), { closed: false, out: [0, 0.3, 0.9] });
+}
+// The bead: half round. Above the window it gets lower and narrower, until it is only a crease
+const ROUND = [[-1, -0.0008], [-0.93, 0.0014], [-0.65, 0.0031], [-0.23, 0.0039], [0.23, 0.0039], [0.65, 0.0031], [0.93, 0.0014], [1, -0.0008]];
+function bead(pen, on) {
+  const { places, share, way } = along(on, BEAD);
+  pen.out.dim = () => 0.12;
+  const ring = (i, high = 1) => { const [x, y] = places[i], [u, v] = way(i), k = mix(1, 0.5, soft(0.6, 0.85, share[i])) * soft(1.01, 0.95, share[i]); return ROUND.map(([a, h]) => on(x + u * a * 0.004 * k, y + v * a * 0.004 * k, h > 0 ? mix(-0.0008, h * k, high) : h)); };
+  loft(pen, BLACK, [ring(0, 0), ...places.map((_, i) => ring(i))], { closed: false, out: [0, 0.3, 0.9] });
 }
 
 // ---------- the plates of the mirrors ----------
@@ -220,8 +253,8 @@ export function sides({ out, side, BONE, paint }) {
   // The gap between the doors beside their windows: each door has its half of it
   for (const [pen, d] of [[fore, 0.0012], [rear, -0.0012]]) line(pen, on, [[-0.1804, 0.8935], [-0.2395, 1.3262]].map(([x, y]) => [x + d, y]), () => 0.0024, 1);
   channel(rear, on);
-  line(rear, on, spline(CREASE, 3), (t) => 0.0046 * soft(0, 0.12, t + 0.02) * soft(1.01, 0.95, t), 0.86);
-  line(rear, on, [[-1.1355, 0.9188], [-1.105, 0.9183], [-1.0745, 0.9172], [-1.056, 0.916]].map(([x, y]) => [x, Math.max(y, HIGH(x) - 0.004)]), () => 0.0026, 0.42);
+  bead(rear, on);
+  seam(all);
   handles(all);
   out.dim = paint;
 }

@@ -38,8 +38,9 @@ float underCar(vec3 p) {
   return (1.0 - smoothstep(0.25, 0.33, p.y)) * (1.0 - smoothstep(-0.16, -0.1, out_)) * smoothstep(-0.86, -0.76, p.x - uWheels.y) * (1.0 - smoothstep(0.45, 0.53, p.x - uWheels.x));
 }
 // 1 for somebody who looks in from outside, 0 for one who sits in the car. Out there the eye is used to the daylight, and so is a camera: behind the glass the cabin is far darker then than on a photo that was taken in it
+vec3 eyeOf() { return (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix); }
 float fromOutside() {
-  vec3 eye = (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix);
+  vec3 eye = eyeOf();
   return smoothstep(0.0, 0.25, max(max(eye.x - 0.75, -1.35 - eye.x), max(eye.y - 1.4, abs(eye.z) - 0.68)));
 }
 `;
@@ -79,10 +80,12 @@ vec3 blue(vec3 r, float near) {
   tint: 'vec4(0.0, 0.004, 0.003, 0.28)',
 });
 const NORMAL = 'if (leverOf() > 0) objectNormal = levered(objectNormal); if (onArm()) objectNormal.xy = cranked(objectNormal.xy); objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
-// The inner side of a bonnet or boot lid that is shut is not drawn, nor the lining of a boot that is shut: nobody sees it, and where one looks along its walls and ribs they came through the paint before them as single dark dots.
-const shutAt = (bone) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > 0.9999`;
+// The inner side of a bonnet, boot lid or petrol flap that is shut is not drawn, nor the lining of a boot that is shut: nobody sees it, and where one looks along its walls and ribs they came through the paint before them as single dark dots.
+const shutAt = (bone, how = 0.9999) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > ${how}`;
 const WORN = `partOf() == ${LOOSE.strap} && uBones[${BONE.driver}][0].x != 0.0 && uApart[${BONE.driver}].w > 0.5`; // the belt hangs at the pillar only while nobody wears it
-const HIDDEN = `if (${WORN}) transformed = vec3(0.0); if (uBare < 0.02 && ((partOf() == ${BONE.bonnet} && carries(int(aInfo.x + 0.5)) && ${shutAt(BONE.bonnet)}) || (((partOf() == ${BONE.lid} && carries(int(aInfo.x + 0.5))) || partOf() == ${LOOSE.boot}) && ${shutAt(BONE.lid)}))) transformed = vec3(0.0);`;
+// The painted sheet at the edge of a door came through in the same way: it is not drawn while both doors on its side are shut and the eye is outside on that side. From inside one sees a little of it beside the board.
+const INSIDE = `if (uBare < 0.02 && int(aInfo.x + 0.5) == ${LACQUER} && vM.y < -5.0 && ${LEAF} && ${shutAt('boneOf()', 0.99999)} && ${shutAt(`boneOf() < ${BONE.door + 2} ? boneOf() + 2 : boneOf() - 2`, 0.99999)} && eyeOf().z * sign(transformed.z) > 0.9) transformed = vec3(0.0);`;
+const HIDDEN = `if (${WORN}) transformed = vec3(0.0); if (uBare < 0.02 && ((partOf() == ${BONE.bonnet} && carries(int(aInfo.x + 0.5)) && ${shutAt(BONE.bonnet)}) || (((partOf() == ${BONE.lid} && carries(int(aInfo.x + 0.5))) || partOf() == ${LOOSE.boot}) && ${shutAt(BONE.lid)}) || (partOf() == ${BONE.flap} && carries(int(aInfo.x + 0.5)) && ${shutAt(BONE.flap)}))) transformed = vec3(0.0); ${INSIDE}`;
 
 const BARE = new THREE.DataTexture(new Uint8Array(4), 1, 1); // nothing stands around, see CAR_FIELD in carshine.js
 BARE.needsUpdate = true;

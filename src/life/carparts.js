@@ -565,7 +565,8 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
   const { around } = ways, sense = turning(around);
   // eaves: beside the windscreen that frame goes down under its rubber
   const atScreen = (p) => ways.eaves.has(p) && p[0] > 0 && p[1] < 1.31;
-  const inner = around.map((p) => (atScreen(p) ? add(p, [-0.0024, -0.0179, -0.0288]) : !low(p) ? [p[0], p[1] - 0.012, p[2] - 0.042] : p[1] < ground + 0.005 ? [p[0], ground, wall(p[0])] : [p[0], p[1], wall(p[0])]));
+  const down = (p) => (own ? Math.max(p[1] - 0.012, mix(belt(p[0]), p[1], 0.6)) : p[1] - 0.012); // on the first Saga never below the next place of its round corner behind the rear window
+  const inner = around.map((p) => (atScreen(p) ? add(p, [-0.0024, -0.0179, -0.0288]) : !low(p) ? [p[0], down(p), p[2] - 0.042] : p[1] < ground + 0.005 ? [p[0], ground, wall(p[0])] : [p[0], p[1], wall(p[0])]));
   // The way into the opening, square to an edge. Where two edges meet both take the same one, half way between them: otherwise the sky shines through a crack there.
   const sides = around.map((_, k) => aside(around, k).map((v) => -v * sense)), over = around.map((a, k) => !low(a) || !low(around[(k + 1) % around.length]));
   const corner = (k, edge) => { const other = k === edge ? (k || around.length) - 1 : k, c = 1 + dot(sides[other], sides[edge]); return over[other] && c > 0.6 ? add(sides[other], sides[edge]).map((v) => v / c) : sides[edge]; };

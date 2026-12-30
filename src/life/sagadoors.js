@@ -129,7 +129,7 @@ function board(pen, on, belt, door, line, own) {
   const far = (x) => mix(1, 0, soft(0.515, 0.598, x)), round = [[0, 0.02], [0.0008, 0.42], [0.0028, 0.7], [0.0065, 0.89], [0.013, 0.98]], long = [...round.map(([d, k]) => [x0 + d, k]), ...steps(x0 + 0.045, tip - 0.05, 0.05).map((x) => [x, 1]), ...round.map(([d, k]) => [tip - d, k]).reverse()];
   loft(pen, VINYL, long.map(([x, k]) => {
     const [b, l] = [belt(x), roll(x)], thick = far(x) * k, high = b - 0.046 - l, down = 0.004 * (1 - k), back = lean * (1 - soft(0, 0.17, x - x0));
-    return [[-0.036, 0], [-0.022, 0.0032], [-0.008, 0.0036], [0.006, 0.0016], [0.0165, -0.0042], [0.0235, -0.0125], [0.0275, -0.0235], [0.0292, -0.036], [0.0296, -0.05 - high * 0.3], [0.0288, -0.046 - high * 0.72], [0.0262, l - b + 0.009], [0.0215, l - b + 0.0028], [0.0125, l - b + 0.0004], [0.002, l - b]].map(([w, h]) => on(x - back * Math.min(1, 1 + h / (b - l)), b + h - (h > -0.01 ? down : 0), w > 0 ? w * thick - 0.0025 * (1 - far(x)) : w));
+    return [[-0.036, 0], [-0.022, 0.0032], [-0.008, 0.0036], [0.006, 0.0016], [0.0165, -0.0042], [0.0235, -0.0125], [0.0275, -0.0235], [0.0292, -0.036], [0.0296, -0.05 - high * 0.3], [0.0288, -0.046 - high * 0.72], [0.0262, l - b + 0.009], [0.0215, l - b + 0.0028], [0.0125, l - b + 0.0004], [0.002, l - b], [-0.003, l - b - 0.014]].map(([w, h]) => on(x - back * Math.min(1, 1 + h / (b - l)), b + h - (h > -0.01 ? down : 0), w > 0 ? w * thick - 0.0025 * (1 - far(x)) : w));
   }), { closed: false, out: [0, 0.35, -1] });
   bar(pen, SEAL, steps(x0 - lean + 0.01, tip - 0.01, 0.12).map((x) => on(x, belt(x) + 0.0015, -0.0335)), 0.0032, { n: 6, ends: true }); // the lip that wipes the glass
 
@@ -148,7 +148,7 @@ function board(pen, on, belt, door, line, own) {
   carpet(Math.max(b0 + 0.004, door.carpet[0][0]), pocket ? b1 - 0.001 : door.carpet.at(-1)[0], (x) => lower(x) + 0.001, () => 0);
   if (!pocket) return;
   const [p0, p1] = pocket, lip = (x) => low(x) - 0.0062 - sag(x);
-  carpet(p0 - 0.0045, door.carpet.at(-1)[0], lip, off);
+  carpet(p0 - 0.0105, door.carpet.at(-1)[0], lip, off); // it begins under that band
   // Its round edge, the wall behind it, and the upright band where it ends
   own((p, n) => 1 - (1 - light(p, n)) * 0.8);
   const open = steps(p0 - 0.004, p1, 0.06);

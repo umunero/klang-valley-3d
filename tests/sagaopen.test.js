@@ -7,7 +7,8 @@ import { test } from 'node:test';
 import { C, LACQUER } from '../src/life/cabinpaint.js';
 import { bonesOf, restPose } from '../src/life/carmoves.js';
 import { BONE, movingShape } from '../src/life/carparts.js';
-import { close, dot, first, parts } from './carlook.js';
+import { K } from '../src/life/carshapes.js';
+import { caster, close, dot, first, parts } from './carlook.js';
 
 const shape = movingShape({ id: 'saga' }), { triangles } = parts(shape), of = (wanted) => ({ triangles: triangles.filter(wanted) }), lengthOf = (v) => Math.hypot(...v);
 const PETROL = [-1.282, 0.816], AT = 0.0714; // the middle of the hole in the wing, and where its edge begins to roll in
@@ -49,6 +50,31 @@ test('the petrol flap closes the hole, and swings out of it without going throug
     assert.ok(out > last - 0.002, 'it goes on outwards'); last = Math.max(last, out);
   }
   assert.ok(last > 0.86, `open it stands out to ${last.toFixed(3)}`);
+});
+
+test('with all doors shut one sees no daylight from the seats, and nowhere the bare back of the paint', () => {
+  const look = caster(triangles.filter((t) => t.part !== BONE.driver)), bare = [];
+  for (const eye of [[0.1, 1.05, 0.36], [0.1, 1.05, -0.36], [0.15, 0.85, 0], [-0.62, 1, 0.36], [-0.62, 1, -0.36], [-0.5, 0.75, 0], [0.36, 1, 0.3], [0.36, 1, -0.3]]) {
+    for (let up = -89.5; up < 90; up++) {
+      const n = Math.max(4, Math.round(360 * Math.cos((up * Math.PI) / 180)));
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.31) / n) * Math.PI * 2, b = (up * Math.PI) / 180, way = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)], hit = look(eye, way);
+        if (!hit || (hit.piece.corners[0].kind === K.paint && !hit.outside)) bare.push(`from ${eye} at ${hit ? eye.map((v, k) => (v + way[k] * hit.away).toFixed(2)) : `nothing towards ${way.map((v) => v.toFixed(2))}`}`);
+      }
+    }
+  }
+  assert.deepEqual(bare.slice(0, 8), [], `${bare.length} rays`);
+});
+
+test('behind the rear window the paint of the door meets that of the body at one height', () => {
+  const skin = caster(triangles.filter((t) => t.corners[0].kind === K.paint)), [from, to] = [[-1.1385, 0.997], [-0.8155, 1.297]], far = lengthOf([to[0] - from[0], to[1] - from[1]]), side = [(to[1] - from[1]) / far, -(to[0] - from[0]) / far];
+  for (const s of [1, -1]) for (let t = 0.03; t < 0.97; t += 0.02) {
+    const [in2, in1, out1, out2] = [0.012, 0.004, -0.004, -0.012].map((d) => skin([from[0] + (to[0] - from[0]) * t + side[0] * d, from[1] + (to[1] - from[1]) * t + side[1] * d, s * 1.2], [0, 0, -s]));
+    assert.ok(in1.piece.part === BONE.door + (s > 0 ? 2 : 3) && out1.piece.part === BONE.body, `${t.toFixed(2)}: part ${in1.piece.part} beside part ${out1.piece.part}`);
+    // The car leans in there, on both sides of the line and across it alike
+    const step = out1.away - in1.away - (in1.away - in2.away + out2.away - out1.away) / 2;
+    assert.ok(Math.abs(step) < 0.0008, `${t.toFixed(2)}: a step of ${(step * 1000).toFixed(1)} mm`);
+  }
 });
 
 // All pieces of a list that hang together, the biggest first

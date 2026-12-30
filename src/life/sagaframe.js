@@ -123,6 +123,9 @@ export function frames({ out, BONE, rings, belt, wall }) {
     const kept = spared(all, places.map((r) => ({ ...r, slot: 0 })));
     out.dim = (o) => light.get(o) ?? 0.14;
     loft(twin, SHEET, kept, { closed: false, out: RIGHT, across: () => APART });
+    // Below the seal the sheet goes on, flat, to under the plate on the sill, and down to the carpet. Beside the pillar the seal goes up: there one would look down past it to the bare back of the paint
+    out.dim = () => 0.4;
+    loft(twin, SHEET, thin(places.filter(({ p }) => p[1] < 0.312).map(({ p: [x, y, z], w }) => [[x, y + 0.0004, z - 0.006], [x, y + 0.0015, w - 0.004], [x, 0.297, w - 0.005]]), 0.0005, 0.15), { closed: false, out: [0, 1, -0.3], across: () => APART });
     const way = wayOf(i, ring, places, belt, wall);
     out.dim = () => 0.55;
     loft(twin, SEAL, thin(way.map(({ o, n, out: far }) => BULB.map(([u, v]) => add(add(o, n, u), far, v))), 0.0005, 0.07));

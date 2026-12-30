@@ -1638,7 +1638,7 @@ function panelsOf(parts) {
     for (const f of body.faces.slice(long)) f.round = true;
   }
   body.side(PAINT, [...(framed ? roof : upper), ...backwards(w0.slice(1, last0 + (framed ? 0 : 1))), corner[1], corner[0]]);
-  body.side(PAINT, framed ? [...rim.slice(head, rear + 1), ...backwards(w1.slice(1, w1.findIndex((p) => spot(p) === spot(behind.at(-1))) + 1))] : [middle[0], ...bow(-1), ...rim.slice(head, rear + 1), ...backwards(behind), ...backwards(w1)]);
+  body.side(PAINT, framed ? [...rim.slice(head, rear + 1), ...backwards(w1.slice(1, w1.findIndex((p) => spot(p) === spot(behind.at(-1))) + 1))] : [middle[0], ...bow(-1), ...rim.slice(head, rear + 1), ...backwards(spec.bowed ? behind.map((p) => [...p, spec.bowed(p[0])]) : behind), ...backwards(w1)]);
   if (spec.look) {
     // All sides are lit as the curve of the body itself, not as the flat pieces that follow it
     body.true = spec.look;
