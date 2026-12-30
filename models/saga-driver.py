@@ -151,8 +151,8 @@ def face_net():
 
 SPINE = [(0.085, 0.47, 0), (0.05, 0.545, 0), (0.008, 0.635, 0), (-0.04, 0.735, 0), (-0.088, 0.83, 0), (-0.13, 0.905, 0), (-0.146, 0.948, 0)]
 TRUNK = [(0.085, 0.09, 0.158), (0.1, 0.102, 0.165), (0.106, 0.092, 0.152), (0.106, 0.092, 0.156), (0.106, 0.095, 0.165), (0.078, 0.082, 0.15), (0.056, 0.062, 0.085)]
-SHOULDER, UPPER, FORE = np.array([-0.128, 0.896, 0.168]), 0.292, 0.246
-HUB, LEAN, RIM = np.array([0.385, 0.853, -0.005]), 0.482, 0.1748  # the steering wheel, see src/life/sagadash.js
+SHOULDER, UPPER, FORE = np.array([-0.112, 0.896, 0.168]), 0.292, 0.246  # his shoulders come forward a little, because he holds the wheel
+HUB, LEAN, RIM = np.array([0.45, 0.826, -0.022]), 0.445, 0.184  # the steering wheel, see src/life/sagalevers.js: RIM is RIM * SIZE there
 
 
 class Arm:
@@ -183,7 +183,7 @@ class Arm:
         out, palm = None, None
         for i, (along, start, r, end) in enumerate(((0.031, -32, 0.0088, -205), (0.0105, -24, 0.0092, -215), (-0.0105, -14, 0.0088, -212), (-0.0295, -2, 0.0077, -196))):
             knuckle = self.around(0.0275, start, along)
-            way = [knuckle, *[self.around(0.0142 + r, mix(start, end, t), along - 0.002 * i * t) for t in (0.3, 0.56, 0.8, 1)]]
+            way = [knuckle, *[self.around(0.0149 + r, mix(start, end, t), along - 0.002 * i * t) for t in (0.3, 0.56, 0.8, 1)]]
             finger = limb(p, way, [r * 1.1, r * 1.04, r, r * 0.94, r * 0.84])
             bone = limb(p, [self.wrist + self.along * (0.0125 - 0.0085 * i) + self.off * 0.001, knuckle], [0.0108, 0.0118 - 0.0008 * i])
             palm = bone if palm is None else join(0.011, palm, bone)
@@ -191,7 +191,7 @@ class Arm:
         out = join(0.007, out, palm)
         out = join(0.012, out, limb(p, [self.wrist + self.along * 0.012, self.on(0.017, 0.043, -0.002), self.on(0.012, 0.029, 0.022)], [0.0102, 0.0165, 0.0135]))  # the ball of the thumb
         out = join(0.008, out, limb(p, [self.wrist, self.on(0.019, 0.034, -0.008), self.on(0.021, 0.013, 0)], [0.0125, 0.0135, 0.0105]))  # nothing is hollow inside
-        thumb = limb(p, [self.on(0.013, 0.031, 0.016), self.on(0.005, 0.0275, 0.037), self.on(-0.0045, 0.0235, 0.054), self.on(-0.013, 0.0175, 0.066)], [0.0118, 0.0104, 0.0098, 0.0084])
+        thumb = limb(p, [self.on(0.013, 0.031, 0.016), self.on(0.005, 0.0275, 0.037), self.on(-0.0045, 0.0245, 0.054), self.on(-0.013, 0.0195, 0.066)], [0.0118, 0.0104, 0.0098, 0.0084])
         return join(0.006, out, thumb)
 
     def bare(self, p):
@@ -224,7 +224,7 @@ class Arm:
         return limb(p, [r, mix(r, e, 0.3), mix(r, e, 0.7)], [0.0655, 0.063, 0.062])
 
 
-right, left = Arm(1, 21, 0.42), Arm(-1, 14, 0.36)
+right, left = Arm(1, 8, 0.42), Arm(-1, 5, 0.36)
 
 
 def folds(p):
@@ -349,7 +349,7 @@ class Leg:
 
 
 # The balls of his feet lie on the gas and on the clutch, his right heel on the mat, see PEDALS in src/life/sagacabin.js
-legs = Leg(1, (0.6011, 0.3932, 0.1935), 19, 55.6), Leg(-1, (0.5915, 0.4222, -0.008), 37, 48.2)
+legs = Leg(1, (0.6011, 0.3932, 0.1935), 19, 55.6), Leg(-1, (0.5915, 0.4222, -0.008), 43, 48.2)
 
 
 def trousers(p):

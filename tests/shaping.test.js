@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arcs, ears, filled, stroke, write } from '../src/life/shaping.js';
+import { arcs, ears, filled, pebble, stroke, write } from '../src/life/shaping.js';
 import { close } from './carlook.js';
 
 const turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -49,4 +49,18 @@ test('a painted line is as wide as it should be, also around corners', () => {
   close(pen.list.reduce((sum, one) => sum + Math.abs(areaOf(one)), 0), long * 0.4, 0.05, 'area');
   // Each piece begins where the one before it ends
   pen.list.forEach((one, i) => { const next = pen.list[(i + 1) % pen.list.length], shared = one.filter((p) => next.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-9)); assert.equal(shared.length, 2, `piece ${i}`); });
+});
+
+test('a moulded piece looks where its profile says: a button outwards and up, the wall of a hole to its middle', () => {
+  const block = Object.assign((u, v, c = 0) => [c, v, u], { out: [1, 0, 0] });
+  const faces = (profile, how) => { const list = []; pebble({ face: (mat, pts, ns) => list.push([pts, ns]) }, {}, block, arcs([[-3, -2], [3, -2], [3, 2], [-3, 2]].map(([u, v]) => [u, v, 1]), 3), profile, how); return list; };
+  const middle = (pts) => [0, 1, 2].map((k) => pts.reduce((sum, p) => sum + p[k], 0) / pts.length);
+  for (const [pts, ns] of faces([[0, 0], [0, 0.4], [0.2, 0.6]])) { const [far, v, u] = middle(pts); for (const [up, y, z] of ns) assert.ok(up > 0.2 || (up > -1e-9 && y * v + z * u > 0), `the button at ${[u, v, far]} looks ${[z, y, up]}`); }
+  // A frame around a deep hole: most of it is the wall inside. That looks to the middle, the edge outside away from it, and the top up
+  const frame = faces([[0, 0], [0, 0.3], [0.2, 0.5], [0.4, 0.5], [0.6, 0.3], [0.6, -6]], { lid: false });
+  for (const [pts, ns] of frame) {
+    const deep = pts.some(([far]) => far < -1), outside = pts.every(([far]) => far < 0.31) && !deep, [, v, u] = middle(pts), side = ns.reduce((sum, [, y, z]) => sum + y * v + z * u, 0);
+    assert.ok(deep ? side < 0 : outside ? side > 0 : ns.every(([up]) => up > 0), `${deep ? 'the hole' : outside ? 'the edge' : 'the top'} looks ${ns[0]}`);
+  }
+  assert.ok(frame.some(([pts]) => pts.some(([far]) => far < -1)));
 });

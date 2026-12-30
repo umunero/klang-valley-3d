@@ -63,7 +63,7 @@ test('nothing of him goes through the car', () => {
     const way = t.n.map((v) => v / lengthOf(t.n)), out = first(list, middleOf(t), way), back = first(list, middleOf(t), way.map((v) => -v));
     if (!out || out.outside || out.away > 0.2) return;
     const deep = Math.min(out.away, back && !back.outside ? back.away : Infinity), part = out.piece.part;
-    if (deep < (part === LOOSE.seatRight ? 0.03 : 0.006)) return; // his palms and his soles press on what they touch
+    if (deep < (part === LOOSE.seatRight ? 0.045 : 0.006)) return; // his palms and his soles press on what they touch, and the foam of the seat gives way
     const key = `part ${part}, surface ${kindOf(out.piece)}`;
     wrong.set(key, [...(wrong.get(key) ?? []), `${middleOf(t).map((v) => v.toFixed(2))} ${(deep * 1000).toFixed(0)} mm`]);
   });

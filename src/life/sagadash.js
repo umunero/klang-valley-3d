@@ -2,17 +2,16 @@
 // It follows photos of a restored one from 1990, see docs/handover/saga.md. The places of its parts were measured in three of them: the radio has a known size, so it says how far apart everything is.
 // Only sagacabin.js loads this. Places are those of the car: x forward, y up, z to the right, the side of the driver. What stands there knows nothing of brands: all words are left out.
 
-import { K, PART, add, dot, mix, soft, sub, unit } from './carshapes.js';
+import { K, PART, dot, mix, soft, sub } from './carshapes.js';
 import { hardOf, hideOf } from './cabinpaint.js';
 import { dials } from './sagadials.js';
-import { AXES, LEVER, PIVOTS, TILT, moved } from './sagalevers.js';
-import { around } from './sagalight.js';
-import { LEFT, RIGHT, TURN, UP, arcs, arrow, bar, bezel, bolster, dots, filled, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, spline, strap, stroke, turned } from './shaping.js';
+import { column } from './sagacolumn.js';
+import { AXES, HUB, RIM, SIZE, TILT } from './sagalevers.js';
+import { LEFT, RIGHT, TURN, UP, arcs, bar, bezel, bolster, dots, filled, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, stroke, turned } from './shaping.js';
 
 const PAD = hideOf(0x464544), TRIM = hardOf(0x434241), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x3f3b36), COLUMN = hardOf(0x353230);
-const HOLE = { hex: 0x030303, kind: K.trim }, GLASSY = hardOf(0x0b0c0d), STEEL = { hex: 0xaeb1b1, kind: K.cast }, MILK = hardOf(0xd9d7cc), RUBBER = hardOf(0x131415);
+const HOLE = { hex: 0x030303, kind: K.trim }, GLASSY = hardOf(0x0b0c0d), STEEL = { hex: 0xaeb1b1, kind: K.cast }, MILK = hardOf(0xd9d7cc);
 const MARKS = { hex: 0xe8ecdf, kind: K.lit, tag: 1 }, NEEDLE = { hex: 0xe07a1c, kind: K.lit, tag: 1 }; // these shine at night while the lamps are on
-export const HUB = [0.385, 0.853, 0.335]; // the middle of the steering wheel
 
 const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)); };
 const blend = (a, b, t) => a.map((p, i) => p.map((v, k) => mix(v, b[i][k], t)));
@@ -37,7 +36,10 @@ const open = (z, i) => ((i === 8 || i === 9) && [RIGHT_HOLE, LEFT_HOLE, MIDDLE_H
 function padding(pen, wide, sill) {
   const sides = cut(BEAM, RIGHT_HOLE.y), centre = cut(BOX, MIDDLE_HOLE.y), [l0, l1] = LEFT_HOLE.z, [m0, m1] = MIDDLE_HOLE.z, [r0, r1] = RIGHT_HOLE.z;
   bolster(pen, PAD, (z) => blend(sides, centre, soft(-0.153, -0.119, z)), [-wide, ...across(l0, l1, 0.055), ...across(l1, -0.17, 0.055).slice(1), -0.153, -0.147, -0.141, -0.135, -0.129, -0.119, ...across(m0, m1, 0.05), 0.134], [0.014, 0.013], { of: open });
-  bolster(pen, PAD, LOW, across(0.1, 0.55, 0.06), 0);
+  // Under the instruments a piece is left out for the steering column. One looks into the dark there.
+  bolster(pen, PAD, LOW, across(0.1, HUB[2] - 0.068, 0.06), [0, 0.006]);
+  bolster(pen, PAD, LOW, across(HUB[2] + 0.068, 0.55, 0.06), [0.006, 0]);
+  pen.look(HOLE, [[0.775, 0.7, HUB[2] - 0.08], [0.775, 0.7, HUB[2] + 0.08], [0.775, 0.8, HUB[2] + 0.08], [0.775, 0.8, HUB[2] - 0.08]], [-1, 0, 0]);
   bolster(pen, PAD, sides, [0.535, ...across(r0, r1, 0.055), wide], [0, 0.014], { of: open });
   // Above it, up to the windscreen: flat on top, and slanting down to the slot in front. The instruments stand in its way: behind them it is only a strip along the glass.
   const end = wide - 0.006, glass = (z) => { const [x, y] = sill(z); return x - (0.907 - y) * 1.437 - 0.002; };
@@ -77,7 +79,7 @@ function binnacle(pen, sill) {
   // From the edge of the dark frame a padded hood goes over the instruments and down along the windscreen, a finger below the glass
   const clear = ([x, y, z]) => { const [gx, gy] = sill(z), most = gy + (gx - x) * 0.69 - 0.012; return [x, (y + most) / 2 - Math.hypot((y - most) / 2, 0.004), z]; };
   const hood = [outer(0, 0, at(0)), outer(0.0012, 0.0012, at(0.0035)), outer(0.0024, 0.0024, at(0.0005)), outer(0.004, 0.008, at(-0.0045)), outer(0.0062, 0.0165, at(-0.005)), outer(0.008, 0.0235, at(0.0015)), outer(0.0092, 0.0275, at(0.013)), outer(0.0098, 0.0285, at(0.032)), outer(0.0098, 0.0265, at(0.06), 0.79), outer(0.0095, 0.0195, at(0.09), 0.784), outer(0.009, 0.006, at(0.118), 0.784), outer(0.008, -0.018, at(0.146), 0.784), outer(0.007, -0.05, at(0.168), 0.784)];
-  loft(pen, DARK, [...frame, ...hood.slice(0, 2)]);
+  loft(pen, DARK, [...frame, ...hood.slice(0, 2)], { inside: true });
   loft(pen, PAD, hood.slice(2).map((ring, i) => (i < 4 ? ring : ring.map(clear))), { of: (_, i) => (i >= 5 && i < 10 ? SOOT : PAD) });
   // The light edge below the window
   const on = plane([face(0.806), 0.806, 0], RIGHT, [0.354, 1, 0]);
@@ -278,64 +280,13 @@ function lower(pen, wide) {
   stroke(pen, MILK, handle, 0.0004, [[-0.0036, 0.0016], [-0.0078, 0.0046]], 0.0009);
 }
 
-// ---------- behind the steering wheel ----------
-
-const AXIS = [Math.cos(TILT), -Math.sin(TILT), 0], back = (far) => add(HUB, AXIS, far);
-function column(pen) {
-  // A cover of two halves around the column, with the lock at its right side
-  const at = (far) => { const o = back(far); return (u, v) => add(add(o, [Math.sin(TILT), Math.cos(TILT), 0], v), RIGHT, u); }, ring = (far, w, low, high, r) => panel(-w, w, low, high, r, { n: 4 }).map(([u, v]) => at(far)(u, v));
-  pen.dim = around(add(back(0.13), [0, 0.02, 0]), 0.03);
-  loft(pen, COLUMN, [ring(0.05, 0.026, -0.026, 0.026, 0.02), ring(0.05, 0.036, -0.036, 0.034, 0.02), ring(0.056, 0.0395, -0.0405, 0.0365, 0.018), ring(0.12, 0.043, -0.046, 0.039, 0.018), ring(0.2, 0.045, -0.05, 0.04, 0.018), ring(0.33, 0.046, -0.054, 0.04, 0.018)]);
-  stroke(pen, HOLE, Object.assign((u, v, c) => at(u)(0.0432 + (u - 0.12) * 0.022 + c, v), { out: RIGHT }), 0.0006, [[0.06, 0.004], [0.3, 0.004]], 0.0012);
-  // Behind the cover a strap with two bolts holds it under the dashboard, and its shaft goes on with a joint to the floor
-  const under = (u, v) => at(0.345)(u, v), hung = [[-0.062, 0.05], [-0.045, 0.05], [-0.036, 0.042], [-0.033, -0.022], [-0.026, -0.032], [0.026, -0.032], [0.033, -0.022], [0.036, 0.042], [0.045, 0.05], [0.062, 0.05]];
-  strap(pen, COATED, hung.map((p) => under(...p)), 0.03, 0.0032, AXIS);
-  for (const u of [-0.053, 0.053]) turned(pen, STEEL, under(u, 0.0484), [-Math.sin(TILT), -Math.cos(TILT), 0], [[0, 0.0078], [0.0014, 0.0078], [0.0015, 0.0052], [0.0062, 0.005], [0.0066, 0.0042]], 6);
-  const [knee, foot] = [back(0.43), [0.862, 0.5, 0.33]], down = unit(sub(foot, knee));
-  turned(pen, COATED, back(0.32), AXIS, [[0, 0.013], [0.088, 0.013], [0.09, 0.0165], [0.112, 0.0165]], 12);
-  turned(pen, COATED, add(knee, down, -0.002), down, [[0, 0.0165], [0.022, 0.0165], [0.024, 0.0095], [0.15, 0.0095]], 12);
-  bar(pen, STEEL, [add(knee, RIGHT, -0.018), add(knee, RIGHT, 0.018)], 0.006, { n: 8, ends: true });
-  turned(pen, RUBBER, add(foot, down, -0.052), down, [[0, 0.0125], [0.006, 0.0165], [0.014, 0.0165], [0.02, 0.022], [0.028, 0.0215], [0.034, 0.029], [0.06, 0.036]], 28, 0);
-  const lock = add(back(0.2), [0, -0.004, 0.043]), way = [-0.8, 0.18, 0.57];
-  turned(pen, COLUMN, add(lock, way, -0.03), way, [[0, 0.0265], [0.049, 0.026], [0.0535, 0.0245], [0.0545, 0.0225]], 24, 0);
-  turned(pen, STEEL, add(lock, way, 0.0235), way, [[0, 0.0228], [0.0012, 0.0218], [0.001, 0.0172], [-0.0012, 0.0166]], 24, 0);
-  moved(pen, LEVER.key, lock, () => {
-    turned(pen, COATED, add(lock, way, 0.022), way, [[0, 0.0168], [0.0022, 0.0162], [0.003, 0.0135], [0.003, 0]], 20, 0);
-    const key = plane(add(lock, way, 0.025), [-0.58, 0, -0.81], way);
-    pebble(pen, STEEL, key, rect(-0.0042, 0.0042, -0.002, 0.012), [[0, -0.0011], [0, 0.0011]], { back: true });
-    pebble(pen, SOOT, key, panel(-0.0115, 0.0115, 0.0085, 0.032, 0.0065, { n: 3 }), [[0.0012, -0.0036], [0, -0.0022], [0, 0.0022], [0.0012, 0.0036]], { back: true });
-  });
-  // The stalks: left a flat broad one for the wipers, right one for the indicators and the lamps, thicker towards its end
-  const lever = (list, mat) => { const line = spline(list, 3); loft(pen, mat, line.map(([x, y, z, wide, thick], i) => {
-    const [a, b] = [line[Math.min(i + 1, line.length - 1)], line[Math.max(0, i - 1)]], l = Math.hypot(a[2] - b[2], a[1] - b[1]), n = [(a[2] - b[2]) / l, -(a[1] - b[1]) / l], s = Math.sign(n[0]) || 1;
-    return panel(-wide / 2, wide / 2, -thick / 2, thick / 2, Math.min(wide, thick) * 0.42, { n: 2 }).map(([p, q]) => [x - q, y + n[0] * s * p, z + n[1] * s * p]);
-  })); };
-  pen.dim = around([0.51, 0.82, 0.2], 0.02);
-  moved(pen, LEVER.wiper, PIVOTS.wiper, () => {
-    lever([[0.507, 0.792, 0.3, 0.01, 0.009], [0.508, 0.807, 0.25, 0.012, 0.0092], [0.514, 0.822, 0.208, 0.0165, 0.0098], [0.529, 0.842, 0.16, 0.0225, 0.0104], [0.5385, 0.8525, 0.134, 0.0205, 0.0098], [0.541, 0.8553, 0.1265, 0.0185, 0.008], [0.5412, 0.8556, 0.1258, 0.004, 0.002]], COATED);
-    const mark = plane([0.5288, 0.842, 0.16], [0, -0.4, 0.92], [0, 0.92, 0.4]);
-    for (let i = 0; i < 4; i++) stroke(pen, MILK, mark, 0.0056, [[0.002 + i * 0.0052, -0.008], [0.0035 + i * 0.0052, 0.001]], 0.0009);
-    stroke(pen, MILK, mark, 0.0056, dots(-0.0165, 0.0005, 0.0036, 8).filter(([, v]) => v > -0.002), 0.0009);
-  });
-  pen.dim = around([0.51, 0.82, 0.47], 0.02);
-  moved(pen, LEVER.stalk, PIVOTS.stalk, () => {
-    lever([[0.507, 0.793, 0.37, 0.0098, 0.009], [0.509, 0.798, 0.41, 0.011, 0.0098], [0.518, 0.8045, 0.448, 0.0175, 0.0145], [0.527, 0.809, 0.476, 0.0222, 0.019], [0.531, 0.8108, 0.488, 0.0228, 0.0205]], COATED);
-    const sign = plane([0.5185, 0.805, 0.45], [0.2, 0.12, 0.97], [0, 0.97, -0.12]);
-    for (const [u, s] of [[-0.0125, -1], [-0.0055, 1]]) arrow(pen, MILK, sign, 0.0075, u, 0, s, 0.003);
-    for (const v of [-0.0052, 0, 0.0052]) flat(pen, MILK, sign, 0.0088, dots(0.0085, v, 0.0011, 6));
-  });
-  // Its end is the switch of the lamps: it turns, with a white line that says how far
-  moved(pen, LEVER.lamps, PIVOTS.stalk, () => {
-    const tip = [0.531, 0.8108, 0.488], { lamps: out } = AXES;
-    turned(pen, SOOT, tip, out, [[-0.001, 0.0112], [0.0006, 0.0118], ...Array.from({ length: 6 }, (_, i) => [[0.002 + i * 0.0032, 0.0118], [0.0034 + i * 0.0032, 0.0112]]).flat(), [0.0225, 0.0118], [0.026, 0.0106], [0.0272, 0.0085], [0.0274, 0]], 20, 0);
-  });
-}
+// ---------- the steering wheel ----------
 
 const RIM_SKIN = hideOf(0x4c4847), SPOKES = hardOf(0x565150), FRAME = { hex: 0x9fa3a5, kind: K.cast }, PLATE = hardOf(0x0a1322); // it is browner than the dashboard
 // The steering wheel, with a thick grained rim. In its middle an upright bar, higher than what lies beside it: two broad spokes that begin upright and sweep out to eight and four o'clock.
 // Places on it: to the right, up, and towards the driver.
 export function wheel(pen) {
-  const on = (u, v, w = 0) => [HUB[0] + Math.sin(TILT) * v - Math.cos(TILT) * w, HUB[1] + Math.cos(TILT) * v + Math.sin(TILT) * w, HUB[2] + u], RIM = 0.1748, THICK = 0.014;
+  const on = (u, v, w = 0) => [HUB[0] + (Math.sin(TILT) * v - Math.cos(TILT) * w) * SIZE, HUB[1] + (Math.cos(TILT) * v + Math.sin(TILT) * w) * SIZE, HUB[2] + u * SIZE], THICK = 0.014;
   pen.part(PART.steering, ...HUB);
   // At ten and two o'clock the rim has a hump inside, for the thumbs
   const hump = (t) => [0.39, Math.PI - 0.39].reduce((s, m) => { const d = (m < 1.5 ? t - m : m - t); return s + (d < 0 ? soft(-0.075, 0, d) : 1 - soft(0, 0.17, d)); }, 0), many = 84;
@@ -352,12 +303,12 @@ export function wheel(pen) {
     loft(pen, RIM_SKIN, arc.map((t, i) => Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * TURN, r = RIM + Math.cos(a) * thick(i); return on(-s * Math.cos(t) * r, Math.sin(t) * r, Math.sin(a) * thick(i)); })));
   }
   const bar0 = arcs([[-0.0316, -0.061, 0.0055], [0.0316, -0.061, 0.0055], [0.0281, 0.0565, 0.0045], [-0.0281, 0.0565, 0.0045]], 4, [2, 4, 2, 4]);
-  pebble(pen, RIM_SKIN, Object.assign((u, v, c) => on(u, v, c - (v < -0.045 ? (v + 0.045) ** 2 * -9 : 0)), { out: AXIS.map((v) => -v) }), bar0, [[0, -0.033], [0, -0.0082], [0.0006, -0.0054], [0.002, -0.0034], [0.0043, -0.0022]]);
-  const badge = Object.assign((u, v, c) => on(u, v - 0.02, c - 0.0014), { out: AXIS.map((v) => -v) });
+  pebble(pen, RIM_SKIN, Object.assign((u, v, c) => on(u, v, c - (v < -0.045 ? (v + 0.045) ** 2 * -9 : 0)), { out: AXES.column.map((v) => -v) }), bar0, [[0, -0.033], [0, -0.0082], [0.0006, -0.0054], [0.002, -0.0034], [0.0043, -0.0022]]);
+  const badge = Object.assign((u, v, c) => on(u, v - 0.02, c - 0.0014), { out: AXES.column.map((v) => -v) });
   // The cover of its screw: a dark blue plate in a frame of dull metal that is broader below. The real one has a mark on it, ours has none
   bezel(pen, FRAME, badge, panel(-0.0138, 0.0138, -0.016, 0.016, 0.0014, { n: 2 }), 0.0009, 0.0011, 0.0003, FRAME, { foot: -0.002 });
   pebble(pen, PLATE, Object.assign((u, v, c) => badge(u, v, c + 0.0006 * (1 - (u / 0.0124) ** 2)), { out: badge.out }), panel(-0.0124, 0.0124, -0.0098, 0.0146, 0.0012, { n: 2, across: 4 }), [[0, 0.0002], [0.0001, 0.0006], [0.0007, 0.0009]]);
-  pebble(pen, SOOT, Object.assign((u, v, c) => on(u, v, -c), { out: AXIS }), panel(-0.05, 0.05, -0.052, 0.048, 0.022, { n: 4 }), [[0, 0.022], [0, 0.034], [0.006, 0.042], [0.02, 0.05]]);
+  pebble(pen, SOOT, Object.assign((u, v, c) => on(u, v, -c), { out: AXES.column }), panel(-0.05, 0.05, -0.052, 0.048, 0.022, { n: 4 }), [[0, 0.022], [0, 0.034], [0.006, 0.042], [0.02, 0.05]]);
   pen.part(PART.body);
 }
 

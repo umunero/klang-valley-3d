@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { C, CABIN_TOP } from '../src/life/cabinpaint.js';
 import { BONE, LOOSE, movingShape } from '../src/life/carparts.js';
+import { SIZE } from '../src/life/sagalevers.js';
 import { close, first, parts } from './carlook.js';
 
 const { triangles } = parts(movingShape({ id: 'saga' })), of = (wanted) => ({ triangles: triangles.filter(wanted) }), corners = (wanted) => triangles.filter(wanted).flatMap((t) => t.corners);
@@ -70,7 +71,7 @@ test('four mats with a hem and a seam that does not flicker', () => {
 
 test('the cover on the steering wheel is plain', () => {
   const wheel = triangles.filter((t) => t.part === BONE.steering), plate = wheel.filter((t) => hex(t) === PLATE).flatMap((t) => t.corners), spread = (k) => Math.max(...plate.map(({ at }) => at[k])) - Math.min(...plate.map(({ at }) => at[k]));
-  close(spread(2), 0.0248, 0.0005, 'width of the blue plate');
+  close(spread(2), 0.0248 * SIZE, 0.0005, 'width of the blue plate');
   const light = [...new Set(wheel.map(hex))].filter((h) => ((h >> 16) + ((h >> 8) & 255) + (h & 255)) / 3 > 120);
   assert.deepEqual(light, [FRAME], 'only its frame is light: no strip, no letters, no mark');
 });

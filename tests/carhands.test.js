@@ -4,7 +4,7 @@ import test from 'node:test';
 import { PACE, SIGNS, atRest, gateOf, paceOf, pushOf } from '../src/life/carhands.js';
 import { CarMotion } from '../src/life/carmotion.js';
 import { BONE, movingShape } from '../src/life/carparts.js';
-import { AXES, LEVER, LEVERS, PIVOTS, held, leversOf, revsAt, speedAt } from '../src/life/sagalevers.js';
+import { AXES, LEVER, LEVERS, PIVOTS, STALK, WIPE, held, leversOf, revsAt, speedAt } from '../src/life/sagalevers.js';
 
 const { solid } = movingShape({ id: 'saga' }), run = (m, seconds, each = () => {}) => { for (let t = 0; t < seconds; t += 1 / 60) { m.update(1 / 60); each(t); } };
 const car = () => { const m = new CarMotion('saga'); m.engine = true; return m; }, near = (a, b, far, what) => assert.ok(Math.abs(a - b) <= far, `${what}: ${a} is not ${b}`);
@@ -123,9 +123,9 @@ test('the levers at the wheel go with the indicators, the lamps and the wipers',
   assert.deepEqual([m.pose.stalk, m.pose.lamps, m.pose.sweep], [-1, 2, 1]);
   assert.ok(s.signs & (1 << SIGNS.left) && !(s.signs & (1 << SIGNS.right)));
   // Seen from the driver the tip of the right lever goes up for the left side and down for the right one, as the wheel turns; that of the wipers goes down
-  const tip = [0.531, 0.8108, 0.488], up = (change, lever, p, pivot) => turned(levers(change), lever, p, pivot)[1] - p[1];
+  const tip = STALK.at(-1), up = (change, lever, p, pivot) => turned(levers(change), lever, p, pivot)[1] - p[1];
   assert.ok(up({ stalk: -1 }, LEVER.stalk, tip, PIVOTS.stalk) > 0.012 && up({ stalk: 1 }, LEVER.stalk, tip, PIVOTS.stalk) < -0.012);
-  assert.ok(up({ sweep: 1 }, LEVER.wiper, [0.5412, 0.8556, 0.1258], PIVOTS.wiper) < -0.012);
+  assert.ok(up({ sweep: 1 }, LEVER.wiper, WIPE.at(-1), PIVOTS.wiper) < -0.012);
   // The switch at its tip goes along: its middle stays on the line of the lever
   const gone = [LEVER.stalk, LEVER.lamps].map((lever) => turned(levers({ stalk: 1, lamps: 2 }), lever, tip, PIVOTS.stalk));
   assert.ok(Math.hypot(...gone[0].map((v, i) => v - gone[1][i])) < 0.004, `${gone}`);
