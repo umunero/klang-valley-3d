@@ -1,4 +1,4 @@
-// Looks at the sides, the rails and the ends of raised roads, and walks against them. For ramp-sides.test.js and open-ends.test.js.
+// Looks at the sides, the rails and the ends of raised roads, and walks against them. For ramp-sides.test.js, open-ends.test.js, corners.test.js and road-rails.test.js.
 
 import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
@@ -33,6 +33,39 @@ export function looks({ pos, idx, dir, a }) {
     }
     return best;
   };
+}
+
+// What does a look from a place in a direction meet first? If that is the back of something, one looks into a thing that is open there. Returns how far it is then, else 0
+export function backs({ pos, idx }) {
+  const all = Array.from({ length: idx.length / 3 }, (_, i) => [0, 1, 2].flatMap((k) => [...pos.subarray(idx[i * 3 + k] * 3, idx[i * 3 + k] * 3 + 3)]));
+  return (x, y, z, dx, dy, dz) => {
+    let far = Infinity, back = false;
+    for (const [px, py, pz, qx, qy, qz, rx, ry, rz] of all) {
+      const ux = qx - px, uy = qy - py, uz = qz - pz, vx = rx - px, vy = ry - py, vz = rz - pz, hx = dy * vz - dz * vy, hy = dz * vx - dx * vz, hz = dx * vy - dy * vx, det = ux * hx + uy * hy + uz * hz; // as Möller and Trumbore do it
+      if (Math.abs(det) < 1e-9) continue;
+      const sx = x - px, sy = y - py, sz = z - pz, u = (sx * hx + sy * hy + sz * hz) / det, cx = sy * uz - sz * uy, cy = sz * ux - sx * uz, cz = sx * uy - sy * ux, v = (dx * cx + dy * cy + dz * cz) / det;
+      const t = u < 0 || u > 1 || v < 0 || u + v > 1 ? 0 : (vx * cx + vy * cy + vz * cz) / det;
+      if (t > 1e-3 && t < far + (det > 0 ? 1e-4 : -1e-4)) [far, back] = [t, det < 0]; // two faces back to back hide each other
+    }
+    return back ? far : 0;
+  };
+}
+
+// Looks at a place, [x, y, z], from the eyes, a list of the same, and from the street around it. Returns where they end in something hollow, close to the place, in metres from it.
+export function hollow(mesh, [mx, my, mz], eyes) {
+  const back = backs(mesh), found = [], beside = [[0.012, 0, 0], [-0.012, 0, 0], [0, 0.012, 0], [0, -0.012, 0], [0, 0, 0.012], [0, 0, -0.012]], street = Array.from({ length: 12 }, (_, i) => {
+    const a = ((i * 30 + 8) * Math.PI) / 180, far = i % 2 ? 7 : 3.5;
+    return [mx + Math.cos(a) * far, 1.6, mz + Math.sin(a) * far];
+  });
+  for (const eye of [...eyes, ...street]) {
+    if ([[0.01, 1, 0.02], [1, 0.01, 0.02], [-1, 0.01, 0.03], [0.02, 0.01, 1], [0.03, 0.01, -1]].some((way) => back(...eye, ...way))) continue; // in the solid part of a ramp
+    for (let k = 0; k < 250; k++) { // to places evenly spread around it
+      const to = [mx - 2.5 + ((k * 0.8191725) % 1) * 5, my - 0.8 + ((k * 0.6710436) % 1) * 3, mz - 2.5 + ((k * 0.5497005) % 1) * 5].map((v, j) => v - eye[j]), far = back(...eye, ...to);
+      if (!far || Math.hypot(eye[0] + to[0] * far - mx, eye[2] + to[2] * far - mz) > 4 || !beside.every((by) => back(...eye, ...to.map((v, j) => v + by[j])))) continue; // not just along an edge
+      found.push(eye.map((v, j) => (v + to[j] * far - [mx, my, mz][j]).toFixed(1)).join(', '));
+    }
+  }
+  return found;
 }
 
 // How high the drawn surface of a road is at a place, if one lies there about as high as y
