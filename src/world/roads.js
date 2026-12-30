@@ -23,6 +23,7 @@ const UP = 0.5, DOWN = 1.2, DROP = 1.3; // metres: from a raised way one gets on
 const TALL = 1.8; // metres: who walks below something that is so much higher does not touch it
 const TOUCH = 1.6; // metres: two roads whose heights differ by more are not in each other's way
 const STEP = 0.4; // metres: beside a road that lies so much lower there is a rail
+const HOLDS = 1.2; // the wall in the rail of a road for cars is so many times as high as the rail. Beside it one may stand UP higher, and only what is more than 0.45 m above the feet stops people
 export const OVER = 0.15; // metres: where a raised road or footpath is no higher than this one gets on and off it at its sides, too
 const HUMP = 0.55; // metres: a footpath that is down again without being higher than this has no rail. One steps on to it from anywhere, see solids.js
 const GRID = 62.5; // size of the ground triangles
@@ -139,7 +140,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       if (ex * ex + ez * ez >= reach * reach || s[7] === own || s[7] === next || Math.abs(up - h) >= TOUCH || (low && up > OVER) || own.has?.(s[7])) continue;
       if (rail !== null) {
         const past = along < 0 ? -along : along - l2, y = up > OVER ? levelAt(s, along / s[11], x, z) : ground(x + ex, z + ez) + up;
-        if (y < rail - STEP || y > rail + RAIL[0] || (past > 0 && past > wedge(s, along < 0 ? -1 : 1) * s[11]) || beyond(s, along * 2 > l2 ? 1 : 0, x, z)) continue;
+        if (y < rail - (ex * ex + ez * ez < (s[4] - 1) ** 2 ? UP : STEP) || y > rail + RAIL[0] || (past > 0 && past > wedge(s, along < 0 ? -1 : 1) * s[11]) || beyond(s, along * 2 > l2 ? 1 : 0, x, z)) continue;
       }
       return s;
     }
@@ -803,7 +804,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const [u, v] = [a, b].map((c, k) => parapet(c.px, c.pz, c.px + c.dx * deep, c.pz + c.dz * deep, ...out, c.h, tops[k], c.down, c.t * l));
         for (const k of faces) mesh.quad(u + k, u + k + 1, v + k + 1, v + k);
         if (deep && high) brim(...[a, b].map(({ px, pz, dx, dz, down }) => ({ ix: px, iz: pz, nx: dx, nz: dz, down })), false);
-        if (walls && way % 3 === 0) walls.push(a.px, a.pz, b.px, b.pz, Math.min(a.down, b.down), Math.max(a.h + tops[0], b.h + tops[1]));
+        if (walls && way % 3 === 0) walls.push(a.px, a.pz, b.px, b.pz, Math.min(a.down, b.down), Math.max(a.h + tops[0] * HOLDS, b.h + tops[1] * HOLDS));
         if (near && way === 2) sill(...[a, b].map(({ px, pz, dx, dz }) => ({ ix: px, iz: pz, nx: dx, nz: dz })), a.h + tops[0], b.h + tops[1]);
         for (const [c, up, dir] of way % 3 === 0 && deep ? [[a, tops[0], -1], [b, tops[1], 1]] : []) { // where it ends beside an opening
           if (!ends.includes(c)) stump(c.px, c.pz, c.px + c.dx * deep, c.pz + c.dz * deep, ((q[0] - p[0]) / l) * dir, ((q[1] - p[1]) / l) * dir, c.h - 0.05, c.h + up, c.t * l);
@@ -1476,9 +1477,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const path = (t) => { const m = mix(a, b, t); return (floorAt(m.ix, m.iz, m.y, null, 0, 0, false, TOUCH) ?? 0) < -DROP; };
         let from = a, last = 0;
         for (const [t, lower] of drive && crossed(a.ix, a.iz, b.ix, b.iz) ? runs(path, 0, 1, Math.ceil(l / 0.4), 0.03 / l) : [[1, false]]) {
-          for (let k = 1, steps = lower ? Math.ceil(((t - last) * l) / 0.5) : 1; k <= steps; k++) {
-            const to = mix(a, b, last + ((t - last) * k) / steps);
-            walls.push(from.ix, from.iz, to.ix, to.iz, lower ? to.y - DROP + TALL : Math.min(a.down, b.down), Math.max(a.y + a.up, b.y + b.up));
+          for (let k = 1, steps = Math.ceil((t - last) * (lower ? l * 2 : Math.max(1, Math.abs(b.y - a.y) * 3))); k <= steps; k++) { // on a slope in short pieces: as one it would be as high all the way as at its upper end, and in the way of a road that leads over it
+            const to = mix(a, b, last + ((t - last) * k) / steps), times = drive ? HOLDS : 1;
+            walls.push(from.ix, from.iz, to.ix, to.iz, lower ? to.y - DROP + TALL : Math.min(from.down, to.down), Math.max(from.y + from.up * times, to.y + to.up * times));
             from = to;
           }
           last = t;

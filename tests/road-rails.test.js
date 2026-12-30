@@ -165,6 +165,24 @@ test('where raised roads part nobody falls between them', () => {
   assert.deepEqual(wrong, []);
 });
 
+test('the rail of a lower road holds also those on the higher one beside it, and no wall stands in the way above a ramp or in the middle of a road', () => {
+  const wrong = [], there = (h, h2 = h) => [[[M - 9, M, h], [M + 9, M]], [[M + 9, M, h2], [M - 9, M]]]; // along the first road and back
+  // One road climbs and the other one falls. Just where they part people stand so high above the lower one that they would step over its rail
+  for (const [degrees, up] of [[17, 0.05], [18, 0.05], [19, 0.05], [18, 0.06]]) {
+    const roads = [road(ray(C, 181, 60), { width: 10, a: 1, b: 2, ta: 4 }), road(ray(C, 0, 60, up), { a: 1, b: 3, ta: 5 }), road(ray(C, degrees, 40, -up), { width: 5, a: 1, b: 4, ta: 5 })];
+    const starts = [3, 3.7, 4.4, 5.1, 5.8, 6.5, 7.2].flatMap((d) => [1, 1.6, 2.2, 2.8, 3.4].map((out) => beside(C, 0, d, out, up)));
+    wrong.push(...tryOut(`one ${up} up and one down, at ${degrees}°`, roads, starts));
+  }
+  // The wall in the rail of a ramp ends where the rail does, and not all along a piece of it as high as at the upper end of that: another road leads over the lower part
+  for (const foot of [1, 4]) wrong.push(...tryOut(`over a ramp, ${foot} m from the foot of its upper piece`, [road([[M, M - 18 - foot, 0], [M, M - foot, 3], [M, M + 18 - foot, H]]), road([[M - 30, M, H], [M + 30, M, H]])], [], there(H)));
+  // Two roads lie in each other: where the edge of one is in the middle of the other one there is no rail, if it is only a step
+  for (const up of [0.2, 0.42, 0.48]) for (const degrees of [3, 30]) {
+    const lower = road([[M - 40, M, H], [M + 40, M, H]], { width: 13.2 }), [p, q] = [-40, 40].map((d) => beside([M, M, H + up], degrees, d, 4.8)); // its left edge crosses the middle of the lower one there
+    wrong.push(...tryOut(`a road ${up} m higher lies in it at ${degrees}°`, [lower, road([p, q], { width: 9.6 })], [], there(H, H)));
+  }
+  assert.deepEqual(wrong, []);
+});
+
 const GOING = { 'a footpath': [{}, 0], 'stairs down': [{ cls: ROAD.steps, width: 2.4 }, -0.5], 'stairs up': [{ cls: ROAD.steps, width: 2.4 }, 0.5] };
 test('where only a footpath or stairs go on from the end of a raised road a rail stands beside them', () => {
   const wrong = [];
