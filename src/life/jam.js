@@ -38,8 +38,8 @@ export function jamShapes(shop, quality) {
 }
 
 export class Jam {
-  // streets: see readStreets() in src/roads/streets.js. shapes: see jamShapes().
-  constructor(game, { streets, shapes, seed = 1 }) {
+  // streets: see readStreets() in src/roads/streets.js. shapes: see jamShapes(). The fleet can also get them later, but before the first update().
+  constructor(game, { streets, shapes = [], seed = 1 }) {
     const { quality } = game, kinds = drawn(quality);
     this.game = game;
     this.streets = streets;

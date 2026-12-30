@@ -83,6 +83,7 @@ const MORE = 'varying vec4 vSkin; flat varying vec2 vWay; flat varying vec3 vBow
 // tint: the glass of all cars, or undefined where every vehicle has its own.
 function materials(plain, tint) {
   const solid = richMaterial('fleet', {
+    surfaces: ['ribs'], // the box of a lorry, all others are their own
     vertexTop: `${TOP}${MORE}`,
     vertex: PAINTED,
     normal: NORMAL,
@@ -149,7 +150,7 @@ export function beams(max) {
 export const carShapes = (shop) => Promise.all(MODEL_IDS.flatMap((id) => [0, 1, 2].map((lod) => shop.make('car', { id, lod }, carShape))));
 
 export class Fleet {
-  // parent: what the meshes are added to. shapes: see carShapes(). max: most vehicles per frame.
+  // parent: what the meshes are added to. shapes: see carShapes(), they can also come later, see fill(). max: most vehicles per frame.
   // quality.inside: metres up to which cars have an inside and windows to look through.
   // quality.shape: metres up to which they have their exact shape, further away they are very plain.
   // models: which vehicles there are, others than those of the streets: see src/transit/road/index.js.
@@ -165,13 +166,17 @@ export class Fleet {
     const ids = Object.keys(models);
     this.index = Object.fromEntries(ids.map((id, i) => [id, i]));
     this.models = ids.map((id) => models[id]);
-    // One set of meshes per model and distance.
-    this.sets = shapes.map((shape, i) => this.make(shape, i % 3, quality.shadows));
+    this.fill(shapes);
     this.far = ids.map((id) => Fleet.looks(id, quality.plain, ids) * 3 + 2); // what a model looks like from far away
     this.beams = beams(max);
     this.group.add(this.beams.mesh);
     // What the last show() drew.
     this.stats = { near: 0, mid: 0, far: 0, triangles: 0 };
+  }
+
+  // One set of meshes per model and distance.
+  fill(shapes) {
+    this.sets = shapes.map((shape, i) => this.make(shape, i % 3, this.quality.shadows));
   }
 
   // The number of the model that this one looks like from far away. ids: all models there are.
@@ -317,11 +322,12 @@ export class Fleet {
     a[j + 7] = model.leans ? 0.7 : model.width * 0.62;
   }
 
-  // One thing of every kind of surface, for programs.js.
+  // One thing of every kind of surface, for programs.js. The shapes need not be there yet.
   surfaces() {
-    const all = new Map();
-    this.group.traverse((o) => o.isMesh && (o.castShadow || !all.has(o.material)) && all.set(o.material, o));
-    return [...all.values()];
+    const { materials: { solid, glass, shadow }, beams: { mesh }, quality } = this, body = new THREE.Mesh(mesh.geometry, solid);
+    body.castShadow = !!quality.shadows;
+    body.customDepthMaterial = shadow;
+    return [body, new THREE.Mesh(mesh.geometry, glass), mesh];
   }
 
   dispose() {

@@ -9,6 +9,8 @@ import { famousOf } from '../world/detail.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import Maker from './worker.js?worker';
 
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
 // What needs neither the ground nor the network: the surface, and the helper that builds the models. Its code is half a megabyte, so it sets
 // out long before it is needed.
 export function landmarkTools() {
@@ -80,16 +82,16 @@ export class Landmarks {
   async load() {
     await Promise.all(this.list.map(async (l) => {
       const s = await this.make(l, 'solids');
-      l.material = richMaterial(`model-${l.id}`, { color: s.color, top: s.top });
+      l.material = richMaterial(`model-${l.id}`, { surfaces: s.surfaces, color: s.color, top: s.top });
       l.material.userData.later = true; // its program is made when somebody comes near, see update()
       l.solid = this.world.solids.add(l.x, l.z, s.r, s.walls, s.floors);
     }));
     this.ready = true;
   }
 
-  // Asks for one building at a time. Until it is there, the old version stays. dots: see famousOf().
+  // Asks for one building at a time. Until it is there, the old version stays. dots: see famousOf(). Is something still missing?
   update(x, z, dots) {
-    if (!this.ready || this.busy) return;
+    if (!this.ready || this.busy) return true;
     const { quality } = this.world;
     let next = null, close = Infinity;
     for (const l of this.list) {
@@ -97,14 +99,26 @@ export class Landmarks {
       l.want = famousOf(quality, l, d, l.shown, dots);
       if (l.want !== l.shown && d < close) [next, close] = [l, d];
     }
-    if (!next) return;
-    if (!next.want) return void this.show(next, null, null);
+    if (!next) return false;
     const { want } = next;
-    this.busy = true;
-    Promise.all([this.make(next, want), this.prepare?.(next.material)]).then(([data]) => {
-      this.busy = false;
-      this.show(next, want, data);
-    });
+    if (want) {
+      this.busy = true;
+      Promise.all([this.make(next, want), this.prepare?.(next.material)]).then(([data]) => {
+        this.busy = false;
+        this.show(next, want, data);
+      });
+    } else this.show(next, null, null);
+    return true;
+  }
+
+  // Brings all that one sees from the place of the player, and not one with every look around. The programs are asked for side by side, that of the closest
+  // building first. soon: before all other programs. Resolves when all is there, or after so many ms.
+  async come({ player, dots }, most, soon = false) {
+    const until = performance.now() + most, away = (l) => Math.hypot(l.x - player.x, l.z - player.z) - l.r;
+    const wanted = this.list.filter((l) => l.material && !l.shown && famousOf(this.world.quality, l, away(l), null, dots)).sort((a, b) => away(a) - away(b));
+    if (soon) wanted.reverse(); // the last one that is asked for is the first one then
+    for (const l of wanted) this.prepare?.(l.material, soon);
+    while (this.update(player.x, player.z, dots) && performance.now() < until) await pause(20);
   }
 
   // The buildings that somebody at this place has in front of them.

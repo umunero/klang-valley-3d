@@ -167,6 +167,7 @@ export function write(b, text, size, at, thick = 0.22) {
 
 export default {
   id: 'suria',
+  surfaces: ['concrete', 'steel', 'panel', 'paint', 'stone'],
 
   near(b) {
     wing(b, RIGHT, 10, false, true);

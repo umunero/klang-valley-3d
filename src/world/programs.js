@@ -11,6 +11,7 @@ import { kinds } from './shade.js';
 const LANES = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) >> 1));
 const ALONE = 31; // drawing layer for the first use of a program
 const MANY = 28; // about so many are needed for the first picture. At the beginning not all are asked for yet
+const PATIENCE = 3000; // ms that the first use of a program waits for a good moment, see quiet()
 const OTHER = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
 
 // Resolves after a few pictures. Some drivers do nothing else while they make a program: without this the city would stand still until all are made.
@@ -20,6 +21,9 @@ const pictures = () => new Promise((done) => {
   requestAnimationFrame(next);
   setTimeout(done, 400); // a hidden page gets no pictures
 });
+
+// Those that go through tune() in shade.js have a name there, and a number.
+const nameOf = (material) => /^([\w-]+) \d+$/.exec(material.customProgramCacheKey())?.[1] ?? material.type;
 
 // The same thing with another surface.
 function dressed(thing, material) {
@@ -58,7 +62,9 @@ export class Programs {
     this.jobs = [];
     this.lanes = 0;
     this.calm = false; // somebody plays: some pictures between one program and the next
+    this.unseen = null; // would nobody see it if the picture stood still for a moment? See city.js
     this.used = new Set(); // programs that have been used once
+    this.uses = []; // the names of the surfaces and when each was used first, see met()
     this.made = new Map(); // material -> resolves when it can be drawn
     this.others = []; // surfaces that wait for the time after the start
     this.warmed = []; // the steps of the picture: resolves when they can be drawn
@@ -183,7 +189,7 @@ export class Programs {
     const wait = new Promise((done) => {
       const work = async () => {
         // Whatever goes wrong with one step, the next one comes: otherwise a surface could stay invisible.
-        for (const step of [job, () => this.greet(), then]) {
+        for (const step of [job, () => this.greet(), () => then && this.quiet(), then]) {
           try {
             await step?.();
           } catch (err) {
@@ -232,8 +238,21 @@ export class Programs {
     }
   }
 
-  // The first use of a program: now its driver gets to work as well.
+  // At the first use of a program its driver gets to work, and the picture stands still: for 0.1 to 0.8 s, with a driver that works slowly for more than 2 s. Who
+  // walks around sees that. So it waits for a moment in which nobody does, but not for long.
+  async quiet() {
+    const until = performance.now() + PATIENCE;
+    while (this.calm && this.unseen && !this.unseen() && performance.now() < until) await new Promise((done) => setTimeout(done, 60));
+  }
+
+  // The surfaces that the graphics chip met between these two moments, for "Check this device".
+  met(from, to) {
+    return this.uses.filter(([, at]) => at >= from && at <= to).map(([name]) => name);
+  }
+
+  // The first use of a program.
   draw(thing) {
+    this.uses.push([nameOf(thing.material), performance.now()]);
     const { renderer, scene } = this, { shadowMap } = renderer, { autoUpdate, needsUpdate } = shadowMap;
     shadowMap.autoUpdate = shadowMap.needsUpdate = false;
     scene.add(thing);

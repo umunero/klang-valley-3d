@@ -6,7 +6,7 @@ import * as THREE from 'three';
 globalThis.document ??= { hidden: false };
 globalThis.requestAnimationFrame ??= (fn) => setTimeout(fn, 1);
 const { Programs } = await import('../src/world/programs.js');
-const { kinds } = await import('../src/world/shade.js');
+const { kinds, tune } = await import('../src/world/shade.js');
 
 // A chip that needs `slow` ms for every program. asked: the names of the surfaces in the order in which their programs were asked for.
 function chip({ behind = true, slow = 2 } = {}) {
@@ -97,4 +97,42 @@ test('a program that is gone again, or one that fails, keeps no surface invisibl
   await other.programs.finish();
   assert.equal(wrong.mock.callCount(), 1);
   assert.ok(leaf.visible, 'an error with another program does not keep it invisible');
+});
+
+test('who walks around does not see the picture stand still: the first use of a program waits for a better moment, but not for ever', async () => {
+  kinds.clear();
+  const { programs, drawn } = chip(), pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  let walks = true;
+  Object.assign(programs, { calm: true, unseen: () => !walks });
+  const tower = programs.make(surface('tower'));
+  await pause(300);
+  assert.deepEqual(drawn, []);
+  walks = false;
+  await tower;
+  assert.deepEqual(drawn, ['tower']);
+  // Somebody who never stops
+  walks = true;
+  const from = performance.now();
+  await programs.make(surface('hill'));
+  assert.ok(Math.abs(performance.now() - from - 3000) < 900, `${Math.round(performance.now() - from)} ms`);
+  // A jump: the screen is dark, and what comes now is needed.
+  const train = surface('train'), late = programs.make(surface('mosque'));
+  programs.later(train);
+  programs.finish();
+  const jump = performance.now();
+  await programs.hurry();
+  await late;
+  assert.ok(performance.now() - jump < 900, `${Math.round(performance.now() - jump)} ms`);
+  assert.deepEqual(drawn.slice().sort(), ['hill', 'mosque', 'tower', 'train']);
+});
+
+test('it is known which surfaces the graphics chip met between two moments', async () => {
+  kinds.clear();
+  const { programs } = chip(), street = tune(surface('street'), 'road', { color: '' }), from = performance.now();
+  await programs.make(street);
+  const between = performance.now();
+  await new Promise((done) => setTimeout(done, 5));
+  await programs.make(surface('plain'));
+  assert.deepEqual(programs.met(from, between), ['road']);
+  assert.deepEqual(programs.met(between, performance.now()), ['MeshBasicMaterial']);
 });

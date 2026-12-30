@@ -163,7 +163,8 @@ export class Check {
     });
     game.tally = null;
     if (!pictures.counts) pictures.add(performance.now()); // it stands still to the end
-    return { name: place.name, shown, look, dark: lit - begun, still: pictures.still, ...judge(pictures.gaps) };
+    const { still, since } = pictures;
+    return { name: place.name, shown, look, dark: lit - begun, still, met: game.programs.met(since, since + still), ...judge(pictures.gaps) };
   }
 
   // Into a monorail train that leaves Bukit Bintang.

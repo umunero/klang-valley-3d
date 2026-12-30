@@ -55,7 +55,7 @@ const MOVING = { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL };
 // The surfaces of stations, made before there is a station, see trackSurfaces() in track.js.
 export const stationSurfaces = () => ({
   solid: richMaterial('station'), room: richMaterial('room', { options: { side: THREE.DoubleSide } }), glass: glassMaterial('station'),
-  leaf: richMaterial('leaf', MOVING), leafGlass: glassMaterial('leaf', MOVING), poster: signMaterial(posterMap()),
+  leaf: richMaterial('leaf', { surfaces: ['steel', 'screen'], ...MOVING }), leafGlass: glassMaterial('leaf', MOVING), poster: signMaterial(posterMap()),
 });
 
 export class Stations {

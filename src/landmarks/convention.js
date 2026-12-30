@@ -278,6 +278,7 @@ function street(b, ground, all) {
 
 export default {
   id: 'convention',
+  surfaces: ['ribs', 'concrete', 'steel', 'panel', 'louver', 'paint', 'stone'],
 
   near(b, { ground }) {
     for (const w of WINGS) wing(b, w, ground, true);

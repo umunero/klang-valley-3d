@@ -419,6 +419,7 @@ const PLACE = `
       vec3 e = vec3(dot(dir.xz, uAlong), dir.y, dot(dir.xz, vec2(-uAlong.y, uAlong.x)));`;
 
 const ROOM = {
+  surfaces: ['tile', 'bumps', 'steel', 'panel', 'louver', 'glass', 'paint', 'stone', 'screen'],
   // The usual surface mirrors rows of lamps that are not here.
   color: `float polish = gloss; gloss = 0.0;
       int kind = int(vInfo.x + 0.5) % 128;
@@ -499,6 +500,7 @@ const ROOM = {
 
 // The hall, see hallmirror.js
 const HALL = {
+  surfaces: ['tile', 'steel', 'panel', 'glass', 'paint', 'stone', 'gold'],
   color: ROOM.color,
   light: `{${PLACE}
       glow = hallLook(diffuseColor.rgb, vPaint.a, lit, kind, polish, vM, p, w, e);
@@ -508,6 +510,7 @@ const HALL = {
 
 // The steel round the escalators and that of the benches. It stands between the platforms and the hall, and shows both.
 const SHEETS = {
+  surfaces: ['gold'],
   color: ROOM.color,
   light: `{${PLACE}
       vec3 room = vec3(0.0), hall = vec3(0.0);
@@ -520,6 +523,7 @@ const SHEETS = {
 
 // The glass of the platform doors: dark, with the room in it. From a train one looks through its other side.
 const PANE = {
+  surfaces: ['glass'],
   color: 'float polish = gloss; gloss = 0.0; diffuseColor.a = gl_FrontFacing ? 0.4 : 0.12;',
   light: `{${PLACE}
       glow = diffuseColor.rgb * 0.5;
@@ -534,9 +538,9 @@ const PANE = {
 
 // st: the station, up: how much higher its lower rails are than its middle, map: the picture with the boards, over: the places of two of them
 // in it. moving: how the leaves of the doors move, for their glass alone.
-function surface(key, { color, light }, { st, up, map, over }, options, moving = {}) {
+function surface(key, { surfaces, color, light }, { st, up, map, over }, options, moving = {}) {
   return richMaterial(key, {
-    ...moving, options, top: light.includes('hallSeen(') ? TOP + HALL_MIRROR : TOP, color, light,
+    ...moving, surfaces, options, top: light.includes('hallSeen(') ? TOP + HALL_MIRROR : TOP, color, light,
     uniforms: {
       uRoom: { value: new THREE.Vector3(st.x, st.y + up, st.z) }, uAlong: { value: new THREE.Vector2(st.tx, st.tz) }, uBoards: { value: map },
       uOver: { value: over.map((part) => new THREE.Vector4(...part.slice(0, 4))) },

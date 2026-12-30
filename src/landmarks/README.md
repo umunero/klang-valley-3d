@@ -12,6 +12,8 @@ sloping pieces, curved roofs).
 ```js
 export default {
   id: 'example',
+  // Which surfaces of KIND near and far have, besides `plain` and its own ones, see below.
+  surfaces: ['concrete', 'glass'],
   // Detailed version, drawn when the player is closer than about 1.3 km. At most 45,000 triangles.
   near(b, { ground, glass }) {},
   // Simple version for kilometres away. At most 2,500 triangles.
@@ -40,6 +42,8 @@ panel (enamel panels), louver (slats), glass (dark mirror), cloth, paint (smooth
 tower (bands of windows between steel, 1.5 m x 4 m, lit at night), gold, plain. For old houses: brick, plaster, mosaic (small glazed wall tiles),
 clay (roof tiles), room (a pane with a room behind it), see [the kit for streets](../stations/kit/README.md).
 The pattern follows metres along the surface, which `face` works out by itself, or give `uvs`.
+Name every one that the building has in `surfaces`: the program for the graphics chip holds only these, so it is ready sooner. One that is missing there
+looks plain. `npm test -- tests/surfaces.test.js` says which names are missing or too many.
 
 **Own surfaces**: `paint` runs for every dot after the standard surface. `kind` numbers from 20 to 99 are free:
 `b.use(0xffffff, 20)`. Available: `int(vInfo.x + 0.5)` (the kind), `vM` (metres on the surface),

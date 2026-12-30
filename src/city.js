@@ -47,7 +47,8 @@ import { World } from './world/world.js';
 const STILL = { x: 0, y: 0 };
 
 const SURE = 700; // metres: a place so close to the start is shown on every level
-const PATIENCE = 8000; // milliseconds the start waits for the places around it
+const PATIENCE = 8000; // milliseconds the start waits for the places around it, and for the last details where they cannot come later
+const FAMOUS = 30000; // and so long the last details wait for the famous buildings in the distance
 const JERKY = 45; // ms from one picture to the next that nobody would call smooth
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -491,21 +492,25 @@ async function crowded(game) {
   return parts;
 }
 
-// The cars in the jams come last, when the city can be used already. Whoever never comes near one of these roads does not load them.
+// The cars in the jams come last, when the city can be used already. Their shapes are made when one of these roads is near, but their programs before that: the
+// picture stands still when the graphics chip meets a new one, and theirs are the longest of all. Resolves when the programs are there.
 async function jammed(game) {
   const { quality, programs, world } = game;
   if (!quality.jam) return;
-  const streets = await loadStreets();
-  const near = () => !world.underground && tilesNear(streets, game.player.x, game.player.z, quality.jamFar).some(([key]) => world.tiles.has(key));
-  while (game.completeAt === 0 || !near()) await pause(1000);
-  const [{ Jam, jamShapes }, { carShop }] = await Promise.all([import('./life/jam.js'), import('./workshop/cars.js')]);
-  const shop = carShop(), shapes = await jamShapes(shop, quality).finally(() => shop.close());
-  const jam = new Jam(game, { streets, shapes });
+  const [streets, { Jam, jamShapes }, { carShop }] = await Promise.all([loadStreets(), import('./life/jam.js'), import('./workshop/cars.js')]);
+  const jam = new Jam(game, { streets }), near = () => !world.underground && tilesNear(streets, game.player.x, game.player.z, quality.jamFar).some(([key]) => world.tiles.has(key));
+  const come = async () => {
+    while (!game.completeAt || !near()) await pause(1000);
+    const shop = carShop();
+    jam.fleet.fill(await jamShapes(shop, quality).finally(() => shop.close()));
+    game.jam = jam;
+    keepOff(game, jam);
+    game.systems.push(jam);
+  };
+  come().catch(noJam);
   await Promise.all(jam.fleet.surfaces().map((mesh) => Promise.all([programs.make(mesh.material), mesh.castShadow && programs.shadow(mesh)])));
-  game.jam = jam;
-  keepOff(game, jam);
-  game.systems.push(jam);
 }
+const noJam = (err) => console.warn('jam', err); // without them the city is just emptier
 
 // People walk around cars, not through them.
 function keepOff(game, cars) {
@@ -552,7 +557,7 @@ async function fillCity(game, { shop, files, lines, from, back, share }) {
     // With the landmarks it is known where no tree may grow. So the streets can begin.
     if (game.landmarks && !streets) {
       const { landmarks } = game;
-      landmarks.prepare = (material) => programs.make(material, programs.calm); // what comes into view goes before what is made for later
+      landmarks.prepare = (material, soon = programs.calm) => programs.make(material, soon); // what comes into view goes before what is made for later
       landmarks.loaded.then(() => landmarks.around(from.x, from.z).forEach((l) => programs.make(l.material, true)));
       streets = game.start(from, share('streets'));
       streets.catch(() => {}); // seen in openCity
@@ -623,11 +628,11 @@ export async function openCity(game, { lines, files, from, back, loading }) {
   await game.landmarks.loaded;
   game.fit();
   if (back) game.time = back.time;
-  const { programs, landmarks: { prepare }, world: { buildings } } = game;
+  const { programs, landmarks, world: { buildings } } = game, { prepare } = landmarks, details = () => Promise.all([buildings.finish(prepare), jammed(game).catch(noJam)]);
   if (programs.behind) game.stations.ready = prepare;
   await Promise.all([game.stations.late.near(from.x, from.z, PATIENCE), programs.all().then(() => note('programs')), streets.then(() => note('streets'))]);
   programs.progress = null;
-  if (!programs.behind) await buildings.finish(prepare);
+  if (!programs.behind) await Promise.race([details(), pause(PATIENCE)]); // the cars need files of their own: nobody waits long for those
   await game.dawn();
   game.spoilt = await game.picture.prove(); // effects that this device draws wrong
   game.update(0.001); // puts people, cars and trains in their places
@@ -635,14 +640,16 @@ export async function openCity(game, { lines, files, from, back, loading }) {
   note('first picture');
   game.run();
   game.ready = true;
-  if (programs.behind) {
-    // The other programs are made while the city can already be used. First the longest one, for the fronts of the houses: everybody sees those.
-    game.completeAt = 0;
-    programs.calm = true;
-    game.rough(Promise.all([buildings.finish(prepare), programs.finish()]).then(() => Promise.all(programs.made.values()))).then(() => (game.completeAt = performance.now()));
-  }
+  // The other programs are made while the city can already be used. First the longest one, for the fronts of the houses: everybody sees those. After the trains and
+  // the rooms come the famous buildings in the distance: later the picture would stand still for each of them.
+  game.completeAt = 0;
+  programs.calm = true;
+  // Who stands still, or sees the lesson, the map or the dark, does not mind a picture that stands still, too.
+  programs.unseen = () => game.blind || game.ui?.covers || game.ui?.intro.open || (!game.mode && game.input.idle(0.3));
+  const after = programs.behind ? [details(), programs.finish()] : [];
+  after.push(landmarks.come(game, FAMOUS));
+  game.rough(Promise.all(after).then(() => Promise.all(programs.made.values()))).then(() => (game.completeAt = performance.now()));
   game.pictures?.close(); // the city paints the map from now on
   game.pictures = null;
-  jammed(game).catch((err) => console.warn('jam', err)); // without them the city is just emptier
   document.addEventListener('visibilitychange', () => document.hidden && !game.lost && keepPlace(game.whereabouts()));
 }

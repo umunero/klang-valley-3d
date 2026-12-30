@@ -1068,6 +1068,7 @@ if (k >= 20) {
 
 export default {
   id: 'jamek',
+  surfaces: ['ribs', 'steel', 'paint', 'gold'],
   near(b, { ground }) {
     b.move = move;
     platform(b);

@@ -21,10 +21,10 @@ export const hazeEnd = ({ view, plain }) => view * (plain ? 2.6 : 3.4);
 // A famous building: 'near' with all details, 'far' a simple version, or null. tall, r: its size, see shared/landmarks.js.
 // away: metres from its edge. had: what is shown of it now. dots: how high on the screen a thing of one metre is that
 // stands one metre away, here on a phone of 640 dots.
-// Every one has a surface of its own, and that is what costs a weak processor most. So there those that would be
-// less than some ten dots high are left out. They stand behind other houses anyway.
+// Every one has a surface of its own. That is what costs a weak processor most, and when the graphics chip meets its program the picture stands still. So those
+// that would be less than five dots high are left out, on weak devices less than ten. They stand behind other houses anyway.
 export function famousOf(quality, { tall, r }, away, had = null, dots = 425) {
   if (away < quality.famous * (had === 'near' ? 1.25 : 1)) return 'near';
-  const end = Math.min(hazeEnd(quality), quality.plain ? (Math.max(tall, r / 2) * dots) / 10 : Infinity);
+  const end = Math.min(hazeEnd(quality), (Math.max(tall, r / 2) * dots) / (quality.plain ? 10 : 5));
   return away < end * (had ? 1.15 : 1) ? 'far' : null;
 }
