@@ -198,15 +198,15 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
     halo = exp(-dot(q, q) / 0.0026);
     spot = exp(-dot(q, q) / 0.00016);
   }
-  field *= mix(0.45, 1.0, inside_) * lines;
+  field *= mix(0.55, 1.0, inside_) * lines;
   // Between the colours a line that catches the light, and beside it, deeper, two dark posts that hold the glass
   float seam = min(abs(at_.x - WHITE), abs(at_.x - REDS)), post = at_.x + go.x * 0.015;
   field *= 1.0 + (white ? 0.0 : 0.45) * smoothstep(0.001 + thin_ * 2.0, 0.0006, seam);
   field *= 1.0 - 0.75 * smoothstep(0.0021 + thin_, 0.0021 - thin_, min(abs(post - WHITE - 0.0024), abs(post - REDS + 0.0045))) * smoothstep(0.0062 + thin_, 0.0062 - thin_, min(abs(at_.y - 0.042), abs(at_.y - 0.091)));
   field += fire * (0.6 + 0.7 * halo + 1.6 * spot) * all_ * lines * mix(0.6, 1.0, inside_);
   // The groove between the rim and the field
-  float groove = smoothstep(0.0013 + thin_, 0.0013 - thin_, abs(edge_ - 0.0102));
-  return mix(rim + fire * 0.12, field, smoothstep(0.0104 - thin_, 0.0104 + thin_, edge_)) * (1.0 - 0.8 * groove);
+  float groove = smoothstep(0.0014 + thin_, 0.0014 - thin_, abs(edge_ - 0.0102));
+  return mix(rim + fire * 0.12, field, smoothstep(0.0104 - thin_, 0.0104 + thin_, edge_)) * (1.0 - 0.86 * groove);
 }
 `;
 
