@@ -27,6 +27,7 @@ const OUT = 2.9, RIM = 1.05; // where such a slab comes out of the ground: its o
 const SEEN = 400; // so far into a tunnel one can see from outside, or from it to its mouth
 const BEHIND = 0.4; // the ground is open so far beyond the middle between two tracks, or a line of grass is left there
 const LIP = 2.4; // metres: so far the bed goes on beside the end of a wall
+const OVER = 0.05; // metres: what goes across two tracks is made in two halves, and each reaches so far over the middle
 const ASIDE = 2.75, HIGH = 4.9; // the wide hall where trains change the track: its walls from the middle of the track beside them, and its ceiling over the rails
 // What is over the rails from one point to the next, besides the sky and a tunnel
 const STREET = 1, SUNKEN = 2, HALL = 3, WIDE = 4;
@@ -697,7 +698,7 @@ export class Tracks {
   // as [v, y] from its foot on the right over its top to its foot on the left. wide: how far to the sides it reaches. least: so high over the rails its top is at least. flat: only
   // up to there, below a roof. from, to: its front and its back, in metres further in. back: how high over the rails its back begins, where that is not in the ground.
   across(g, t, k, into, ring, land, walls, { wide = WALL[1], least = 0, flat = 0, from = 0, to = 0.5, back = null }) {
-    const nb = Math.abs(t.nb[k]) < 7 ? t.nb[k] : 0, [L, R] = [-1, 1].map((s) => s * (Math.sign(nb) === s ? Math.abs(nb) / 2 + 0.05 : wide)); // beside another track it ends in the middle
+    const nb = Math.abs(t.nb[k]) < 7 ? t.nb[k] : 0, [L, R] = [-1, 1].map((s) => s * (Math.sign(nb) === s ? Math.abs(nb) / 2 + OVER : wide)); // beside another track it ends in the middle
     const over = (v, y) => land(k, v, y)[1] - t.y[k]; // so far over the rails is what lies y metres over the ground
     const l = flat || Math.max(over(L, BANK), least), r = flat || Math.max(over(R, BANK), least), top = (v) => l + ((r - l) * (v - L)) / (R - L);
     const { s0, s1 } = g;
@@ -766,15 +767,15 @@ export class Tracks {
     const across = (y, v, color, k = 1, more = 0, up = 0) => band(g, i, ...[i, j].flatMap((q) => [-k, k].map((s) => at(q, edge(q, s, v, more), of(q)[y] + up))), color); // k: 1 it looks up, -1 down
     // The slab over the other track lies up to 4 cm higher or lower: the undersides reach over each other. An edge between them would shine through the ground, which is
     // drawn up to 0.2 m farther away than it is, see uPush in src/world/materials.js.
-    across('under', WALL[0], C.slab, -1, 0.05);
-    across('top', WALL[0], C.slab, -1, 0.05, -0.06); // unseen, for the shadow: that of the underside begins a bit below it, and the sun would shine on the top of the walls
+    across('under', WALL[0], C.slab, -1, OVER);
+    across('top', WALL[0], C.slab, -1, OVER, -0.06); // unseen, for the shadow: that of the underside begins a bit below it, and the sun would shine on the top of the walls
     if (roof.roof) {
       across('top', OUT, C.path, 1, 0, -0.04); // the way on it has paving of its own, see `links` in shared/stations.js
       for (const s of [-1, 1]) if (side !== s) this.rim(g, t, i, s, roof, of, at, land, strip, walls);
     }
     for (const [k, q, into] of [[i, i - 1, 1], [j, j, -1]]) {
       if (q < 0 || q > t.s.length - 2 || t.part[q] === STREET || Math.max(t.kind[q], t.kind[q + 1]) === 2) continue; // another roof goes on there, or a tunnel
-      const [L, R] = [-1, 1].map((s) => edge(k, s, WALL[0])), { under, top } = of(k), ring = [[R, DECK], [R, under], [L, under], [L, DECK]];
+      const [L, R] = [-1, 1].map((s) => edge(k, s, WALL[0], OVER)), { under, top } = of(k), ring = [[R, DECK], [R, under], [L, under], [L, DECK]];
       this.across(g, t, k, into, ring, land, walls, t.part[q] === SUNKEN ? { wide: WALL[0], from: -0.13, to: 0.13 } : roof.roof ? { least: top + RIM, from: -0.02, back: top - 0.05 } : {}); // in line with the wall of the station
     }
   }
