@@ -1559,6 +1559,7 @@ function panelsOf(parts) {
     if (c <= flat && ((r > foot && r <= top) || (r > high && r <= low))) return near ? null : BLIND;
     return lod < 2 ? spec.skin(parts, r, c) : PAINT;
   });
+  if (near && spec.more) body.net(spec.more(parts), () => PAINT);
   if (lod === 2) return; // the sides wait for the bumpers
   body.rail = spec.joints ? [arches[0].at(-1), ...backwards(joints[0]), ...rim, ...joints[1], arches[1].at(-1)] : rim;
   const height = (p) => p[1] + spec.tilt * p[0];
@@ -2416,9 +2417,9 @@ function sagaOutside(pen, { spec: { dressed }, lod, near, on, ribbon, rows, fron
   // The number plates: in front upright, on two blocks of rubber at the bumper, at the back flat on the black panel
   if (!dressed) sheet(1, [near ? 2.146 : 2.091, 2.146], 0.425, 0.06, true); // further away it leans back, or one would see behind it
   if (near && !dressed) for (const z of [-0.12, 0.12]) pen.box(TRIM, skinX(pen, SAGA, 1, z, 0.455) - 0.01, 2.143, 0.443, 0.468, z - 0.018, z + 0.018, 'yYzZ');
-  sheet(-1, near ? [0.725, 0.835].map((y) => 0.004 - skinX(pen, SAGA, -1, 0, y)) : [2.07, 2.07], 0.78, 0.055);
-  if (near) lay(-1, CLEAR, dressed ? block(0.338, 0.401, 0.715, 0.835) : block(0.328, 0.397, 0.717, 0.833), 0.004);
-  else lay(-1, TAIL, block(0.4, 0.63, 0.713, 0.837), 0.012);
+  if (!dressed) sheet(-1, near ? [0.725, 0.835].map((y) => 0.004 - skinX(pen, SAGA, -1, 0, y)) : [2.07, 2.07], 0.78, 0.055);
+  if (near && !dressed) lay(-1, CLEAR, block(0.328, 0.397, 0.717, 0.833), 0.004);
+  else if (!near) lay(-1, TAIL, block(0.4, 0.63, 0.713, 0.837), 0.012);
   // Black strips: from the nose to the wheel, below the windows, along the doors and the wings
   const far = near ? 0.004 : 0.016, stripe = (...ring) => black.add(TRIM, aside(ring.map(on), far));
   stripe([-0.166, 0.8676], [0.766, 0.8361], [0.755, 0.864], [-0.17, 0.8951]);

@@ -4,7 +4,9 @@
 import { CHROME, DEEP, K, MATT, PAINT, PLATE, add, at, cross, mix, mix3, sub, unit } from './carshapes.js';
 import { Pair, Twin, UP, bar, edge, flat, lit, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
 
-const RUBBER = { hex: 0x1b1d20, kind: K.trim }, GUM = { hex: 0x33373e, kind: K.dark }, AMBER = { hex: 0xff9a1e, kind: K.right, twin: { hex: 0xff9a1e, kind: K.left } };
+export const RUBBER = { hex: 0x1b1d20, kind: K.trim };
+const RIDGE = { hex: 0x3b3e43, kind: K.trim };
+export const GUM = { hex: 0x33373e, kind: K.dark }, AMBER = { hex: 0xff9a1e, kind: K.right, twin: { hex: 0xff9a1e, kind: K.left } };
 
 // Where the bumper ends at the wheel, by height
 const wheel = (y) => 1.29 + 0.357 * Math.sqrt(1 - ((y - 0.289) / 0.45) ** 2);
@@ -58,16 +60,19 @@ const LIPS = [
   [-0.0225, -0.03], [-0.0225, -0.0165], [-0.0212, -0.0105], [-0.0185, -0.0055], [-0.014, -0.0018], [-0.0085, 0], [-0.003, -0.0014], [0.0008, -0.005], [0.0022, -0.0092],
   [0.0036, -0.0092], [0.0046, -0.0066], [0.0066, -0.005], [0.0092, -0.0053], [0.0125, -0.0082], [0.016, -0.0132], [0.019, -0.0195], [0.0212, -0.0258], [0.0225, -0.032],
 ];
+// The strip of rubber along the sides and around the rear bumper: two round beads, and a ridge between them. high: how high it is. It stands out so far. foot: how deep its edges go into the wall.
+export const strip = (high, out = 0.0108, foot = -0.006) => [[-0.5, foot], [-0.5, 0.35], [-0.47, 0.68], [-0.4, 0.92], [-0.27, 1], [-0.13, 0.96], [-0.075, 0.7], [-0.045, 0.9], [0.045, 0.9], [0.075, 0.7], [0.13, 0.96], [0.27, 1], [0.4, 0.92], [0.47, 0.68], [0.5, 0.35], [0.5, foot]].map(([v, h], i) => [v * high, h === foot ? foot : h * out]);
+export const ridge = (_, i) => (i === 7 ? RIDGE : i < 2 || i > 12 ? RUBBER : GUM); // its edges lie in the shade of the beads
 // Around a bumper from one wheel to the other. rows: [x, z, height], where the strip is widest, from the middle of the car to the wheel. form(place): its outline there. joint: so far from the middle two
-// parts of it meet, and a small ring of rubber covers that. ring: so far it stands out. lean: how its ends slant at the wheels.
-export function around(pen, rows, form, end, joint, { stuff = GUM, of = null, ring = 0.0015, lean = 0.4 } = {}) {
+// parts of it meet, and a small ring of rubber covers that. ring: so far it stands out, wide: half its width. lean: how its ends slant at the wheels.
+export function around(pen, rows, form, end, joint, { stuff = GUM, of = null, ring = 0.0015, wide = 0.005, lean = 0.4 } = {}) {
   const half = spline(rows, 2), whole = [...half.slice(1).reverse().map(([x, z, y]) => [x, y, -z]), ...half.map(([x, z, y]) => [x, y, z])];
   const places = whole.map((o, i) => { const w = unit(sub(whole[Math.min(whole.length - 1, i + 1)], whole[Math.max(0, i - 1)])); return { o, up: UP, out: unit(cross(UP, w).map((v) => v * end)) }; });
   moulding(pen, stuff, places, (i) => form(whole[i]), { of, ends: [0.004, 0.004], lean: [lean, -lean * end] });
   for (const s of [-1, 1]) {
     const k = whole.findIndex((p, i) => i && (Math.abs(p[2]) - joint) * (Math.abs(whole[i - 1][2]) - joint) <= 0 && p[2] * s > 0), t = (joint - Math.abs(whole[k - 1][2])) / (Math.abs(whole[k][2]) - Math.abs(whole[k - 1][2]));
     const [a, b] = [places[k - 1], places[k]], w = unit(sub(b.o, a.o)), o = mix3(a.o, b.o, t), way = unit(mix3(a.out, b.out, t));
-    moulding(pen, RUBBER, [-0.005, 0.005].map((d) => ({ o: add(o, w, d), up: UP, out: way })), form(whole[k]).map(([v, h]) => [v * 1.04, h + ring]), { ends: [0.0015, 0.0015] });
+    moulding(pen, RUBBER, [-wide, wide].map((d) => ({ o: add(o, w, d), up: UP, out: way })), form(whole[k]).map(([v, h]) => [v * 1.04, h + ring]), { ends: [0.0015, 0.0015] });
   }
 }
 

@@ -64,6 +64,7 @@ const SAGA = [
   item('Petrol flap', [flap], [0, UP, 0.24], 0.15, 1),
   item('Front seats', [L.seatRight], [0, 0, 0.06], 0.5, 1, [L.seatLeft]),
   item('Back seat', [L.bench], [-0.3, 0, 0], 0.5, 1),
+  item('Lining of the boot', [L.boot], [-0.4, 0, 0], 0.5, 1),
   item('Dashboard', [L.dash], [0.1, 0.06, 0], 0.5, 1),
   item('Steering wheel', [steering], [-0.1, 0.24, 0], 0.5, 1),
   item('Gear lever and hand brake', [L.console], [0, 0, 0], 0.5, 1),

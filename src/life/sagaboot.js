@@ -50,10 +50,18 @@ const BAR = [[1, 0.03, -THICK, 0.03, 0], [1, 0.0205, -0.0288, 0.02, 0], [1, 0.01
 // The arms, seen from the side, when the lid is shut: along the frame, down behind the edge of the opening, and below it to the place where they turn
 const NECK = [[-1.594, 0.9475], [-1.565, 0.9475], [-1.54, 0.945], [-1.5225, 0.9365], [-1.5135, 0.92], [-1.5105, 0.893], [-1.502, 0.848], [-1.486, 0.803], [-1.463, 0.773], [-1.433, 0.7585], [-1.403, 0.773], [-1.373, 0.808], [-1.348, 0.858], [HINGE.x, HINGE.y]];
 
-// high(x, z): the outer skin there. cells: its pieces, the last three are those behind the fold.
+// Where one of the lines from the front of the lid to its free edge turns down, as if that edge were sharp: what lies inside knows nothing of its round form
+const knee = (line) => {
+  const k = line.findIndex((p, i) => i > 1 && p[1] - line[i + 1][1] > 1.7 * (p[0] - line[i + 1][0])), [a, b, c, d] = [line[1], line[2], line[k], line.at(-1)], s = (b[1] - a[1]) / (b[0] - a[0]), t = (d[0] - c[0]) / (d[1] - c[1]);
+  const y = (a[1] + (c[0] - c[1] * t - a[0]) * s) / (1 - s * t);
+  return [c[0] + (y - c[1]) * t, y, d[2]];
+};
+const OLD = [-2.045, 0.847, 0]; // the middle of the free edge of the car in the city: the lock was made for that
+
+// high(x, z): the outer skin there. cells: its pieces from the front to the free edge, three side by side.
 export function lid({ out, high, cells, BONE }) {
   const pen = out.part(BONE.lid), twin = new Twin(out, BONE.lid), on = Object.assign((z, v, far = 0) => { const x = xOf(z, v); return [x, high(x, z) - far, z]; }, { out: DOWN }), at = (far) => ([z, v]) => on(z, v, far);
-  const behind = cells.slice(-3), rows = [[...behind.map((c) => c[0]), behind[2][3]], [...behind.map((c) => c[1]), behind[2][2]]]; // the fold and the free edge, from the middle to the right
+  const down = [0, 1, 2, 3].map((c) => { const own = cells.filter((_, i) => i % 3 === Math.max(0, c - 1)), [near, far] = c ? [3, 2] : [0, 1]; return [...own.map((cell) => cell[near]), own.at(-1)[far]]; }), rows = [down.map(knee), down.map((line) => line.at(-1))]; // the fold and the free edge, from the middle to the right
   const edge = (row, z) => { const list = rows[row], i = Math.max(1, list.findIndex((p) => p[2] >= Math.abs(z) - 1e-9)); return mix3(list[i - 1], list[i], (Math.abs(z) - list[i - 1][2]) / (list[i][2] - list[i - 1][2])); };
   // One looks at it from below when it is open. In front, near the window, it is darker, and in its hollows
   const shade = ([x, y, z]) => clamp01(0.2 + 0.25 * clamp01((x + 1.95) / 0.5) + (x > -1.94 ? 0.3 * soft(0.027, 0.004, high(x, z) - y) : 0));
@@ -62,7 +70,7 @@ export function lid({ out, high, cells, BONE }) {
 
   // ---- the frame ----
 
-  const fields = both(FIELDS), holes = both(HOLES.map((h) => long(h)), (ring) => Math.abs(ring[0][0]) < 0.02), ends = behind[2][3][2];
+  const fields = both(FIELDS), holes = both(HOLES.map((h) => long(h)), (ring) => Math.abs(ring[0][0]) < 0.02), ends = rows[0][3][2];
   for (const ring of fields) {
     const rings = SLOPE.map(([d, far]) => shrink(ring, d).map(at(far)));
     loft(pen, SHEET, rings, { out: DOWN });
@@ -118,12 +126,12 @@ export function lid({ out, high, cells, BONE }) {
     hose(pen, CABLE, 0.0033, [on(0.5837, 0.262, 0.016), on(0.5835, 0.243, 0.03), on(0.583, 0.2, 0.042), ...beside], { n: 8, between: 3 });
     block(pen, RUBBER, [-1.519, -1.504], [0.866, 0.876], [ARM - 0.003, ARM + 0.0105], 0.002);
   });
-  latch({ pen, dark });
+  latch({ pen, dark, moved: sub(rows[1][0], OLD) });
 }
 
 // The lock in the middle of the free edge, and the cable that pulls at it
-function latch({ pen, dark }) {
-  const face = plane([-2.0019, 0.8795, 0], LEFT, UP), ring = (list, n = 3) => arcs(list, n).map(([c, b]) => { const p = face(0, b, c); return [p[0], p[1]]; }); // a: to the left, b: up, c: away from the hollow bar
+function latch({ pen, dark, moved }) {
+  const at = (p) => add(p, moved), face = plane(at([-2.0019, 0.8795, 0]), LEFT, UP), ring = (list, n = 3) => arcs(list, n).map(([c, b]) => { const p = face(0, b, c); return [p[0], p[1]]; }); // a: to the left, b: up, c: away from the hollow bar
   dark(0.2, () => {
     // Its black plate with two screws
     pebble(pen, RUBBER, face, arcs([[-0.022, -0.012, 0.008], [0.06, -0.012, 0.012], [0.06, 0.0145, 0.012], [-0.022, 0.0145, 0.008]], 4), [[0, -0.001], [0, 0.003], [0.0012, 0.0042]]);
@@ -134,13 +142,13 @@ function latch({ pen, dark }) {
     bolster(pen, RUBBER, cheek, [-0.0094, -0.0076], 0.0004, { n: 1 });
     bolster(pen, BRASS, cheek, [0.0068, 0.0086], 0.0004, { n: 1 });
     turned(pen, STEEL, face(0.0106, 0.001, 0.0175), RIGHT, [[0, 0], [0, 0.0034], [0.0012, 0.0042], [0.0204, 0.0042], [0.0218, 0.0034], [0.0218, 0]], 12, 0);
-    block(pen, WHITE, [-1.9905, -1.9812], [0.8762, 0.8945], [0.0092, 0.0144], 0.0022, { base: true });
+    block(pen, WHITE, [-1.9905, -1.9812].map((x) => x + moved[0]), [0.8762, 0.8945].map((y) => y + moved[1]), [0.0092, 0.0144], 0.0022, { base: true });
     // The wire, a cap of red rubber, a sleeve, and the cable, that goes behind the hollow bar
-    const a = [-1.9885, 0.8885, 0.0135], b = [-1.9903, 0.8895, 0.031], way = unit(sub(b, a)), after = (far) => add(b, way, far);
+    const a = at([-1.9885, 0.8885, 0.0135]), b = at([-1.9903, 0.8895, 0.031]), way = unit(sub(b, a)), after = (far) => add(b, way, far);
     bar(pen, STEEL, [a, after(0.002)], 0.0011, { n: 6 });
     turned(pen, RED, b, way, [[0, 0], [0, 0.003], [0.0014, 0.0044], [0.006, 0.0044], [0.0075, 0.0034]], 12, 0);
     turned(pen, STEEL, after(0.007), way, [[0, 0.0036], [0.0125, 0.0036], [0.0135, 0.003]], 12, 0);
-    hose(pen, CABLE, 0.0031, [after(0.02), after(0.04), [-1.9925, 0.9, 0.105], [-1.987, 0.915, 0.15], [-1.9795, 0.9325, 0.19], [-1.978, 0.944, 0.222], [-1.982, 0.953, 0.25]], { n: 8, between: 4 });
+    hose(pen, CABLE, 0.0031, [after(0.02), after(0.04), ...[[-1.9925, 0.9, 0.105], [-1.987, 0.915, 0.15], [-1.9795, 0.9325, 0.19], [-1.978, 0.944, 0.222], [-1.982, 0.953, 0.25]].map(at)], { n: 8, between: 4 });
   });
 }
 
@@ -162,14 +170,13 @@ const FLOOR = 0.46, REAR = -1.945, LOW = 0.645, STEP = 0.62, SHELF = 0.925, TOP 
 const wide = (x, y = 0) => { const far = mix(0.672, 0.72, soft(-1.88, -1.6, x)); return mix(far, Math.min(far, 0.6945 + 0.05 * (x + 1.5)), clamp01((y - 0.8) / (TOP - 0.8))); };
 
 // rim: the edge of the opening from its front middle round to its rear middle. mouth: the same line at the foot of its gutter. fawn: what one sees of its front wall from the cabin
-export function boot({ out, both: two, rim, mouth, BONE, fawn }) {
+export function boot({ out, both: two, rim, mouth, BONE, LOOSE, fawn }) {
   out.dim = trunk;
-  const pen = out.part(BONE.body), body = BONE.body, twin = new Twin(out, body);
-  const wall = (mat, pts, to) => two(body, mat, pts, to), grid = (list) => list.slice(1).map((v, i) => [list[i], v]);
+  const pen = out.part(BONE.body), twin = new Twin(out, BONE.body), lined = new Twin(out, LOOSE.boot); // its lining can be taken out
+  const wall = (mat, pts, to) => two(mat === FELT ? LOOSE.boot : BONE.body, mat, pts, to), grid = (list) => list.slice(1).map((v, i) => [list[i], v]);
   // From the opening to the walls: a gutter at both sides, a ledge at the back that takes the lock, and in front the edge of the shelf
-  const sides = mouth.filter((p) => p[1] > 0.9 && p[2] > 0.6), last = mouth.filter((p) => p[1] < 0.9), front = mouth.slice(0, mouth.indexOf(sides[0]) + 1), over = ([x]) => { const q = Math.max(x, REAR); return [q, TOP, wide(q, TOP)]; };
-  for (const [a, b] of grid(sides)) wall(FELT, [a, b, over(b), over(a)], [0, -1, -0.4]);
-  wall(FELT, [sides.at(-1), last[0], [REAR, last[0][1], wide(REAR, last[0][1])], [REAR, TOP, wide(REAR, TOP)]], LEFT);
+  const last = mouth.slice(-4), start = mouth.findIndex((p) => p[1] > 0.9 && p[2] > 0.6), sides = mouth.slice(start, -3), front = mouth.slice(0, start + 1), over = ([x, y]) => { const q = Math.max(x, REAR), h = x > REAR ? TOP : Math.min(TOP, y); return [q, h, wide(q, h)]; };
+  for (const [a, b] of grid(sides)) wall(FELT, [a, b, over(b), over(a)], a[0] > REAR ? [0, -1, -0.4] : LEFT);
   for (const [a, b] of grid(last)) wall(SHEET, [a, b, [REAR, b[1], b[2]], [REAR, a[1], a[2]]], UP);
   for (const [a, b] of grid(front)) wall(FELT, [a, b, [b[0] + 0.012, SHELF, b[2]], [a[0] + 0.012, SHELF, a[2]]], [-1, -0.3, 0]);
   // Walls of black felt. Above the humps of the wheels there is more room at both sides, but only behind the sheets that carry the lid
@@ -188,14 +195,15 @@ export function boot({ out, both: two, rim, mouth, BONE, fawn }) {
   // The mat, and the humps over the wheels
   for (const [a, b] of grid([seat(FLOOR), -1.2, -1.45, -1.7, REAR])) for (const [c, d] of grid([0, 0.3, LOW])) wall(FELT, [[a, FLOOR, c], [a, FLOOR, d], [b, FLOOR, d], [b, FLOOR, c]], UP);
   const arch = [[-0.983, FLOOR], ...spline([[-1.0045, 0.53], [-1.0185, 0.585], [-1.0265, 0.611], [-1.05, 0.621], [-1.1, 0.6245], [-1.2, 0.6235], [-1.305, 0.6195], [-1.352, 0.586], [-1.392, 0.52]], 2), [-1.42, FLOOR]], inner = arch.map(([x, y]) => [x, y, HUMP + 0.012]);
-  loft(twin, FELT, [arch.map(([x, y]) => [x, y - 0.012 * soft(0.5, 0.6, y), HUMP]), inner, arch.map(([x, y]) => [x, y, LOW])], { closed: false, out: UP });
-  filled(twin, FELT, arch.map(([x, y]) => [x, y - 0.012 * soft(0.5, 0.6, y), HUMP]), LEFT);
+  loft(lined, FELT, [arch.map(([x, y]) => [x, y - 0.012 * soft(0.5, 0.6, y), HUMP]), inner, arch.map(([x, y]) => [x, y, LOW])], { closed: false, out: UP });
+  filled(lined, FELT, arch.map(([x, y]) => [x, y - 0.012 * soft(0.5, 0.6, y), HUMP]), LEFT);
   // At the back the eye for the lock
-  const y = last.at(-1)[1];
-  hose(pen, STEEL, 0.0042, [[-1.985, y, -0.017], [-1.985, y + 0.022, -0.016], [-1.985, y + 0.022, 0.016], [-1.985, y, 0.017]], { n: 8, between: 2 });
-  // Thick rubber all around the opening, from a little below its edge down to the gutter: [how far into the opening, how far down]
+  const y = last.at(-1)[1], eye = add(rim.at(-1), [0.06, 0.0067, 0]);
+  hose(pen, STEEL, 0.0042, [[eye[0], y, -0.017], add(eye, RIGHT, -0.016), add(eye, RIGHT, 0.016), [eye[0], y, 0.017]], { n: 8, between: 2 });
+  // Thick rubber all around the opening, from a little below its edge down to the gutter: [how far into the opening, how far down]. Its corners are rounder than those of the sheet
+  const [top, foot] = [rim, mouth].map((line) => [...line.slice(0, 5), knee(line.slice(3, -3)), ...line.slice(-4)]);
   const seal = [[0.0012, 0.016], [0.0035, 0.0112], [0.0085, 0.0088], [0.0142, 0.0102], [0.0182, 0.0148], [0.0192, 0.0215], [0.0168, 0.0275], [0.0172, 0.0325], [0.0202, 0.0368], [0.0205, 0.0425], [0.0172, 0.0465]].map(([into, deep]) => {
-    const half = mouth.map((p, i) => { const down = unit(sub(p, rim[i])), to = sub([-1.75, 0.93, 0], rim[i]); return add(add(rim[i], down, deep), unit(add(to, down, -dot(to, down))), into); });
+    const half = foot.map((p, i) => { const down = unit(sub(p, top[i])), to = sub([-1.75, 0.93, 0], top[i]); return add(add(top[i], down, deep), unit(add(to, down, -dot(to, down))), into); });
     return [...half, ...half.slice(1, -1).reverse().map(([a, b, c]) => [a, b, -c])];
   });
   const rings = bent(seal, 0.055);

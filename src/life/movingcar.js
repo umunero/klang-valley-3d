@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
-import { ALL, BONE, BONES } from './carparts.js';
+import { ALL, BONE, BONES, LOOSE } from './carparts.js';
 import { C, CABIN_MIRROR, CABIN_TOP, CABIN_VIEW, CLOTH_TOP, HOOD_TOP, LACQUER, RAW, cabinLight, cabinPaint, cabinVertex, hoodSky } from './cabinpaint.js';
 import { bonesOf } from './carmoves.js';
 import { CAR_GLSL, K, MODELS, SOLID, carPaint } from './carshapes.js';
@@ -31,8 +31,9 @@ const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const AJAR = `(aMore.w > ${BONE.door}.0 - 0.5 && aMore.w < ${BONE.door + 3}.5 ? clamp((1.0 - uBones[int(aMore.w + 0.5)][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
 const NORMAL = 'objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
-// The inner side of a bonnet or boot lid that is shut is not drawn: nobody sees it, and where one looks along its ribs they came through the paint above them as single dark dots.
-const HIDDEN = `if (uBare < 0.02 && (partOf() == ${BONE.bonnet} || partOf() == ${BONE.lid}) && carries(int(aInfo.x + 0.5)) && dot(uBones[partOf()][0].xyz, uBones[0][0].xyz) > 0.9999) transformed = vec3(0.0);`;
+// The inner side of a bonnet or boot lid that is shut is not drawn, nor the lining of a boot that is shut: nobody sees it, and where one looks along its walls and ribs they came through the paint before them as single dark dots.
+const shutAt = (bone) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > 0.9999`;
+const HIDDEN = `if (uBare < 0.02 && ((partOf() == ${BONE.bonnet} && carries(int(aInfo.x + 0.5)) && ${shutAt(BONE.bonnet)}) || (((partOf() == ${BONE.lid} && carries(int(aInfo.x + 0.5))) || partOf() == ${LOOSE.boot}) && ${shutAt(BONE.lid)}))) transformed = vec3(0.0);`;
 
 export class MovingCar {
   constructor(parent, { solid, glass, joints }, { color, plate = 1234, shadows = false, plain = false } = {}) {

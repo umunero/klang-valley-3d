@@ -18,7 +18,7 @@ export const BONE = { body: 0, wheel: 1, steering: 5, driver: 6, door: 7, glass:
 export const BONES = 23;
 // What does not move on its own but can be taken out, for the page that takes a car apart, see apart.js: it has a number too, and stands with the body.
 export const LOOSE = Object.fromEntries(['block', 'head', 'cover', 'belt', 'timing', 'mount', 'exhaust', 'intake', 'pan', 'paper', 'lid', 'duct', 'ignition', 'gearbox', 'dynamo', 'radiator', 'fan', 'hoses', 'battery', 'tank', 'brake', 'steering',
-  'seatRight', 'seatLeft', 'bench', 'dash', 'console', 'windscreen', 'rearWindow', 'lamps', 'tailLamps', 'pistons', 'camshaft', 'clutch'].map((name, i) => [name, BONES + i]));
+  'seatRight', 'seatLeft', 'bench', 'dash', 'console', 'windscreen', 'rearWindow', 'lamps', 'tailLamps', 'pistons', 'camshaft', 'clutch', 'boot'].map((name, i) => [name, BONES + i]));
 export const ALL = BONES + Object.keys(LOOSE).length;
 export const canMove = (id) => !!KNOWN[id]?.opens;
 // How a car stands on its wheels, if that is known better than from its table: so much lower, with its nose so much down (radians), and its tyres so flat where they stand (metres).
@@ -233,7 +233,7 @@ export function movingShape({ id, dressed = true }) {
   const spec = KNOWN[id], own = OWN[id], notes = new Notes(), parts = known(notes, own ? { ...spec, inside: own.inside, ...(dressed && own.shape) } : spec, 0), { on, rows, body } = parts;
   // From above also the windscreen and its black border, which have no name. In front only what is there, or one would find the tail of the car through an opening.
   const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), fins: skinOf(notes.list.filter((f) => f.mat === FINS), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
-  const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(spec, at0), bonnet = cover(spec.opens.bonnet, at0), lid = cover(spec.opens.lid, at0);
+  const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(spec, at0), { opens } = parts.spec, bonnet = cover(opens.bonnet, at0), lid = cover(opens.lid, at0);
   const out = new Fine(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track, stance: (dressed && own?.stance) || LEVEL };
   out.keeps = true;
   out.bowls = (dressed && own?.shape.bowls) || spec.bowls; // so that the covers of the lamps find their reflectors, see Pen.face()
@@ -380,7 +380,7 @@ export function movingShape({ id, dressed = true }) {
   doorsOf({ spec, ways, both, block, joints, on, skin, own, out });
   const side = ([x, y]) => { const z = on([x, y])[2]; return [x, y, skin.right(x, y, z) ?? z]; };
   own?.cabin({ out, ways, parts, joints, eye: MODELS[id].eye, side, BONE, LOOSE });
-  if (own && dressed) own.dress({ out, spec, rows, skin, side, high: (x, z) => onLid(bonnet, x, z), BONE });
+  if (own && dressed) own.dress({ out, spec, rows, skin, side, high: (x, z) => onLid(bonnet, x, z), BONE, LOOSE });
   if (spec.slide) Object.assign(joints.doors[1], { slide: spec.slide });
   coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whose, own });
   if (spec.opens.small) bottlesOf({ out, joints, bonnet });
@@ -550,7 +550,20 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
       }
     }
   }
-  const rim = (edge, far) => edge.map((p) => add(p, inwards(p), far));
+  const rim = (edge, far) => {
+    const deep = edge.map((p) => add(p, inwards(p), far));
+    if (!own || edge !== lid.edge) return deep;
+    // Where that edge is rounder than the gutter is deep, places would pass each other: there they meet, and then again with those beside them, if need be
+    const turned = (i) => i > 0 && i < deep.length && dot(sub(deep[i], deep[i - 1]), sub(edge[i], edge[i - 1])) < 0;
+    for (let round = 0; round < 6; round++) for (let i = 1; i < deep.length; i++) if (turned(i)) {
+      let [from, to] = [i - 1, i];
+      while (deep[from - 1] === deep[from]) from--;
+      while (turned(to + 1) || deep[to + 1] === deep[to]) to++;
+      const meet = middle([...new Set(deep.slice(from, to + 1))]);
+      deep.fill(meet, from, to + 1);
+    }
+    return deep;
+  };
   const gutter = (edge, mat, far, seal) => {
     const deep = rim(edge, far), centre = middle(edge.map((p) => [p[0], p[1], 0]));
     for (let i = 1; i < edge.length; i++) {
@@ -611,7 +624,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
   // The boot. With a tailgate the cabin goes on to its opening, otherwise it is a tub below the lid.
   const mouth = gutter(lid.edge, PAINT, joints.hatch ? 0.035 : 0.04);
   const wallOf = (pts, mat = INSIDE) => both(BONE.body, mat, pts, unit(spread(pts)));
-  if (own) own.boot({ out, both, rim: lid.edge, mouth, BONE });
+  if (own) own.boot({ out, both, rim: lid.edge, mouth, BONE, LOOSE });
   else if (joints.hatch) {
     const back = (p) => { const y = Math.max(high, Math.min(belt(end), p[1])); return [end, y, Math.min(wall(end), p[2] >= wall(end) - 0.12 || y < p[1] ? wall(end) : p[2])]; };
     for (let i = 1; i < mouth.length; i++) {
