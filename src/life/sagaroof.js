@@ -8,11 +8,14 @@ import { hardOf, hideOf, liningOf } from './cabinpaint.js';
 import { around } from './sagalight.js';
 import { RIGHT, Twin, bar, edge, loft, panel, pebble, plane, spline, turned } from './shaping.js';
 
-const CLOTH = liningOf(0x4b4b4f), COVER = hideOf(0x414143), PADDED = hideOf(0x3e3e40), FRAME = hideOf(0x353535); // the lining, the pillars, the sun visors, the frames of the doors. All black: so light because little light gets there, measured beside the photo
-const SOOT = hardOf(0x1c1c1e), GRIP = hardOf(0x232325), MILK = hardOf(0xb4b2a8), STEEL = { hex: 0x8e9191, kind: K.cast };
+const CLOTH = liningOf(0x5c5c60), DULL = liningOf(0x515154), COVER = hideOf(0x2e2e30), PADDED = hideOf(0x464648), FRAME = hideOf(0x363637); // the lining, the pillars behind and in front, the sun visors, the frames of the doors. All black: so light because little light gets there, measured beside the photo
+const SOOT = hardOf(0x262628), GRIP = hardOf(0x232325), MILK = hardOf(0xb4b2a8), STEEL = { hex: 0x8e9191, kind: K.cast };
 
 // What the shape of the car would draw on the inside between its windows. m: the middle of a piece of it. null: here one of the sheets below lies instead of it.
 export const border = (m, bone, BONE) => (bone < BONE.door || bone >= BONE.door + 4 ? null : bone < BONE.door + 2 && m[0] > 0.1 && (m[0] > 0.76 || m[1] > 0.862) ? SOOT : FRAME);
+
+// Places along a way of places, told by a number in front of each
+const along = (list, u) => { let i = 1; while (i < list.length - 1 && list[i][0] < u) i++; const [a, b] = [list[i - 1], list[i]], t = (u - a[0]) / (b[0] - a[0]); return a.slice(1).map((v, k) => v + (b[k + 1] - v) * t); };
 
 // ---------- the lining ----------
 
@@ -22,13 +25,18 @@ const SHEET = [
   [0.27, 1.3163, 0.225, 1.2939, 0.449], [0.222, 1.3285, 0.1902, 1.3082, 0.4312], [0.16, 1.3337, 0.14, 1.3121, 0.4298], [0.09, 1.3392, 0.08, 1.3168, 0.4281], [0.01, 1.3452, 0.01, 1.3222, 0.4262], [-0.12, 1.3477, -0.12, 1.3256, 0.4262],
   [-0.24, 1.3495, -0.24, 1.3287, 0.4262], [-0.38, 1.3495, -0.38, 1.3285, 0.4262], [-0.51, 1.3495, -0.51, 1.3282, 0.4262], [-0.64, 1.3471, -0.64, 1.3263, 0.4262], [-0.735, 1.3447, -0.735, 1.3248, 0.4262], [-0.795, 1.342, -0.7625, 1.3211, 0.4466],
   [-0.845, 1.3385, -0.7944, 1.3003, 0.4613], [-0.885, 1.334, -0.825, 1.2815, 0.4765], [-0.918, 1.3268, -0.862, 1.283, 0.4745], [-0.945, 1.3178, -0.895, 1.2852, 0.4725], [-0.966, 1.31, -0.92, 1.2872, 0.4705],
-  [-0.9817, 1.3058, -0.937, 1.2888, 0.4685], [-0.9897, 1.3056, -0.9455, 1.29, 0.467], [-0.9944, 1.309, -0.95, 1.2925, 0.4655], [-0.992, 1.315, -0.9475, 1.298, 0.4655],
+  [-0.9817, 1.3058, -0.937, 1.2888, 0.4685], [-0.9897, 1.3056, -0.9455, 1.29, 0.467], [-0.9944, 1.309, -0.95, 1.2925, 0.4655], [-0.992, 1.3133, -0.9475, 1.297, 0.4655],
 ], ACROSS = [0, 0.13, 0.26, 0.39, 0.51, 0.62, 0.71, 0.78, 0.84, 0.89, 0.935, 0.97, 1];
+// The upper edges of both windows, which are not quite so round: [z, x, y]. how: how closely the first and the last lines follow them
+const FRONT = [[0, 0.3393, 1.2939], [0.2151, 0.3341, 1.2929], [0.4311, 0.2977, 1.2864], [0.4749, 0.2808, 1.2807]], BACK = [[0, -0.9992, 1.3088], [0.2011, -0.9956, 1.308], [0.403, -0.9705, 1.3021], [0.4581, -0.9543, 1.296], [0.4676, -0.9559, 1.2923]];
+const how = (i) => Math.max(0, Math.min(1, 1.35 - Math.min(i, SHEET.length - 1 - i) * 0.21));
+// From the middle to an end: flat, and then down to it in a bow
+const bow = ([x, y], [ex, ey], ez, s) => { const falls = 0.1 * ez ** 3; return [mix(x, ex, s ** 3.2), y - falls * s ** 3 - (y - falls - ey) * Math.max(0, (s - 0.76) / 0.24) ** 2]; };
+const lines = SHEET.map(([x, y, ex, ey, ez], i) => [...ACROSS.slice(1).reverse().map((t) => -t), ...ACROSS].map((t) => {
+  const s = Math.abs(t), at = (z) => along(i < SHEET.length / 2 ? FRONT : BACK, z), real = at(s * ez), round = bow(at(0), at(ez), ez, s), here = bow([x, y], [ex, ey], ez, s);
+  return [...here.map((v, k) => v + (real[k] - round[k]) * how(i)), t * ez];
+}));
 // How high the lining is over a place, for what hangs on it
-const lines = SHEET.map(([x, y, ex, ey, ez]) => {
-  const falls = 0.1 * ez ** 3, down = y - falls - ey;
-  return [...ACROSS.slice(1).reverse().map((t) => -t), ...ACROSS].map((t) => { const s = Math.abs(t); return [mix(x, ex, s ** 3.2), y - falls * s ** 3 - down * Math.max(0, (s - 0.76) / 0.24) ** 2, t * ez]; });
-});
 export function ceiling(x, z) {
   const at = (line) => { const s = Math.abs(z); let i = ACROSS.length; while (i < line.length - 1 && line[i][2] < s) i++; const [a, b] = [line[i - 1], line[i]]; return mix3(a, b, (s - a[2]) / (b[2] - a[2])); };
   for (let i = 6; i < lines.length - 4; i++) { const [a, b] = [at(lines[i - 1]), at(lines[i])]; if (b[0] <= x) return mix(a[1], b[1], Math.max(0, (a[0] - x) / (a[0] - b[0]))); }
@@ -37,39 +45,39 @@ export function ceiling(x, z) {
 
 // ---------- the pillars ----------
 
-// Places along a way of places, told by a number in front of each
-const along = (list, u) => { let i = 1; while (i < list.length - 1 && list[i][0] < u) i++; const [a, b] = [list[i - 1], list[i]], t = (u - a[0]) / (b[0] - a[0]); return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * t); };
-
-// A cover from the edge of a window to the rubber around a door. rows: [its place at the door, its place at the glass, how much further out it lies, ...] from above to below.
-// form(long, row): its line from the door to the glass: how far along, how far out
-function cover(twin, rows, form, dark = null) {
-  const mid = rows.map(([a, b]) => mix3(a, b, 0.5)), hollow = new Set(), rings = rows.map((row, i) => {
-    const [a, b, out] = row, w = unit(sub(b, a)), down = sub(mid[Math.min(i + 1, mid.length - 1)], mid[Math.max(i - 1, 0)]), c = unit(cross(w, down)), n = c[2] < 0 ? c.map((v) => -v) : c;
-    return form(Math.hypot(...sub(b, a)), row).map(([far, h], k) => { const p = add(add(a, w, far), n, h + out); if (k === dark) hollow.add(p); return p; });
+// A cover from the window of a door over its frame and over the rubber around it to the glass in front or behind. rows: [its edge at that window, where it crosses the rubber, its edge at the glass, [how much further out it lies at the rubber and at the glass]: there it goes under the lining, ...] from above to below.
+// form(so long to the rubber, so long from there, row): its line from edge to edge: 0 before and 1 behind the rubber, how far along, how far out
+function cover(twin, mat, rows, form, dark = null) {
+  const mid = rows.map(([, b, c]) => mix3(b, c, 0.5)), hollow = new Set(), rings = rows.map((row, i) => {
+    const down = sub(mid[Math.min(i ? i + 1 : 2, mid.length - 1)], mid[Math.max(i - 1, i ? 0 : 1)]), legs = [0, 1].map((k) => { const w = unit(sub(row[k + 1], row[k])), c = unit(cross(w, down)); return [row[k], w, c[2] < 0 ? c.map((v) => -v) : c]; });
+    return form(...[0, 1].map((k) => Math.hypot(...sub(row[k + 1], row[k]))), row).map(([k, far, h], q) => { const [from, w, n] = legs[k], [near, end] = row[3], under = k ? mix(near, end, far / Math.hypot(...sub(row[2], row[1]))) : near, p = add(add(from, w, far), n, near ? under + (h > 0 ? h * 0.3 : h) : h); if (q === dark) hollow.add(p); return p; });
   });
   const { dim } = twin.out;
-  if (dark !== null) twin.out.dim = (p, way) => 1 - (1 - dim(p, way)) * (hollow.has(p) ? 0.25 : 1);
-  loft(twin, COVER, rings, { closed: false, out: [0, 0, -1] });
+  if (dark !== null) twin.out.dim = (p, way) => 1 - (1 - dim(p, way)) * (hollow.has(p) ? 0.3 : 1);
+  loft(twin, mat, rings, { closed: false, out: [0, 0, -1] });
   twin.out.dim = dim;
 }
+const EDGE = [[0, 0.0012, 0.0115], [0, -0.0008, 0.0062], [0, 0.0002, 0.002], [0, 0.003, 0.0002], [0, 0.0085, -0.0006]]; // round, and back towards the door
 
-// Behind the rear door: [at the door, at the rear window, where the seam is between both, 1 is at the door]
+// Behind the rear door: [at its window, at the rubber, at the rear window, where the seam is between the last two, 1 is at the rubber]
 const REAR = [
-  [[-0.803, 1.279, 0.4655], [-0.952, 1.294, 0.4615], 0.8], [[-0.806, 1.274, 0.467], [-0.964, 1.2866, 0.4707], 0.76], [[-0.8333, 1.2487, 0.4827], [-0.9987, 1.262, 0.4842], 0.6], [[-0.8605, 1.2234, 0.4984], [-1.0373, 1.235, 0.4976], 0.51], [[-0.9122, 1.1754, 0.5298], [-1.1088, 1.185, 0.5218], 0.5],
-  [[-0.9671, 1.1244, 0.5617], [-1.1803, 1.135, 0.5448], 0.54], [[-1.022, 1.0734, 0.5896], [-1.2519, 1.085, 0.5666], 0.585], [[-1.0737, 1.0254, 0.6124], [-1.3162, 1.04, 0.586], 0.64], [[-1.1278, 0.9752, 0.6354], [-1.3801, 0.995, 0.6012], 0.69], [[-1.1445, 0.9515, 0.649], [-1.392, 0.968, 0.612], 0.72], [[-1.1466, 0.9384, 0.6586], [-1.392, 0.948, 0.62], 0.72], [[-1.1401, 0.9249, 0.6589], [-1.392, 0.925, 0.628], 0.72],
+  [[-0.7455, 1.2872, 0.4851], [-0.803, 1.279, 0.4655], [-0.952, 1.294, 0.4615], 0.8], [[-0.7452, 1.2795, 0.4915], [-0.806, 1.274, 0.467], [-0.964, 1.2866, 0.4707], 0.76], [[-0.7735, 1.2454, 0.513], [-0.8333, 1.2487, 0.4827], [-0.9987, 1.262, 0.4842], 0.6], [[-0.8231, 1.2018, 0.5445], [-0.8605, 1.2234, 0.4984], [-1.0373, 1.235, 0.4976], 0.51],
+  [[-0.8759, 1.1535, 0.5745], [-0.9122, 1.1754, 0.5298], [-1.1088, 1.185, 0.5218], 0.5], [[-0.93, 1.1019, 0.605], [-0.9671, 1.1244, 0.5617], [-1.1803, 1.135, 0.5448], 0.54], [[-0.985, 1.0455, 0.634], [-1.022, 1.0734, 0.5896], [-1.2519, 1.085, 0.5666], 0.585], [[-1.022, 1.003, 0.6535], [-1.0737, 1.0254, 0.6124], [-1.3162, 1.04, 0.586], 0.64],
+  [[-1.04, 0.976, 0.662], [-1.1278, 0.9752, 0.6354], [-1.3801, 0.995, 0.6012], 0.69], [[-1.068, 0.952, 0.6635], [-1.1445, 0.9515, 0.649], [-1.392, 0.968, 0.612], 0.72], [[-1.11, 0.94, 0.6625], [-1.1466, 0.9384, 0.6586], [-1.392, 0.948, 0.62], 0.72], [[-1.132, 0.924, 0.6605], [-1.142, 0.9245, 0.6589], [-1.392, 0.925, 0.628], 0.72],
 ];
-function rearForm(long, [, , , seam]) {
-  const s = long * (1 - seam), a = s - 0.0035, b = s + 0.0035, end = long - 0.032;
+function rearForm(near, long, [, , , , seam]) {
+  // Above, where the seam comes close to the rubber, there is no room to go far out
+  const s = long * (1 - seam), a = s - 0.0035, b = s + 0.0035, end = long - 0.032, first = Math.min(0.014, a * 0.4), deep = Math.min(0.0098, a * 0.105), low = -0.0016;
   return [
-    [0.0012, 0.0125], [-0.0008, 0.0068], [0.0002, 0.0022], [0.003, 0.0002], [0.0085, 0.0006], [Math.min(0.022, a - 0.006), 0.0036], [mix(Math.min(0.022, a - 0.006), a, 0.55), 0.0082],
-    [a, 0.0104], [s, 0.0128], [b, 0.0104], [mix(b, end, 0.4), 0.0096], [Math.max(end, b + 0.004), 0.005], [long - 0.0175, -0.0008], [long - 0.009, -0.0032], [long - 0.0035, -0.0022], [long - 0.0008, 0.001], [long - 0.001, 0.006],
+    ...EDGE.map(([k, far, h]) => [k, Math.min(far, near * 0.3), h]), [0, near * 0.42, -0.0024], [0, near * 0.74, -0.0028], [1, 0, 0.0002], [1, first, low], [1, mix(first, a, 0.25), mix(low, deep, 0.18)], [1, mix(first, a, 0.6), mix(low, deep, 0.6)],
+    [1, a, deep], [1, s, deep + 0.002], [1, b, deep], [1, mix(b, end, 0.4), deep * 0.96], [1, Math.max(end, b + 0.004), deep * 0.5], [1, long - 0.0175, -0.0008], [1, long - 0.009, -0.0032], [1, long - 0.0035, -0.0022], [1, long - 0.0008, 0.001], [1, long - 0.001, 0.006],
   ];
 }
 
 // Beside the windscreen: the rubber of the door and the glass, by how far down one is
-const DOOR = [[-0.026, 0.2506, 1.2693, 0.4624], [0.0815, 0.305, 1.2309, 0.4894], [0.3536, 0.4445, 1.1324, 0.5501], [0.6625, 0.6063, 1.0181, 0.6034], [0.9138, 0.7402, 0.9236, 0.6362], [1.0315, 0.804, 0.8786, 0.6483]], GLASS = [[0, 0.2867, 1.2827, 0.4596], [1, 0.81, 0.9115, 0.6313]];
-const frontForm = (long, [, , , bulge]) => [
-  [0.001, 0.01], [-0.0004, 0.005], [0.0004, 0.0012], [0.003, -0.0012], [0.008, -0.0036 * bulge], [long * 0.36, -0.0096 * bulge], [long * 0.57, -0.0108 * bulge], [long * 0.78, -0.0082 * bulge], [long - 0.006, -0.0032], [long - 0.0015, -0.0004], [long, 0.0022],
+const DOOR = [[-0.026, 0.2506, 1.2693, 0.4624], [0.0815, 0.305, 1.2309, 0.4894], [0.3536, 0.4445, 1.1324, 0.5501], [0.6625, 0.6063, 1.0181, 0.6034], [0.9138, 0.7402, 0.9236, 0.6362], [1.0315, 0.804, 0.8786, 0.6483]], GLASS = [[0, 0.2842, 1.2786, 0.4582], [0.07, 0.3202, 1.2512, 0.4694], [0.2, 0.3887, 1.2041, 0.4923], [1, 0.8083, 0.9087, 0.6303]];
+const frontForm = (near, long, [, , , , bulge]) => [
+  ...EDGE, [0, near * 0.7, -0.0016], [1, 0.002, -0.0014], [1, long * 0.2, -0.0066 * bulge], [1, long * 0.4, -0.0102 * bulge], [1, long * 0.6, -0.0106 * bulge], [1, long * 0.79, -0.0078 * bulge], [1, long - 0.006, -0.0032], [1, long - 0.0015, -0.0004], [1, long, 0.0022],
 ];
 
 // ---------- all of it ----------
@@ -78,9 +86,9 @@ export function roof({ out, BONE }) {
   const pen = out.part(BONE.body), twin = new Twin(out, BONE.body);
   loft(pen, CLOTH, lines, { closed: false, out: [0, -1, 0] });
   // Both covers begin with a thin edge under which the lining ends
-  const [first] = REAR, lower = (row, by, far) => [row[0], row[1]].map((p) => add(p, [0, by, 0])).concat(far, row[2]);
-  cover(twin, [lower(first, 0.0008, 0.0085), lower(first, 0.0004, 0.0022), lower(first, -0.0022, 0), ...REAR.slice(1).map((r) => [r[0], r[1], 0, r[2]])], rearForm, 8);
-  cover(twin, [[-0.075, 0.013, 0], [-0.045, 0.006, 0.1], [-0.02, 0.0012, 0.45], [0.015, 0, 0.8], [0.06, 0, 1], ...[0.13, 0.22, 0.33, 0.45, 0.57, 0.69, 0.81, 0.92, 1.03].map((u) => [u, 0, 1])].map(([u, far, bulge]) => [along(DOOR, u), along(GLASS, u), far, bulge]), frontForm);
+  const [first] = REAR;
+  cover(twin, DULL, [[add(first[0], [-0.0085, 0.0032, -0.0034]), ...first.slice(1, 3).map((p) => add(p, [0, 0.0035, 0])), [0.009, 0.009], first[3]], ...REAR.map((r) => [r[0], r[1], r[2], [0, 0], r[3]])], rearForm, 12);
+  cover(twin, COVER, [[-0.07, 0.012, 0], [-0.042, 0.005, 0.1], [-0.02, 0.0012, 0.45], [0.015, 0, 0.8], [0.06, 0, 1], ...[0.13, 0.22, 0.33, 0.45, 0.57, 0.69, 0.81, 0.92, 1.03].map((u) => [u, 0, 1])].map(([u, far, bulge]) => [add(along(DOOR, u), [-0.0066, -0.0094, 0.0205]), along(DOOR, u), along(GLASS, Math.max(u, u * 0.1 - 0.036)), [far, 0], bulge]), frontForm);
 
   visors(pen);
   lamp(pen);
@@ -94,15 +102,15 @@ function visors(pen) {
   const { dim } = pen;
   for (const s of [-1, 1]) {
     const on = plane([0.2545, 1.2873, s * 0.2235], [-0.076 * s, -0.012 * s, 1], [-0.147, 0.042, 0]), inner = -s; // inner: the end at the middle of the car
-    pebble(pen, PADDED, on, panel(-0.1835, 0.1835, -0.0775, 0.0775, 0.026, { n: 4, across: 5, up: 2 }), [[0.034, -0.0068], [0.018, -0.0062], [0.0098, -0.0044], [0.0064, -0.0016], [0.0048, -0.001], [0.0004, -0.001], [0.0004, 0.001], [0.0048, 0.001], [0.0064, 0.0016], [0.0098, 0.0044], [0.018, 0.0062], [0.034, 0.0068]], { back: true });
+    pebble(pen, PADDED, on, panel(-0.1835, 0.1835, -0.0775, 0.0775, 0.026, { n: 4, across: 5, up: 2 }), [[0.025, -0.0068], [0.0235, -0.0068], [0.0165, -0.0061], [0.0098, -0.0044], [0.0064, -0.0016], [0.0048, -0.001], [0.0004, -0.001], [0.0004, 0.001], [0.0048, 0.001], [0.0064, 0.0016], [0.0098, 0.0044], [0.0165, 0.0061]], { back: true });
     pen.dim = around(on(0, -0.07, 0), 0.03);
     bar(pen, STEEL, [on(inner * 0.2065, -0.0712, 0), on(-inner * 0.197, -0.0712, 0)], 0.0033, { n: 8, ends: true });
     // The hook at its inner end, and the foot on which it swings to the side window
-    const hook = on(inner * 0.1995, -0.0712, 0), foot = on(-inner * 0.1965, -0.0712, 0), up = [0.2905, ceiling(0.262, 0.424) + 0.003, s * 0.4245];
+    const hook = on(inner * 0.1995, -0.0712, 0), foot = on(-inner * 0.1965, -0.0712, 0), up = [0.27, 1.2932, s * 0.4245];
     turned(pen, SOOT, on(inner * 0.1935, -0.0712, 0), sub(on(inner, 0), on(0, 0)), [[0, 0], [0, 0.0068], [0.001, 0.0076], [0.011, 0.0076], [0.012, 0.0068], [0.012, 0]], 14, 0);
     bar(pen, SOOT, [add(hook, [-0.003, 0.002, 0]), add(hook, [-0.012, 0.017, 0]), add(hook, [-0.026, 0.037, 0])], (i) => 0.0052 + i * 0.0008, { n: 8 });
-    bar(pen, SOOT, spline([foot, add(foot, [-0.002, 0.006, s * 0.007]), mix3(foot, up, 0.55), up], 2), 0.0052, { n: 8, ends: true });
-    turned(pen, SOOT, up, [-0.24, -0.93, -0.28 * s], [[-0.004, 0.0135], [0.0035, 0.0135], [0.006, 0.011], [0.0068, 0.0065], [0.007, 0]], 16, 0);
+    bar(pen, SOOT, [...[0, 0.25, 0.5, 0.75, 1].map((t) => add(add(foot, [0, 0, s], -0.009 * (1 - t) ** 2), unit(sub(up, foot)), 0.009 * t ** 2)), up], 0.0052, { n: 8, ends: true });
+    turned(pen, SOOT, up, [-0.5, -0.85, -0.17 * s], [[-0.004, 0.0135], [0.0035, 0.0135], [0.006, 0.011], [0.0068, 0.0065], [0.007, 0]], 16, 0);
     pen.dim = dim;
   }
 }
