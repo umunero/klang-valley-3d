@@ -11,7 +11,7 @@ import { BACK, HEM, OPENS, REST, RIBBON, corner, isOpen, lidLines, tail } from '
 import { MARKS, roofNet, roofOf } from './sagatop.js';
 import { AHEAD, TURN, Twin, UP, bar, edge, flat, loft, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
 
-const SILVER = { hex: 0xaaafb7, kind: K.steel }, BARE = { hex: 0x8d9194, kind: K.metal };
+const SILVER = { hex: 0xaaafb7, kind: K.steel };
 // Paint without its shine and its metal: walls that go in. Little of the sky gets there, but the light of what is around them does
 const HOLDER = { hex: 0x606466, kind: K.trim };
 const MATTE = { hex: 0xffffff, kind: K.vinyl, tint: 1 };

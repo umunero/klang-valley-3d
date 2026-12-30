@@ -288,7 +288,7 @@ export function movingShape({ id, dressed = true }) {
 
   // A light lining lies 8 mm behind the paint. It ends a little before the edges of the doors and of their opening, or its rim comes through their paint as a row of light dots.
   // Below the edge of the roof and beside the windscreen it ends where it meets the wall of the opening, see inner below: so far in from the edge, and so deep under the paint.
-  const eaves = [...ways.eaves].slice(1).map((b, i) => { const a = [...ways.eaves][i], w = unit(sub(b, a)), into = unit(add([0, 0, -1], w, w[2])), n = cross(w, into), [far, deep] = a[1] > 1.29 && a[0] < 0.3 ? [0.0215, 0.0061] : [0.015, 0.008]; return { a, w, into, up: n[1] < 0 ? n.map((v) => -v) : n, long: Math.hypot(...sub(b, a)), far, deep }; });
+  const eaves = [...ways.eaves].slice(1).map((b, i) => { const a = [...ways.eaves][i], w = unit(sub(b, a)), into = unit(add([0, 0, -1], w, w[2])), n = cross(w, into), [far, deep] = a[1] > 1.29 && a[0] < 0.3 ? [0.0215, 0.005] : [0.015, 0.008]; return { a, w, into, up: n[1] < 0 ? n.map((v) => -v) : n, long: Math.hypot(...sub(b, a)), far, deep }; });
   const under = ([x, y, z]) => {
     for (const { a, w, into, up, long, far, deep } of eaves) {
       const v = sub([x, y, Math.abs(z)], a), t = dot(v, w), d = dot(v, into), h = dot(v, up);
@@ -304,7 +304,8 @@ export function movingShape({ id, dressed = true }) {
     return pts.map(([x, y, z]) => {
       const hidden = door < 0 ? under([x, y, z]) : null;
       if (hidden) return hidden;
-      ring.forEach(([ax, ay], i) => {
+      ring.forEach(([ax, ay, az], i) => {
+        if (door < 0 && ways.eaves.size && y > 1.29 && Math.abs(z) < az - 0.03) return; // the lining of the roof is as high as that edge, but lies further in
         const [bx, by] = ring[(i + 1) % ring.length], long = Math.hypot(bx - ax, by - ay), u = ((by - ay) / long) * out, v = ((ax - bx) / long) * out; // u, v: away from the middle of the ring
         const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long, far = (x - ax) * u + (y - ay) * v;
         if (along < -0.01 || along > long + 0.01 || Math.abs(far) > 0.008 || (room > 0 ? far >= room : far <= room)) return;
@@ -489,6 +490,8 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
   // The way into the opening, square to an edge. Where two edges meet both take the same one, half way between them: otherwise the sky shines through a crack there.
   const sides = around.map((_, k) => aside(around, k).map((v) => -v * sense)), over = around.map((a, k) => !low(a) || !low(around[(k + 1) % around.length]));
   const corner = (k, edge) => { const other = k === edge ? (k || around.length) - 1 : k, c = 1 + dot(sides[other], sides[edge]); return over[other] && c > 0.6 ? add(sides[other], sides[edge]).map((v) => v / c) : sides[edge]; };
+  // On the first Saga also beside the place: next to the foot of its windscreen the glass lies lower than the paint
+  const roofAt = (x, z) => Math.min(...(own ? [0, 0.004] : [0]).map((d) => skin.above(x - d, z - d) ?? Infinity));
   around.forEach((a, k) => {
     const j = (k + 1) % around.length, way = sides[k], lip = (p, to = way) => add(add(p, to, 0.014), [0, 0, 0.004]);
     both(BONE.body, PAINT, [a, around[j], inner[j], inner[k]], way, 0, lined([a, around[j], inner[j], inner[k]]));
@@ -496,7 +499,7 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
     // Above the windows a panel inside, from there to the lining of the roof. It stays a little below the roof, which is flat at some edges, and below the windscreen.
     if (over[k]) {
       const [from, till] = [corner(k, k), corner(j, k)];
-      const far = (p, q, way) => { const to = add([p[0], p[1], q[2] - 0.03], way, -0.012); return [to[0], Math.min(to[1], (skin.above(to[0], to[2]) ?? Infinity) - 0.012), to[2]]; };
+      const far = (p, q, way) => { const to = add([p[0], p[1], q[2] - 0.03], way, -0.012); return [to[0], Math.min(to[1], roofAt(to[0], to[2]) - 0.012), to[2]]; };
       const tucked = (p, way) => add(add(lip(p, way), way, own ? -0.008 : -0.003), [0, 0, -0.002]); // the seal covers its rim. If both ended on one line, a light panel would come through there as a row of dots.
       const pts = [tucked(inner[k], from), tucked(inner[j], till), far(around[j], inner[j], till), far(a, inner[k], from)];
       both(BONE.body, own?.border(middle(pts), BONE.body, BONE) ?? INSIDE, pts, [0, -0.3, -1]);

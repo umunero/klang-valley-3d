@@ -40,10 +40,10 @@ const DEEP = 0.007, CORNER = [0.2645, 1.3025, 0.4955]; // where the edge of the 
 function outline(ribbon, rows, upper, lower) {
   const ahead = lower < upper, over = across(ribbon[upper]), way = ahead ? -1 : 1, beside = [], a = rows[lower], b = unit(cross(sub(over[0], a[0]), [0, 0, 1])), n = b[1] < 0 ? b.map((v) => -v) : b;
   for (let r = upper + way; r !== lower; r += way) beside.push(rows[r][3]);
-  const high = ahead ? over.slice(5) : round(over[5], over[6], beside[0], 0.01), low = round(beside.at(-1), a[3], a[2], ahead ? 0.022 : 0.016), rest = [a[2], a[1], a[0]], first = ahead ? 5 : 6;
+  const straight = beside.filter((p) => Math.hypot(...sub(p, a[3])) > 0.04), high = ahead ? over.slice(5) : round(over[5], over[6], beside[0], 0.01), low = round(beside.at(-1), a[3], a[2], ahead ? 0.022 : 0.016), rest = [a[2], a[1], a[0]], first = ahead ? 5 : 6;
   return {
-    ahead, n, wide: ahead ? 0.011 : 0.021, band: ahead ? 0.022 : 0.03, outer: [...over.slice(0, first), ...high, ...beside, ...low, ...rest], plain: [...over.slice(0, 5), ...(ahead ? [CORNER] : over.slice(5)), ...beside, a[3], ...rest],
-    turns: [[first, first + beside.length + 1], [first + (ahead ? 1 : 2), first + high.length + beside.length + 2]], left: [[ahead ? TRIM : PAINT, [a[3], ...backwards(low)]], ...(ahead ? [] : [[PAINT, [over[6], ...backwards(high)]]])],
+    ahead, n, wide: ahead ? 0.011 : 0.021, band: ahead ? 0.022 : 0.03, outer: [...over.slice(0, first), ...high, ...beside, ...low, ...rest], plain: [...over.slice(0, 5), ...(ahead ? [CORNER] : over.slice(5)), ...straight, a[3], ...rest],
+    turns: [[first, first + straight.length + 1], [first + (ahead ? 1 : 2), first + high.length + beside.length + 2]], left: [[ahead ? TRIM : PAINT, [a[3], ...backwards(low)]], ...(ahead ? [] : [[PAINT, [over[6], ...backwards(high)]]])],
   };
 }
 // Such a line so far inside of itself, and so high above it, with round corners
