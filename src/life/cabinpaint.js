@@ -171,14 +171,14 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     if (vinyl) {
       // Soft vinyl has cushions of about a millimetre, and behind the seats, where it is stretched, long creases across. It shines, but wide and soft. Hard plastic has a grain like fine sand. Only what is black is smooth, and shines as if it were wet.
       bool hard = k == ${C.hard};
-      float many = hard ? 38.0 : k == ${C.skin} ? 6.0 : 13.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) : 1.0, near = sand * (1.0 - smoothstep(0.003, 0.0105, dotSize * many));
+      float many = hard ? 38.0 : k == ${C.skin} ? 9.0 : 13.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) : 1.0, near = sand * (1.0 - smoothstep(0.003, 0.0105, dotSize * many));
       vec4 wide = texture2D(uNoise, at2 * 2.3 + 0.13) - 0.5;
-      vec3 h = near > 0.0 ? grainOf(k == ${C.skin} ? flat2 * vec2(0.35, 1.0) : flat2, many) : vec3(0.0, 0.0, 0.75);
+      vec3 h = near > 0.0 ? grainOf(k == ${C.skin} ? flat2 * vec2(0.5, 1.0) : flat2, many) : vec3(0.0, 0.0, 0.75);
       vec2 lean = -(hard ? 0.35 : k == ${C.skin} ? 0.13 : 0.4) * near * h.xy + (hard ? 0.02 : k == ${C.skin} ? 0.14 : 0.04) * sand * wide.gb;
       bump = g.y > max(g.x, g.z) ? vec3(lean.x, 0.0, lean.y) : g.x > g.z ? vec3(0.0, lean.y, lean.x) : vec3(lean, 0.0);
-      base *= 1.0 + (k == ${C.skin} ? 0.22 : 0.4) * near * (h.z - 0.75);
-      sheen = (hard ? 1.0 : k == ${C.skin} ? 1.9 : 1.3) * (1.0 + (k == ${C.skin} ? 0.4 : 0.9) * near * (h.z - 0.75));
-      dull = hard ? mix(0.14, 0.5, sand) : 0.6;
+      base *= 1.0 + (k == ${C.skin} ? 0.16 : 0.4) * near * (h.z - 0.75);
+      sheen = (hard ? 1.0 : k == ${C.skin} ? 1.1 : 1.5) * (1.0 + (k == ${C.skin} ? 0.3 : 0.9) * near * (h.z - 0.75));
+      dull = hard ? mix(0.14, 0.5, sand) : k == ${C.skin} ? 0.75 : 0.6;
       grit = 1.0;
       spot = hard ? mix(90.0, 16.0, sand) : 9.0;
     } else if (k == ${C.strap}) {
@@ -321,7 +321,7 @@ if (cabin) {
     // A wide cone always finds the sky above the trees too. Out there it is far brighter than a picture can show, and so all vinyl on the photos has a cool shine
     if (soft) r = normalize(vec3(r.x, max(r.y, 0.4), r.z));
     vec3 air = ${sky};
-    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), soft ? 0.35 : 0.7) * (soft ? 5.0 : 2.0), seen.a) * sheen * sqrt(room) * (0.04 + max(0.75 - dull * 0.9, 0.25) * brush * brush * brush * brush);
+    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), soft ? 0.65 : 0.7) * (soft ? 5.0 : 2.0), seen.a) * sheen * sqrt(room) * ((soft ? 0.018 : 0.04) + max(0.75 - dull * 0.9, 0.25) * brush * brush * brush * brush);
   }
   // What looks down gets its light from the ground outside only by way of the seats and the floor, and so it is less coloured
   vec3 dust = uEarthPower / max(dot(uEarthPower, vec3(0.3333)), 1e-4);
