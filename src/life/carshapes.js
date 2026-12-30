@@ -1481,7 +1481,7 @@ const bowOf = ({ bow }, x) => (bow instanceof Function ? bow(x) : bow);
 
 // What all parts of a car need: the rows and lines that are used at this distance, and the lists that take the pieces.
 //   width: half the width along the car. lean: how much of it is left at a height. tilt: how much the widest line sinks towards the front, on one
-//   metre. pinch(x, y): how much narrower the car is at a place, as a share. flares: how much wider it is around the wheels, front and rear, as a share: high up to
+//   metre. level(x, y): at which of these heights a place is, where that is not simply y + tilt * x. pinch(x, y): how much narrower the car is at a place, as a share. flares: how much wider it is around the wheels, front and rear, as a share: high up to
 //   the distance "crest" from the hub, and nothing from "edge" on. All three by the angle, see around(). turns: at which angles both lines get a point.
 //   ribbon: every row with its middle (x, y), the end of its flat part (x, y, z), where that part folds (a share of z), and where it meets the
 //   side of the car (x, y). A row may also say where the corner between both is pulled to (x, y, z), or 0: both are so near that there is no round corner. bow: one number for all rows, or a function of x.
@@ -1495,15 +1495,16 @@ const bowOf = ({ bow }, x) => (bow instanceof Function ? bow(x) : bow);
 //   vault: the windscreen is not flat from below to above but follows the rows of the ribbon in between.
 //   calm: in the middle distance the light on the sides follows the body, not the few big pieces, which would look like dents.
 //   whole: every dark line is as wide on one side of its gap as on the other, see Panels.turn().
+const levelOf = ({ level, tilt }) => level ?? ((x, y) => y + tilt * x);
 function frameOf(spec, lod) {
-  const { width, lean, tilt, pinch, rows: marks, flares = [], joints = [[], []] } = spec, kept = (list) => list.filter((p) => p.at(-1) >= lod), ribbon = kept(spec.ribbon);
+  const level = levelOf(spec), { width, lean, pinch, rows: marks, flares = [], joints = [[], []] } = spec, kept = (list) => list.filter((p) => p.at(-1) >= lod), ribbon = kept(spec.ribbon);
   // A place on the right side
   const on = ([x, y]) => {
     const wider = flares.reduce((sum, { crest, edge, high }, i) => {
       const [far, turn] = around(spec, i, [x, y]), end = at(edge, turn);
       return sum + at(high, turn) * clamp01((end - far) / (end - at(crest, turn)));
     }, 0);
-    return [x, y, Math.min(spec.wide / 2, at(width, x) * at(lean, y + tilt * x) * (1 - pinch(x, y) + wider))];
+    return [x, y, Math.min(spec.wide / 2, at(width, x) * at(lean, level(x, y)) * (1 - pinch(x, y) + wider))];
   };
   // The first row at a place or behind it, and the last one that is not behind it
   const row = (x) => ribbon.findIndex((r) => r[0] <= x), until = (x) => ribbon.findIndex((r) => r[0] < x) - 1;
@@ -1562,7 +1563,7 @@ function panelsOf(parts) {
   if (near && spec.more) body.net(spec.more(parts), () => PAINT);
   if (lod === 2) return; // the sides wait for the bumpers
   body.rail = spec.joints ? [arches[0].at(-1), ...backwards(joints[0]), ...rim, ...joints[1], arches[1].at(-1)] : rim;
-  const height = (p) => p[1] + spec.tilt * p[0];
+  const told = levelOf(spec), height = (p) => told(p[0], p[1]);
   // Where the flare around a wheel is highest, seen from the hub, and where it ends. simple: at which angles this line gets a point.
   const arc = (i, name, turns) => {
     const line = spec.flares[i][name], far = (p) => { const [d, turn] = around(spec, i, p); return d / at(line, turn); };
@@ -1587,7 +1588,8 @@ function panelsOf(parts) {
   });
   const bent = (line) => line.flatMap((b, i) => {
     const a = line[i - 1] ?? b, h0 = height(a), h1 = height(b), more = spec.bends.filter((v) => (v - h0) * (v - h1) < 0).sort((p, q) => (p - q) * (h1 - h0));
-    return [...more.map((v) => [mix(a[0], b[0], (v - h0) / (h1 - h0)), mix(a[1], b[1], (v - h0) / (h1 - h0))]), b];
+    const place = (t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)], find = (v, from = 0, to = 1) => { const t = (from + to) / 2; return to - from < 1e-5 ? t : (height(place(t)) - v) * (h1 - h0) < 0 ? find(v, t, to) : find(v, from, t); };
+    return [...more.map((v) => place(spec.level ? find(v) : (v - h0) / (h1 - h0))), b];
   }).map(on);
   const [front, middle, last] = spec.doors.map(bent), behind = spec.behind.map(on), sill = spec.sill.map(on), [w0, w1] = windows;
   const above = spec.ends === undefined ? middle.length - 1 : middle.findIndex((p) => Math.abs(p[1] - spec.ends) < 1e-6), beside = middle.slice(0, above + 1); // the part of the gap beside the front door

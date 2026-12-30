@@ -50,7 +50,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   shared.uOpen.value = open;
   shared.uReach.value = quality.reach;
 
-  // A yard of concrete with joints every 5 m, and a painted bay. Its triangles are small near the car and grow outwards: with two that reach over the whole
+  // A yard of concrete with joints every 5 m, and a painted bay. It is as dark as the asphalt on the photos of the first Saga. Its triangles are small near the car and grow outwards: with two that reach over the whole
   // yard the depth was so coarse that the ground hid the lower part of the tyres when one looked from low down.
   const ground = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2), spots = ground.attributes.position;
   for (let i = 0; i < spots.count; i++) spots.setXYZ(i, 1500 * spots.getX(i) ** 3, 0, 1500 * spots.getZ(i) ** 3);
@@ -59,7 +59,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     color: `vec2 w = fwidth(vP);
       float joint = max(band(vP.x / 5.0 + 0.5, -0.003, 0.003, w.x / 5.0), band(vP.y / 5.0 + 0.5, -0.003, 0.003, w.y / 5.0));
       float bay = max(once(abs(vP.y), 1.5, 1.6, w.y) * step(abs(vP.x), 2.8), once(vP.x, -2.8, -2.7, w.x) * step(abs(vP.y), 1.6));
-      vec3 stone = vec3(0.198, 0.203, 0.209) * (0.72 + 0.4 * texture2D(uNoise, vP * 0.21).r + 0.2 * texture2D(uNoise, vP * 0.031).b);
+      vec3 stone = vec3(0.146, 0.147, 0.15) * (0.72 + 0.4 * texture2D(uNoise, vP * 0.21).r + 0.2 * texture2D(uNoise, vP * 0.031).b);
       diffuseColor.rgb = mix(stone * (1.0 - joint * 0.5), vec3(0.6), bay * 0.8);`,
   }));
   land.receiveShadow = true;

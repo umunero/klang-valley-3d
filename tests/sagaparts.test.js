@@ -122,7 +122,7 @@ test('the outside is that of 1990: wheel covers with slots, a strip of rubber in
   const shut = of((t) => t.part !== BONE.driver && t.corners.some(({ at }) => at[2] > 0.6));
   for (const x of [-0.7, -0.4, -0.2, -0.1, 0.3, 0.8, 0.9, 0.95]) {
     const rubber = Array.from({ length: 61 }, (_, k) => 0.49 + k * 0.0015).filter((y) => first(shut, [x, y, 3], [0, 0, -1])?.what === 'black'), middle = (rubber[0] + rubber.at(-1)) / 2;
-    close(middle, 0.5425 + ((x + 0.763) * (0.5146 - 0.5425)) / 1.743, 0.004, `the strip at ${x}`);
+    close(middle, 0.5505 + ((x + 0.763) * (0.5216 - 0.5505)) / 1.743, 0.004, `the strip at ${x}`);
     close(rubber.at(-1) - rubber[0], 0.038, 0.005, `how high the strip is at ${x}`);
   }
   const top = body.triangles.flatMap((t) => t.corners).reduce((a, b) => (b.at[1] > a.at[1] ? b : a));

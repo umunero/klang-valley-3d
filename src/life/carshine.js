@@ -137,10 +137,10 @@ if (coat + mirror + flake > 0.001) {
     float size = length(fwidth(skin)) * 900.0;
     float spark = pow(hash(floor(skin * 900.0) + 40.0), 14.0) * (1.0 - smoothstep(0.6, 2.2, size))${fine ? ' * 0.3' : ''};
     glow += diffuseColor.rgb * flake * (all * (1.0 + spark * 1.6) + sun * (${fine ? '' : 'pow(hit, 7.0) * 0.3 + '}spark * pow(hit, 3.0) * 0.8));${fine ? `
-    // In the sun they are as bright as white cloth where one looks straight at them, and that fades fast to all sides: so a grey car is nearly white above and dark below. A grey one loses its tint there
+    // In the sun they are brighter than white cloth where they mirror it, and that fades fast to all sides: so on the photos a grey car is nearly white above the strip of its doors and dark below it. A grey one loses its tint there
     float most = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), least = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-    glow += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.7 * least / max(most, 1e-4)) * flake * sun * 3.1 * exp(-2.9 * acos(min(hit, 1.0))) * max(dot(wn, uSun), 0.0);` : ''}
-    diffuseColor.rgb *= 1.0 - 0.68 * flake;
+    glow += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.7 * least / max(most, 1e-4)) * flake * sun * 6.0 * exp(-3.2 * acos(min(hit, 1.0))) * max(dot(wn, uSun), 0.0);` : ''}
+    diffuseColor.rgb *= 1.0 - ${fine ? '0.88' : '0.68'} * flake; // what shines like cloth
   }
   if (mirror > 0.001) {
     glow += diffuseColor.rgb * mirror * (carSky(r, 0.12) + sun * pow(hit, 60.0) * 1.5);

@@ -1,7 +1,7 @@
-# The first Proton Saga: notes, 27 to 29 December 2026
+# The first Proton Saga: notes, 27 to 30 December 2026
 
-The second real car in the game, after the [Kancil](kancil.md): the Proton Saga, the saloon with four doors. It is made in code, only its seats come from Blender. No model and no picture of others is
-in it.
+The second real car in the game, after the [Kancil](kancil.md): the Proton Saga, the saloon with four doors. It is made in code, only its seats and its driver come from Blender. No model and no picture of
+others is in it.
 
 **There are two of it** since 29 December 2026. In the city drives the car of 1985. On the [page to check the cars](moving-cars.md#the-page-to-check-the-cars) stands the 1.5S of 1990, built after photos of one restored car, with everything that one finds in it: see [below](#the-car-of-1990-on-the-check-page).
 
@@ -35,7 +35,7 @@ await test.look({ from: [7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 - **The front goes in** since 29 December 2026, near by, see [Openings in a front](moving-cars.md#openings-in-a-front): two slots on each side of the badge, a bar in the opening of the bumper and the radiator behind it, the indicators a little back in the paint. **Guessed:** how deep all this is.
 - It took 5 kB (compressed), the Kancil 9 kB: most of what it needs is shared now. Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/saga.test.js` checks size, wheels, lamps, number plates, the aerial, the lines around the doors, the bonnet and the boot, and what one sees at 85 places. The checks that all
-  old cars have to pass are in `tests/carlook.js`. `tests/sagaparts.test.js` and `tests/apart.test.js` are about the car of 1990.
+  old cars have to pass are in `tests/carlook.js`. `tests/sagaparts.test.js`, `tests/sagaphotos.test.js`, `tests/sagadriver.test.js` and `tests/apart.test.js` are about the car of 1990.
 
 ## Sizes
 
@@ -72,7 +72,7 @@ x forward from the middle of the car, y up, z to the side:
 | Mirrors | x 0.565, y 0.922, z 0.845 |
 | Petrol flap, left side only | x −1.28, y 0.82 |
 
-These are the places of the car in the city. The body, the windows, the doors and the lids are the same on both cars.
+These are the places of the car in the city. The car of 1990 begins with the same body, but its bonnet, its boot lid, its bumpers, its lamps, the frames of its doors and its wheel arches are its own: see [below](#checked-once-more).
 
 ## The car of 1990 on the check page
 
@@ -80,15 +80,36 @@ These are the places of the car in the city. The body, the windows, the doors an
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 241,008 triangles, the limit is 250,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 254,652 triangles, 6,358 of them are its driver. The limit is 260,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
-| Outside | Round wheel arches, bumpers with a black strip and its joints, the strip along the doors, covers on the wheels with 33 slots, the grille with its frame of wire, indicators with their screws, small lamps on the wings, gutters, bright lines at the windows, the aerial on the front edge of the roof. Below: mud flaps, exhaust, axle |
+| Outside | A bonnet that is raised in the middle, a boot lid with a round edge, lamps in front and behind with real depth, round wheel arches, bumpers with a black strip and its joints, the strip along the doors, door frames of one piece, handles of chrome, covers on the wheels with 33 slots, the grille with its frame of wire, small lamps on the wings, gutters, the aerial on the front edge of the roof. Below: mud flaps, exhaust, axle |
+| Driver | A man of 1.66 m in a polo shirt, from Blender: `models/saga-driver.py`. His hands are at the wheel, his feet at the pedals, and he wears the belt. Without him the belt hangs at its pillar |
 | Engine | The 1.5 litre one with its carburettor: round air filter with its pipe, black cover of the valves, leads, belts, hoses, radiator with its fan, battery, bottles, tubes. Each thing stands where the photo shows it |
 | Inside | Brown dashboard with round corners, four dials, heater, radio, vents; the wheel with two spokes; the box between the seats with the gear lever and the switches of the windows; doors with padded cloth; brown belts; a slim mirror |
 | Seats | Two cloths with seams and piping. The soft parts come from Blender: `models/saga-seat.py` and `models/saga-bench.py` |
 | Boot | The lid is two sheets. The inner one has four sunk fields, ribs with 30 long holes, black mats, rubber stops, the lock with its cable. Two bent arms carry it, a coil spring helps on the left. Around the opening lies a thick round rubber |
+
+### Checked once more
+
+30 December 2026. The Saga was in `main`, and the owner chose "Check Saga first". So all of it was laid beside eight photos again: four corners, both ends, the right side and one on the road.
+For each photo a program found where the camera stood, this time for **all eight at once with one and the same car**. That is right to about a centimetre.
+
+| What was wrong | What it is now |
+| --- | --- |
+| **It stood too high:** the books say 1.36 m, on the photos the roof is 1.32 m above the road | The body sits 3.9 cm lower, with its nose half a degree down, and the tyres are flat where they touch the road (`STANCE`) |
+| **The bonnet was too flat,** up to 3 cm too low in the middle of its length | Raised in the middle with a crease on each side, a round lip in front, nozzles for the water, and a rod that stands as steep as on the photo |
+| The front bumper was one round bar, the lamps were flat | The bumper has its edges, its strip with beads and its opening with the radiator. The lamps have a glass with ribs, a silver frame, a bowl and a bulb |
+| The boot lid had a sharp edge, the rear lamps were painted | A round edge. The lamps lie in black frames, with ribs, reflectors and a dark bowl behind the clear part. Between them the plate field lies 4 cm deep |
+| Around the doors ran one line that no Saga has | The frame of the window is one piece with the door, as pressed. Handles of chrome lie in their frames, the mirrors sit on black plates |
+| The head rests were too high and too narrow, the red buttons of the belts too bright | Measured anew |
+| **The driver was made of boxes** and had no lower legs | A person, see above |
+| **The paint had too little light and dark.** On the photo the door above its strip is 18 times as bright as below it, here it was 3 times | The metal in the paint throws the sun back as strongly as there. The yard is as grey as asphalt, no longer light like sand: it lit the car from below. This holds for all 15 cars on the page |
+| Black strips were rows of light dashes from some metres away, indicators were yellow | Even and dark, amber |
+| **A front tyre came through the wing** when one braked hard in a bend. That was new, because the car stands lower. The Rusa had it before | Stops hold the body up (`room` in `CarMotion`), and a test drives all 15 cars like that |
+
+`tests/sagaphotos.test.js` holds what was compared: what lies above what in front and behind, where the windows and the handles are, how round the edges are.
 
 ### Taken apart
 
@@ -110,6 +131,7 @@ The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" fo
 - **The roof lining** is light grey.
 - **Below the car, the brakes behind the wheels, and the inside of the engine** (pistons, camshaft, clutch) are how such a car is built, made without a photo.
 - **The mirrors on the doors** are those of the car in the city.
+- **The driver:** nobody of the photos. Only how he sits was looked at.
 - **Not known:** whether the black felt in the boot and the mats in its lid were there from the start. Readers of the article say that handles, mirrors and the bars of the grille were not painted when the car was new, and that a third brake lamp came only in 1991. That was not checked. The third brake lamp is left out here.
 
 ### Its files
@@ -119,18 +141,21 @@ All in `src/life/`. Nothing else than `carparts.js` loads `sagaparts.js`, a test
 | File | What |
 | --- | --- |
 | `sagaparts.js` | puts all together, and the ribs below the bonnet |
-| `sagaskin.js` | the outside, with the wheels and what hangs below |
+| `sagaskin.js` | the outside: how the car stands, the wheels, the grille and what hangs below. It loads the next five |
+| `sagabonnet.js`, `sagabumper.js`, `sagalamps.js`, `sagasides.js`, `sagatail.js` | the bonnet, the front bumper, the front lamps, the frames, strips and handles of the doors, and all at the back |
 | `sagaengine.js` | the engine and the room around it |
-| `sagaboot.js` | the boot and its lid |
-| `sagacabin.js` | floor, roof, pillars, belts, mirror, pedals, wipers. It loads `sagadash.js`, `sagaconsole.js`, `sagadoors.js` and `sagaseats.js` |
+| `sagaboot.js` | the boot and its lid from the inside |
+| `sagacabin.js` | floor, roof, pillars, belts, mirror, pedals, wipers. It loads `sagadash.js`, `sagaconsole.js`, `sagadoors.js`, `sagaseats.js` and `sagadriver.js` |
 | `sagalight.js` | how much light gets to each place inside. It knows the seats, the dashboard and the console as boxes: whoever moves one moves its box too |
-| `cabinpaint.js` | the surfaces: webbing, cloth, felt, vinyl, hard plastic, lacquer, raw metal, and what the mirror inside shows. See [car-paint.md](car-paint.md#cloth-felt-and-lacquer) |
+| `cabinpaint.js` | the surfaces: webbing, cloth, felt, vinyl, hard plastic, lacquer, raw metal, skin with its face, and what the mirror inside shows. See [car-paint.md](car-paint.md#cloth-felt-and-lacquer) |
 | `shaping.js` | tools for round shapes. They know nothing of the Saga, so the next car can use them |
 
 ### How a photo was measured
 
 Every photo got a camera of its own: from places that are known (wheels, lamps, both ends of what is the same on the left and on the right) a small program found where it stood and how it looked. Then the page takes a picture from the same place, and both
 are laid beside each other. That is the check: an outline that is right lies on the photo. For the lid, the places that were marked fit to about 3 dots, on a photo 2,352 dots wide.
+
+**One photo alone can lie.** On the photo from the side the bonnet seemed 2 cm too high: the camera was wrong, not the car. With all eight photos at once it was the other way round, the bonnet was too flat.
 
 ### Learned on the way
 
@@ -140,7 +165,8 @@ are laid beside each other. That is the check: an outline that is right lies on 
 - **What lies on a surface** needs 0.4 to 1 mm of room below it. **What is sunk** needs a real hole in the surface.
 - **Neighbours share the same corners.** If one of them has a point where the other has none, single light dots shine through.
 - **A thin strip of car paint, and a thin shiny bead of rubber, are rows of light dots** from two metres away. The paint becomes `SHADED`, the rubber matt like felt.
-- **What moves has to be tried on its way**, not only open and shut: the arms of the boot lid went through the sheets beside them. A test follows them now.
+- **What moves has to be tried on its way**, not only open and shut: the arms of the boot lid went through the sheets beside them. A test follows them now. Whoever sets a car lower has to look at its tyres again.
+- **Paint can only be compared under the same sun.** Turn the car until the sun comes from the side from which it comes on the photo, then measure above and below.
 - **`spline`** swings too far where its points lie very unevenly.
 - A light lining shows what a dark one hides: around the open doors its rim lay on the same line as the paint or came 0.7 mm through it, as a row of light dots. It ends 2 mm earlier now, and the seal covers
   the panel above the windows by 3 mm. A test looks along these edges.
@@ -150,8 +176,10 @@ are laid beside each other. That is the check: an outline that is right lies on 
 
 ### Weak spots that are known
 
-The rod of the bonnet leans further back than on the photo. The buttons of the belts are a little too bright. Plastic is rather light where the sun shines right on it. The driver has no lower legs, like in all cars.
-The car is 1.617 m wide, the books say 1.635 m: the strip on the doors lies 9 cm lower than on the car of 1985, where the body is less wide. The body is the same.
+- The strip along the doors and the small lamp on the wing are 1 to 2 cm beside the photos, all else that was measured less than 1.5 cm.
+- The rear edge of the bonnet is a thin line about 3 cm in front of the gap of the door. The upper corners of the windscreen and of the rear window are a little too pointed.
+- The car is 1.617 m wide, the books say 1.635 m: the strip on the doors lies 9 cm lower than on the car of 1985, where the body is less wide. The body is the same.
+- Never seen on a real phone, and not with a real graphics chip.
 
 ## The inside, the engine and the boot
 

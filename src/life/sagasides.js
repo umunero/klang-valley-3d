@@ -10,6 +10,20 @@ import { Twin, flat, loft, moulding, panel, pebble, plane, rect, shrink, spline,
 const BLACK = { hex: 0x17181a, kind: K.vinyl }, BRIGHT = { hex: 0x525457, kind: K.vinyl }, WORN = { hex: 0x2a2c2f, kind: K.vinyl }, SKY = { hex: 0x45484c, kind: K.vinyl }; // the strip stands in the sun: its rubber is greyer than that of the windows
 const BOWL = { hex: 0xb9bec2, kind: K.cast }, SLOT = { hex: 0x0c0d0e, kind: K.vinyl };
 
+// ---------- the shape of the sides ----------
+
+// All along the car runs a sharp fold, 4 cm above the strip of rubber. Down to it the sides lean out, right below it they go in by 7 mm, and in that hollow the strip stands upright. Further down they bend in more and more.
+// The gap between the doors shows this shape in three photos, where one looks along the car. LEAN tells it as the table lean of the city's car does: the height, and the share of the full width.
+const SILL = 0.248, EDGE = 0.6045, SHOULDER = 0.86, FLAT = KNOWN.saga.lean;
+const LEAN = [[SILL, 0.895], [0.3, 0.9205], [0.335, 0.9396], [0.395, 0.9678], [0.455, 0.9856], [0.505, 0.9943], [0.575, 0.9972], [0.6005, 1.0046], [0.6085, 1.0054], [0.66, 0.9993], ...FLAT.filter(([v]) => v > 0.7)];
+const fold = (x) => 0.6075 - 0.0211 * x + 0.0029 * x * x, plain = (x, y) => y + KNOWN.saga.tilt * x;
+// It ends at the front wheel, and at the lamp behind
+const gone = (x) => soft(1.05, 1.5, x) + soft(-1.78, -1.88, x);
+// The table is told for the gap between the doors. Elsewhere the fold lies a little higher or lower: what is between it, the sill and the belt is stretched
+const level = (x, y) => { const v = plain(x, y), f = mix(plain(x, fold(x)), EDGE, gone(x)); return v < f ? SILL + ((v - SILL) * (EDGE - SILL)) / (f - SILL) : v < SHOULDER ? EDGE + ((v - f) * (SHOULDER - EDGE)) / (SHOULDER - f) : v; };
+const pinch = (x, y) => 1 - (1 - KNOWN.saga.pinch(x, y)) * mix(1, at(FLAT, plain(x, y)) / at(LEAN, level(x, y)), gone(x));
+export const BENDS = [0.335, 0.395, 0.455, 0.505, 0.575, 0.6005, 0.6085, 0.66, 0.718, 0.778, 0.818];
+
 // ---------- where the doors end ----------
 
 // The frame around each window: [x, y] where the paint ends, and [x, y] where the glass begins, from its lower front corner up and back
@@ -41,6 +55,7 @@ const ROOF = 3, SIDE = 6, SAGA = KNOWN.saga;
 const TURNS = new Map([[0.9, [[0.8165, 0.9035]]], [-0.24, [[-0.2395, 1.323]]], [-0.75, [[-0.772, 1.3315], [-0.742, 1.3385], [-0.7575, 1.3375, 0.4905]]], [-0.9, [[-0.8155, 1.297], [-0.8495, 1.3335], [-0.8316, 1.3328, 0.5115]]]]);
 export const upTo = (ribbon) => ribbon.map((r) => { const [low, edge = r.slice(2, 4), bend = []] = TURNS.get(r[0]) ?? [r.slice(6, 8)]; return [...r.slice(0, 2), ...edge, ...r.slice(4, 6), ...low, ...bend, ...r.slice(8)]; });
 export const DOORS = {
+  lean: LEAN, level, pinch, bends: BENDS,
   doors: [SAGA.doors[0], [[-0.1775, 0.872], ...SAGA.doors[1].slice(1)], [BEHIND[0], ...SAGA.doors[2].slice(1)]],
   windows: HOLES, rubber: [0.028, RUBBER], corner: [[0.764, 0.8395], [0.7255, 0.912], [...HOLES[0][1].slice(0, 2)], [...HOLES[0][0].slice(0, 2)]], bar: [[-0.683, 0.9], [-0.663, 0.9], [-0.644, 1.297], [-0.664, 1.297]],
   behind: BEHIND,

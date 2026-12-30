@@ -6,7 +6,7 @@ import { BLINK, CHROME, DEEP, FINS, K, KNOWN, PAINT, SHADED, TRIM, TYRE, add, at
 import { nozzles } from './sagabonnet.js';
 import { FRONT, GUM, RUBBER, TIP, bumper, ridge, strip } from './sagabumper.js';
 import { BOWLS, lamps } from './sagalamps.js';
-import { DOORS, sides, upTo } from './sagasides.js';
+import { BENDS, DOORS, sides, upTo } from './sagasides.js';
 import { BACK, HEM, OPENS, RIBBON, corner, isOpen, lidLines, tail } from './sagatail.js';
 import { AHEAD, Pair, TURN, Twin, UP, bar, edge, flat, loft, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
 
@@ -27,8 +27,8 @@ const arches = [
   [[0.886, 0.246], [0.9155, 0.338], [0.9525, 0.4405], [0.993, 0.5494], [1.028, 0.597], [1.077, 0.6255], [1.137, 0.6375], [1.226, 0.6405], [1.325, 0.6385], [1.424, 0.6306], [1.493, 0.6135], [1.5425, 0.584], [1.584, 0.54]],
   [[-0.722, 0.255], [-0.751, 0.377], [-0.774, 0.458], [-0.799, 0.517], [-0.835, 0.56], [-0.87, 0.583], [-0.907, 0.5945], [-0.985, 0.6035], [-1.1, 0.606], [-1.305, 0.607]],
 ].map((line) => spline(line, 2).map(([x, y]) => [x, y, 0]));
-// The second line along the side runs just where the round arch of the rear wheel is highest: the rear wing does without it.
-const hind = KNOWN.saga.bends.filter((v) => v !== 0.568);
+// The line right below the fold runs just where the round arch of the rear wheel is highest: the rear wing does without it.
+const hind = BENDS.filter((v) => v !== 0.575);
 // How the car of the photos stands, measured in eight of them at once: with its nose a little down, and lower than a wheel is high, because a tyre is flat where it touches the road
 export const STANCE = { low: 0.0386, nose: 0.0092, flat: 0.027, room: 0.028 };
 export const SHAPE = { ...DOORS, dressed: true, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, hind, hem: HEM, bowls: BOWLS };
@@ -95,7 +95,7 @@ function cover(pen, { s, o, way, on }, tilt) {
 const lip = (high, out) => [[0, -0.004], [0, 0.6], [0.06, 0.88], [0.16, 1], [0.3, 0.95], [0.6, 0.62], [0.88, 0.24], [1, -0.004]].map(([v, h]) => [v * high, h === -0.004 ? h : h * out]);
 
 // The middle of the strips and how high they are, by x: one line from the rear door to the front bumper
-const LINE = [[-1.38, 0.5622], [-0.763, 0.5425], [-0.142, 0.532], [0.408, 0.5208], [0.857, 0.5162], [0.98, 0.5146], [1.61, 0.501]], HIGH = [[-1.38, 0.0335], [-0.76, 0.0355], [0.857, 0.0395]];
+const LINE = [[-1.38, 0.5622], [-0.763, 0.5505], [-0.142, 0.54], [0.408, 0.5288], [0.857, 0.5232], [0.98, 0.5216], [1.61, 0.508]], HIGH = [[-1.38, 0.035], [-0.76, 0.037], [0.857, 0.041]];
 function strips({ out, side, BONE, paint }) {
   const D = 0.012, frame = (x, y) => { const o = side([x, y]), up = unit(sub(side([x, y + D]), side([x, y - D]))); return { o, up, out: unit(cross(unit(sub(side([x + D, y]), side([x - D, y]))), up)) }; };
   const line = (x0, x1, y, step = 0.12) => { const n = Math.max(1, Math.round((x1 - x0) / step)); return Array.from({ length: n + 1 }, (_, i) => { const x = mix(x0, x1, i / n); return frame(x, y(x)); }); };
@@ -104,7 +104,7 @@ function strips({ out, side, BONE, paint }) {
     out.dim = () => 0;
     moulding(pen, GUM, places, (i) => strip(at(HIGH, xs[i])), { of: ridge, lean });
     out.dim = paint;
-    moulding(pen, PAINT, line(b0, b1, (x) => at(LINE, x) + at(HIGH, x) / 2 + 0.0012), lip(0.0132, 0.0098), { ends: [0.0008, 0.0008] });
+    moulding(pen, PAINT, line(b0, b1, (x) => at(LINE, x) + at(HIGH, x) / 2 + 0.0022), lip(0.0132, 0.0098), { ends: [0.0008, 0.0008] });
   }
   // The same edge right below the doors, on the sill, and on in front of them
   const low = (x) => at([[-0.716, 0.2895], [-0.163, 0.2815], [0.41, 0.2738], [0.9, 0.2735]], x), sill = new Twin(out, BONE.body);
