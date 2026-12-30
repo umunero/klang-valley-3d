@@ -39,10 +39,13 @@ const SHORT = 0.1; // metres: a way gets no new point so close to another one
 const LANDING = 2; // metres: so much of it may lie on another way at its upper end
 
 // Runs fn on every piece of a line that comes within `room` of a place: how far away it is, and which part of the piece comes before that point.
-function around({ pts, n = pts.length / 2 }, x, z, room, fn) {
-  for (let i = 1; i < n; i++) {
+// from, to: only on these pieces, the last one does not count
+export function around({ pts, n = pts.length / 2 }, x, z, room, fn, from = 1, to = n) {
+  for (let i = from; i < to; i++) {
     const ax = pts[i * 2 - 2], az = pts[i * 2 - 1], dx = pts[i * 2] - ax, dz = pts[i * 2 + 1] - az, l2 = dx * dx + dz * dz;
-    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0, far = Math.hypot(ax + dx * t - x, az + dz * t - z);
+    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0, bx = ax + dx * t - x, bz = az + dz * t - z;
+    if (Math.abs(bx) >= room || Math.abs(bz) >= room) continue; // most are far away, and hypot() takes long
+    const far = Math.hypot(bx, bz);
     if (far < room && fn(far, i, t)) return true;
   }
   return false;
@@ -55,7 +58,7 @@ const tiny = ({ pts, n }) => {
   return long < UNSEEN;
 };
 
-const heightAt = ({ lift }, i, t) => (lift ? lift[i - 1] + (lift[i] - lift[i - 1]) * t : 0);
+export const heightAt = ({ lift }, i, t) => (lift ? lift[i - 1] + (lift[i] - lift[i - 1]) * t : 0);
 
 // How high a way is where it comes closest to a place, or null if it is not that close.
 function heightOf(e, x, z, room) {
@@ -66,7 +69,7 @@ function heightOf(e, x, z, room) {
   return high;
 }
 
-function holds(rings, x, z) {
+export function holds(rings, x, z) {
   let odd = false;
   for (const r of rings) {
     for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {

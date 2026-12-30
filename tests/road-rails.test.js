@@ -31,6 +31,8 @@ const ALSO = {
   'where the rails of two roads end close to each other': [[-2008.3, 2180.4], [-10987.3, 17576.8]],
   'between two roads on a steep slope': [[1626.7, -8020.1]],
   'at a step inside of a junction': [[-1542.8, -8643.3], [-6695.5, 8452]],
+  // Below the first one ends another way. Both came with src/world/stairs.js, and went before anybody saw them
+  'at a landing of the stairs on to a road': [[-1759.2, 2342.8], [-6521.9, 5250.5]],
 };
 const placesOf = (found) => Object.entries(found).flatMap(([kind, list]) => list.map(([x, z]) => ({ x, z, name: `${kind}, ${x}, ${z}` })));
 const PLACES = placesOf(FOUND);
@@ -78,7 +80,7 @@ async function fallsAt(places) {
 }
 
 test('at the 20 places where one fell off a raised road nobody falls any more, neither walking nor running', async () => assert.deepEqual(await fallsAt(PLACES), []));
-test('nor at nine others, where two raised roads meet or lie side by side', async () => assert.deepEqual(await fallsAt(placesOf(ALSO)), []));
+test('nor at eleven others, where two raised roads meet or lie side by side, or where stairs come up', async () => assert.deepEqual(await fallsAt(placesOf(ALSO)), []));
 
 const EVERY = 0.25; // metres from one dot to the next
 // Dots along the middle of a way: [x, z, height above the sea, metres above the ground]. At both ends of a footpath it goes on for 1.5 m: it may stop just at the edge of the road
@@ -146,11 +148,11 @@ test('and every way on to those roads is open, from footpaths, stairs and other 
   assert.ok(paths > 50 && roads > 150 && low.length < 30, `${paths} times over the edge, ${roads} times from road to road, ${low.length} of them below another road`);
 });
 
-// Where a rail stood in the way until 30 December 2026. On the map stairs begin in the middle of a road, so at its edge they are lower. If that is more than DROP, see roads.js, the
-// rail stays for those on the road: there one gets up on to it, but not down again
+// Where a rail stood in the way until 30 December 2026. On the map stairs begin in the middle of a road, so at its edge they were lower. Now they end there, see stairs.js. Where that
+// is not possible, and they are lower by more than DROP, see roads.js, the rail stays for those on the road: there one gets up on to it, but not down again
 const CLOSED = {
-  'up and down': [[-1764.1, 1933.8], [-4971.9, 699.3], [5185.5, 6631], [-2717.4, 10785.7]],
-  'only up': [[-1261, 1689], [-2097.6, 2149.2], [-3279.9, 3682.8], [-4377.1, 4537.9], [-5266.9, -3514.2], [-16146.7, 8801.2]],
+  'up and down': [[-1764.1, 1933.8], [-4971.9, 699.3], [5185.5, 6631], [-2717.4, 10785.7], [-1261, 1689], [-2097.6, 2149.2], [-3279.9, 3682.8], [-5266.9, -3514.2], [-16146.7, 8801.2]],
+  'only up': [[-4377.1, 4537.9]],
   'along the road': [[-3706.2, 4236.6], [-1576.9, 6275.1], [6103.9, 5465], [-2970.6, 10438.2]],
 };
 test('where a rail stood in the way one gets along the footpath, the stairs or the road, and nobody falls there', async () => {

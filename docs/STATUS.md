@@ -111,8 +111,12 @@ gate could not walk out of it any more, only jump. Not checked: a real phone, an
 Now they are closed there, and the ways on to the roads are still open. In the whole city one could fall off a raised road at 1,114 places, now at 12, none of them within 4 km of the centre. Not checked: a real phone, and how smooth it is.
 [handover/road-rails.md](handover/road-rails.md)
 
-**Finished, not in `main` yet: open ways, and no sky below the rails** (30 December 2026; "Ways and sky strips"; [160](https://github.com/umunero/klang-valley-3d/pull/160)). On 26 footpaths and stairs and on 38 raised roads something still stood in the way of who walks along them. Now one gets
+**New: open ways, and no sky below the rails** ("Ways and sky strips"; in `main` and online since 30 December 2026, 19:09, [160](https://github.com/umunero/klang-valley-3d/pull/160)). On 26 footpaths and stairs and on 38 raised roads something still stood in the way of who walks along them. Now one gets
 through, on 12 of the footpaths only upwards. Below the rails of 1,139 raised junctions one saw a strip of sky, now one does not. Nobody falls at a new place. Not checked: a real phone, and how smooth it is. [handover/road-rails.md](handover/road-rails.md#open-ways-and-no-sky-below-the-rails)
+
+**New: stairs on to raised roads end at the road** ("Repair the stairs", 30 December 2026; [163](https://github.com/umunero/klang-valley-3d/pull/163), joined by the leader on 31 December, not in `main` yet). They ended at the side of the road or below it, up to 5 m too low, the avatar walked
+through the concrete, and at Pasar Seni and Dang Wangi nobody got up. Now they are as high as the road at its edge, and come down from there, some of them over a landing. Within 3 km of the Petronas Towers all 66 places are mended, on the whole
+map 253 of 266. Where they stand in the way of a pavement a path on the ground leads around them, and the guide leads there: 14 places. How the real ones look is not known. Not checked: a real phone, and how smooth it is. [handover/stairs-at-roads.md](handover/stairs-at-roads.md)
 
 **New: whole tunnels, and trains that stay on their rails** ("Fix the tunnels"; in `main` and online since 30 December 2026, 16:29, [157](https://github.com/umunero/klang-valley-3d/pull/157)). Behind KL Sentral the train to KLIA T2 drove through a wall and through 40 m of black nothing: now it changes the
 track in a wide hall. At Pasar Seni a footpath lay across the tracks: now it leads over the tunnel. Grass on the tracks, a blue strip on the walls of the cuttings, a black sky at Ampang Park and gaps at the ends of the halls below ground are
