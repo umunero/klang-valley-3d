@@ -48,8 +48,8 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
   nobody bumps into those (`holdsBack()`). One sees their wall at the end, but walked through it. There the end stops people without a rail: `stop`. So it is at a covered footbridge that the map has as a house.
 - **All others get a rail:** `shut()` in `src/world/roads.js`, inside of `raise()`. It is the rail of the sides that goes round the end. Where the way is solid it goes down to the ground. On weak devices
   it stands 2 cm further out than the floor, as at the sides, see [ramps.md](ramps.md).
-- **The marks** of a way are `shut` (a rail), `stop`, `bare` (a street gets no pavement on its last half metre) and `part` (another way only lies beside the end: a rail goes across the rest). Each is 1 for its first
-  point, 2 for its last one, 3 for both.
+- **The marks** of a way are `shut` (a rail), `stop`, `bare` (a street gets no pavement on its last half metre) and `part` (another way only lies beside the end, or only a footpath or stairs go on from a road for cars: a rail goes across
+  the rest). Each is 1 for its first point, 2 for its last one, 3 for both.
 - **The guide** goes round a low end that is closed: `outline()` in `src/world/ways.js`.
 
 ## When you change something
@@ -57,7 +57,7 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **A new bridge or door of a station that a way of the map leads to:** that end needs a place in `MEETS` in `shared/links.js`, or a rail stands across it. The tests only know what is on the map, not what the file of a
   station builds, so walk there in the running city: something has to stand or go on right at the end, not only beside it. Links in `shared/stations.js` and ends in `ENDS` that lead `to` something have their mark already.
 - `closeEnds()` never adds or takes away a way: the streets of the jams are known by their number, see `src/roads/pieces.js`. A short piece that leads nowhere goes with an entry in `ENDS`, that is for footpaths only.
-- The limits for steepness belong together with `tests/ramps.test.js` and with `joined()` in `src/world/roads.js`: steeper stairs find the rail of the footbridge closed at their top.
+- The limits for steepness belong together with `tests/ramps.test.js` and with `floorAt()` in `src/world/roads.js`: steeper stairs find the rail of the footbridge closed at their top.
 - After `npm run data:build` the test goes over the new map. It says which end is open, with its place.
 
 ## What is left
@@ -68,14 +68,8 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **Short pieces stay,** as small bays with a rail: two side roads of a raised street at -1320, 1748, and 32 at a group of huts in the water at 15450, 11780. The map calls the walkway there a bridge, so it stands 5.8 m high, about
   2 m above the roofs of the huts. How high it really is is not known.
 - **Beside a street on the ground the rail is open** where a way is lower than 1.6 m, as at every ramp of the map, see `gate()`. At -5648, -3150 that is a notch of 70 cm.
-- **Raised roads for cars are still open at 21 places** where people come on to them from a footpath. One falls 2 to 6 m there, once 11 m. All are older, and eleven lie within 500 m of a station. Falls between such roads alone
-  stand in [junctions.md](junctions.md#what-is-left). There are three kinds:
-  - *The edge of the road above a lower footpath.* The rail is open as soon as another way is close (`joined()` in `gate()`), also where the two floors do not touch. Footpaths have a more exact rule since the corners:
-    `passage()`. -2247.7, -741.2; -1171.6, 1003.4; 892.5, 1947.7; -4359, 4503.7; -5235, 4777; -29198.5, 12349.8; -6127.6, -3552.9; -9619, 3012.9; -18440.9, 6109.4; 5319.6, 6527.2.
-  - *Between two raised roads that part.* -1150, 970.8; -3230.1, 2888; -3270.9, 3681.5; -5258.3, -3501.1; -4721.6, 25513.7; -2669.4, 27315.1.
-  - *Where narrower stairs or a narrower path go on from the end or the side of the road.* Beside them there is no rail: `part` is only for footpaths. 817.5, 1896.2; -2176.8, 359.5; -4059, 18242.8; -10849.5, 16268.4;
-    -10893.2, 16250.1.
-- **Found with walks at random over the whole map** on 30 December 2026, and older as well: at -10898.3, 8245.1 the rail of a motorway has a gap, and one falls 5.8 m. At -1931.8, -374.6 a footbridge of the map goes through the roof
+- **Raised roads for cars were open at 21 places** where people come on to them from a footpath. Since 30 December 2026 they are closed, and with them nearly all other gaps between raised roads: [road-rails.md](road-rails.md).
+- **Found with walks at random over the whole map** on 30 December 2026, and older as well: at -10898.3, 8245.1 the rail of a motorway had a gap, and one fell 5.8 m; it is closed now, too. At -1931.8, -374.6 a footbridge of the map goes through the roof
   over the stairs of the station Sultan Ismail. So one gets on to that roof, and drops 2.7 m at its upper end.
 - **At a very sharp turn** the lower flight still goes through the floor of the upper way beside it. Some ways of the map cross each other too low to walk under: -4361, 18578; -1272, 1365; -11386, 250.
 - **At -1182, 5731** stairs lead down into the side of another ramp, and one can get stuck between the two. It was so before.

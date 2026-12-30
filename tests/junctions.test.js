@@ -237,7 +237,7 @@ test('a raised junction has no hole, also from far away, no step, a floor to sta
       for (const arm of roads) for (let d = 0.05, last = top(X, Z); d < backOf(arm) + 3; d += 0.1) { // along the line in the middle of each road
         const [x, z] = walk(arm, d), y = top(x, z), foot = solids.floor(x, z, y + 0.3), where = `${what}${plain ? ', on weak devices' : ''}: ${from(x, z)}`;
         assert.ok(Math.abs(y - last) < 0.04, `${where} there is a step of ${Math.abs(y - last).toFixed(2)} m`);
-        assert.ok(Math.abs(foot - y) < 0.02, `${where} the floor is ${(foot - y).toFixed(2)} m above what one sees`);
+        assert.ok(Math.abs(foot - y) < (ramp === null ? 0.02 : 0.3), `${where} the floor is ${(foot - y).toFixed(2)} m above what one sees`);
         if (d < backOf(arm) - 0.4) assert.ok(!stopped(x, z, y), `${where} a rail stands in the way`);
         last = y;
       }

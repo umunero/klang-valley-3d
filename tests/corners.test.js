@@ -5,20 +5,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BRIDGE, ROAD } from '../shared/kinds.js';
+import { buildBuildings } from '../src/world/buildings.js';
 import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { indexWalls } from '../src/world/walls.js';
-import { around, go, press, solidsOf, tileOver, world } from './press.js';
-import { looks } from './rails.js';
-import { hollows } from './rays.js';
-import { above, below, flat, piece, terrain, tileOf } from './streets.js';
+import { around, go, press, solidsOf, world } from './press.js';
+import { hollow, looks } from './rails.js';
+import { above, below, cityTile, flat, piece, terrain, tileOf } from './streets.js';
 
 const LOW = 1.6; // metres: less deep than that are places beside a street on the ground. There the rail ends where a way is lower than 1.6 m, see raise() in roads.js
 const show = ({ x, z, deep }) => `${x.toFixed(1)}, ${z.toFixed(1)}: ${deep.toFixed(1)} m`;
 
 // ---------- the real city ----------
 
-const REACH = 10; // metres around a corner that count
-const cornersOver = (x, z) => tileOver(x, z, corners);
+const tiles = new Map(), REACH = 10; // metres around a corner that count
+async function tileOver(x, z) {
+  const tx = Math.floor(x / 1000), tz = Math.floor(z / 1000), key = `${tx},${tz}`;
+  if (!tiles.has(key)) {
+    const t = await cityTile(tx, tz), { tile } = solidsOf(t, terrain, (walls) => buildBuildings({ ...t, all: t.buildings }, terrain, 2, walls));
+    tiles.set(key, { ...tile, ...corners(t) });
+  }
+  return tiles.get(key);
+}
 
 // All places of a tile where raised footpaths and stairs meet or turn: x, z, h (metres above the ground), the ways that lead away from there, each with its direction (dx, dz),
 // how much it goes up with every metre and how long it is, and how far the border of the tile is. Not those of a bridge that the file of a station draws, see bridge-doors.test.js,
@@ -39,7 +46,7 @@ function corners({ roads, ox, oz }) {
 // Presses from two places on every way of a corner in so many directions. Returns the falls, but not those at a single end near it.
 async function pressAt({ x, z, h, ways, border }, turns, how) {
   const near = new Set();
-  for (const a of border < REACH ? [-REACH, REACH] : [0]) for (const b of border < REACH ? [-REACH, REACH] : [0]) near.add(await cornersOver(x + a, z + b));
+  for (const a of border < REACH ? [-REACH, REACH] : [0]) for (const b of border < REACH ? [-REACH, REACH] : [0]) near.add(await tileOver(x + a, z + b));
   const solids = world(terrain, ...[...near].map((t) => around(t, x, z, REACH))), ends = [...near].flatMap((t) => t.ends), falls = [];
   for (const { dx, dz, up, long } of ways) for (const d of [0.4, 1.7]) {
     const px = x + dx * d, pz = z + dz * d, y = terrain.at(px, pz) + h + up * d;
@@ -54,7 +61,7 @@ const FOUND = [[591.4, -291.7], [-1015.7, 181.4], [-1689, -282.6], [-1823.7, -36
 test('at the corners where one fell nobody falls any more, neither walking nor running', async () => {
   const falls = [];
   for (const [x, z] of FOUND) {
-    const near = (await cornersOver(x, z)).corners.filter((c) => Math.hypot(c.x - x, c.z - z) < 2.5);
+    const near = (await tileOver(x, z)).corners.filter((c) => Math.hypot(c.x - x, c.z - z) < 2.5);
     assert.ok(near.length, `no corner at ${x}, ${z}`);
     // At a run one jumps at the inside of a very sharp turn from one flight down on to the next, up to 1.9 m, and stays on the stairs.
     for (const c of near) for (const [how, deep] of [[{}, 0], [{ run: true, dt: 0.05 }, 2]]) falls.push(...(await pressAt(c, 48, how)).filter((f) => f.deep > deep).map((f) => `${x}, ${z}: ${show(f)}`));
@@ -65,7 +72,7 @@ test('at the corners where one fell nobody falls any more, neither walking nor r
 test('nor at any other corner of their tiles', async () => {
   const falls = [];
   let count = 0;
-  for (const [x, z] of FOUND) for (const c of (await cornersOver(x, z)).corners.splice(0)) {
+  for (const [x, z] of FOUND) for (const c of (await tileOver(x, z)).corners.splice(0)) {
     if (c.border < REACH) continue; // there one would need the next tile
     count++;
     falls.push(...(await pressAt(c, 12)).filter((f) => f.deep > LOW).map((f) => `${c.x.toFixed(1)}, ${c.z.toFixed(1)}: ${show(f)}`));
@@ -175,15 +182,12 @@ test('under a short flight between two bends the underside reaches the outside o
 });
 
 // Looks at a corner from the ways that leave it, a list of [degrees, way], and from the street around it. Returns where they end in something hollow, beside the corner
-function hollow(ways, leave) {
+function hollowAt(ways, leave) {
   const eyes = leave.flatMap(([degrees, way]) => [0.7, 2.2].flatMap((d) => [-0.7, 0.7].map((off) => {
     const [x, z, h] = along(C, degrees, way, d), [ux, uz] = heading(degrees);
     return [x - uz * off, h + 1.4, z + ux * off];
   })));
-  for (let i = 0; i < 12; i++) eyes.push([M + heading(i * 30 + 8)[0] * (i % 2 ? 7 : 3.5), 1.6, M + heading(i * 30 + 8)[1] * (i % 2 ? 7 : 3.5)]);
-  const places = Array.from({ length: 250 }, (_, k) => [M - 2.5 + ((k * 0.8191725) % 1) * 5, H - 0.8 + ((k * 0.6710436) % 1) * 3, M - 2.5 + ((k * 0.5497005) % 1) * 5]); // evenly spread around the corner
-  const { mesh } = buildRoads(tileOf(ways), flat, 2, []);
-  return hollows(mesh, eyes, places, (x, z) => Math.hypot(x - M, z - M) < 4).map(([x, y, z]) => [x - M, y - H, z - M].map((v) => v.toFixed(1)).join(', '));
+  return hollow(buildRoads(tileOf(ways), flat, 2, []).mesh, [M, H, M], eyes);
 }
 const wide = (way) => (way[2] === ROAD.steps ? 2.4 : 2.2); // as on the map: they differ by 20 cm
 
@@ -193,7 +197,7 @@ test('nobody at such a corner looks into the end of a rail or of the floor', () 
   for (const [name, [a, b]] of Object.entries(PAIRS)) for (const two of a[2] === b[2] ? [true, false] : [true]) for (const [i, bend] of [20, 45, 62, 90, 105].entries()) for (const side of [1, -1]) {
     const ends = [along(C, 180, a, a[0]), along(C, bend * side, b, b[0])], turned = piece(-1, -1, [ends[0], C, ends[1]].flatMap(([x, z]) => [x, z]), { cls: a[2], width: wide(a), flags: BRIDGE, lanes: 0, name: -1, lift: Float32Array.of(ends[0][2], H, ends[1][2]) });
     const ways = two ? [arm(C, 180, a, { back: i & 1, width: wide(a) }), arm(C, bend * side, b, { back: side > 0, width: wide(b) })] : [turned];
-    for (const at of hollow(ways, [[180, a], [bend * side, b]])) open.push(`${name}${two ? '' : ' in one'}, a bend of ${bend * side}: at ${at}`);
+    for (const at of hollowAt(ways, [[180, a], [bend * side, b]])) open.push(`${name}${two ? '' : ' in one'}, a bend of ${bend * side}: at ${at}`);
   }
   assert.deepEqual(open, []);
 });
@@ -201,7 +205,7 @@ test('nobody at such a corner looks into the end of a rail or of the floor', () 
 test('nor where three ways meet, and one ends square beside the others', () => {
   const open = [];
   for (const [name, b, c] of [['a path and stairs down', LEVEL, DOWN], ['stairs down and up', DOWN, UP], ['two flights down', DOWN, DOWN], ['two paths', LEVEL, LEVEL]]) for (const [one, two] of [[-90, 0], [0, 90], [0, -90], [90, 0], [-90, 90], [-60, 60], [60, -60], [-90, 30], [30, -60]])
-    for (const at of hollow([arm(C, 180, LEVEL), arm(C, one, b, { back: true, width: wide(b) }), arm(C, two, c, { width: wide(c) })], [[180, LEVEL], [one, b], [two, c]])) open.push(`a path with ${name} at ${one} and ${two}: at ${at}`);
+    for (const at of hollowAt([arm(C, 180, LEVEL), arm(C, one, b, { back: true, width: wide(b) }), arm(C, two, c, { width: wide(c) })], [[180, LEVEL], [one, b], [two, c]])) open.push(`a path with ${name} at ${one} and ${two}: at ${at}`);
   assert.deepEqual(open, []);
 });
 
