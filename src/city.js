@@ -41,9 +41,10 @@ import { shared, useNoise } from './world/shade.js';
 import { makeShopArt } from './world/shopart.js';
 import { shortWay } from './world/shortway.js';
 import { Sky } from './world/sky.js';
+import { Without } from './world/without.js';
 import { World } from './world/world.js';
 
-const STILL = { x: 0, y: 0 }, NOTHING = [];
+const STILL = { x: 0, y: 0 };
 
 const SURE = 700; // metres: a place so close to the start is shown on every level
 const PATIENCE = 8000; // milliseconds the start waits for the places around it
@@ -72,6 +73,7 @@ const CITY = {
     this.chip.speed = chip;
     this.brain = brain;
     renderer.shadowMap.enabled = this.quality.shadows;
+    this.without = new Without(renderer.shadowMap);
     this.picture = new Picture(renderer, this.quality);
     this.scene = new THREE.Scene();
     this.scene.matrixWorldAutoUpdate = this.scene.matrixAutoUpdate = false; // see render()
@@ -234,10 +236,9 @@ const CITY = {
     if (!this.travel?.inside) this.sky.clouds.update(this.gone ?? 0.016, this.clock, this.cover ?? this.cloudy());
     if (this.quality.shadows) this.sky.follow(this.player.x, this.player.y, this.player.z);
     // Where the street and the rooms below are both there, only what one sees of them is drawn.
-    const hidden = this.travel?.unseen(camera) ?? NOTHING;
-    for (const o of hidden) o.visible = false;
+    if (this.travel) this.without.begin(this.travel.unseen(camera));
     this.picture.draw(this.scene, camera);
-    for (const o of hidden) o.visible = true;
+    this.without.end();
   },
 
   run() {

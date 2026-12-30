@@ -126,6 +126,8 @@ the MRT station Bukit Bintang, `src/transit/walks/bukitbintang.js`. Copy it for 
 
 - `codes` has one station, `numbers` one pair: the names of its platforms, the lower one first.
 - `build([st])` makes parts, points, links, goals and words from the `plan.js` of the station. It draws nothing and hangs no signs: the file of the station does that.
+- With `climbs` it also says where the hall is: `hall: [u0, u1, v0, v1]`, metres along and across the station. Without that a brown wall can stand in the hall when the street is drawn too
+  ([why](../places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026)).
 - `goals.o0`, `o1` … are the exits in the order of `st.exits`, `starts.o0` … the places where one comes in there. `goals.low0` and `low1` are the platforms.
 - Escalators are one part each, with `runs`: 1 up, -1 down. Nobody is led against the steps, and one hears them (`Passage.rolling()`).
 - `s.lifts` of such a station is empty: it has none of the usual escalators.

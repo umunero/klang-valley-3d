@@ -79,7 +79,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 20:52.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 11:20.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -101,12 +101,15 @@ and the switch for notifications that stay (126), small faults of the notificati
 [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) (82, with 138), the front of Lot 10 with
 [its bay and the door of the mall](handover/bukitbintang.md#55-north-front-to-jalan-bukit-bintang-measured-on-28-december-2026) (139), [fronts with depth for all 15 real cars](handover/moving-cars.md) (140),
 ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md) (137, with 143), [a walk in which each shoe stays where it comes down](handover/avatar.md#his-walk-29-december-2026) (143, 145), [the first Proton Saga after the notes of the owner](handover/saga.md#the-inside-the-engine-and-the-boot) (144),
-[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146), and [raised roads and footbridges that no longer end in the open](handover/ends.md) (142, with 147 and 148).
+[hospitals, schools and places of worship that are no rows of shops any more](handover/wrong-shops.md) (146), [raised roads and footbridges that no longer end in the open](handover/ends.md) (142, with 147 and 148), and
+[the Saga of 1990 on the page to check the cars](handover/saga.md#the-car-of-1990-on-the-check-page) (150).
 
-**Finished, and waiting for the owner,** both of other sessions; the leader has only read what they say, and not tried them yet:
+**Finished, and waiting for the owner:**
 
-- [149](https://github.com/umunero/klang-valley-3d/pull/149): at the MRT station Bukit Bintang one walks straight from the street into the hall, and nothing goes dark. It clashes with `main` in `docs/STATUS.md` only.
-- [150](https://github.com/umunero/klang-valley-3d/pull/150): the Saga of 1990 on the page to check the cars, and a mode that takes cars apart. In the city nothing changes.
+- [149](https://github.com/umunero/klang-valley-3d/pull/149): at the MRT station Bukit Bintang one walks straight from the street into the hall, and nothing goes dark. The leader has joined it with the newest `main` ("Join 149", 30 December 2026), tried it at all
+  five Pintu, and mended what was wrong: [what was found](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026).
+- [151](https://github.com/umunero/klang-valley-3d/pull/151): nobody falls off the corners of footbridges any more, nor beside four doors of stations. Of another session; the leader has only read what it says, and not tried it yet. It clashes with 149 in two files of
+  notes only.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
