@@ -146,22 +146,44 @@ test('and every way on to those roads is open, from footpaths, stairs and other 
   assert.ok(paths > 50 && roads > 150 && low.length < 30, `${paths} times over the edge, ${roads} times from road to road, ${low.length} of them below another road`);
 });
 
+// Where a rail stood in the way until 30 December 2026. On the map stairs begin in the middle of a road, so at its edge they are lower. If that is more than DROP, see roads.js, the
+// rail stays for those on the road: there one gets up on to it, but not down again
+const CLOSED = {
+  'up and down': [[-1764.1, 1933.8], [-4971.9, 699.3], [5185.5, 6631], [-2717.4, 10785.7]],
+  'only up': [[-1261, 1689], [-2097.6, 2149.2], [-3279.9, 3682.8], [-4377.1, 4537.9], [-5266.9, -3514.2], [-16146.7, 8801.2]],
+  'along the road': [[-3706.2, 4236.6], [-1576.9, 6275.1], [6103.9, 5465], [-2970.6, 10438.2]],
+};
+test('where a rail stood in the way one gets along the footpath, the stairs or the road, and nobody falls there', async () => {
+  const wrong = [];
+  for (const [kind, places] of Object.entries(CLOSED)) for (const [x, z] of places) {
+    const drive = kind === 'along the road', r = drive ? 30 : 8, { near, solids } = await placeOf(x, z, r + 14), far = ([px, pz]) => Math.hypot(px - x, pz - z), closest = ({ dots }) => Math.min(...dots.map(far));
+    const ways = near.flatMap((t) => t.roads.filter((e) => e.lift && !e.steel && e.cls <= ROAD.service === drive).map((e) => ({ e, dots: dotsOf(e, t).filter((p) => far(p) < r) }))).filter(({ dots }) => dots.length > 8);
+    const { e, dots } = ways.reduce((p, q) => (closest(q) < closest(p) ? q : p)), up = dots[0][3] < dots.at(-1)[3] ? dots : [...dots].reverse();
+    for (const [name, way] of [['up', up], ['down', [...up].reverse()]]) if ((drive || kind.includes(name)) && !gets(solids, way, drive ? [-e.width / 4, e.width / 4] : [])) wrong.push(`${kind}, ${x}, ${z}: one does not get ${name}`);
+  }
+  assert.deepEqual([...wrong, ...(await fallsAt(placesOf(CLOSED)))], []);
+});
+
 // ---------- made-up roads, on flat land ----------
 
 const M = 500, H = 5.5, SIZE = 7; // metres: here they meet, so high above the ground, and so wide is a road if nothing else is said
 const heading = (degrees) => [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
 // A raised way through places, [x, z, height], in metres from the place where they meet
 const way = (cls, width, places, more) => piece(-1, -1, places.flatMap(([x, z]) => [M + x, M + z]), { cls, width, flags: BRIDGE, lanes: cls > ROAD.service ? 0 : 2, name: -1, lift: Float32Array.from(places, (p) => p[2]), ...more });
-// Such ways with their ends closed as in the real city. fallsFrom: the falls of those who press from places, [x, z, height], in all directions. leads: does one get along places, and back?
-// aside: or so far beside them
+// Such ways with their ends closed as in the real city. fallsFrom: the falls of those who press from places, [x, z, height], in all directions. arrives: does one get along places?
+// leads: and back? aside: or so far beside them
 function city(ways, plain) {
   const tile = tileOf(ways);
   closeEnds(tile, flat);
   const { mesh, tile: parts } = solidsOf(tile, flat, () => {}, plain), solids = world(flat, parts), at = ([x, z]) => [M + x, M + z];
+  const arrives = (places, aside = []) => [0, ...aside].some((c) => {
+    const { fall, far } = go(solids, places[0][2], places.map(([x, z]) => at([x + c, z])));
+    return !fall && far < 0.5;
+  });
   return {
-    mesh,
+    mesh, arrives,
     fallsFrom: (places, how) => places.flatMap((p) => press(solids, p[2], at(p), 16, 4, how)).map(({ x, z, deep }) => show({ x: x - M, z: z - M, deep })),
-    leads: (places, aside = []) => [places, [...places].reverse()].every((list) => [0, ...aside].some((c) => { const { fall, far } = go(solids, list[0][2], list.map(([x, z]) => at([x + c, z]))); return !fall && far < 0.5; })),
+    leads: (places, aside) => [places, [...places].reverse()].every((list) => arrives(list, aside)),
   };
 }
 const range = (from, to, step) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
@@ -257,6 +279,50 @@ test('and between two raised roads side by side the rail of the higher one has n
     for (const z of range(-30, 30, 2)) for (const how of [WALK, RUN]) for (const f of press(solids, land.at(M + half, M + z) + H, [M + 1, M + z], 8, 4, how)) wrong.push(`its points ${shift} m further on${plain ? ', weak devices' : ''}: falls at ${show({ x: f.x - M, z: f.z - M, deep: f.deep })}`);
   }
   assert.deepEqual([...new Set(wrong)], []);
+});
+
+test('stairs that come up in the middle of a road are open, however low they are at its edge, and nobody falls off the road there', () => {
+  const wrong = [], half = SIZE / 2;
+  for (const plain of [false, true]) for (const degrees of [90, 60, 40]) for (const low of [0.6, 1.1, 1.25, 1.35, 1.5]) for (const up of [0, 0.05]) { // how much lower they are at the edge. up: the road climbs
+    const [dx, dz] = heading(degrees), edge = half / dz, y = up * dx * edge, place = (d) => [dx * d, dz * d, H + ((y - low) * d) / edge], long = (H * edge) / (low - y); // from the middle down to the ground
+    const road = way(ROAD.street, SIZE, [[-20, 0, H - 20 * up], [20, 0, H + 20 * up]]), { fallsFrom, arrives } = city([road, way(ROAD.steps, 2.4, [place(0), place(long)])], plain);
+    const where = `stairs ${low} m lower at the edge, at ${degrees} degrees${up ? ', on a slope' : ''}${plain ? ', weak devices' : ''}`;
+    if (!arrives([place(edge + 3), place(0)])) wrong.push(`${where}: one does not get up`);
+    if (low < 1.3 && !arrives([place(0), place(edge + 3)])) wrong.push(`${where}: one does not get down`);
+    if (low > 1.3) for (const how of [WALK, RUN]) for (const f of new Set(fallsFrom(range(-3, 6, 1).flatMap((x) => [0, half - 0.5].map((z) => [x, z, H + up * x])), how))) wrong.push(`${where}: falls at ${f}`);
+    // But not beside a footpath that is so low and only comes to the edge from outside, with one corner of its end just below the road
+    const outside = [edge - 0.1 + (1.1 * dx) / dz, edge + 12].map((d) => [dx * d, dz * d, H + y - low]), closed = city([road, way(ROAD.path, 2.2, outside)], plain);
+    if (low > 1.2 && closed.arrives([place(0), place(edge + 3)])) wrong.push(`${where}: the rail is open for a footpath that does not lead on to the road`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('no rail of another road stands in the way: not that of a ramp below or above, nor one in the middle of the road', () => {
+  const wrong = [], there = [[-9, 0, H], [0, 0, H], [9, 0, H]], drive = (width, places) => way(ROAD.street, width, places);
+  for (const plain of [false, true]) {
+    // A ramp crosses the road. On the map its pieces are long: so far from the road the upper one of two begins, which is as much as 3 m higher at its other end
+    for (const foot of [1, 4]) for (const [what, h] of [['below', [0, 3, H]], ['above', [H + 2.7, H + 5.5, H + 8]]]) {
+      const { leads } = city([drive(8, [[0, -18 - foot, h[0]], [0, -foot, h[1]], [0, 18 - foot, h[2]]]), drive(8, [[-30, 0, H], [30, 0, H]])], plain);
+      if (!leads(there)) wrong.push(`a ramp ${what} the road, ${foot} m from the foot of its upper piece${plain ? ', weak devices' : ''}`);
+    }
+    // Two roads lie in each other, and the edge of the higher one is in the middle of the other
+    for (const up of [0.2, 0.42, 0.48]) for (const degrees of [3, 30]) {
+      const [dx, dz] = heading(degrees), [p, q] = [-40, 40].map((d) => [dx * d - dz * 4.8, dz * d + dx * 4.8, H + up]), { leads } = city([drive(13.2, [[-40, 0, H], [40, 0, H]]), drive(9.6, [p, q])], plain);
+      if (!leads(there)) wrong.push(`a road that is ${up} m higher lies in it at ${degrees} degrees${plain ? ', weak devices' : ''}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('nobody looks from below into the rail of a raised junction', () => {
+  const wrong = [], half = SIZE / 2;
+  // Three roads meet, or four. After that: with a footpath that leads on to it, so that its rail has an opening
+  for (const degrees of [[180, 0, 90], [180, 0, 60], [180, 20, -20], [180, 0, 90, -90]]) for (const path of [false, true]) {
+    const roads = degrees.map((a, i) => way(ROAD.street, SIZE, [[0, 0, H], [...heading(a).map((v) => v * 30), H]], { a: 1, b: i + 2, ta: 5 })), steps = way(ROAD.path, 2.2, [[-3, -half - 0.2, H], [-3, -half - 12, H]]);
+    const { mesh } = city(path ? [...roads, steps] : roads);
+    for (const [x, z] of [[-3, -half], [3, -half], [-3, half], [3, half]]) for (const at of hollow(mesh, [M + x, H - 0.8, M + z], [])) wrong.push(`roads to ${degrees.join(', ')} degrees${path ? ' and a footpath' : ''}: one looks into it at ${at} from ${x}, ${z}`);
+  }
+  assert.deepEqual(wrong, []);
 });
 
 test('and where a footpath leads on to the foot of a ramp no grass comes through the road, also where the land leans to the side', () => {

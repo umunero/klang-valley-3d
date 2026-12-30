@@ -72,6 +72,7 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **Found with walks at random over the whole map** on 30 December 2026, and older as well: at -10898.3, 8245.1 the rail of a motorway had a gap, and one fell 5.8 m; it is closed now, too. At -1931.8, -374.6 a footbridge of the map goes through the roof
   over the stairs of the station Sultan Ismail. So one gets on to that roof, and drops 2.7 m at its upper end.
 - **At a very sharp turn** the lower flight still goes through the floor of the upper way beside it. Some ways of the map cross each other too low to walk under: -4361, 18578; -1272, 1365; -11386, 250.
+  At -1315.6, -1493.2 stairs turn back after 2 m. Who runs down there can fall from the upper half on to the lower one, up to 1.8 m, at 7 of 6,600 tries.
 - **At -1182, 5731** stairs lead down into the side of another ramp, and one can get stuck between the two. It was so before.
 - **The covered way at Abdullah Hukum** has no drawn side at the outside of two sharp bends, only something to bump into: -4263, 4334 and -4267, 4346.
 - **The first step at the top of stairs** can be high where they come off the side of a footbridge that goes straight on: the map lets them begin in the middle of it, and at its edge they are already 50 to 80 cm lower. One gets up and down there.

@@ -101,7 +101,6 @@ At Bukit Bintang a wedge of pavement and pieces of kerb lay on the yellow crossi
 - **A pavement between two roads can lie across a zebra crossing,** like a traffic island: at 205 of the 1,461 crossings within 3 km, before it was 193. For example in front of Exit D of Merdeka, at -1022, 1760. Whether the real
   islands have an opening there nobody has looked up. Kerbs no longer do that, see "Where people cross". Counted as there, on the ground only, pavements do it at 202 of 1,403 crossings, before at 206.
 - **At 5 crossings within 3 km a ramp or a raised road lies over the stripes**, for example at -1874, -1363. At the 46 crossings beside raised roads so it is with about 4 of 10 m. It was the same before.
-- **One triangle of a junction** has a point that is no number, in the tiles 0, 7 and 2, 19. Nothing is to be seen there. It was the same before.
 
 ## Checked
 
