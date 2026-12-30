@@ -800,6 +800,8 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 4. **The owner decides: may photos of surfaces with a free licence come in, as in the Manhattan example?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming
    anybody. For walls and roads they make the biggest difference. Without them the owner can take photos of walls, or the surfaces are painted in Blender.
 5. **After their yes to the street:** the streets at the other stations, then all buildings. The avatar gets folds, hands and hair in the same way.
+   **The next street is drawn, not built** ("Build next street", 30 December 2026): [Jalan Sultan](places/jalansultan.md), the row across from Entrance A of the MRT station Pasar Seni, up to the gate of Petaling Street. Measured from photos and the map. The owner has to look at
+   [the drawing](pictures/jalan-sultan-plan-1.jpg) first. Nothing in 3D before their yes. All sizes stand in its notes.
 
 **What stays as it is**
 
