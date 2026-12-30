@@ -96,7 +96,7 @@ vec3 carSky(vec3 r, float rough) {
   if (thin > 0.0) seen = mix(seen, 0.5 * (openSky(normalize(vec3(r.x, 0.6, r.z)), 0.6) + openSky(normalize(vec3(r.x, -0.25, r.z)), 0.6)), thin); // see carLight()
   // Over the Klang Valley the sky is pale on most days. With the blue one above the yard a silver car would be a blue car
   float pale = dot(seen, vec3(0.3, 0.5, 0.2));
-  seen = mix(seen, vec3(pale), 0.62 * smoothstep(0.0, 0.35, (seen.b - seen.r) / (seen.b + 1e-4)));
+  seen = mix(seen, vec3(pale), 0.5 * smoothstep(0.0, 0.35, (seen.b - seen.r) / (seen.b + 1e-4)));
   if (!underHood || uHood.w < 0.0) return seen; // shut, or taken away
   vec2 d = vec2(r.x * ${way}.x + r.z * ${way}.y, r.y), h = uHood.xy - ${at}.xy;
   float z = r.z * ${way}.x - r.x * ${way}.y, turn = d.x * uHood.w - d.y * uHood.z;
@@ -245,7 +245,11 @@ vec3 mirrorWay(vec3 p, vec3 d) {
 }
 vec3 mirrorView(vec3 p, vec3 d, vec3 r, vec2 way, vec3 sun, vec3 warm, vec3 paint) {
   // The road and the sky, with a clear line between them
-  vec3 road = vec3(0.082, 0.079, 0.074) * (uSunPower * max(sun.y, 0.0) + uSkyPower) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05, air = skyLight(normalize(vec3(r.x, max(r.y, 0.004), r.z)));
+  vec3 road = vec3(0.062, 0.059, 0.057) * (uSunPower * max(sun.y, 0.0) + uSkyPower) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05, air = skyLight(normalize(vec3(r.x, max(r.y, 0.004), r.z)));
+  #ifdef TREES
+  vec4 wood = treesAt(vec3(r.x, max(r.y, 0.004), r.z), 1.0);
+  air = air * (1.0 - wood.a) + wood.rgb;
+  #endif
   vec3 seen = mix(mix(road, air, 0.35 * smoothstep(-0.12, 0.0, r.y)), air, smoothstep(-0.004, 0.004, r.y));
   if (abs(p.z) < 0.5) { vec4 cab = cabinSeen(p, d, 0.0); return mix(cab.rgb * warm, seen, cab.a); }
   // The side of the car itself, up to its rear end: paint, and above it the windows
