@@ -74,7 +74,7 @@ test('the stripes lie on the street only, up to its edge, and the footpath leads
   // A street of 10 m from north to south, and people cross it straight or slanted. Two metres behind its pavement their way begins
   for (const cls of [ROAD.secondary, ROAD.service]) for (const plain of [false, true]) for (const yellow of [false, true]) for (const angle of [0, 20, 45, -45, 55]) {
     const c = Math.cos(angle / 57.29578), s = Math.sin(angle / 57.29578), long = 9.4 / c, half = 2.1, what = `at ${angle}°, class ${cls}${plain ? ', weak devices' : ''}${yellow ? ', yellow' : ''}`;
-    const way = piece(-1, -1, [X - c * long, Z - s * long, X + c * long, Z + s * long], { cls: ROAD.path, flags: ZEBRA | (yellow ? ONEWAY : 0), width: half * 2 }), street = piece(1, 2, [X, Z - 60, X, Z + 60], { cls, width: 10 });
+    const way = piece(-1, -1, [X - c * long, Z - s * long, X + c * long, Z + s * long], { cls: ROAD.path, flags: ZEBRA | (yellow ? ONEWAY : 0), laid: yellow, width: half * 2 }), street = piece(1, 2, [X, Z - 60, X, Z + 60], { cls, width: 10 });
     const at = draw([way, street], plain), bare = draw([street], plain);
     for (let d = 0.13 - long; d < long; d += 0.17) for (const o of [-1.95, -1, 0, 1, 1.95]) {
       const x = c * d - s * o, z = s * d + c * o, beside = Math.abs(x) - 5, there = top(bare, X + x, Z + z);
@@ -103,7 +103,7 @@ test('a crossing that the map makes of two pieces has no gap where they meet, wh
 test('in the middle of a junction the stripes lie on top of its surface, and where two crossings lie on each other only one has stripes', () => {
   const [JUNCTION, STRIPES] = [lifted(SURFACE.junction, 0), lifted(SURFACE.zebra, 0)];
   const arms = [0, 90, 180, 270].map((a, i) => piece(1, 2 + i, [X, Z, X + 60 * Math.cos(a / 57.29578), Z + 60 * Math.sin(a / 57.29578)], { cls: ROAD.secondary, width: 10, ta: 9 }));
-  const zebra = (...pts) => piece(-1, -1, pts, { cls: ROAD.path, flags: ZEBRA | ONEWAY, width: 4.2 });
+  const zebra = (...pts) => piece(-1, -1, pts, { cls: ROAD.path, flags: ZEBRA | ONEWAY, laid: true, width: 4.2 });
   const both = [zebra(X - 8.6, Z - 8.6, X + 8.6, Z + 8.6), zebra(X + 8.6, Z - 8.6, X - 8.6, Z + 8.6)], on = crossings([tileOf(both)], -0.05);
   // The ground has its folds where that of the city has them: along x = 500, along z = 500, and slanted between the two
   const folds = [(x) => x - X, (x, z) => z - Z, (x, z) => x + z - X - Z];

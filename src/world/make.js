@@ -114,7 +114,8 @@ export function* makeTile(tile, job, terrain) {
     out.lawn = lawns(tile, trees, plan.free);
     yield;
     out.lamps = job.avoid ? besideTracks(roads.lamps, job.avoid) : roads.lamps;
-    out.glow = Float32Array.from((tile.crossings ?? []).flatMap(({ lamps }) => lamps.flatMap(([x, z]) => (x >= tile.ox && z >= tile.oz && x < tile.ox + TILE && z < tile.oz + TILE ? [x - tile.ox, z - tile.oz] : []))));
+    const high = (tile.crossings ?? []).flatMap(({ lamps }) => lamps.map(([x, z]) => [x - tile.ox, z - tile.oz])).filter(([x, z]) => x >= 0 && z >= 0 && x < TILE && z < TILE);
+    out.glow = Float32Array.from([...high, ...(tile.lit ?? [])].flat()); // lamps that a file of src/stations sets up
     out.lifts = roads.lifts;
     out.tops = roads.tops;
     out.graph = roads.graph;

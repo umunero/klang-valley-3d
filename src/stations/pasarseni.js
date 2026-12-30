@@ -6,7 +6,8 @@
 import { SITES } from '../../shared/stations.js';
 import { KIND } from '../world/build.js';
 import { flat } from '../world/fronts.js';
-import { boardAcross, covered, crystal, pylon, signpost, standing, tactile } from './parts.js';
+import { boardAcross, crystal, pylon, signpost, standing, tactile } from './parts.js';
+import { SOUTH, boards as gateBoards, south, vault } from './pasarseni/gate.js';
 import { boards as hallBoards, hall } from './pasarseni/hall.js';
 import { BAYS, BUSES, RAIL_THINGS, boards as hubBoards, hub } from './pasarseni/hub.js';
 import { bridge, house } from './pasarseni/link.js';
@@ -27,8 +28,7 @@ const boards = {
   exitE: { lines: [['E', 'Pintu E: walkway over the river to Kuala Lumpur station', 'down']], w: 600, h: 100, back: '#22262b' },
   armPetaling: arm('Petaling Street'), armTemple: arm('Sri Maha Mariamman Temple'), armMarket: arm('Central Market'),
   armBus: arm('Bus hub, Hab Pasar Seni', '#1d4f91'), armLrt: arm('LRT Pasar Seni', LRT), armMrt: arm('MRT Pasar Seni', MRT),
-  // The roofed gates of Petaling Street, in red and gold.
-  // Blue board with white letters and gold edge, as in Street View (Jul 2022). The Chinese name reads 茨廠街.
+  // The north gate of Petaling Street: a blue board with white letters and a gold edge, as the south gate had it in Jul 2022 (Street View). The Chinese name reads 茨廠街.
   gate: {
     w: 880, h: 150, text: 'PETALING STREET',
     paint(g, w, h) {
@@ -45,7 +45,7 @@ const boards = {
   bridgeC: { text: 'Pintu C  |  LRT Pasar Seni', ink: NIGHT, back: '#c8cbca', bar: LRT, w: 640, h: 88 },
   bridgeMrt: { text: 'MRT Pasar Seni', code: ['16', MRT], ink: NIGHT, back: '#c8cbca', w: 560, h: 88 },
   // The ticket hall, the temple, the market and the bus hub have boards of their own, in their files.
-  ...hallBoards, ...templeBoards, ...marketBoards, ...hubBoards,
+  ...gateBoards, ...hallBoards, ...templeBoards, ...marketBoards, ...hubBoards,
 };
 
 // ---------- the MRT entrances ----------
@@ -66,25 +66,26 @@ const byExit = (name, x, z) => {
   return [e.x + c * x - s * z, e.z + s * x + c * z];
 };
 
-// Yellow paving for blind people from the entrances to the crossing. Not known: the real lines, so these are short and straight.
+// Yellow paving for blind people from Entrance B to the crossing. Not known: the real line, so it is short and straight. Before Entrance A photos show none.
 export const PAVING = [
-  [byExit('A', -4, 0), byExit('A', -15, 0)],
   [byExit('B', -4, 0), byExit('B', -15, 0)],
 ];
 
 // Everything that stands in the way of somebody: [what, x, z, how much room it needs around it].
 export const THINGS = [
   ['pylon', ...byExit('A', -7, -3.4), 0.45], ['pylon', ...byExit('B', -7, 3.4), 0.45],
-  ['signpost', ...byExit('A', -11, -5.2), 0.2], ['signpost', -1778.9, 1752.9, 0.2],
+  ['signpost', ...byExit('A', -11, -5.8), 0.2], ['signpost', -1778.9, 1752.9, 0.2],
   ...BAYS.map(([, x, z]) => ['bay', x, z, 0.4]), ...RAIL_THINGS,
 ];
 
-// The gates of Petaling Street: where it meets Jalan Sultan, and at Jalan Tun Tan Cheng Lock. [x, z, turn, half width of the street].
-export const GATES = [[-1524.4, 1690, -Math.PI / 2 - 0.06, 7], [-1568, 1424, -1.81, 6]];
-// The roof over the street between the gates: the middle of the street, from 3.5 m behind the south gate to 4.5 m before the north gate.
-export const STREET = [[-1524.9, 1686.5], [-1531, 1646], [-1538, 1605], [-1541, 1588], [-1544, 1563], [-1546, 1544], [-1553, 1490], [-1560, 1445], [-1566.4, 1428.6]];
+// The gates of Petaling Street: where it meets Jalan Sultan, and at Jalan Tun Tan Cheng Lock. [x, z, turn, half its width]. The first one is built in pasarseni/gate.js.
+export const GATES = [[(SOUTH[0][0] + SOUTH[1][0]) / 2, (SOUTH[0][1] + SOUTH[1][1]) / 2, -Math.PI / 2 - 0.117, 3.55], [-1568, 1424, -1.81, 6]];
+// The roof over the street between the gates: the middle of the street, from over the south gate to 4.5 m before the north gate.
+export const STREET = [[-1526.8, 1695.5], [-1531.6, 1646], [-1538, 1605], [-1541, 1588], [-1544, 1563], [-1546, 1544], [-1553, 1490], [-1560, 1445], [-1566.4, 1428.6]];
 
-// A Chinese gate across a street, looking along `turn`: two red pillars, a name board and a roof of green tiles.
+const HANG_LEKIR = [-1553.2, 1490.3, 5]; // Jalan Hang Lekir goes across: no columns of the roof there
+
+// The north gate, looking along `turn`: two red pillars, a name board and a roof of green tiles. Whether it has golden tiles by now, like the south gate, is not known.
 function gate(t, x, z, turn, half) {
   standing(t, x, t.ground(x, z), z, turn, (o) => {
     const { b } = o, H = 7.2, T = 0.55;
@@ -113,22 +114,14 @@ function gate(t, x, z, turn, half) {
   });
 }
 
-// The roof over Petaling Street, as people know it: green, with columns at the sides.
-function* canopy(t) {
-  const line = STREET.map(([x, z]) => [x, z, t.ground(x, z)]);
-  const plain = t.plain;
-  yield;
-  covered(t, line, { half: 4.2, color: 0x2e7d4f, roof: 0x2f9a5f, high: 4.4, step: plain ? 12 : 7 });
-}
-
 function* far(t) {
   yield* market(t);
   yield* temple(t);
-  for (const [x, z, turn, half] of GATES) {
-    gate(t, x, z, turn, half);
-    yield;
-  }
-  yield* canopy(t);
+  south(t);
+  yield;
+  gate(t, ...GATES[1]);
+  yield;
+  yield* vault(t, STREET, [HANG_LEKIR]);
 }
 
 function* near(t) {
@@ -143,7 +136,7 @@ function* near(t) {
   // Where to go from each entrance. The arms point at the real places.
   const way = (x, z) => (px, pz) => Math.atan2(pz - z, px - x);
   for (const [[, x, z], arms] of [
-    [sa, [['armPetaling', -1524, 1695], ['armTemple', -1705, 1597], ['armLrt', -1811, 1710], ['armMarket', -1762, 1350]]],
+    [sa, [['armPetaling', -1524, 1695], ['armLrt', -1811, 1710], ['armTemple', -1705, 1597], ['armMarket', -1762, 1350]]], // the two lower ones reach below the covered walkway
     ...(t.plain ? [] : [[sb, [['armBus', -1799, 1780], ['armLrt', -1811, 1710], ['armMrt', -1640, 1698], ['armMarket', -1762, 1350]]]]),
   ]) {
     const to = way(x, z);

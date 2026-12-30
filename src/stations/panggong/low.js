@@ -5,7 +5,7 @@ import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
 import { beside, ledge, niche, opening, plate, soft, strip } from '../kit/shapes.js';
 import { HAN, across, aircon, awning, palm } from '../kit/things.js';
-import { edge, roof } from './roof.js';
+import { edge, roof } from '../kit/roof.js';
 
 const WHITE = 0xf0eee9;
 const ROOFS = {

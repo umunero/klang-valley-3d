@@ -8,10 +8,11 @@ import zlib from 'node:zlib';
 import { ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { exitsOf } from '../shared/stations.js';
-import { GATES, THINGS as SENI, STREET } from '../src/stations/pasarseni.js';
+import pasarseni, { GATES, THINGS as SENI, STREET } from '../src/stations/pasarseni.js';
 import { THINGS as MERDEKA } from '../src/stations/merdeka.js';
 import { Network } from '../src/transit/network.js';
 import { decode } from '../src/world/tile.js';
+import { beside, build, land } from './shapes.js';
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
 const grid = JSON.parse(data('ground.json')), packs = new Set(grid.files);
@@ -67,4 +68,16 @@ test('the gates of Petaling Street stand on the street and its roof follows it',
   }
   // The roof stays on the road.
   for (const [x, z] of STREET) assert.ok(Math.min(around(x, z).road, around(x, z).street) < 3, `the roof at ${x}, ${z} is off the street`);
+});
+
+test('one walks through Petaling Street without meeting a column', () => {
+  for (const plain of [false, true]) {
+    const walls = [];
+    for (const make of ['far', 'near']) build(pasarseni, make, plain, { wall: (x0, z0, x1, z1, lo, hi) => { const low = land((x0 + x1) / 2, (z0 + z1) / 2); if (lo < low + 1.7 && hi > low + 0.35) walls.push([[x0, z0], [x1, z1]]); }, signs: { add() {} } });
+    // The middle of the street from the crossing at Jalan Sultan on, and Jalan Hang Lekir, which goes across it.
+    for (const [name, line, room] of [['Petaling Street', [[-1525.9, 1698], ...STREET.slice(1)], 2.5], ['Jalan Hang Lekir', [[-1589.1, 1490.9], [-1553.2, 1490.3], [-1504.4, 1488.6]], 2.5]]) {
+      const least = Math.min(...walls.map(([p, q]) => Math.min(beside(line, ...p), beside(line, ...q))));
+      assert.ok(least > room, `${name}: something stands ${least.toFixed(2)} m from its middle`);
+    }
+  }
 });
