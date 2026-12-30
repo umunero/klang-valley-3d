@@ -59,12 +59,14 @@ float glare(vec3 d, vec3 n) {
   f = 2.0 * f / (1.0 + f);
   return mix(f.y, f.x, mix(0.5, across * across, 0.95));
 }
+// The sun in flat glass is a small bright disc with a faint light around it
+vec3 glint(float hit) { return uSunPower * sunLeft * (pow(max(hit, 0.0), 9000.0) * 120.0 + pow(max(hit, 0.0), 500.0) * 1.5); }
 // The sky as the real windows show it: over the trees hazy, higher up a deep blue, close to the sun and right overhead less so. Measured in eight photos
 vec3 blue(vec3 r) {
-  vec3 high = mix(vec3(1.7, 2.7, 2.9), vec3(0.5, 1.3, 1.6), smoothstep(0.93, 0.985, dot(r, sunIs)));
-  return mix(vec3(0.85, 0.8, 0.55), mix(high, vec3(1.0, 1.2, 1.2), smoothstep(0.84, 0.93, r.y)), smoothstep(0.42, 0.72, r.y));
+  vec3 high = mix(vec3(7.5, 4.95, 3.1), vec3(0.5, 1.3, 1.6), smoothstep(0.93, 0.985, dot(r, sunIs)));
+  return mix(vec3(0.85, 0.8, 0.55), mix(high, vec3(2.0, 1.5, 1.2), smoothstep(0.84, 0.93, r.y)), smoothstep(0.42, 0.72, r.y));
 }`,
-  seen: `(sunIs = uSun, ${share.toFixed(2)} * (carSky(r, 0.0) * blue(r) + carSun(r, uSun)))`,
+  seen: `(sunIs = uSun, ${share.toFixed(2)} * (carSky(r, 0.0) * blue(r) + glint(dot(r, uSun))))`,
   mirror: 'glare(dir, wn) / min(1.0, diffuseColor.a + fres * 0.6 * dull)', // what it throws back is not made weaker by how clear it is
   tint: 'vec4(0.0, 0.004, 0.003, 0.28)',
 });

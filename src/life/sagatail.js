@@ -153,7 +153,7 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
   day = mix(vec3(dot(day, vec3(0.3, 0.5, 0.2))), day, 0.4);
   coat = 0.7;
   // The rim is solid and dark, and round: above it looks at the sky, below at the road
-  vec3 bead = normalize(n + out_ * (0.9 - edge_ / 0.0062)), rim = tone * day * (white ? 0.24 : 0.15) + (white ? 0.12 : 0.055) * lampLight(reflect(d, bead), c, s);
+  vec3 bead = normalize(n + out_ * (0.9 - edge_ / 0.0062)), rim = tone * day * (white ? 0.15 : 0.1) + (white ? 0.09 : 0.022) * lampLight(reflect(d, bead), c, s);
   // Where a line of sight goes on behind the glass, and the rib that it goes through
   vec2 go = vec2(dot(d, along_), d.y) / max(-dot(d, n), 0.3), cell = at_ / RIB, seen = 1.0 - smoothstep(vec2(0.4), vec2(1.0), fwidth(cell)), k = (fract(cell) * 2.0 - 1.0) * seen;
   vec2 mid_ = at_ + k * 0.0055;
@@ -161,7 +161,7 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
   vec2 o = mid_ + go * deep;
   float room = min(min(o.x - from, to - o.x), min(o.y, HIGH - o.y) - RIM), inside_ = smoothstep(-0.001 - thin_, 0.001 + thin_, room);
   // The ribs: level ones all over, upright ones that cross them stand out in the white part and at the corner of the car
-  float cross_ = white ? 1.0 : 0.35 + 0.65 * smoothstep(0.342, 0.35, at_.x) * smoothstep(0.392, 0.384, at_.x), lines = (1.0 + 0.2 * k.y - 0.36 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + cross_ * (0.12 * k.x - 0.24 * smoothstep(0.6, 1.0, abs(k.x)) * seen.x));
+  float cross_ = white ? 1.0 : 0.35 + 0.65 * smoothstep(0.342, 0.35, at_.x) * smoothstep(0.392, 0.384, at_.x), lines = (1.0 + 0.28 * k.y - 0.5 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + cross_ * (0.16 * k.x - 0.34 * smoothstep(0.6, 1.0, abs(k.x)) * seen.x));
   lines *= 1.0 + 0.1 * (seen.y + cross_ * seen.x);
   float spot = 0.0, halo = 0.0, all_ = 1.0;
   vec3 field = tone * day, fire = burn;
@@ -169,7 +169,7 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
     // A silver wall with a wide round hole for the bulb, cut off by the red part. In the hole it is dark, but for the glass of the bulb
     vec2 q = o - vec2(0.061, 0.07), b = mid_ + go * 0.03 - vec2(0.053, 0.07);
     float hole = smoothstep(0.038 + thin_, 0.037 - thin_, length(q)), bulb = length(b * vec2(1.0, 0.8));
-    field *= vec3(0.35, 0.37, 0.41) * mix(1.0, 0.2 + 0.24 * smoothstep(0.009, 0.007, bulb) - 0.1 * smoothstep(0.0025, 0.0015, abs(bulb - 0.0115)), hole);
+    field *= vec3(0.23, 0.245, 0.275) * mix(1.0, 0.03 + 0.24 * smoothstep(0.009, 0.007, bulb) - 0.1 * smoothstep(0.0025, 0.0015, abs(bulb - 0.0115)), hole);
     field *= 1.0 - 0.6 * smoothstep(0.0024 + thin_, 0.0016, min(length(o - vec2(0.02, 0.0195)), length(o - vec2(0.02, 0.1075)))); // two small screws
     fire = vec3(0.7, 0.66, 0.58) * uBack;
     halo = exp(-dot(q, q) / 0.0016);
@@ -179,22 +179,28 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
     float box = min(min(at_.x - 0.0785, 0.1838 - at_.x), 0.0455 - at_.y), back_ = smoothstep(-thin_, thin_, box), row = (at_.y - (at_.x - 0.0785) * 0.17) / 0.0088, far = 1.0 - smoothstep(0.2, 0.6, fwidth(row));
     float prism = abs(fract(at_.x / 0.0052 + 0.5 * floor(row)) - 0.5) * 2.0;
     lines = mix(lines, 0.74 * (1.0 + (0.42 * (fract(row) - 0.5) + 0.24 * (prism - 0.5)) * far), back_);
-    lines *= 1.0 + 0.3 * smoothstep(thin_ + 0.0009, thin_, abs(box)) * step(0.0445, at_.y);
+    lines *= 1.0 + (0.3 + 0.9 * exp(-pow((at_.x - 0.18) / 0.028, 2.0))) * smoothstep(thin_ + 0.0014, thin_, abs(box)) * step(0.0445, at_.y); // its upper border catches the light, most of all beside the bulb
     // An upright edge in the middle, dark and beside it light
     float half_ = at_.x - 0.1858;
     lines *= 1.0 - 0.45 * smoothstep(0.0008 + thin_, 0.0008 - thin_, abs(half_)) + 0.25 * smoothstep(0.0008 + thin_, 0.0008 - thin_, abs(half_ - 0.0019));
-    field = (tone + vec3(0.0, 0.0, 0.03)) * day * 0.27;
+    field = tone * day * 0.125 + vec3(0.02, 0.011, 0.026) * day * smoothstep(0.0, 0.11, at_.y); // over the red lies a haze: light that its surface throws back, more of it above
     vec2 q = o - vec2(0.2, 0.074);
     halo = exp(-dot(q, q) / 0.0028);
     spot = exp(-dot(q, q) / 0.00012);
     all_ = 1.0 - 0.85 * back_;
+    vec2 corner = vec2(half_, at_.y - 0.043); // around the corner of the prisms it is lighter
+    field *= 1.0 + 0.55 * exp(-dot(corner, corner) / 0.0007) * (1.0 - 0.6 * back_);
     fire = vec3(1.0, 0.045, 0.02) * (vCar.z * 0.42 + vCar.x * 1.7); // by day as well one has to see that the lights are on
   } else {
     // Deep in it a bulb, and above that its dark holder
     vec3 to_ = vec3(-1.957, 0.768, 0.668 * side) - p - along_ * (mid_.x - at_.x) - vec3(0.0, mid_.y - at_.y, 0.0);
     to_ -= d * dot(to_, d);
     vec2 q = vec2(dot(to_, along_), to_.y), h = abs(q + vec2(0.0, 0.019)) - vec2(0.014, 0.01);
-    field *= 0.54 * (1.0 - 0.28 * smoothstep(0.002, -0.002, max(h.x, h.y)));
+    field *= 0.33 * (1.0 - 0.28 * smoothstep(0.002, -0.002, max(h.x, h.y)));
+    // The mirror behind the bulb throws the light of the day together: a yellow spot, with no lamp on
+    vec2 low_ = q - vec2(0.0, 0.0115);
+    float warm = exp(-dot(low_, low_) / 0.0004);
+    field = field * (1.0 + 0.5 * warm) + vec3(0.0, 0.16, 0.0) * day.g * warm;
     fire = burn * vec3(0.62, 0.42, 0.4);
     halo = exp(-dot(q, q) / 0.0026);
     spot = exp(-dot(q, q) / 0.00016);
@@ -206,7 +212,8 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
   field *= 1.0 - 0.75 * smoothstep(0.0021 + thin_, 0.0021 - thin_, min(abs(post - WHITE - 0.0024), abs(post - REDS + 0.0045))) * smoothstep(0.0062 + thin_, 0.0062 - thin_, min(abs(at_.y - 0.042), abs(at_.y - 0.091)));
   field += fire * (0.6 + 0.7 * halo + 1.6 * spot) * all_ * lines * mix(0.6, 1.0, inside_);
   // The groove between the rim and the field
-  float groove = smoothstep(thin_, -thin_, abs(edge_ - 0.0102) - (white ? 0.0019 : 0.0014));
+  float groove = smoothstep(thin_, -thin_, abs(edge_ - 0.0102) - 0.002);
+  coat *= (1.0 - 0.85 * groove) * mix(0.6, 1.0, smoothstep(0.0098, 0.0112, edge_));
   return mix(rim + fire * 0.12, field, smoothstep(0.0104 - thin_, 0.0104 + thin_, edge_)) * (1.0 - 0.86 * groove);
 }
 `;
