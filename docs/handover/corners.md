@@ -18,7 +18,7 @@ The avatar's own walk went to all 4,476 places of the map where raised footpaths
 | at full speed, more than 3 m | 1,377 | **9** |
 
 All ten are known. Six are closed by what a station builds, that was not loaded for this count: Lembah Subang, Glenmarie, Maharajalela, and three at Bukit Bintang. Three lie inside houses that nobody gets into. At one the rail of
-a raised road for cars is open, see [what is left](ends.md#what-is-left). The two more at full speed are no falls off the bridge: there one jumps up to 2 m on to the next flight of the same stairs, close around a tight turn (-28885, 13695 and -1315, -1493).
+a raised road for cars was open; it is closed since then, see [road-rails.md](road-rails.md). The two more at full speed are no falls off the bridge: there one jumps up to 2 m on to the next flight of the same stairs, close around a tight turn (-28885, 13695 and -1315, -1493).
 
 The 765 corners that were counted before (487 open, 125 deeper than 3 m) are only those at the top of stairs, and there somebody only walked straight on.
 
@@ -26,7 +26,7 @@ Walking out over both sides of all raised footpaths and stairs, 100 km with a tr
 station closes them, or the program itself began in a wall.
 
 Where raised footpaths and stairs come on to a raised road for cars, or close beside one: one fell at 159 such junctions, now at 22. At one of them, Titiwangsa, the station stands there. The other 21 are gaps in the rails of the
-roads, not of the footpaths. They are the largest part of [what is left](ends.md#what-is-left).
+roads, not of the footpaths. They are closed since 30 December 2026: [road-rails.md](road-rails.md).
 
 At the 15 doors that lead from a footbridge into a raised hall nobody falls any more, pressing from both sides.
 
@@ -43,7 +43,7 @@ The price, in 144 tiles within 6 km: 1 % more triangles for the streets of a til
 - **On a short flight between two bends** the insides of both corners can cross. `cutCorners()` puts a post where they do, `newel()` leads the rail around it, and `arm()` goes on from there to the next rail. Without it one
   got below the upper flight, or jumped on to the lower one.
 - **Another way that only lies beside the end** closes only a part of the breadth. Across the rest stands a rail: the mark `part` from `src/world/ends.js`, `partly()` in `raise()`. The same where the next path is narrower.
-- **A rail is open only where another floor goes on right at the edge,** see `passage()` and `floorAt()`. Before, it was enough that a way was close. If the other floor is more than a step higher, there is a low rail up to it.
+- **A rail is open only where another floor goes on right at the edge,** see `gate()` and `floorAt()`. Before, it was enough that a way was close. If the other floor is more than a step higher, there is a low rail up to it.
 - **The underside** goes around the same place as the steps, or it would come up through them at the inside of a corner.
 
 **The doors:**
@@ -107,7 +107,7 @@ The 549 are the same ones as before, nearly all of them between rows of narrow b
 | he gets through a wall | 236 | 110 |
 | he is stuck for good | 0 | 0 |
 
-The two that are left were there before: a gap in the rail of a motorway, and the roof over the stairs of the station Sultan Ismail, see [what is left](ends.md#what-is-left). At seven more places he only goes down the high first step of stairs,
+The two that are left were there before: a gap in the rail of a motorway, closed since then ([road-rails.md](road-rails.md)), and the roof over the stairs of the station Sultan Ismail, see [what is left](ends.md#what-is-left). At seven more places he only goes down the high first step of stairs,
 which stands there, too.
 
 **Also checked:** all 3,063 tests, the build, all 175 stations: nothing new. 45 views before and after, by day, by night and as weak devices see them. All five Pintu of the MRT station Bukit Bintang down and up, walking on "medium"

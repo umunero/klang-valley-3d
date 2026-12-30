@@ -1,5 +1,5 @@
 // The real player walks against edges, corners and doors, with speed, and this tells where somebody falls. walk() in rails.js is simpler: there nobody ever is in the air, and
-// so nobody flies over the rail of a lower flight. For corners.test.js and bridge-doors.test.js.
+// so nobody flies over the rail of a lower flight. For corners.test.js, bridge-doors.test.js and road-rails.test.js.
 
 import { Player } from '../src/life/player.js';
 import { buildRoads } from '../src/world/roads.js';
@@ -42,9 +42,9 @@ export function press(solids, y, [x, z], turns = 24, far = 5, how = {}) {
   return falls;
 }
 
-// What one stands on and bumps into in a tile: its roads, and what more(walls) adds.
-export function solidsOf(tile, land, more = () => {}) {
-  const walls = [], { mesh, lifts, tops } = buildRoads(tile, land, 2, walls);
+// What one stands on and bumps into in a tile: its roads, and what more(walls) adds. plain: as on weak devices
+export function solidsOf(tile, land, more = () => {}, plain = false) {
+  const walls = [], { mesh, lifts, tops } = buildRoads(tile, land, 2, walls, plain);
   more(walls);
   return { mesh, tile: { ox: tile.ox, oz: tile.oz, lifts, tops, walls: indexWalls(walls), shores: indexShores(shoresOf(tile)) } };
 }

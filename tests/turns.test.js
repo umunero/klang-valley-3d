@@ -123,8 +123,8 @@ test('a raised road has a floor and rails around the bend, and no hole in it fro
     if (Math.abs(turn) > 113) continue;
     const { roads, ways } = bend(turn, how, raised({ width: widths[0] }), raised({ width: widths[1] })), halves = widths.map((w) => w / 2);
     for (const [detail, plain] of [[2, false], [2, true], [1, false], [0, false]]) {
-      const walls = [], { mesh, lifts } = buildRoads(tileOf(roads), flat, detail, detail === 2 ? walls : null, plain), at = above([mesh, -X, -Z]);
-      const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) }), what = (x, z) => `${name(turn, how)}, detail ${detail}: at ${x.toFixed(1)}, ${z.toFixed(1)} from the middle`;
+      const walls = [], { mesh, lifts, tops } = buildRoads(tileOf(roads), flat, detail, detail === 2 ? walls : null, plain), at = above([mesh, -X, -Z]);
+      const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, tops, walls: indexWalls(walls) }]]) }), what = (x, z) => `${name(turn, how)}, detail ${detail}: at ${x.toFixed(1)}, ${z.toFixed(1)} from the middle`;
       inRoad(ways, halves, (x, z) => {
         assert.ok(at(x, z).some(([y, kind]) => kind === SURFACE.road && Math.abs(y - HIGH) < 0.1), `${what(x, z)} there is a hole`);
         if (detail === 2) assert.ok(Math.abs(solids.floor(X + x, Z + z, HIGH + 0.3) - HIGH) < 0.01, `${what(x, z)} there is no floor`);
