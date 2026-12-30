@@ -1,7 +1,7 @@
 // "Check this device": does it judge the pictures fairly, and does it name browsers right?
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { describe, judge, seen, verdict } from '../src/core/evenness.js';
+import { arrivals, describe, judge, Pictures, seen, stoodStill, verdict } from '../src/core/evenness.js';
 
 const same = (ms, n = 240) => Array(n).fill(ms);
 
@@ -39,6 +39,23 @@ test('the words fit the numbers', () => {
   const jumpy = judge(Array.from({ length: 240 }, (_, i) => (i % 3 ? 16.7 : 33.3)));
   assert.notEqual(verdict([jumpy, jumpy]).text, 'Very smooth on this device');
   assert.equal(verdict([jumpy, jumpy]).good, false);
+});
+
+test('the longest wait on arriving is kept apart from the pictures that count', () => {
+  const p = new Pictures(1000);
+  for (const [now, settled] of [[1016], [1033], [3500, true], [3517, true], [4017, true]]) p.add(now, settled);
+  assert.equal(p.still, 2467); // it began before they counted
+  assert.deepEqual(p.gaps, [17, 500]);
+});
+
+test('says how one arrived', () => {
+  const parts = [{ name: 'KLCC park', dark: 4210, still: 3101 }, { name: 'Bukit Bintang', dark: 2960, still: 74 }];
+  assert.equal(arrivals(parts), 'KLCC park 4.2 s dark and 3.1 s still, Bukit Bintang 3.0 s dark and 0.1 s still');
+  assert.equal(stoodStill(parts), 'KLCC park 3.1 s');
+  assert.equal(stoodStill(parts.slice(1)), '');
+  // The light version has only the map, and nobody arrives anywhere.
+  const map = [{ name: 'Map', ...judge(same(16.7)) }];
+  assert.deepEqual([arrivals(map), stoodStill(map)], ['', '']);
 });
 
 test('names browsers and systems', () => {
