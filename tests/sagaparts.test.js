@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { BONE, BONES, LOOSE, movingShape } from '../src/life/carparts.js';
 import { MODELS } from '../src/life/carshapes.js';
 import { HOLES, xOf } from '../src/life/sagaboot.js';
+import { SILVER, STRIP } from '../src/life/outsidepaint.js';
 import { DIALS, dialAt } from '../src/life/sagadash.js';
 import { close, dot, first, parts } from './carlook.js';
 
@@ -126,15 +127,15 @@ test('the lid of the boot goes up without touching the car', () => {
 
 test('the outside is that of 1990: wheel covers with slots, a strip of rubber in one line, the aerial on the roof', () => {
   // Around each cover: how often silver follows on the dark. 33 slots, and where the band across it ends two ribs are missing
-  const { axles, radius } = shape.joints, SILVER = 40;
+  const { axles, radius } = shape.joints;
   for (let i = 0; i < 4; i++) {
     const s = i % 2 ? -1 : 1, wheel = of((t) => t.part === BONE.wheel + i), kinds = Array.from({ length: 33 * 14 }, (_, k) => { const a = (k * 2 * Math.PI) / (33 * 14) + 0.001; return first(wheel, [axles[i >> 1] + Math.cos(a) * 0.157, radius + Math.sin(a) * 0.157, s * 2], [0, 0, -s])?.piece.corners[0].kind; });
-    assert.equal(kinds.filter((k, j) => k === SILVER && kinds.at(j - 1) !== SILVER).length, 31, `wheel ${i}`);
+    assert.equal(kinds.filter((k, j) => k === SILVER.kind && kinds.at(j - 1) !== SILVER.kind).length, 31, `wheel ${i}`);
   }
   // From the rear door to the front wing: the middle of the strip, seen from the side
   const shut = of((t) => t.part !== BONE.driver && t.corners.some(({ at }) => at[2] > 0.6));
   for (const x of [-0.7, -0.4, -0.2, -0.1, 0.3, 0.8, 0.9, 0.95]) {
-    const rubber = Array.from({ length: 61 }, (_, k) => 0.49 + k * 0.0015).filter((y) => first(shut, [x, y, 3], [0, 0, -1])?.piece.corners[0].kind === BLACK), middle = (rubber[0] + rubber.at(-1)) / 2;
+    const rubber = Array.from({ length: 61 }, (_, k) => 0.49 + k * 0.0015).filter((y) => first(shut, [x, y, 3], [0, 0, -1])?.piece.corners[0].kind === STRIP.kind), middle = (rubber[0] + rubber.at(-1)) / 2;
     close(middle, 0.5505 + ((x + 0.763) * (0.5216 - 0.5505)) / 1.743, 0.004, `the strip at ${x}`);
     close(rubber.at(-1) - rubber[0], 0.038, 0.005, `how high the strip is at ${x}`);
   }
@@ -164,6 +165,7 @@ test('the city does not load it: only the form whose parts move does', () => {
   assert.deepEqual(loads('/saga-driver.js'), ['life/sagadriver.js']);
   assert.deepEqual(others('/shaping.js'), []);
   assert.deepEqual(others('/cabinpaint.js'), ['life/movingcar.js']);
+  assert.deepEqual(others('/outsidepaint.js'), ['life/cabinpaint.js', 'life/movingcar.js']);
   assert.deepEqual(loads('/carparts.js'), ['life/apart.js', 'life/carmoves.js', 'life/movingcar.js']);
   assert.deepEqual(['/movingcar.js', '/carmotion.js', '/apart.js'].flatMap(loads), [], 'a Saga whose parts move has 25 times the triangles of the one in the jams: think of weak devices first');
 });

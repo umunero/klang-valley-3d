@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bonesOf, restPose } from '../src/life/carmoves.js';
 import { BONE, LOOSE, movingShape } from '../src/life/carparts.js';
+import { STRIP } from '../src/life/outsidepaint.js';
 import { close, dot, first, lit, parts } from './carlook.js';
 
-const PAINT = 20, HEAD = 21, TAIL = 22, AMBER = 25, PLATE = 26, RUBBER = 42, CHROME = 29, CLEAR = 37, FINS = 38; // surfaces by their numbers in carshapes.js
+const PAINT = 20, HEAD = 21, TAIL = 22, AMBER = 25, PLATE = 26, CHROME = 29, CLEAR = 37, FINS = 38; // surfaces by their numbers in carshapes.js
 const shape = movingShape({ id: 'saga' }), all = parts(shape).triangles.filter((t) => t.part !== BONE.driver), of = (wanted) => ({ triangles: all.filter(wanted) }), car = of(() => true);
 // Straight at the car from one side: how high, and how far along. out: how far from the middle of the car the place is that was met
 const FROM = { front: (y, z) => [[4, y, z], [-1, 0, 0]], back: (y, z) => [[-4, y, z], [1, 0, 0]], side: (y, x) => [[x, y, 3], [0, 0, -1]] };
@@ -22,7 +23,7 @@ test('in front and behind, one thing lies above the other as in the photos', () 
   const STACKS = {
     front: [
       [0, [['the plate', 0.375, 0.474, PLATE, 2.1]]],
-      [0.3, [['the apron', 0.274, 0.326, PAINT, 1.911], ['the bumper', 0.415, 0.488, PAINT, 2.104], ['its strip', 0.49, 0.532, RUBBER, 2.119], ['the panel above the grille', 0.634, 0.723, PAINT, 1.994]]],
+      [0.3, [['the apron', 0.274, 0.326, PAINT, 1.911], ['the bumper', 0.415, 0.488, PAINT, 2.104], ['its strip', 0.4915, 0.5275, STRIP.kind, 2.121], ['the panel above the grille', 0.634, 0.723, PAINT, 1.994]]],
       [0.55, [['the indicator', 0.435, 0.479, AMBER, 2.058], ['the head lamp', 0.589, 0.708, HEAD, 1.964]]],
     ],
     back: [
@@ -33,7 +34,7 @@ test('in front and behind, one thing lies above the other as in the photos', () 
     side: [
       [-1.95, [['the amber lamp', 0.706, 0.8, AMBER, 0.733]]],
       [1.654, [['the small lamp in front', 0.559, 0.589, AMBER, 0.762]]],
-      [1.72, [['the lowest rib beside it', 0.5525, 0.5605, PAINT, 0.746], ['the middle one', 0.5725, 0.5815, PAINT, 0.744], ['the upper one', 0.5885, 0.5945, PAINT, 0.742]]],
+      [1.72, [['the lowest rib beside it', 0.5525, 0.5605, PAINT, 0.746], ['the middle one', 0.5725, 0.5815, PAINT, 0.744], ['the upper one', 0.5882, 0.5943, PAINT, 0.742]]],
     ],
   };
   for (const [side, stacks] of Object.entries(STACKS)) for (const [along, list] of stacks) for (const [what, low, high, kind, out] of list) {
@@ -42,7 +43,7 @@ test('in front and behind, one thing lies above the other as in the photos', () 
     close(look(side, (low + high) / 2, along).out, out, 0.006, `${side}: how far out ${what} is`);
   }
   // The strip at the back has a groove in the middle, the bars of the grille lie deep behind the panel
-  assert.deepEqual([0.592, 0.612].map((y) => look('back', y, 0.4).kind), [RUBBER, RUBBER]);
+  assert.deepEqual([0.592, 0.612].map((y) => look('back', y, 0.4).kind), [STRIP.kind, STRIP.kind]);
   close(look('front', 0.58, 0.3).out, 1.968, 0.004, 'the bars of the grille');
   assert.equal(look('front', 0.58, 0.3).kind, FINS);
 });

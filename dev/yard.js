@@ -65,8 +65,8 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     color: `vec2 w = fwidth(vP);
       float joint = max(band(vP.x / 5.0 + 0.5, -0.0024, 0.0024, w.x / 5.0), band(vP.y / 5.0 + 0.5, -0.0024, 0.0024, w.y / 5.0));
       float near = 1.0 - smoothstep(0.004, 0.02, max(w.x, w.y)), far = 1.0 - smoothstep(0.02, 0.12, max(w.x, w.y));
-      vec4 wide = texture2D(uNoise, vP * 0.031), grain = texture2D(uNoise, vP * 1.7), dust = texture2D(uNoise, vP * 5.3);
-      float light = 0.78 + 0.3 * texture2D(uNoise, vP * 0.21).r + 0.14 * wide.b + far * 0.3 * (grain.g - 0.5) + near * (0.5 * (dust.r - 0.5) - 0.5 * smoothstep(0.66, 0.74, dust.b) + 0.5 * smoothstep(0.7, 0.78, dust.g));
+      vec4 wide = texture2D(uNoise, vP * 0.031), grain = texture2D(uNoise, vP * 1.7), dust = texture2D(uNoise, vP * 7.3), fine = texture2D(uNoise, vP.yx * 17.9 + 0.37);
+      float light = 0.78 + 0.3 * texture2D(uNoise, vP * 0.21).r + 0.14 * wide.b + far * 0.3 * (grain.g - 0.5) + near * (0.42 * (dust.r - 0.5) + 0.5 * (fine.g - 0.5) - 0.2 * smoothstep(0.6, 0.78, dust.b) + 0.22 * smoothstep(0.64, 0.82, dust.g));
       vec3 stone = vec3(${STONE.join(', ')}) * light * (1.0 - joint * 0.5);
       float lawn = smoothstep(49.0, 50.5, distance(vP, uMiddle) + wide.r * 3.0);
       diffuseColor.rgb = mix(stone, vec3(0.085, 0.098, 0.032) * (0.7 + 0.6 * texture2D(uNoise, vP * 0.11).g), lawn);`,
