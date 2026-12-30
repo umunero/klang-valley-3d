@@ -42,6 +42,7 @@ test('the belts hang at the pillars', () => {
     const plate = corners((t) => t.part === BONE.body && hex(t) === SHELL && t.a[0] < -1 && t.a[2] * s > 0).map(({ at }) => at), middle = [0, 1, 2].map((k) => plate.reduce((sum, p) => sum + p[k], 0) / plate.length);
     const wall = first({ triangles: body.triangles.filter((t) => hex(t) !== SHELL) }, middle, [-0.04, 0.48, 0.88 * s]);
     assert.ok(wall.away < 0.012, `${wall.away} m from the pillar`);
+    for (const [x, y] of plate.filter((_, i) => i % 7 === 0)) assert.notEqual(hex(first(body, [x, y, 1.2 * s], [0, 0, -s]).piece), SHELL, `the plate comes through the pillar at ${x}, ${y}`);
     const end = Math.min(...corners((t) => t.part === LOOSE.bench && hex(t) === WEBBING && t.a[2] * s > 0.5).map(({ at }) => Math.hypot(...at.map((v, k) => v - middle[k]))));
     assert.ok(end < 0.035, `and the webbing begins at the plate, not ${end} m from it`);
   }

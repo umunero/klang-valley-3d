@@ -83,14 +83,14 @@ vec3 wool(vec2 p, bool plain) {
   float light = mix(1.0, 0.7 + 0.45 * high, near) * (1.0 - 0.07 * cos(872.7 * p.y) * (1.0 - smoothstep(0.002, 0.0045, w.y)));
   if (plain) {
     // Some of its wool is like sand, some cooler. Every 130 mm there is a pair of paler threads
-    vec3 yarn = vec3(1.73, 1.74, 1.71) * mix(vec3(1.05, 1.01, 0.91), vec3(0.97, 1.0, 1.05), smoothstep(-0.25, 0.25, n.r + n.g * 0.4));
-    return mix(vec3(0.685, 0.675, 0.665), yarn, pale) * light * (1.0 + 0.1 * lines(abs(fract((p.x - 0.0065) / 0.1305) - 0.5) * 0.1305 - 0.0026, 1.0, 0.0024, w.x));
+    vec3 yarn = vec3(1.8, 1.74, 1.66) * mix(vec3(1.05, 1.01, 0.91), vec3(0.97, 1.0, 1.05), smoothstep(-0.25, 0.25, n.r + n.g * 0.4));
+    return mix(vec3(0.71, 0.675, 0.64), yarn, pale) * light * (1.0 + 0.1 * lines(abs(fract((p.x - 0.0065) / 0.1305) - 0.5) * 0.1305 - 0.0026, 1.0, 0.0024, w.x));
   }
   q *= THREAD;
   float cream = lines(q.x, CHECK.x, 0.0013, w.x) * 0.7, blue = lines(q.x - CHECK.x * 0.5, CHECK.x, 0.001, w.x) * mix(0.4, step(0.05, tone), near), rust = lines(q.y, CHECK.y, 0.0012, w.y), navy = lines(q.y - CHECK.y * 0.5, CHECK.y, 0.0012, w.y);
-  vec3 yarn = vec3(2.41, 2.43, 2.44) * mix(vec3(1.03, 1.0, 0.93), vec3(1.03, 1.08, 1.14), mix(1.0 - smoothstep(0.002, 0.0065, abs(fract(col) - 0.5) * CHECK.x), 0.3, smoothstep(0.006, 0.014, w.x)));
+  vec3 yarn = vec3(2.48, 2.43, 2.38) * mix(vec3(1.03, 1.0, 0.93), vec3(1.03, 1.08, 1.14), mix(1.0 - smoothstep(0.002, 0.0065, abs(fract(col) - 0.5) * CHECK.x), 0.3, smoothstep(0.006, 0.014, w.x)));
   yarn = mix(mix(yarn, vec3(3.2, 2.75, 2.35) * (1.0 + 0.5 * tone * near), cream), vec3(0.6, 1.3, 2.6), blue * 0.8);
-  return mix(mix(mix(vec3(0.362, 0.345, 0.342), vec3(0.66, 0.27, 0.19), rust), vec3(0.17, 0.23, 0.32), navy), yarn, mix(pale, max(pale, 0.7), cream * 0.85) * (1.0 - 0.65 * max(rust, navy * 0.8))) * light;
+  return mix(mix(mix(vec3(0.372, 0.345, 0.332), vec3(0.66, 0.27, 0.19), rust), vec3(0.17, 0.23, 0.32), navy), yarn, mix(pale, max(pale, 0.7), cream * 0.85) * (1.0 - 0.65 * max(rust, navy * 0.8))) * light;
 }
 // The grain of vinyl and of moulded plastic: small cushions with creases between them. p: the place on the surface, in metres. many: how often the picture of noise fits into one metre, a cushion is a hundredth part of it.
 // Gives how it slopes (xy) and how high it is, 0 in a crease to 1.
@@ -337,7 +337,7 @@ if (cabin) {
     facing *= facing;
     glow += diffuseColor.rgb * dot(uSunPower, vec3(0.2126, 0.7152, 0.0722)) * (0.06 + 0.14 * facing * facing) * sqrt(room);
     // Tinted glass takes a part of the sun away, and at the edge of a window it fades
-    sunLeft *= mix(0.75, 0.36 * smoothstep(0.42, 1.0, cabinSeen(${skin}, sunny, 0.3).a), shut);
+    sunLeft *= mix(0.75, 0.31 * smoothstep(0.42, 1.0, cabinSeen(${skin}, sunny, 0.3).a), shut);
   }
   if (spot > 0.0) {
     // The sun on what shines: brighter where it is mirrored, and only where it gets to. So the light of the sky is made less by as much
