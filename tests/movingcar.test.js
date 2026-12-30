@@ -13,7 +13,8 @@ import { NOTHING, dotAt, photo } from './carlook.js';
 const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 330000 }; // 6,000 of them are its driver, see sagadriver.test.js
 // What such a car has made anew also on its outside, a little rounder than the simple form and so a few millimetres away from it: the mirrors, the wipers, the handles and the locks. Where they are is checked in sagaparts.test.js.
 const FRESH = [BONE.wiper, BONE.wiper + 1, BONE.blade, BONE.blade + 1, BONE.mirror, BONE.mirror + 1]; // wipers and mirrors of such a car lie elsewhere, as on its photos: see sagawipers.test.js and sagamirrors.test.js
-const anew = (id, part, x, y) => id in OWN && (FRESH.includes(part) || (part >= BONE.door && part < BONE.door + 4 && (SAGA_HANDLES.at.some(([a, b]) => x > a - 0.004 && x < a + 0.152 && y > b - 0.004 && y < b + 0.083) || Math.hypot(x - SAGA_HANDLES.lock[0], y - SAGA_HANDLES.lock[1]) < 0.014)));
+const FOOT = [[0.64, 0.74], [0.84, 0.99], [0.7, 0.78]], atFoot = (...p) => p.every((v, k) => v === null || (Math.abs(v) > FOOT[k][0] && Math.abs(v) < FOOT[k][1])); // the foot of such a mirror stands on the door
+const anew = (id, part, x, y) => id in OWN && (FRESH.includes(part) || ((part === BONE.door || part === BONE.door + 1) && atFoot(x, y, null)) || (part >= BONE.door && part < BONE.door + 4 && (SAGA_HANDLES.at.some(([a, b]) => x > a - 0.004 && x < a + 0.152 && y > b - 0.004 && y < b + 0.083) || Math.hypot(x - SAGA_HANDLES.lock[0], y - SAGA_HANDLES.lock[1]) < 0.014)));
 const each = (make) => Object.fromEntries(IDS.map((id) => [id, make(id)]));
 const shapes = each((id) => movingShape({ id })), stills = each((id) => carShape({ id, lod: 0 })); // stills: the simple form for the traffic, near by
 const bare = each((id) => (id in OWN ? movingShape({ id, dressed: false }) : shapes[id])); // to compare with those: the Saga without its own outside, that is another car of the same model, see sagaparts.test.js
@@ -71,6 +72,7 @@ test('a shut car with moving parts has the same body as the one without', () => 
         const m = Math.round(key / 1000), p = (m + 0.5) * step, q = (key - m * 1000 + 0.5) * step;
         // Through a wheel arch one looks past the wheel at the wall of the engine bay
         if (axis === 2 && bare[id].joints.axles.some((x) => Math.hypot(p - x, q - bare[id].joints.radius) < bare[id].joints.radius + 0.12)) continue;
+        if (id in OWN && atFoot(...[[null, p, q], [p, null, q], [p, q, null]][axis])) continue;
         // Where the body turns away from the eye the next place on the grid may be much nearer
         const out = far - Math.max(...[-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => b.get(key + i * 1000 + j) ?? -reach)));
         if (out > 0.008) wrong.add(`${id}, ${what}: ${p.toFixed(2)} ${q.toFixed(2)}, ${out.toFixed(3)} m`);
@@ -126,7 +128,8 @@ test('a moving car stays light, and every part has something to show', () => {
 test('shut, it has the size of the car in the traffic', () => {
   for (const id of IDS) {
     const bones = bonesOf(bare[id].joints, restPose()), now = points(bare[id], 'solid', bones, (b) => b !== BONE.prop), was = stills[id].solid, old = Array.from({ length: was.pos.length / 3 }, (_, i) => place(was, i));
-    for (const k of [0, 1, 2]) for (const e of [0, 1]) close(span(now, k)[e], span(old, k)[e], 0.004, `${id}, ${'xyz'[k]}`);
+    // Its mirrors are the widest part of a car: one that has mirrors of its own is not as wide
+    for (const k of id in OWN ? [0, 1] : [0, 1, 2]) for (const e of [0, 1]) close(span(now, k)[e], span(old, k)[e], 0.004, `${id}, ${'xyz'[k]}`);
   }
 });
 
