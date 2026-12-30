@@ -4,6 +4,7 @@ import { AREA, AISLE, COVERED, ONEWAY, ROAD } from '../../shared/kinds.js';
 import { TILE } from '../../shared/geo.js';
 import { newCanvas } from './canvas.js';
 import { NARROWS, arrival, joints } from './roads.js';
+import { KERB } from './walls.js';
 
 const SIZE = 500; // the planting plan has one dot per 2 m
 const K = SIZE / TILE;
@@ -55,6 +56,7 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
   g.strokeStyle = '#000';
   for (const r of tile.rivers) stroke(r.pts, r.width + 3);
   for (const e of [...tile.roads, ...tile.beyond.roads]) if (!(e.flags & COVERED)) stroke(e.pts, e.width + (e.cls >= ROAD.path ? 1.6 : ROOM * 2));
+  for (const { asphalt, raised } of tile.crossings ?? []) for (const ring of [...asphalt, ...raised.map((r) => r.ring)]) shape([ring.flatMap(([x, z]) => [x - tile.ox, z - tile.oz])]);
   g.lineWidth = 5 * K;
   for (const b of [...tile.buildings, ...tile.beyond.buildings]) {
     shape(b.rings);
@@ -141,9 +143,22 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
       }
     }
   }
-  return out.map((l) => {
+  // Nothing grows on streets and paths with a roof either, below a station or through a house.
+  for (const { flags, cls, pts, width } of [...tile.roads, ...tile.beyond.roads]) if (flags & COVERED) for (let i = 2; i < pts.length; i += 2) {
+    const ax = pts[i - 2], az = pts[i - 1], dx = pts[i] - ax, dz = pts[i + 1] - az, l2 = dx * dx + dz * dz || 1, far = width / 2 + (cls >= ROAD.path ? 0.8 : ROOM);
+    for (let j = Math.max(0, Math.floor((Math.min(az, az + dz) - far) * K)); j < SIZE && j / K < Math.max(az, az + dz) + far; j++) {
+      for (let m = Math.max(0, Math.floor((Math.min(ax, ax + dx) - far) * K)); m < SIZE && m / K < Math.max(ax, ax + dx) + far; m++) {
+        const x = (m + 0.5) / K - ax, z = (j + 0.5) / K - az, s = Math.max(0, Math.min(1, (x * dx + z * dz) / l2)), k = (j * SIZE + m) * 4;
+        if (Math.hypot(x - dx * s, z - dz * s) < far) plan[k + 2] = plan[k + 3] = 0;
+      }
+    }
+  }
+  // On a crossing that was measured stands what is seen there. Weak devices get the trees without the bushes.
+  const seen = (tile.crossings ?? []).flatMap(({ trees }) => trees).filter(([x, z, , , deep]) => x >= tile.ox && z >= tile.oz && x < tile.ox + TILE && z < tile.oz + TILE && (!deep || density > 0.5));
+  return out.map((l, type) => {
     const left = [];
     for (let i = 0; i < l.length; i += 6) if (plan[(Math.floor(l[i + 2] * K) * SIZE + Math.floor(l[i] * K)) * 4 + 3]) left.push(...l.slice(i, i + 6));
+    if (type === LEAFY) for (const [x, z, size, kind, deep = 0.1] of seen) left.push(x - tile.ox, terrain.at(x, z) + KERB - deep, z - tile.oz, size, rnd() * 6.28, kind);
     return Float32Array.from(left);
   });
 }

@@ -4,8 +4,10 @@
 // entrances are missing. The MRT station below ground: bukitbintang/plan.js and docs/places/bukitbintang-mrt.md.
 
 import { FLOOR } from '../../shared/station.js';
+import { BUKITBINTANG, onRaised } from '../../shared/crossing.js';
 import { KIND } from '../world/build.js';
-import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
+import { KERB } from '../world/walls.js';
+import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, corners, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { concourse, boards as inside } from './bukitbintang/concourse.js';
 import { motorbikes } from './bukitbintang/bikes.js';
@@ -117,11 +119,11 @@ function* malls(t) {
 
 // ---------- the street ----------
 
-// Yellow paving from the crossings to every entrance.
+// Yellow paving from the crossings to every entrance. The pavements of the crossing itself are a kerb higher: there a line of its own begins.
 export const PAVING = [
-  [[-54.6, 1236.2], [-62.2, 1222], [-63.3, 1208.6], [-60.6, 1208.9]], // F
+  [[-54.2, 1238.2], [-56.5, 1234.7], [-56.9, 1231.9]], [[-57, 1231.7], [-62.2, 1222], [-63.3, 1208.6], [-60.6, 1208.9]], // F
   [[-16.4, 1237.6], [-8.6, 1241.2], [-5, 1234.7], [1.2, 1229.3], [8.7, 1221.8], [15, 1217], [13.7, 1215.8]], // D
-  [[-25.4, 1203], [-15.7, 1202.4], [-8, 1199.4], [8, 1187.2], [11.6, 1191.6], [9.6, 1193.2]], // E
+  [[-25.2, 1203.1], [-21.3, 1203.1]], [[-21, 1203], [-15.7, 1202.4], [-8, 1199.4], [8, 1187.2], [11.6, 1191.6], [9.6, 1193.2]], // E
   [[-50.4, 1269.6], [-56, 1273.6], [-81.1, 1293.2], [-92, 1301.2], [-98.6, 1300]], // C
   [[-184.2, 1292.6], [-181.8, 1294]], // A
   [[-51, 1271.6], [-47.6, 1276.6], [-39.6, 1302], [-35.8, 1304.9]], // monorail, west side
@@ -131,9 +133,9 @@ export const PAVING = [
 // Everything that stands in the way of somebody: [what, x, z, how much room it needs around it].
 export const THINGS = [
   ['pylon', -183.4, 1300.6, 0.45], ['pylon', -101.6, 1297.2, 0.45], ['pylon', 17.44, 1214.2, 0.3], ['pylon', -2.9, 1198.7, 0.45], ['pylon', -63.6, 1236.6, 0.45],
-  ['signpost', -58.5, 1262.8, 0.2], ['signpost', -13.6, 1240.9, 0.2], ['signpost', -12, 1196.3, 0.2],
+  ['signpost', -53.3, 1264.7, 0.2], ['signpost', -13.6, 1240.9, 0.2], ['signpost', -12, 1196.3, 0.2],
   ['stop', -29.6, 1321.4, 1], ['stop', 119.6, 1135, 0.8],
-  ['cube', -15.8, 1253.6, 3.6], ['lantern', -62.6, 1246.6, 0.2], ['lantern', -11.6, 1230.2, 0.2], ['lantern', -57, 1276, 0.2],
+  ['cube', -13.5, 1253.2, 3.6], ['lantern', -11.6, 1230.2, 0.2],
   ['stall', -163.9, 1321.2, 1.2], ['stall', -20.6, 1366.2, 1.2], ['stall', -16.4, 1376.2, 1.2], ['stall', 7.1, 1317.6, 1.2],
   ['lift', -27.3, 1323, 1.3],
   // Before the food houses: the columns of the wavy canopies, the palms, the foot of the big roof, the kiosk and two sign posts.
@@ -148,7 +150,7 @@ function* near(t) {
   }
   passage(t);
   for (const line of PAVING) {
-    tactile(t, line);
+    tactile(t, line, { high: 0.055 + (line.every(([x, z]) => onRaised(BUKITBINTANG, x, z)) ? KERB : 0) });
     yield;
   }
   // Posts at the entrances. The board of the monorail hangs on its roof.
@@ -181,10 +183,12 @@ function* near(t) {
   yield* fahrenheitNear(t);
   yield* starhillNear(t);
   yield* sungeiNear(t);
-  [['drink', 0.7], ['malaysia', -0.9], ['bloom', 0.5]].forEach(([picture, turn], i) => lantern(t, THINGS[11 + i][1], THINGS[11 + i][2], turn, picture));
+  lantern(t, THINGS[11][1], THINGS[11][2], -0.9, 'malaysia');
   yield;
   wraps(t);
   lights(t);
+  yield;
+  yield* corners(t);
   railings(t);
   yield* hedges(t);
   yield* bridgeRails(t);
@@ -192,13 +196,13 @@ function* near(t) {
   yield* pavilionNear(t);
   yield* alor(t);
   yield;
-  stall(t, THINGS[14][1], THINGS[14][2], -2.3, 'noodles', [0xc8372d, 0xf3efe2], { tables: 1 });
+  stall(t, THINGS[12][1], THINGS[12][2], -2.3, 'noodles', [0xc8372d, 0xf3efe2], { tables: 1 });
   yield;
-  stall(t, THINGS[15][1], THINGS[15][2], -0.35, 'satay', [0xb8301f, 0xf2c417], { tables: 1 });
+  stall(t, THINGS[13][1], THINGS[13][2], -0.35, 'satay', [0xb8301f, 0xf2c417], { tables: 1 });
   if (t.plain) return;
-  stall(t, THINGS[16][1], THINGS[16][2], -0.35, 'coconut', [0x1f7a3d, 0xf3efe2], { tables: 0 });
+  stall(t, THINGS[14][1], THINGS[14][2], -0.35, 'coconut', [0x1f7a3d, 0xf3efe2], { tables: 0 });
   yield;
-  stall(t, THINGS[17][1], THINGS[17][2], -2.85, 'lemak', [0xf2c417, 0xf3efe2], { tables: 0 });
+  stall(t, THINGS[15][1], THINGS[15][2], -2.85, 'lemak', [0xf2c417, 0xf3efe2], { tables: 0 });
 }
 
 // Parked motorbikes: rows behind entrance C and at the monorail.

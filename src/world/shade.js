@@ -195,6 +195,8 @@ export function tune(material, key, { uniforms, vertexTop = '', normal = '', ver
   return material;
 }
 
+const FOUR = [[5, 0], [-5, 0], [0, 5], [0, -5]]; // metres: around a high post with four lamps
+
 // Collects the light of all street lamps around the player into one picture.
 export class LampLight {
   constructor() {
@@ -213,7 +215,7 @@ export class LampLight {
     for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) this.small.push(Math.max(0, 1 - Math.hypot(i, j) / 3.6) ** 1.4 * 105);
   }
 
-  // tiles: with lamps as rows of x, y, z, turn and shop fronts (shine) as rows of x, z.
+  // tiles: with lamps as rows of x, y, z, turn, and shop fronts (shine) and the high posts of a measured crossing (glow) as rows of x, z.
   update(x, z, tiles, force, chores) {
     if (!force && this.at && Math.hypot(this.at[0] - x, this.at[1] - z) < 40) return;
     this.at = [x, z];
@@ -239,7 +241,7 @@ export class LampLight {
         }
       }
     };
-    for (const { ox, oz, lamps: rows = [], shine: shops = [] } of tiles) {
+    for (const { ox, oz, lamps: rows = [], shine: shops = [], glow: posts = [] } of tiles) {
       for (let i = 0; i < shops.length; i += 2) {
         if (i % 1000 === 998) yield;
         add(ox + shops[i], oz + shops[i + 1], 3, this.small);
@@ -248,6 +250,8 @@ export class LampLight {
         if (i % 800 === 796) yield;
         add(ox + rows[i] + Math.cos(rows[i + 3]) * 1.9, oz + rows[i + 2] + Math.sin(rows[i + 3]) * 1.9, r, spot);
       }
+      // Four lamps on one post, and more than twice as high as the others: their light goes further.
+      for (let i = 0; i < posts.length; i += 2) for (const [dx, dz] of FOUR) add(ox + posts[i] + dx, oz + posts[i + 1] + dz, r, spot);
     }
     this.other = this.map.image.data;
     this.map.image.data = d;

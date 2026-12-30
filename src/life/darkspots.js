@@ -8,7 +8,7 @@ import { fixed } from '../world/shortway.js';
 import { RATIO } from './avatar-dress.js';
 
 const MOST = 260; // people
-const SIZE = 0.6 / RATIO, LIFT = 0.032; // metres: how far a spot reaches, and how high it lies above the ground
+const SIZE = 0.6 / RATIO, LIFT = 0.05; // metres: how far a spot reaches, and how high it lies above the ground: 1 cm over the stripes of a crossing, see ATOP in roads.js, or a slope would cut it
 const FAR = 60; // metres up to which they are drawn
 const OWN = 3; // of the player: a wide one and one under each shoe
 const LONG = 0.215, WIDE = 0.115, AHEAD = 0.078, DARK = 1.25; // of a shoe, in metres of the man that rig.js is made for: half of its spot, from the ankle to its middle, and how dark

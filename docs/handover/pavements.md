@@ -48,6 +48,36 @@ The price: 12 of 100 more triangles for the streets of a tile, most of them for 
 - **A parking lane with a roof is in a house** or below it. There the pavement goes on, as if there was no lane (`housed()`). All other roads with a roof cut it. Without this rule 17 m of pavement in front of Exit C of
   Bukit Bintang were gone, at -119, 1311.
 
+## Where people cross (later on 29 December 2026)
+
+At Bukit Bintang a wedge of pavement and pieces of kerb lay on the yellow crossing, between the two halves of Jalan Sultan Ismail.
+
+- **The strip between the two halves of a street** has a thin kerb around it (`MIDDLE`, 45 cm) and no pavement. So has a short road that leads through it (`ISLAND`, at most 12 m), but only on the sides where the
+  strip is: `widthsOf()` in `src/world/roads.js`. It is such a strip if it lies on the right of a one-way road at both ends of the short road. Else there may be houses between two streets.
+- **A zebra crossing is a shape in `Laid`, too**, but only a kerb ends there, not a pavement: `stripes()`. The last 3 m at both ends do not count (`ENTRY`), there one steps up. The map often makes one crossing of two
+  pieces that meet in the middle, and that is no end.
+- **A loose bit of kerb beside a crossing** that is shorter than about 2 m is left out (`LITTER`).
+- On the whole map 1,138 of 4,330 crossings had a kerb in the middle, now none. With pavements it was 1,656, now 898: what is left are pavements between two streets, there one steps up and down again. All numbers
+  here are without the crossing at Bukit Bintang, which was measured, see below.
+- **The stripes lie only on the street, up to its edge** (`cross()`), also where that leads slanted across the crossing. The map leads a crossing from the middle of one pavement to that of the other one, so the stripes
+  began on the grass, 2 to 4 m before the kerb: 7.7 km of stripes within 3 km, now 50 m. There the footpath goes on now, and also between the two halves of a street. `Laid.street()` tells what is at a place. At a yellow
+  crossing nothing goes on: there the file of the station lays the ground.
+- **The stripes lie on top of a junction.** They are built 1.2 cm higher than the streets, just as its surface (`ATOP`). Before, that hid stripes at 279 of 1,403 crossings within 3 km, now at 5, and most of the second
+  diagonal at Bukit Bintang. The dark spot below people lies 2 cm higher as well (`LIFT` in `src/life/darkspots.js`): it has to be 1 cm over the stripes, or the slope of a street cuts it. One sees that on weak devices by night.
+- **Where two crossings lie on each other only one has stripes** (`earlier()`), or they flicker: seen from afar the graphics chip does not know which one is in front.
+- **Two pieces of one crossing** that meet end to end both end on the line between them, and overlap there by 1 cm (`join()`). Else a dark wedge or a line of dots is seen between them, as in the middle of Bukit Bintang.
+- All of it costs 1 of 100 more triangles for the streets in the middle of the city, 0.1 on the whole map, and about 4 ms more for each tile, in the background.
+- `tests/crossings.test.js` guards all this.
+
+**A crossing that was measured** is not made from the streets of the map: `crossing` of a site in `shared/stations.js`. The first is in front of McDonald's at Bukit Bintang, see
+[bukitbintang.md](bukitbintang.md#121-the-crossing-measured-on-29-december-2026).
+
+- `shared/crossing.js` holds it as numbers: the asphalt, what is a kerb higher, the rows of bars, the paint. `src/world/crossing.js` draws it, with the material of the streets (`SURFACE.made`): no new material and no new
+  mesh. It costs 2,477 triangles in its tile, 2,057 on weak devices.
+- Its asphalt and its islands are shapes in `Laid`, so they cut off the pavements of the map around it. The islands are also in the list of pavements, so one stands on them, and a way that leads over a low kerb has no step.
+- The street itself is still there, below it. `roads`, `broad` and `move` of the site lead the streets and the ways on foot to where the real ones are, or the map comes out beside it.
+- What is painted lies only 2 to 3 mm above what is below it (`layer` in `src/world/materials.js`). So all of it follows the ground closely, on weak devices, too (`CLOSE`), or the asphalt covers some bars there.
+
 ## When you change something
 
 - What is drawn as asphalt on the ground has to be in `Laid`, too, with the same corners. Else a pavement lies on it, or ends beside it.
@@ -69,7 +99,9 @@ The price: 12 of 100 more triangles for the streets of a tile, most of them for 
 - **Beside a ramp** that is more than 1.6 m above the ground (`TOUCH`) a pavement goes on below it. Where the ramp gets lower it is cut. So it can end below the edge of the ramp, for example at -5629, 1055.
 - **Some footpaths of the map** lie on a junction.
 - **A pavement between two roads can lie across a zebra crossing,** like a traffic island: at 205 of the 1,461 crossings within 3 km, before it was 193. For example in front of Exit D of Merdeka, at -1022, 1760. Whether the real
-  islands have an opening there nobody has looked up.
+  islands have an opening there nobody has looked up. Kerbs no longer do that, see "Where people cross". Counted as there, on the ground only, pavements do it at 202 of 1,403 crossings, before at 206.
+- **At 5 crossings within 3 km a ramp or a raised road lies over the stripes**, for example at -1874, -1363. At the 46 crossings beside raised roads so it is with about 4 of 10 m. It was the same before.
+- **One triangle of a junction** has a point that is no number, in the tiles 0, 7 and 2, 19. Nothing is to be seen there. It was the same before.
 
 ## Checked
 

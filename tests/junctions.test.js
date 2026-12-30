@@ -3,7 +3,6 @@
 // src/world/junctions.js. Run: npm test -- tests/junctions.test.js
 
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import test from 'node:test';
 import { AREA, ROAD } from '../shared/kinds.js';
 import { LEAST } from '../src/world/junctions.js';
@@ -11,7 +10,7 @@ import { plantTrees } from '../src/world/plants.js';
 import { SHORT, SURFACE, buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { indexWalls } from '../src/world/walls.js';
-import { ASPHALT, above, cityTile, flat, piece, terrain, tileOf } from './streets.js';
+import { ASPHALT, above, cityTile, flat, lifted, piece, terrain, tileOf } from './streets.js';
 
 const X = 502, Z = 499, HIGH = 6; // here the roads meet, close to three creases of the ground
 const WAYS = [ // in degrees, seen from the middle
@@ -129,10 +128,6 @@ test('the ground does not come through where its slope changes, and the surface 
   }
   assert.ok(off > 100, `${off}`);
 });
-
-// The material lifts each kind of surface by its own few millimetres, see roadMaterial()
-const shader = fs.readFileSync(new URL('../src/world/materials.js', import.meta.url), 'utf8'), [, layer] = shader.match(/float layer = (.*);/), [, much] = shader.match(/transformed\.y \+= layer \* ([\d.]+);/);
-const lifted = new Function('surface', 'cls', `return (${layer}) * ${much};`);
 
 test('one cannot look through between two triangles of a junction, or between it and a road, also over a crease of the ground', () => {
   const near = 0.003; // metres: so close beside an edge one looks how high the surface is

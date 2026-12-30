@@ -12,6 +12,7 @@ import { Solids } from '../src/world/solids.js';
 import { beyond, rimOf } from '../src/world/tile.js';
 import { tileAt } from './map.js';
 import { terrain } from './place.js';
+import { lifted } from './streets.js';
 
 const block = [-2, -1, 0].flatMap((tx) => [-1, 0, 1].map((tz) => [tx, tz])), CELL = 10;
 const rims = new Map(), rim = (tx, tz) => rims.get(`${tx}_${tz}`) ?? rims.set(`${tx}_${tz}`, rimOf(tileAt(tx, tz))).get(`${tx}_${tz}`);
@@ -22,10 +23,6 @@ const made = block.map(([tx, tz]) => {
   const tile = tileAt(tx, tz);
   return { tile, ...buildRoads({ ...tile, beyond: beyond(around(tx, tz), tile) }, terrain, 2, []) };
 });
-
-// So many metres higher than in the mesh the road material draws a surface, that the right one is on top. See `layer` in src/world/materials.js.
-const LAYER = { [SURFACE.junction]: 3.4, [SURFACE.pavement]: 3.8, [SURFACE.zebra]: 4.2, [SURFACE.concrete]: 0, [SURFACE.rail]: 0, [SURFACE.plaza]: 0.4 };
-const drawn = (code) => ((code >> 8 === SURFACE.road ? 3 - (code & 15) * 0.2 : LAYER[code >> 8] ?? 1.2) * 0.006);
 
 // All that one can walk or drive on, seen from above: triangles in cells of ten metres, each with its kind of surface, whether it is raised, and its heights.
 const cells = new Map(), key = (x, z) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
@@ -41,7 +38,7 @@ for (const { tile: { ox, oz }, mesh: { pos, idx, a, dir, high } } of made) {
       if (area > 0.01) down++;
     }
     if (area > -1e-4) continue;
-    t.push(kind, i < high, ...[0, 1, 2].map((k) => pos[idx[i + k] * 3 + 1] + drawn(code)));
+    t.push(kind, i < high, ...[0, 1, 2].map((k) => pos[idx[i + k] * 3 + 1] + lifted(kind, code & 15)));
     const xs = [t[0], t[2], t[4]], zs = [t[1], t[3], t[5]];
     for (let x = Math.floor(Math.min(...xs) / CELL); x <= Math.floor(Math.max(...xs) / CELL); x++) {
       for (let z = Math.floor(Math.min(...zs) / CELL); z <= Math.floor(Math.max(...zs) / CELL); z++) {
