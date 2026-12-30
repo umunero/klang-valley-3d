@@ -1,7 +1,7 @@
-// The tile roofs of the low houses of Jalan Panggong: a slope to the street, one behind it, boards below the eaves, the ends of the walls between two houses.
+// The tile roofs of low houses: a slope to the street, one behind it, boards below the eaves, the ends of the walls between two houses.
 
 import { KIND } from '../../world/build.js';
-import { eaves, soft, strip, tiles } from '../kit/shapes.js';
+import { eaves, soft, strip, tiles } from './shapes.js';
 
 // x0, x1: from where to where. eave: { out, y }, the lower edge before the wall. ridge and rear: { back, y }, the top and the lower edge of the slope behind. wall: how high the
 // wall below it is. tile, side: colours of the tiles and of the walls between the houses. free: where the wall of the right side stands, if one sees that side from below; whoever says so
