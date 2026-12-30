@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)), the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) and the raised ways that ended in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended; the [corners of footbridges](#corners-of-footbridges-done) are mended, too, and wait for the owner ([151](https://github.com/umunero/klang-valley-3d/pull/151)); open: gaps in the rails of raised roads for cars, and a photo of the Blue Mosque in Shah Alam |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)), the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) and the raised ways that ended in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended; the [corners of footbridges](#corners-of-footbridges-done) are mended, too, and wait for the owner ([154](https://github.com/umunero/klang-valley-3d/pull/154), which holds [151](https://github.com/umunero/klang-valley-3d/pull/151)); open: gaps in the rails of raised roads for cars, and a photo of the Blue Mosque in Shah Alam |
 
 ## Who does what
 
@@ -79,7 +79,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 12:33.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 12:39.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -107,7 +107,7 @@ and [the crossing in front of McDonald's at Bukit Bintang like the real one](han
 
 **Finished, and waiting for the owner:**
 
-- [151](https://github.com/umunero/klang-valley-3d/pull/151): nobody falls off the corners of footbridges any more, nor beside four doors of stations. The leader joined it with the newest `main`, that is with 152, and tested it ("Join 151", 30 December 2026). One thing was
+- [154](https://github.com/umunero/klang-valley-3d/pull/154): nobody falls off the corners of footbridges any more, nor beside four doors of stations. It is [151](https://github.com/umunero/klang-valley-3d/pull/151) of another session, which the leader joined with the newest `main`, that is with 152, and tested ("Join 151", 30 December 2026). One thing was
   mended: with 151 alone, whoever jumped on to a ticket gate could not walk out of it any more, only jump. All of it is on the branch `main-q0kjph`: [what was tested](handover/corners.md#joined-and-tested-on-30-december-2026).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
@@ -925,7 +925,7 @@ down to the ground, or it goes on to the wall of the house in front of it, in th
 
 **Where raised stairs met a footbridge at a bend, the outside of the corner was open:** neither floor nor rail, and who walked straight on fell off. And beside the doors of Abdullah Hukum, Hang Tuah and the KL Monorail station
 Bukit Bintang one could press through a slit of 30 cm. Now floor and rail go around every corner, in the whole city, and the doors are closed at the side: [handover/corners.md](handover/corners.md). Joined with the newest `main` and tested,
-but not in `main` yet, it waits for the owner: [151](https://github.com/umunero/klang-valley-3d/pull/151). The three stations got small rails, plates and panels.
+but not in `main` yet, it waits for the owner: [154](https://github.com/umunero/klang-valley-3d/pull/154), which holds [151](https://github.com/umunero/klang-valley-3d/pull/151). The three stations got small rails, plates and panels.
 
 **Still open,** each with its place in [handover/ends.md](handover/ends.md#what-is-left):
 

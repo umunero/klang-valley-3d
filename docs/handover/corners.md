@@ -4,7 +4,7 @@ Where raised stairs met a footbridge at a bend, the stairs ended square and the 
 the doors of raised stations there was a slit of 30 cm. Who pressed into the corner there fell 6 to 8 m. Both are closed now, the corners in the whole city. The map files are the same as before: it is done when a tile
 is built.
 
-It is [pull request 151](https://github.com/umunero/klang-valley-3d/pull/151) and builds on the ends of raised ways: [ends.md](ends.md). What is left stands [there](ends.md#what-is-left), too.
+It is [pull request 151](https://github.com/umunero/klang-valley-3d/pull/151), joined with the newest `main` as [154](https://github.com/umunero/klang-valley-3d/pull/154), and builds on the ends of raised ways: [ends.md](ends.md). What is left stands [there](ends.md#what-is-left), too.
 
 ## What it brought
 
