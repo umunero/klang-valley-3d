@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 0:29.
+Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 1:24.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -108,10 +108,10 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [corners of footbridges and doors of stations that nobody falls off any more](handover/corners.md) (151, with 154),
 [rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155), [a check that tells how long the picture stands still on arriving](devices.md#at-a-new-place) (156),
 [whole tunnels, with trains that stay on their rails](handover/tunnels.md#the-six-faults-of-30-december) (157), [no road, stair, lamp or tree in the way of a train any more](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train) (158),
-and [Jalan Sultan, the second street with real shapes](places/jalansultan.md), with a new gate of Petaling Street (162; its drawing came with 159).
+[Jalan Sultan, the second street with real shapes](places/jalansultan.md), with a new gate of Petaling Street (162; its drawing came with 159),
+and [a picture that no longer stands still at a new place](devices.md#at-a-new-place) (161, with 164).
 
-**Finished, and waiting for the owner:** [161](https://github.com/umunero/klang-valley-3d/pull/161) of another session, [the picture that no longer stands still at a new place](devices.md#at-a-new-place). The leader joined it on 31 December 2026,
-tested it and mended one thing: [164](https://github.com/umunero/klang-valley-3d/pull/164). Another session has [163](https://github.com/umunero/klang-valley-3d/pull/163) ready, stairs and footpaths that end at the edge of a raised road; nobody has joined it yet. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** nothing of the leader. From another session: [163](https://github.com/umunero/klang-valley-3d/pull/163), stairs and footpaths that end at the edge of a raised road. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
