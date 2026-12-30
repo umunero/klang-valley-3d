@@ -23,7 +23,7 @@ export const CARS = {
       ['The boot: its floor, the lower part of its walls and the board behind the seats', 'boot'], ['The black felt in the boot and the mats in its lid: on the photos they are there, but maybe the workshop put them in', 'boot'],
       ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The cranks of the rear windows: how often and which way they turn', 'cabin'], ['The small fields and ribs in the head lamps', 'lamps'],
       ['The driver is made up: nobody of the photos', 'cabin'], ['The brakes behind the wheels, and the bottom of the car: no photo shows it from below, two show a little of its rear end', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
-      ['The gears: how fast the car goes in each, worked out from the ratios that such a gearbox mostly has', 'dials'], ['What holds the pedals above, and the shaft of the steering wheel behind its cover', 'pedals'], ['The cap of the petrol tank and the bowl around it', 'flap'],
+      ['The gears: how fast the car goes in each, worked out from the ratios that such a gearbox mostly has', 'dials'], ['What holds the pedals above, the shaft of the steering wheel, and the left side of its cover', 'pedals'], ['The cap of the petrol tank and the bowl around it', 'flap'],
     ],
     meant: [
       'This is the car of 1990. The Saga that drives in the city is the one of 1985, and it stays simple.',

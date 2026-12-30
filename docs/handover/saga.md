@@ -80,7 +80,7 @@ These are the places of the car in the city. The car of 1990 begins with the sam
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 378,622 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 381,854 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
@@ -163,13 +163,21 @@ More photos of [the same article](https://paultan.org/2023/06/23/proton-saga-1-5
 | **The instruments** were a picture, the odometer stood still | Needles and drums are pieces of their own. The odometer has six drums, the trip meter four: each one takes the last step of the one behind it. They begin where they stand on the photo, 001019 and 145.1 km. The lamps for the hand brake, an open door, battery, oil and both indicators light up when they should |
 | **The gear stick did not move** | It goes through the gate into each of five gears and back, with its rubber bellows. The engine turns as fast as the gear asks for, and the needles show it. On the page: the row R, N, 1 to 5 under "Engine and gears", and in words in the picture, like "Gear 3 · 52 km/h · 2,450 r/min" |
 | **Hand brake, pedals and the levers at the wheel** did not move, the pedals were three boxes | The hand brake is up while the car is parked and goes down before it pulls away. The driver's feet push the clutch and the gas. The lever on the right turns with the indicators, and its end with the head lights; the one on the left goes with the wipers |
+| **Behind the wheel** stood a plain box with two sticks | The cover of the steering column after four photos: a round collar, a seam, a slot on each side for its lever, the small signs above the right one, a groove, a broad body on the right with the lock, the end cut off at a slant. The key hangs in the lock with ring, chain and a tag of brass. The padding of the dashboard has a gap for the column |
+| **The wheel** was 38 cm wide and too near | 40 cm from edge to edge, 2.7 cm lower and 6.5 cm further from the driver. The driver holds it at nine and three o'clock |
+| The frame of the instruments and the door handles inside were too dark | They were wound the wrong way and took their light from behind. A moulded piece (`pebble`) now works out from its profile which way it looks |
 | The foot well was a guess | Three rubber pads with ribs, their arms, the panel below the dashboard with its two lids, the loudspeaker behind holes, the push button at the door, the handle for the bonnet, long mats with a red seam that go up under the pedals, and a heel pad |
 
 **Which lever does what** stands on the photo: indicators and head lights right, wipers left, as in Japan.
 
 **Below the car** ("the bottom part cannot show right, no sample for you to write the 3d right?"): two photos show a little of its rear end, and that was compared again: silencer, holder, pipe and mud flaps are right. For the rest a photo of such a car on a lift is needed.
 
-`tests/sagaopen.test.js` looks at the open doors and the petrol filler, `tests/carhands.test.js` tries gears, needles, counters and levers, `tests/sagaparts.test.js` where the numbers of the dials stand, `tests/shaping.test.js` that no piece of a letter turns its back.
+**How the column was measured.** Two photos from the right, one from the driver's eye and one small one of the whole dashboard. For the first two a program looked for the camera from places of the dashboard, and the size came from the radio, which is known. Both then say the same to 1 or 2 mm: the seam, the slots,
+the lock and the slanted end. All numbers stand in `sagalevers.js` and `sagacolumn.js`, counted from the middle of the rim: how far behind it, to the right, up.
+Beside the wheel the instruments are 7 to 12 % wider here than on the photos, and the middle part with vents, heater and radio stands 4 to 8 cm too far to the driver. That is still open.
+
+`tests/sagaopen.test.js` looks at the open doors and the petrol filler, `tests/carhands.test.js` tries gears, needles, counters and levers, `tests/sagacolumn.test.js` that the wheel turns freely and both levers stay in their slots, `tests/sagaparts.test.js` where the numbers of the dials stand,
+`tests/shaping.test.js` that no piece of a letter turns its back and that moulded pieces look the right way.
 
 ### Taken apart
 
@@ -196,6 +204,7 @@ The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" fo
 - **The gears:** how fast the car goes in each at 1,000 turns a minute (8, 13.9, 21.1, 28.9 and 34.9 km/h, back 8.2), worked out from the ratios that such a gearbox mostly has. How long a change takes, and when the next gear comes.
 - **How far things go:** the pedals, the gear stick, the hand brake and the levers at the wheel.
 - **What holds things:** the arms of the pedals behind the panel, and the shaft of the steering wheel with its joint and its rubber boot at the floor.
+- **The steering column:** its left side (it mirrors the right one, without the body of the lock), its underside, and how deep the lock sits.
 - **The petrol filler:** the cap from in front (round, with a bar to turn it) and the depth of the bowl. The photo shows it from the side.
 - **The pillar in front:** what is behind the hinges of the front door.
 - **The wipers and mirrors:** how far the arms turn (70 degrees), how deep the right axle sits, the back of the foot of a mirror.
@@ -220,7 +229,7 @@ All in `src/life/`. Nothing else than `carparts.js` loads `sagaparts.js`, a test
 | `sagaedge.js`, `sagaframe.js` | the ends of the open doors with the tables of their lines, and the body around them |
 | `sagaflap.js` | the petrol flap and what is behind it |
 | `sagalevers.js`, `carhands.js` | what turns inside and around what; and when: gears, pedals, needles, counters. `carhands.js` runs for all 15 cars, but only this one has the levers |
-| `sagacabin.js` | floor, pillars, belts, pedals. It loads `sagaroof.js` (the inner roof), `sagamirrors.js`, `sagawipers.js`, `sagadash.js` (with `sagadials.js`, the instruments), `sagaconsole.js`, `sagadoors.js`, `sagacranks.js`, `sagabelts.js` (those of the rear bench), `sagaseats.js` and `sagadriver.js` |
+| `sagacabin.js` | floor, pillars, belts, pedals. It loads `sagaroof.js` (the inner roof), `sagamirrors.js`, `sagawipers.js`, `sagadash.js` (with `sagadials.js`, the instruments, and `sagacolumn.js`, the cover behind the wheel with the lock and both levers), `sagaconsole.js`, `sagadoors.js`, `sagacranks.js`, `sagabelts.js` (those of the rear bench), `sagaseats.js` and `sagadriver.js` |
 | `sagalight.js` | how much light gets to each place inside. It knows the seats, the dashboard and the console as boxes: whoever moves one moves its box too |
 | `cabinpaint.js` | the surfaces: webbing, cloth, felt, vinyl, hard plastic, lacquer, raw metal, skin with its face, and what the mirror inside shows. See [car-paint.md](car-paint.md#cloth-felt-and-lacquer) |
 | `shaping.js` | tools for round shapes. They know nothing of the Saga, so the next car can use them |
@@ -251,7 +260,8 @@ What helped most after that:
 - **What makes a thing look like a box** is not that it has few triangles. It is an edge without a radius, a light that is the same everywhere, and a seam that is painted. So: round every edge that a finger could touch, work out the light for each corner, and give
   a seam a groove.
 - **A round edge must not go further in than its smallest corner is round**, or it folds over itself.
-- **A piece that is wound the wrong way** is drawn all the same, but it lies in its own shadow. When something is too dark without a reason, look at that first.
+- **A piece that is wound the wrong way** is drawn all the same, but it lies in its own shadow. When something is too dark without a reason, look at that first. Looking around from the driver's eye and listing every piece that is first seen from its back found the frame of the instruments and four door handles.
+- **How big a thing is, one photo does not say.** The wheel fitted with 38 cm on one of them. Beside things of known size on others it is 40.
 - **What lies on a surface** needs 0.4 to 1 mm of room below it. **What is sunk** needs a real hole in the surface.
 - **Neighbours share the same corners.** If one of them has a point where the other has none, single light dots shine through.
 - **A thin strip of car paint, and a thin shiny bead of rubber, are rows of light dots** from two metres away. The paint becomes `SHADED`, the rubber matt like felt.

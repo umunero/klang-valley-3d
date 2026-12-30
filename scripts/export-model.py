@@ -137,7 +137,7 @@ def pack(groups):
             if len(keep) < 3 or area([places[i] for i in keep]) < 1e-7:
                 continue
             if looks:
-                looks = in_front([at[i][0] for i in keep], {i: looks[i] for i in keep})
+                looks = in_front([at[i][0] for i in keep], {i: tuple(Vector(looks[i]).normalized()) for i in keep})  # where faces were joined, some are too short
             for i in keep:
                 if at[i] not in known:
                     known[at[i]] = len(known)
