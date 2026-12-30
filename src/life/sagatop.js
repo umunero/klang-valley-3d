@@ -78,7 +78,7 @@ export function screens({ ribbon, rows, foot, top, high, low, body, black, glass
   }
 }
 
-const BLACK = { hex: 0x17181a, kind: K.vinyl }, LINE = { hex: 0x7d7a74, kind: K.vinyl }, SEAM = { hex: 0x8d8e8d, kind: K.vinyl }, PAD = { hex: 0x232427, kind: K.vinyl }, ROD = { hex: 0xa8a69f, kind: K.vinyl };
+const BLACK = { hex: 0x17181a, kind: K.vinyl }, LINE = { hex: 0x62605b, kind: K.vinyl }, SEAM = { hex: 0x7b7d80, kind: K.vinyl }, PAD = { hex: 0x232427, kind: K.vinyl }, ROD = { hex: 0x6f6e6b, kind: K.vinyl };
 // Across the rubber: the share of its width, and how high. It is round and stands a little above the paint
 const LIP = [[0, 0], [0.09, 0.0011], [0.3, 0.0016], [0.6, 0.0009], [0.85, -0.0021], [1, -DEEP]];
 
@@ -89,7 +89,7 @@ export function roofOf({ out, rows, skin: { above }, BONE }, ribbon) {
     const own = outline(ribbon, rows, upper, lower), { outer, turns, n, wide } = own, flat = into(own, wide, 0, 0.009);
     loft(twin, BLACK, pairs(outer, turns[1], flat.ring, flat.turns).map(([p, q]) => LIP.map(([t, h]) => add(mix3(p, q, t), n, h))), { closed: false, out: n });
     // Only along the edge of the roof a thin light line lies on it. It ends before the corners
-    moulding(twin, LINE, outer.slice(0, far + 1).map((p, i) => ({ o: p, up: unit(sub(p, flat.ring[i])), out: n })), [[-0.0044, 0.0004], [-0.0038, 0.0022], [-0.0021, 0.0027], [-0.0006, 0.0018], [0, -0.0003]], { ends: [0, 0.002] });
+    moulding(twin, LINE, outer.slice(0, far + 1).map((p, i) => ({ o: p, up: unit(sub(p, flat.ring[i])), out: n })), [[-0.004, 0.0004], [-0.0034, 0.002], [-0.0019, 0.0025], [-0.0005, 0.0016], [0, -0.0003]], { ends: [0, 0.002] });
   }
   // Between the two doors a light seam lies on the edge of the roof, at the end of their gap
   const seam = rows[at(-0.24)].slice(3), half = 0.0026;

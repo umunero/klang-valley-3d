@@ -9,7 +9,7 @@ import { Twin, flat, loft, moulding, panel, pebble, plane, rect, shrink, spline,
 import { screens } from './sagatop.js';
 
 const BLACK = { hex: 0x17181a, kind: K.vinyl }, BRIGHT = { hex: 0x525457, kind: K.vinyl }, WORN = { hex: 0x2a2c2f, kind: K.vinyl }, SKY = { hex: 0x45484c, kind: K.vinyl }; // the strip stands in the sun: its rubber is greyer than that of the windows
-const CHANNEL = { hex: 0x4a4c50, kind: K.vinyl };
+const CHANNEL = { hex: 0x2d2f32, kind: K.vinyl };
 const BOWL = { hex: 0xb9bec2, kind: K.cast }, SLOT = { hex: 0x0c0d0e, kind: K.vinyl };
 
 // ---------- the shape of the sides ----------
