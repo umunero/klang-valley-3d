@@ -155,6 +155,8 @@ The numbers are from 24 starts for each line, on the same stair:
 | How far a shoe goes into a step, at most: walking, running, as fast as he can | 17.8, 25.0 and 33.6 cm | 6.3, 5.6 and 9.3 cm |
 | How far the hips jump in one picture, at most: stair up and down, walking | 6.2 and 5.1 cm | 1.1 and 0.6 cm |
 
+In `main` and online since 29 December 2026, 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)). Measured in the real page, walking, at the ends of the stairs at Ampang Park and Maharajalela: with 143 the hips sank to 45 cm at worst and a shoe slid by up to 16.3 cm, now it is 56 cm and 1.6 cm.
+
 It costs 7 to 10 microseconds a picture in the cloud, before 4 to 8, and makes no new lists or objects. It asks for the ground less often than before, 0.6 to 2.7 times a picture and not 4 times. Tried with 12, 20, 30, 60 and 120
 pictures a second and with an uneven rhythm. `tests/feet.test.js` looks at all this without pictures.
 
@@ -162,6 +164,7 @@ What stays:
 
 - When he turns on a stair, the shoe that stands can move by up to 5 cm in one picture, and a shoe can be deep in a step for a fifth of a second: up to 17 cm walking, and up to 38 cm when he runs down and turns right round. With 143 it was 8 cm, and 52 and 47 cm.
 - For a moment the edge of a shoe can still be in a step: at most 4 cm walking and running on stairs and escalators (more than 3 cm in about 1 of 100 pictures), 6 cm at their ends, and up to 9 cm as fast as he can.
+- At the foot of a real stair he still dips by about 10 cm now and then, in 2 of 42 starts. On the made-up stair of the tests he does not. Why is not known yet.
 - At a walk he goes up and down by 8.6 cm (as a man of 1.77 m). Real people do so by about 7 to 8 cm with such long steps. That is worked out from the length of their legs, not looked up.
 - He goes up a stair as quickly as on level ground, so he takes two steps at a time also when he walks. Slower would look more like a real person, but it would change how one plays: a question for the owner.
 - Nobody has seen it on a real phone yet, and how smooth it is cannot be measured in the cloud.

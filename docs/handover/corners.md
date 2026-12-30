@@ -75,7 +75,8 @@ The price, in 144 tiles within 6 km: 1 % more triangles for the streets of a til
   devices; and that nobody looks into the end of a rail. With the code of before, all of its first ten tests fail. `tests/bridge-doors.test.js` presses at the doors and walks through them.
 - `tests/open-ends.test.js` knows `part` now, and counts a way that only leads to an end no longer as one that goes on there. So 14 more ends of the map were found and closed.
 - One gets around the corners as before. The program did not get through at 317 of 8,440 ways around a corner, before at 351: houses and other ways of the map stand there.
-- All 3,014 tests, the build, and `npm run check:stations` over all 175 stations: nothing new.
+- All 3,014 tests, the build, and `npm run check:stations` over all 175 stations: nothing new. The same once more on 30 December 2026, joined with [147](https://github.com/umunero/klang-valley-3d/pull/147): since then the station
+  check reads the map with the heights of the land.
 - 45 views before and after, by day, by night and as weak devices see them: `node scripts/look-town.mjs scripts/views/corners-town.json --out=check-results/corners.jpg`, with `--hour=23` or `--level=lowest`. And 304 small views
   of the corners close to stations.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
