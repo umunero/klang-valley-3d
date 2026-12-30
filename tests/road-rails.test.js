@@ -31,6 +31,8 @@ const ALSO = {
   'where the rails of two roads end close to each other': [[-2008.3, 2180.4], [-10987.3, 17576.8]],
   'between two roads on a steep slope': [[1626.7, -8020.1]],
   'at a step inside of a junction': [[-1542.8, -8643.3], [-6695.5, 8452]],
+  // Below the first one ends another way. Both came with src/world/stairs.js, and went before anybody saw them
+  'at a landing of the stairs on to a road': [[-1759.2, 2342.8], [-6521.9, 5250.5]],
 };
 const placesOf = (found) => Object.entries(found).flatMap(([kind, list]) => list.map(([x, z]) => ({ x, z, name: `${kind}, ${x}, ${z}` })));
 const PLACES = placesOf(FOUND);
@@ -78,7 +80,7 @@ async function fallsAt(places) {
 }
 
 test('at the 20 places where one fell off a raised road nobody falls any more, neither walking nor running', async () => assert.deepEqual(await fallsAt(PLACES), []));
-test('nor at nine others, where two raised roads meet or lie side by side', async () => assert.deepEqual(await fallsAt(placesOf(ALSO)), []));
+test('nor at eleven others, where two raised roads meet or lie side by side, or where stairs come up', async () => assert.deepEqual(await fallsAt(placesOf(ALSO)), []));
 
 const EVERY = 0.25; // metres from one dot to the next
 // Dots along the middle of a way: [x, z, height above the sea, metres above the ground]. At both ends of a footpath it goes on for 1.5 m: it may stop just at the edge of the road

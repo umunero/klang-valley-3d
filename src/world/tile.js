@@ -7,6 +7,7 @@ import { mendLinks } from '../../shared/links.js';
 import { mend } from '../../shared/stations.js';
 import { closeEnds } from './ends.js';
 import { level } from './levels.js';
+import { reachRoads } from './stairs.js';
 
 // An opening in the ground, as makeTile() notes it for the grass. The files have some over the tracks, from a time when these were see-through places in the picture of
 // the ground. Now the tracks tell where the ground is cut open, see openGround() in src/transit/track.js.
@@ -67,7 +68,7 @@ export function decode(t, tx, tz, terrain) {
   settle(tile); // before mend(): what somebody says there by hand has the last word
   r = reader(t.w);
   while (r.more()) tile.rivers.push({ width: r.next() / 10, pts: r.points(r.next()) });
-  return closeEnds(level(mendLinks(mend(tile))), terrain);
+  return reachRoads(closeEnds(level(mendLinks(mend(tile))), terrain), terrain);
 }
 
 // Is this a sports field that gets white lines? Areas are cut 4 m outside of the tile: not a field then.

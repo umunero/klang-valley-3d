@@ -12,9 +12,9 @@ import { indexShores, indexWalls } from '../src/world/walls.js';
 export const DEEP = 1.35;
 
 // Goes from place to place, [x, z], for so many seconds to each at most. y: the height of the floor at the first one. how: { run: as fast as they can, dt: seconds from one picture
-// to the next, in the city never more than 0.05, up: so many metres above the floor they begin, in the air }. Returns { x, y, z, fall, far }, fall: null or { x, z, deep }, the last place before it and how deep it is, far: how close they
-// came to the last place, in metres.
-export function go(solids, y, places, seconds = 4, { run = false, dt = 1 / 30, up = 0 } = {}) {
+// to the next, in the city never more than 0.05, up: so many metres above the floor they begin, in the air, each(player): is called after every step }. Returns { x, y, z, fall, far },
+// fall: null or { x, z, deep }, the last place before it and how deep it is, far: how close they came to the last place, in metres.
+export function go(solids, y, places, seconds = 4, { run = false, dt = 1 / 30, up = 0, each = null } = {}) {
   const [[x, z], ...rest] = places, [ex, ez] = places.at(-1), p = Object.assign(Object.create(Player.prototype), { step: 0, stride: 0, sit: 0, air: 0, high: 0, held: false });
   p.place(x, solids.floor(x, z, y, 0.55), z, 0);
   let under = p.y, fall = null, far = Infinity;
@@ -26,6 +26,7 @@ export function go(solids, y, places, seconds = 4, { run = false, dt = 1 / 30, u
     if (under - floor > DEEP) fall = { x, z, deep: under - floor };
     under = floor;
     far = Math.min(far, Math.hypot(ex - p.x, ez - p.z));
+    each?.(p);
   };
   for (const [tx, tz] of rest) for (let t = 0; !fall && t < seconds && Math.hypot(tx - p.x, tz - p.z) > 0.15; t += dt) step({ x: 0, y: 1 }, Math.atan2(p.x - tx, p.z - tz));
   for (let t = 0; !fall && t < 1 && !p.ground; t += dt) step({ x: 0, y: 0 }, 0);
