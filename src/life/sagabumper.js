@@ -62,10 +62,12 @@ const LIPS = [
   [[-0.018, -0.03], [-0.018, -0.0165], [-0.0168, -0.0105], [-0.0142, -0.0055], [-0.0095, -0.0018], [-0.0035, 0], [0.002, -0.0012], [0.0065, -0.0045], [0.0098, -0.0088], [0.0112, -0.0092], [0.0122, -0.0068], [0.0137, -0.0056], [0.0152, -0.006], [0.017, -0.0085], [0.0186, -0.013], [0.0201, -0.0195], [0.0211, -0.026], [0.0216, -0.0325]],
 ];
 const lips = ([, , z]) => { const s = soft(0.6, 0.735, Math.abs(z)); return LIPS[0].map(([v, h], i) => [mix(v, LIPS[1][i][0], s), mix(h, LIPS[1][i][1], s)]); };
-// The strip of rubber along the sides and around the rear bumper: two round beads, and a ridge between them. high: how high it is. It stands out so far. foot: how deep its edges go into the wall.
-export const strip = (high, out = 0.0108, foot = -0.006) => [[-0.5, foot], [-0.5, 0.35], [-0.47, 0.68], [-0.4, 0.92], [-0.27, 1], [-0.13, 0.96], [-0.075, 0.7], [-0.045, 0.9], [0.045, 0.9], [0.075, 0.7], [0.13, 0.96], [0.27, 1], [0.4, 0.92], [0.47, 0.68], [0.5, 0.35], [0.5, foot]].map(([v, h], i) => [v * high, h === foot ? foot : h * out]);
+// The strip of rubber along the sides and around the rear bumper: below a wide round bead, then a groove, and above it a narrow bead that looks up at the sky: the light line that one sees on all photos.
+// high: how high it is. It stands out so far. foot: how deep its edges go into the wall.
+const BEADS = [[-0.5, null], [-0.5, 0.35], [-0.47, 0.66], [-0.4, 0.89], [-0.3, 0.98], [-0.2, 1], [-0.1, 0.975], [0, 0.905], [0.07, 0.82], [0.1, 0.745], [0.125, 0.745], [0.155, 0.83], [0.21, 0.84], [0.29, 0.79], [0.37, 0.66], [0.44, 0.48], [0.485, 0.28], [0.5, 0.16], [0.5, null]];
+export const strip = (high, out = 0.0108, foot = -0.006) => BEADS.map(([v, h]) => [v * high, h === null ? foot : h * out]);
 const FOOT = { hex: 0x141517, kind: K.vinyl };
-export const edged = (_, i) => (i < 1 || i > 13 ? FOOT : STRIP); // where it goes into the wall it is dark
+export const edged = (_, i) => (i < 1 || i > BEADS.length - 3 ? FOOT : STRIP); // where it goes into the wall it is dark
 // Around a bumper from one wheel to the other. rows: [x, z, height], where the strip is widest, from the middle of the car to the wheel. form(place): its outline there. joint: so far from the middle two
 // parts of it meet, and a small ring of rubber covers that. ring: so far it stands out, wide: half its width. lean: how its ends slant at the wheels.
 export function around(pen, rows, form, end, joint, { of = null, ring = 0.0015, wide = 0.005, lean = 0.4 } = {}) {

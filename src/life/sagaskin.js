@@ -18,7 +18,9 @@ const SILVER = { hex: 0xaaafb7, kind: K.steel };
 const HOLDER = { hex: 0x606466, kind: K.trim };
 const MATTE = { hex: 0xffffff, kind: K.vinyl, tint: 1 };
 const BADGE = { hex: 0x1a2350, kind: K.dark };
-const cast = (hex) => ({ hex, kind: K.cast }), IRON = cast(0x5d5a57), DARK = cast(0x3c3e41), PIPE = { hex: 0x747372, kind: K.vinyl }, TIN = { hex: 0x3e3f42, kind: K.vinyl }, SHEET = { hex: 0x74767b, kind: K.vinyl }, FLAP = { hex: 0x2f3239, kind: K.vinyl }; // the last four are below the car, where they mirror no sky
+const vinyl = (hex) => ({ hex, kind: K.vinyl }), IRON = vinyl(0x6a6663), DARK = vinyl(0x3e3d3c), PIPE = vinyl(0x8f8a84), TIN = vinyl(0xa09e9b), SHEET = vinyl(0xdcdad8), FLAP = vinyl(0x3d3d3f), BEAM = vinyl(0x7e7c7a), ROOM = vinyl(0x8c8a87); // all that is below the car, where it mirrors no sky
+
+const SHUT = 2; // no light of the sky gets there, see underCar() in movingcar.js
 
 // ---------- what the shape of the body itself does differently ----------
 
@@ -53,6 +55,8 @@ export const SHAPE = { ...DOORS, dressed: { hollow: HOLLOW }, ribbon: upTo(RIBBO
 // ---------- strips of rubber, and the bright edges of the sheet metal ----------
 
 // An edge of the sheet metal that catches the light
+// The one right above the strip on the doors has a sharper corner, and its lower side is dark: it looks at the black strip
+const BROW = [[0, -0.004], [0, 0.0074], [0.0005, 0.0091], [0.0014, 0.0098], [0.0044, 0.0091], [0.0083, 0.0061], [0.0122, 0.0024], [0.014, -0.004]];
 const lip = (high, out) => [[0, -0.004], [0, 0.6], [0.06, 0.88], [0.16, 1], [0.3, 0.95], [0.6, 0.62], [0.88, 0.24], [1, -0.004]].map(([v, h]) => [v * high, h === -0.004 ? h : h * out]);
 
 // The middle of the strips and how high they are, by x: one line from the rear door to the front bumper
@@ -66,7 +70,7 @@ function strips({ out, side, BONE, paint }) {
     out.dim = () => 0;
     moulding(pen, STRIP, places, (i) => strip(at(HIGH, xs[i])), { of: edged, lean });
     out.dim = paint;
-    moulding(pen, PAINT, line(b0, b1, (x) => at(LINE, x) + at(HIGH, x) / 2 + 0.0022), lip(0.0132, 0.0098), { ends: [0.0008, 0.0008] });
+    moulding(pen, PAINT, line(b0, b1, (x) => at(LINE, x) + at(HIGH, x) / 2 + 0.0009), BROW, { ends: [0.0008, 0.0008], of: (_, i) => (i < 3 ? MATT : PAINT), look: (i) => (i === 3 ? [0.26, 1] : null) });
   }
   // The same edge right below the doors, on the sill, and on in front of them
   const low = (x) => at([[-0.716, 0.2895], [-0.163, 0.2815], [0.41, 0.2738], [0.9, 0.2735]], x), sill = new Twin(out, BONE.body);
@@ -245,7 +249,7 @@ function below(out, { BONE }) {
   }
   // The exhaust, on the right side: a round silencer behind the axle, a thin pipe that comes out of the lower half of its end, goes up and has a bend, and a bright end
   const pen = out.part(BONE.body), tip = [-1.9777, 0.3471, 0.439], way = unit([-1, -0.045, 0.004]), drum = unit([-1, 0.158, 0]);
-  out.dim = ([x, y, z], [, up]) => 0.4 + 0.35 * soft(0.27, 0.43, y) + 0.12 * up - 0.12 * soft(0.47, 0.52, z);
+  out.dim = ([x, y, z], [, up]) => SHUT + 0.42 - 0.42 * soft(0.23, 0.33, y) + 0.12 * Math.max(0, up);
   turned(pen, TIN, [-1.15, 0.298, 0.42], drum, [[0, 0.03], [0.012, 0.07], [0.022, 0.085], [0.034, 0.0895], [0.346, 0.0895], [0.352, 0.0925, 1], [0.361, 0.0925, 1], [0.363, 0.0855], [0.357, 0.08], [0.352, 0.05], [0.35, 0.02]], 28, 1);
   bar(pen, PIPE, spline([[-1.49, 0.29, 0.427], [-1.553, 0.2993, 0.4285], [-1.607, 0.3118, 0.43], [-1.662, 0.3258, 0.432], [-1.7475, 0.3515, 0.4345], [-1.797, 0.3605, 0.436], [-1.85, 0.3542, 0.4375], add(tip, way, -0.045)], 2), 0.0182, { n: 14 });
   turned(pen, TIN, [-1.518, 0.294, 0.4277], unit([-1, 0.17, 0.02]), [[0, 0.02], [0.001, 0.031, 1], [0.0085, 0.031, 1], [0.0095, 0.02]], 14, 0); // where it is welded in
@@ -262,13 +266,29 @@ function below(out, { BONE }) {
   // What reaches down out of the engine bay behind the wings has a black cover, or one sees it over the front wheels
   for (const [x0, x1, y0, y1, z0, z1, faces] of [[1.255, 1.5, 0.515, 0.655, 0.419, 0.548, 'xXyZ'], [1.3, 1.46, 0.6, 0.655, 0.548, 0.618, 'xXyZ'], [1.42, 1.52, 0.578, 0.655, -0.475, -0.419, 'xXyz'], [1.52, 1.578, 0.545, 0.62, -0.58, -0.419, 'xXyz'], [1.571, 1.695, 0.43, 0.66, 0.419, 0.614, 'xyZ']]) pen.box(TRIM, x0, x1, y0, y1, z0, z1, faces);
   // Dark things below the car: behind the bumper the round bottom of the tank, the axle of the rear wheels with its arms, the arms of the front wheels, and the pipe that comes down from the engine
-  out.dim = ([, y]) => 0.62 + 0.3 * soft(0.2, 0.38, y);
+  out.dim = ([, y]) => SHUT + 0.35 + 0.35 * soft(0.25, 0.4, y);
   const before = out.dim, pan = (z, k) => [[-1.47, 0.42], [-1.485, 0.365], [-1.525, 0.341], [-1.58, 0.3355], [-1.86, 0.3355], [-1.905, 0.345], [-1.935, 0.372], [-1.945, 0.42]].map(([x, y]) => [mix(-1.71, x, k), mix(0.42, y, k), z]);
-  out.dim = ([, y, z], [, up]) => 0.3 + 0.1 * up - 0.16 * soft(0.12, 0.3, z);
+  out.dim = ([, y, z], [, up]) => SHUT + 0.2 + 0.1 * up - 0.1 * soft(0.12, 0.3, z);
   loft(pen, TIN, [[-0.372, 0.5], [-0.355, 0.8], [-0.325, 0.95], [-0.28, 1], [0.24, 1], [0.285, 0.95], [0.315, 0.8], [0.332, 0.5]].map(([z, k]) => pan(z, k)), { closed: false, out: [0, -1, 0] });
   out.dim = before;
-  bar(pen, DARK, [[-1.14, 0.252, -0.6], [-1.14, 0.252, 0.6]], 0.042, { n: 12 });
-  bar(twin, DARK, spline([[-1.14, 0.252, 0.52], [-0.98, 0.262, 0.515], [-0.8, 0.285, 0.5], [-0.68, 0.3, 0.49]], 2), 0.03, { n: 8 });
+  // The body has a floor of its own there, higher than that of the car in the city: on the photos one sees the whole end of the silencer. foot: the lower edge of the bumper, from the middle around the corner to the wheel
+  const HIGH = 0.452, foot = BACK.bend.map((_, j) => BACK.levels[0][0](j)), line = [...foot.filter(([x]) => x < -1.48), foot.at(-1)], roof = line.map(([x, , z]) => [x + 0.004, HIGH, z - 0.003]);
+  out.dim = () => SHUT + 0.5;
+  loft(twin, ROOM, [line.map(([x, y, z]) => [x + 0.004, y + 0.0015, z - 0.003]), roof], { closed: false, out: [0.6, 0, -0.8] });
+  const half = [...roof, [-1.4, HIGH, 0.7], [-1.385, HIGH, 0.65]];
+  pen.look(ROOM, [...half, ...backwards(half).slice(0, -1).map(([x, y, z]) => [x, y, -z])], [0, -1, 0]);
+  pen.look(ROOM, [[-1.385, -0.65], [-1.385, 0.65], [-1.3, 0.65], [-1.3, -0.65]].map(([x, z]) => [x, HIGH, z]), [0, -1, 0]);
+  twin.look(ROOM, [[-1.3, HIGH, 0.41], [-1.3, HIGH, 0.65], [-1.309, 0.608, 0.65], [-1.309, 0.608, 0.41]], [1, 0, 0]); // or one looks past the wheel into the boot
+  pen.look(ROOM, [[-0.553, 0.305], [0.553, 0.305], [0.553, HIGH], [-0.553, HIGH]].map(([z, y]) => [-1.456, y, z]), [-1, 0, 0]);
+  // Above the axle it goes up below the rear bench
+  loft(pen, ROOM, [[-0.738, 0.254], [-0.752, 0.324], [-0.79, 0.332], [-0.955, 0.334], [-0.982, 0.35], [-1, 0.43], [-1.03, HIGH], [-1.3, HIGH]].map(([x, y]) => [-0.421, 0, 0.421].map((z) => [x, y, z])), { closed: false, out: [0, -1, 0] });
+  // The axle with its arms, two blocks, a stub in the middle, and the pipe that goes past it to the silencer
+  out.dim = before;
+  bar(pen, BEAM, [[-1.14, 0.272, -0.6], [-1.14, 0.272, 0.6]], 0.036, { n: 12 });
+  bar(twin, BEAM, spline([[-1.14, 0.254, 0.468], [-0.98, 0.262, 0.468], [-0.8, 0.285, 0.466], [-0.68, 0.3, 0.464]], 2), 0.034, { n: 8 });
+  twin.box(BEAM, -1.17, -1.11, 0.2235, 0.27, 0.306, 0.367, 'xXyzZ');
+  bar(pen, BEAM, [[-1.14, 0.26, -0.031], [-1.14, 0.205, -0.031], [-1.142, 0.189, -0.031]], 0.0185, { n: 8 });
+  bar(pen, PIPE, spline([[-0.7, 0.29, 0], [-0.82, 0.235, 0.006], [-0.94, 0.2235, 0.05], [-1.03, 0.2205, 0.15], [-1.08, 0.2235, 0.25], [-1.115, 0.251, 0.345], [-1.165, 0.296, 0.415]], 3), 0.02, { n: 10 });
   bar(pen, DARK, [[1.36, 0.222, -0.36], [1.36, 0.222, 0.36]], 0.036, { n: 10 });
   loft(twin, DARK, [[0.3, 0.11], [0.42, 0.07], [0.56, 0.035], [0.625, 0.03]].map(([z, w]) => { const y = mix(0.214, 0.172, (z - 0.3) / 0.325); return [[1.3 - w, y], [1.3 - w * 0.6, y - 0.014], [1.3 + w * 0.6, y - 0.014], [1.3 + w, y], [1.3 + w * 0.6, y + 0.014], [1.3 - w * 0.6, y + 0.014]].map(([x, h]) => [x, h, z]); }));
   bar(pen, IRON, spline([[1.61, 0.36, -0.1], [1.605, 0.29, -0.1], [1.57, 0.225, -0.098], [1.5, 0.195, -0.09], [1.4, 0.186, -0.075]], 3), 0.0245, { n: 12 });
@@ -282,7 +302,7 @@ function housings(out, { side, BONE }) {
   out.dim = null;
   ARCHES.forEach((line, i) => {
     // From the sill over the wheel, and down behind the bumper: its end goes in below, and the sheet with it, or the sun shines through between them
-    const x0 = KNOWN.saga.axles[i], own = [...line.map(([x, y, high]) => [x, y, wingOf(side)([x, y])[2] + high - 0.013]), ...(i ? [[-1.314, 0.6035, 0.764], [-1.37, 0.531], [-1.404, 0.476], [-1.429, 0.43], [-1.476, 0.328]] : TIP).map(([x, y, z = 0.748]) => [x, y, z])];
+    const x0 = KNOWN.saga.axles[i], own = [...line.map(([x, y, high]) => [x, y, wingOf(side)([x, y])[2] + high - 0.013]), ...(i ? [[-1.322, 0.61, 0.768], [-1.39, 0.54, 0.757], [-1.425, 0.482, 0.752], [-1.448, 0.432, 0.742], [-1.4625, 0.365, 0.708]] : TIP).map(([x, y, z = 0.748]) => [x, y, z])];
     const ring = (r) => own.map(([x, y]) => { const far = Math.hypot(x - x0, y - H); return [x0 + ((x - x0) / far) * r, H + ((y - H) / far) * r]; }), round = ring(R), inner = i ? ring(NEAR) : round, deep = i ? 0.583 : 0.424; // over the rear wheel its wall lies within the width of the tyre: the back seat reaches out that far
     loft(twin, RUBBER, own.map((p, k) => [p, [...round[k], Math.min(0.742, p[2] - 0.006)], [...round[k], 0.66], ...(i ? [[...inner[k], 0.652]] : []), [...inner[k], deep]]), { closed: false, out: [0, -1, 0] });
     if (i) for (let k = 1; k < round.length; k++) twin.look(RUBBER, [[x0, H - 0.05, deep], [...inner[k - 1], deep], [...inner[k], deep]], [0, 0, 1]);

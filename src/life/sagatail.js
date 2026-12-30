@@ -62,15 +62,18 @@ const LAST = BOW.length - 1, TURNED = 9, STEP = 11, JOINT = 0.675, { wheel } = K
 // The same line further in: so far at the back of the car, and so far at its side. The corner keeps its form
 const inward = (back, aside) => BOW.map(([x, z]) => [x + back * clamp01((-1.37 - x) / 0.7), z * (1 - aside / 0.77)]);
 // A level of it: [x, z] at each place of BOW, and how high it is in the middle, at the corner and at the wheel
-const level = (line, [y0, y1, y2]) => (j) => { const [x, z] = line[j], y = j < TURNED ? mix(y0, y1, j / TURNED) : mix(y1, y2, clamp01((BOW[j][0] + 2.02) / 0.65)); return j === LAST || x > wheel(y) ? [wheel(y), y, line[LAST][1]] : [x, y, z]; };
+const level = (line, [y0, y1, y2]) => (j) => { const [x, z] = line[j], y = j < TURNED ? mix(y0, y1, j / TURNED) : mix(y1, y2, clamp01((BOW[j][0] + 2.02) / 0.65)); return j === LAST || x > wheel(y) ? [wheel(y2), y2, line[LAST][1]] : [x, y, z]; };
 const lip = (down, back) => (j) => { const [x, z, behind, aside, , tz, y] = BOW[j], h = y - down, b = j > TURNED ? Math.min(back, z - tz - 0.001) : back; return j === LAST ? [wheel(h), h, z - b] : [x + b * behind, h, z - b * aside]; }; // near the wheel there is less room for it
 const FOOT = level(inward(0.0888, 0.02), [0.4842, 0.4815, 0.4244]);
+// The lowest edge ends in a round corner before the wheel
+const PLAIN = level(inward(0.1444, 0.0677), [0.3946, 0.3866, 0.3107]), ROUND = [[-1.4992, 0.3297], [-1.4695, 0.3253], [wheel(0.3525), 0.3525]];
+const lowest = (j) => { const p = PLAIN(j), t = (j - LAST + 3) / 3, by = [(1 - t) ** 2, 2 * t * (1 - t), t * t]; return t < 0 ? p : [...[0, 1].map((k) => ROUND.reduce((n, q, i) => n + q[k] * by[i], 0)), p[2]]; };
 const LEVELS = [
-  level(inward(0.1444, 0.0677), [0.3946, 0.3866, 0.3107]), level(inward(0.1, 0.0305), [0.4805, 0.4775, 0.4205]), FOOT, level(inward(0.0012, 0.0008), [0.5835, 0.5805, 0.5455]),
+  lowest, level(inward(0.1, 0.0305), [0.4805, 0.4775, 0.4205]), FOOT, level(inward(0.0012, 0.0008), [0.5835, 0.5805, 0.5455]),
   lip(0.0405, 0), lip(0.0165, 0), lip(0.0108, 0.0011), lip(0.0061, 0.004), lip(0.0024, 0.0085), lip(0.0003, 0.0145),
 ];
 // The bumper as carshapes.js wants it, see bumpersOf() there. The step right below its fold is black
-export const BACK = { end: -1, wheel, black: FOOT, bend: BOW.map(([x, z, behind, aside, tx, tz, , top]) => [x, z, behind, tx, tz, 0, top, aside, 2]), levels: [...LEVELS, 0.667].map((h) => [h, 0, 0, 2]) };
+export const BACK = { end: -1, wheel, black: FOOT, hollow: true, bend: BOW.map(([x, z, behind, aside, tx, tz, , top]) => [x, z, behind, tx, tz, 0, top, aside, 2]), levels: [...LEVELS, 0.667].map((h) => [h, 0, 0, 2]) };
 // The strip of rubber on it: at which z, or beside the car at which x, its middle is how high, and how high the strip itself is
 const STRIP = [[0, 0.6028, 0.041], [0.449, 0.6027, 0.0405], [0.6405, 0.602, 0.039], [0.7245, 0.5995, 0.0385], [0.7485, 0.5955, 0.0385]], BESIDE = [[-2.0165, 0.5955, 0.0385], [-1.8765, 0.5872, 0.0395], [-1.6868, 0.578, 0.0395], [-1.532, 0.5705, 0.04], [-1.372, 0.5627, 0.0405]];
 const stripAt = (x, z, k) => at((x > -2.0165 ? BESIDE : STRIP).map((p) => [p[0], p[k]]), x > -2.0165 ? x : Math.abs(z));

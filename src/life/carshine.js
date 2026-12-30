@@ -184,7 +184,7 @@ ${fine ? '  high = skin.y;\n' : ''}  float facingUs = clamp(-dot(dir, wn), 0.0, 
   }
 ${fine ? `  // Rubber: what is around it, dull, and a wide soft light of the sun. The narrower a round lip is in the picture, the wider and weaker
   float dull = 18.0 / (1.0 + 36.0 * bend * bend);
-  if (satin > 0.001) glow += satin * (0.045 + 0.38 * edge * (1.0 - 0.8 * thin)) * (carSky(r, 0.45) + whole * pow(hit, dull) * 8.5 * pow(dull / 18.0, 0.8));
+  if (satin > 0.001) glow += satin * (0.045 + 0.38 * edge * (1.0 - 0.8 * thin)) * (carSky(r, 0.45) + whole * pow(hit, dull) * 4.0 * pow(dull / 18.0, 0.8));
 ` : ''}  if (lens > 0.5) {
     vec2 way = ${way};
     vec3 d = vec3(dir.x * way.x + dir.z * way.y, dir.y, dir.z * way.x - dir.x * way.y), n = vec3(wn.x * way.x + wn.z * way.y, wn.y, wn.z * way.x - wn.x * way.y);

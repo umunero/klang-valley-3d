@@ -1669,13 +1669,14 @@ function panelsOf(parts) {
 //   lip: near by the lowest strip is black. It looks down, and as paint its edge caught the sky: a row of light dots.
 //   groove: near by a dark line runs along this level, as along the gap of a door. The strip of paint right below it looks down: it has no shine, or it is a row of light dots.
 //   black: the strip right below this level is black.
+//   hollow: near by nothing closes it from below and towards the wheels, nor the body between them: the car has a floor of its own there.
 function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arches, joints, body }) {
   const dark = (pts, out) => {
     const real = pts.filter((p, k) => spot(p) !== spot(pts[(k + 1) % pts.length]));
     if (real.length > 2) pen.look(TRIM, real, out);
   };
   const across = (line, out) => line.slice(1).forEach((p, k) => dark([line[k], p, mirror(p), mirror(line[k])], out([line[k][0], line[k][1], 0])));
-  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, zip, ledge, fade, crease, lip, groove, black, bend, levels }, i) => {
+  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, zip, ledge, fade, crease, lip, groove, black, hollow, bend, levels }, i) => {
     const step = fade ? (p) => (Math.abs(p[2]) < ledge - 0.02 ? 'ledge' : Math.abs(p[2]) < ledge + 0.02 ? 'end' : '') : 'ledge', next = fade && kept(bend)[1 + kept(bend).findIndex((p) => p[1] === ledge)]?.[1];
     const seam = joined && [...rows.at(i ? -1 : 0), ...joints[i], arches[i].at(-1)];
     const edge = bend.map(([x, z]) => [x, z]).sort((p, q) => p[0] - q[0]), points = kept(bend), all = kept(levels);
@@ -1749,14 +1750,14 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
     const tip = rise.slice(0, -1).map((r) => r.at(-1)), wing = lod < 2 ? arches[i].at(-1) : i ? rim.at(-1) : rim[0];
     body.side(PAINT, [wing, rise.at(-1).at(-1), tip.at(-1)]);
     if (lod === 2) return tip;
-    across(rise[0], () => [0, -1, 0]);
+    if (!hollow) across(rise[0], () => [0, -1, 0]);
     const line = [...arches[i], ...backwards(tip)], axle = [spec.axles[i], spec.r, 0];
     const inside = i && spec.bed ? spec.bed.boxes + 0.01 : 0.42;
     // Under a bed they end at the boxes over the wheels.
     if (i && spec.bed) for (const s of [-1, 1]) line.slice(1).forEach((p, k) => dark([line[k], p, [p[0], p[1], inside], [line[k][0], line[k][1], inside]].map(([x, y, z]) => [x, y, s * z]), sub(axle, [line[k][0], line[k][1], 0])));
-    else across(line, (p) => sub(axle, p));
+    else across(hollow ? arches[i] : line, (p) => sub(axle, p));
     for (const s of [-1, 1]) dark(line.map(([x, y]) => [x, y, s * inside]), [0, 0, s]);
-    dark([line[0], line.at(-1), mirror(line.at(-1)), mirror(line[0])].map(([x, y, z]) => [x, y, Math.sign(z) * 0.42]), [0, -1, 0]);
+    if (!hollow) dark([line[0], line.at(-1), mirror(line.at(-1)), mirror(line[0])].map(([x, y, z]) => [x, y, Math.sign(z) * 0.42]), [0, -1, 0]);
     return tip;
   });
   if (lod < 2) {

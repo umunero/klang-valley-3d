@@ -21,13 +21,14 @@ export const CARS = {
     like: ['The restored car that it follows', 'https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/'],
     guess: [
       ['The boot: its floor, the lower part of its walls and the board behind the seats', 'boot'], ['The black felt in the boot and the mats in its lid: on the photos they are there, but maybe the workshop put them in', 'boot'],
-      ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The roof lining is light grey. On the photos it is black, that is new', 'inside'],
+      ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The cranks of the rear windows: how long they are, their knobs, and which way they turn', 'cabin'], ['The small fields and ribs in the head lamps', 'lamps'],
       ['The driver is made up: nobody of the photos', 'cabin'], ['The brakes behind the wheels, and what hangs below the car', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
     ],
     meant: [
       'This is the car of 1990. The Saga that drives in the city is the one of 1985, and it stays simple.',
-      'Left out, because the workshop added it: belts on the rear bench, mats with letters, a radio in the glove box, the black roof lining.',
-      'The mirrors on the doors are not those of the photos: these come from another car.',
+      'The black roof lining, the belts on the rear bench and the painted mirrors are not from the factory: the workshop put them in. They are here because one can compare them with the photos.',
+      'Left out: all names and signs, also on the mats and on the steering wheel, the radio in the glove box, and the third brake lamp.',
+      'The front windows are electric, their switches are between the seats. The rear ones have a crank.',
       'It stands 4 cm lower than the books say, with its nose a little down: so it stands on the photos.',
       'Only this Saga is built, not the hatchback and not the Iswara.',
     ],
