@@ -10,7 +10,9 @@ import { bar, panel, pebble, plane, spline, strap, turned } from './shaping.js';
 
 export const WEBBING = strapOf(0x7a6c6a); // the front ones are of the same webbing
 const SHELL = hardOf(0x131314), RED = hardOf(0x5e1516), STEEL = { hex: 0x8d9092, kind: K.cast };
-const HANG = { at: [-1.13, 1.118, 0.61], out: [0.04, -0.48, -0.88], down: [0.81, -0.5, 0.32], loop: [-1.1133, 1.1009, 0.6032], next: [-1.053, 1.015, 0.542], face: [0, 0.611, -0.791] }; // where the two outer ones hang at the pillars behind the doors: the plate, the loop below it, the way of the webbing, and to where its broad side looks there
+// Where the two outer ones hang at the pillars behind the doors: a plate on the lining, and to where it looks. up: its long way. to: where the webbing goes from there, face: to where its broad side looks at the plate
+const HANG = { at: [-1.135, 1.137, 0.5854], out: [0.218, -0.614, -0.758], up: [-0.74, 0.4, -0.54], to: [-1, 0.982, 0.513], face: [0, 0.47, -0.883] };
+const PLATE = plane(HANG.at, cross(HANG.up, HANG.out), HANG.up), LOOP = PLATE(0, -0.02, 0.015); // the loop below it holds the webbing
 const BACK = unit([0.9, 0.42, 0]), FLANK = unit([0.6, 0.25, 0.76]); // to where the back of the bench looks, and its cushion beside the left door
 
 const left = ([x, y, z]) => [x, y, -z];
@@ -38,7 +40,7 @@ export function rearBelts(pen) {
   let on = buckle(pen, [-0.853, 0.521, 0.262], [0.02, -0.3, -0.95], BACK);
   frame(pen, on);
   pen.dim = around([-0.92, 0.8, 0.4], 0.05);
-  lay(pen, [HANG.loop, [-1.011, 0.982, 0.513], [-0.985, 0.925, 0.473], [-0.93, 0.786, 0.401], [-0.9, 0.69, 0.355], [-0.881, 0.62, 0.324], [-0.864, 0.565, 0.297], on(-0.004, 0, -0.001)], BACK, HANG.face, 16);
+  lay(pen, [LOOP, [-1.011, 0.982, 0.513], [-0.985, 0.925, 0.473], [-0.93, 0.786, 0.401], [-0.9, 0.69, 0.355], [-0.881, 0.62, 0.324], [-0.864, 0.565, 0.297], on(-0.004, 0, -0.001)], BACK, HANG.face, 16);
   pen.dim = around([-0.84, 0.51, 0.36], 0.04);
   lay(pen, [on(-0.004, -0.003, -0.0036), [-0.852, 0.512, 0.33], [-0.854, 0.495, 0.385], [-0.872, 0.468, 0.442]], BACK);
   lay(pen, [on(0.06, 0, -0.002), [-0.854, 0.49, 0.165], [-0.874, 0.468, 0.118]], BACK);
@@ -47,7 +49,7 @@ export function rearBelts(pen) {
   on = buckle(pen, [-0.824, 0.536, -0.494], [-0.24, -0.64, 0.73], FLANK);
   frame(pen, on);
   pen.dim = around([-0.9, 0.8, -0.48], 0.05);
-  lay(pen, [left(HANG.loop), [-0.985, 0.98, -0.513], [-0.915, 0.797, -0.503], [-0.86, 0.664, -0.499], [-0.836, 0.572, -0.499], on(-0.004, 0, -0.001)], FLANK, left(HANG.face), 8);
+  lay(pen, [left(LOOP), [-0.985, 0.98, -0.513], [-0.915, 0.797, -0.503], [-0.86, 0.664, -0.499], [-0.836, 0.572, -0.499], on(-0.004, 0, -0.001)], FLANK, left(HANG.face), 8);
   lay(pen, [on(0.06, 0, -0.002), [-0.857, 0.488, -0.425], [-0.874, 0.468, -0.365]], BACK);
 
   // In the middle: only over the lap, with a slide for its length before the buckle
@@ -60,9 +62,9 @@ export function rearBelts(pen) {
 
 // A plate with its bolt, and the loop that holds the webbing. twin: builds on both sides
 export function hangers(twin, out) {
-  const { at, out: o, down, loop, next, face } = HANG, way = unit(sub(next, loop)), eye = plane(loop, unit(cross(face, way)), way), on = plane(at, cross(down.map((v) => -v), o), down.map((v) => -v));
+  const way = unit(sub(HANG.to, LOOP)), eye = plane(LOOP, unit(cross(HANG.face, way)), way), on = PLATE;
   out.dim = around([-1.1, 1.1, 0.55], 0.03);
-  pebble(twin, SHELL, on, panel(-0.027, 0.027, -0.018, 0.034, 0.012, { n: 3 }), [[0.001, -0.005], [0, -0.001], [0, 0.0045], [0.0016, 0.0068], [0.005, 0.0078]], { back: true });
+  pebble(twin, SHELL, on, panel(-0.026, 0.026, -0.018, 0.028, 0.014, { n: 3 }), [[0.001, -0.005], [0, -0.001], [0, 0.0045], [0.0016, 0.0068], [0.005, 0.0078]], { back: true });
   turned(twin, STEEL, on(0, 0.014, 0.0076), on.out, [[0, 0.0125], [0.0022, 0.012], [0.0034, 0.0088, 1], [0.0062, 0.0082], [0.0068, 0.006]], 12);
   bar(twin, SHELL, panel(-0.0285, 0.0285, -0.012, 0.007, 0.004, { n: 2 }).map(([u, v]) => eye(u, v, 0)), 0.0036, { closed: true, n: 6 });
 }

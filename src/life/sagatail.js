@@ -4,6 +4,7 @@
 import { CHROME, DEEP, K, KNOWN, MATT, PAINT, PLATE, SHADED, add, at, backwards, clamp01, cross, dot, mix, mix3, sub, unit } from './carshapes.js';
 import { around, edged, strip } from './sagabumper.js';
 import { AHEAD, Pair, RIGHT, Twin, UP, bar, flat, loft, plane, rect, turned } from './shaping.js';
+import { PILLAR_FOOT, ROOF } from './sagatop.js';
 
 const RED = { hex: 0xf4061e, kind: K.tail }, CLEAR = { hex: 0xf2f4f5, kind: K.clear }, AMBER = { hex: 0xff7a04, kind: K.right, twin: { hex: 0xff7a04, kind: K.left } };
 const FIELD = { ...PLATE, hex: 0x3a3f46 }, MATTE = { hex: 0xffffff, kind: K.vinyl, tint: 1 }; // paint without its shine, where little light gets to
@@ -19,7 +20,7 @@ const LID = [
 // Below it only the edge of the wing belongs to the body, down along the lamp. All else is drawn here
 const EDGE = [crease(-1.905, 0.778), [-1.9042, 0.8275], crease(-1.8929, 0.718), [-1.877, 0.71], crease(-1.8744, 0.638), [-1.868, 0.672]];
 const FOLD = -1.7, SHUT = LID.at(-1)[0];
-export const RIBBON = [...KNOWN.saga.ribbon.filter((r) => r[0] >= FOLD), ...LID.map(([x0, y0, x1, y1, xs, ys]) => [x0, y0, x1, y1, 0.622, 0.9, xs, ys, 0]), ...EDGE.map(([x, y], i) => [SHUT - 0.001 * (i + 1), y, SHUT, y, 0.655, 0.97, x, y, 0])];
+export const RIBBON = [...KNOWN.saga.ribbon.filter((r) => r[0] > ROOF[0][0]).map((r) => (r[3] === 0.6 ? [...r.slice(0, 3), 0.5895, ...r.slice(4)] : r)), ...ROOF, ...[PILLAR_FOOT, ...KNOWN.saga.ribbon.filter((r) => r[0] < -1 && r[0] >= FOLD)].sort((a, b) => b[0] - a[0]), ...LID.map(([x0, y0, x1, y1, xs, ys]) => [x0, y0, x1, y1, 0.622, 0.9, xs, ys, 0]), ...EDGE.map(([x, y], i) => [SHUT - 0.001 * (i + 1), y, SHUT, y, 0.655, 0.97, x, y, 0])];
 export const OPENS = { ...KNOWN.saga.opens, lid: [KNOWN.saga.opens.lid[0], [SHUT]] };
 // The lower edge of the wing, from its corner behind the bumper to the arch of the wheel
 export const REST = [-1.305, 0.6015], HEM = [[-1.865, 0.6568], [-1.8585, 0.6385], [-1.849, 0.628], [-1.8354, 0.6247], [-1.7654, 0.6192], [-1.61, 0.6131], [-1.39, 0.6047]];
@@ -133,58 +134,80 @@ function lamps({ out, LOOSE }) {
   out.dim = before;
 }
 
-// What one sees through this glass, in the middle of LAMP_TOP in sagalamps.js. at_: how far a dot is from the inner end along the glass, and from the lower edge. Behind the glass are three chambers, and in each of them a bulb:
-// that is a real place, so one sees it elsewhere from another side.
+// What one sees through this glass, in the middle of LAMP_TOP in sagalamps.js. at_: how far a dot is from the inner end along the glass, and from the lower edge. All places in it are measured in three photos that were laid flat.
+// The glass has small ribs inside, 4.6 mm wide, and each of them is a lens with its own small picture of what lies behind it: so nothing there is soft, and a border comes in pieces. Behind the glass are three chambers with their walls, that is a real depth.
 const say = (v) => v.toFixed(4);
 export const TAIL_TOP = /* glsl */ `
+uniform float uBack; // 1 while the car goes backwards
 vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
-  const float WHITE = ${say(FAR[WHITE])}, REDS = ${say(FAR[REDS])}, LONG = ${say(LONG)}, HIGH = ${say(HIGH)};
-  float side = sign(p.z), kind = step(WHITE, at_.x) + step(REDS, at_.x), from = kind < 0.5 ? 0.0 : kind < 1.5 ? WHITE : REDS, to = kind < 0.5 ? WHITE : kind < 1.5 ? REDS : LONG, dots = fwidth(at_.y);
-  coat = 0.25; // it is ribbed inside, so it mirrors less than a window
+  const float WHITE = ${say(FAR[WHITE])}, REDS = ${say(FAR[REDS])}, LONG = ${say(LONG)}, HIGH = ${say(HIGH)}, RIB = 0.0046, RIM = 0.0105;
+  bool white = at_.x < WHITE, amber = at_.x > REDS;
+  float side = sign(p.z), dots = fwidth(at_.y), thin_ = max(dots * 0.6, 0.0003);
   vec3 along_ = vec3(n.z, 0.0, -n.x) * side / max(length(n.xz), 0.1);
   vec4 far_ = vec4(at_, LONG - at_.x, HIGH - at_.y);
   float edge_ = min(min(far_.x, far_.y), min(far_.z, far_.w));
   vec3 out_ = edge_ == far_.y ? vec3(0.0, -1.0, 0.0) : edge_ == far_.w ? vec3(0.0, 1.0, 0.0) : edge_ == far_.x ? -along_ : along_;
-  // Light of all colours comes together in it: the blue of the sky is hardly seen
-  vec3 day = lampLight(normalize(n + vec3(0.0, 0.35, 0.0)), c, s) + uSunPower * sunLeft * 0.2 * max(dot(vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c), toSun), 0.0);
-  day = mix(vec3(dot(day, vec3(0.3, 0.5, 0.2))), day, 0.3) * 1.45;
-  // The rim is round: above it looks at the sky, below at the road
-  vec3 bead = normalize(n + out_ * (0.9 - edge_ / 0.0062)), seen = lampLight(reflect(d, bead), c, s);
-  vec3 rim = pow(tone, vec3(1.0, 1.25, 1.1)) * day * clamp(0.6 + bead.y * 0.6, 0.2, 1.1) * (out_.y < -0.5 ? 0.72 : 1.0) + seen * (0.012 + 0.05 * max(bead.y, 0.0));
-  // The chamber. Fine ribs in the glass, five millimetres wide: level ones, and towards the outer end upright ones. Behind them a shallow bowl
-  vec2 e = vec2((at_.x - from) / (to - from), (at_.y - 0.0132) / (HIGH - 0.0264)), rib = (fract(at_ / 0.0048) * 2.0 - 1.0) * (1.0 - smoothstep(0.35, 1.0, fwidth(at_ / 0.0048)));
-  float turn_ = smoothstep(0.35, 0.75, e.x);
-  rib *= vec2(turn_, 1.0 - 0.8 * turn_);
-  vec3 way = reflect(d, normalize(n + along_ * (rib.x * 0.3 + (0.5 - e.x) * 0.5) + vec3(0.0, rib.y * 0.3 + (0.5 - e.y) * 0.6, 0.0)));
-  float shine = dot(lampLight(way, c, s), vec3(0.3, 0.5, 0.2)) / max(dot(day, vec3(0.3, 0.5, 0.2)), 0.001), lines = 1.0 + 0.13 * (rib.x + rib.y);
-  vec3 light = day * mix(0.72, 1.25, clamp(shine, 0.0, 1.0)) * lines;
-  vec3 bulb = kind < 1.5 ? vec3(-2.03, 0.747, 0.519) : vec3(-1.957, 0.744, 0.668), to_ = vec3(bulb.xy, bulb.z * side) - p, up_ = to_ + vec3(0.0, 0.069, 0.0);
-  float a = dot(to_, d), b = dot(up_, d), near_ = dot(to_, to_) - a * a, over = dot(up_, up_) - b * b, spot = exp(-near_ / 0.00014), halo = exp(-near_ / 0.0011), high = exp(-over / 0.0004);
-  vec3 field;
-  if (kind < 0.5) {
-    // White, and nearer to the red the wide dark hole of the bulb behind a fine grid, darkest above its middle
-    vec2 q = (at_ - vec2(WHITE * 0.6, HIGH * 0.56)) / vec2(0.0245, 0.038);
-    float hole = exp(-pow(dot(q, q), 2.2)) * (0.92 + 0.08 * clamp(q.y - q.x * 0.5, -1.0, 1.0));
-    field = tone * light * mix(1.0, 0.07 + 0.11 * (rib.x + rib.y + 1.0), hole);
-    spot = halo = high = 0.0;
-  } else if (kind < 1.5) {
-    // Below the middle it is brighter, above that divided in two, and darker towards the amber
-    float low = smoothstep(0.52, 0.42, e.y), top = smoothstep(0.8, 0.92, e.y), half_ = smoothstep(max(0.0009, dots * 0.7), 0.0, abs(at_.x - mix(from, to, 0.5)));
-    field = tone * light * (0.72 + 0.3 * low + 0.3 * top * smoothstep(0.95, 0.6, e.x) + 0.35 * halo) * (1.0 - 0.4 * half_ * (1.0 - low)) * (1.0 - 0.36 * smoothstep(0.68, 0.9, e.x));
-    // The sky lies on its upper half as a thin veil: there the red is a little cooler
-    field += vec3(1.0, 0.2, 0.1) * day * 0.45 * spot + dot(day, vec3(0.33)) * vec3(0.012, 0.012, 0.034) * smoothstep(0.25, 0.75, e.y);
+  // The light that falls on it, as on a wall. Light of all colours comes together in it: the blue of the sky is hardly seen
+  float sunny = max(dot(vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c), toSun), 0.0) * sunLeft;
+  vec3 day = lampDay(n, sunny);
+  day = mix(vec3(dot(day, vec3(0.3, 0.5, 0.2))), day, 0.4);
+  coat = 0.7;
+  // The rim is solid and dark, and round: above it looks at the sky, below at the road
+  vec3 bead = normalize(n + out_ * (0.9 - edge_ / 0.0062)), rim = tone * day * (white ? 0.24 : 0.15) + (white ? 0.12 : 0.055) * lampLight(reflect(d, bead), c, s);
+  // Where a line of sight goes on behind the glass, and the rib that it goes through
+  vec2 go = vec2(dot(d, along_), d.y) / max(-dot(d, n), 0.3), cell = at_ / RIB, seen = 1.0 - smoothstep(vec2(0.4), vec2(1.0), fwidth(cell)), k = (fract(cell) * 2.0 - 1.0) * seen;
+  vec2 mid_ = at_ + k * 0.0055;
+  float from = white ? RIM : amber ? REDS : WHITE, to = white ? WHITE : amber ? LONG - RIM : REDS, deep = white ? 0.0135 : 0.02;
+  vec2 o = mid_ + go * deep;
+  float room = min(min(o.x - from, to - o.x), min(o.y, HIGH - o.y) - RIM), inside_ = smoothstep(-0.001 - thin_, 0.001 + thin_, room);
+  // The ribs: level ones all over, upright ones that cross them stand out in the white part and at the corner of the car
+  float cross_ = white ? 1.0 : 0.35 + 0.65 * smoothstep(0.342, 0.35, at_.x) * smoothstep(0.392, 0.384, at_.x), lines = (1.0 + 0.2 * k.y - 0.36 * smoothstep(0.6, 1.0, abs(k.y)) * seen.y) * (1.0 + cross_ * (0.12 * k.x - 0.24 * smoothstep(0.6, 1.0, abs(k.x)) * seen.x));
+  lines *= 1.0 + 0.1 * (seen.y + cross_ * seen.x);
+  float spot = 0.0, halo = 0.0, all_ = 1.0;
+  vec3 field = tone * day, fire = burn;
+  if (white) {
+    // A silver wall with a wide round hole for the bulb, cut off by the red part. In the hole it is dark, but for the glass of the bulb
+    vec2 q = o - vec2(0.061, 0.07), b = mid_ + go * 0.03 - vec2(0.053, 0.07);
+    float hole = smoothstep(0.038 + thin_, 0.037 - thin_, length(q)), bulb = length(b * vec2(1.0, 0.8));
+    field *= vec3(0.35, 0.37, 0.41) * mix(1.0, 0.2 + 0.24 * smoothstep(0.009, 0.007, bulb) - 0.1 * smoothstep(0.0025, 0.0015, abs(bulb - 0.0115)), hole);
+    field *= 1.0 - 0.6 * smoothstep(0.0024 + thin_, 0.0016, min(length(o - vec2(0.02, 0.0195)), length(o - vec2(0.02, 0.1075)))); // two small screws
+    fire = vec3(0.7, 0.66, 0.58) * uBack;
+    halo = exp(-dot(q, q) / 0.0016);
+    spot = exp(-dot(b, b) / 0.00008);
+  } else if (!amber) {
+    // Below, towards the middle of the car, lies a reflector: prisms in rows that lean, darker than the rest, and its bulb does not shine through it
+    float box = min(min(at_.x - 0.0785, 0.1838 - at_.x), 0.0455 - at_.y), back_ = smoothstep(-thin_, thin_, box), row = (at_.y - (at_.x - 0.0785) * 0.17) / 0.0088, far = 1.0 - smoothstep(0.2, 0.6, fwidth(row));
+    float prism = abs(fract(at_.x / 0.0052 + 0.5 * floor(row)) - 0.5) * 2.0;
+    lines = mix(lines, 0.74 * (1.0 + (0.42 * (fract(row) - 0.5) + 0.24 * (prism - 0.5)) * far), back_);
+    lines *= 1.0 + 0.3 * smoothstep(thin_ + 0.0009, thin_, abs(box)) * step(0.0445, at_.y);
+    // An upright edge in the middle, dark and beside it light
+    float half_ = at_.x - 0.1858;
+    lines *= 1.0 - 0.45 * smoothstep(0.0008 + thin_, 0.0008 - thin_, abs(half_)) + 0.25 * smoothstep(0.0008 + thin_, 0.0008 - thin_, abs(half_ - 0.0019));
+    field = (tone + vec3(0.0, 0.0, 0.03)) * day * 0.27;
+    vec2 q = o - vec2(0.2, 0.074);
+    halo = exp(-dot(q, q) / 0.0028);
+    spot = exp(-dot(q, q) / 0.00012);
+    all_ = 1.0 - 0.85 * back_;
+    fire = vec3(1.0, 0.045, 0.02) * (vCar.z * 0.42 + vCar.x * 1.7); // by day as well one has to see that the lights are on
   } else {
-    float dim_ = exp(-pow((e.y - 0.62) / 0.13, 2.0)) * smoothstep(0.62, 0.3, e.x);
-    field = tone * light * (1.12 - 0.3 * dim_) + vec3(1.0, 0.45, 0.0) * day * (0.5 * halo + 0.45 * high) + vec3(1.0, 0.85, 0.3) * day * 0.75 * spot * lines;
+    // Deep in it a bulb, and above that its dark holder
+    vec3 to_ = vec3(-1.957, 0.768, 0.668 * side) - p - along_ * (mid_.x - at_.x) - vec3(0.0, mid_.y - at_.y, 0.0);
+    to_ -= d * dot(to_, d);
+    vec2 q = vec2(dot(to_, along_), to_.y), h = abs(q + vec2(0.0, 0.019)) - vec2(0.014, 0.01);
+    field *= 0.54 * (1.0 - 0.28 * smoothstep(0.002, -0.002, max(h.x, h.y)));
+    fire = burn * vec3(0.62, 0.42, 0.4);
+    halo = exp(-dot(q, q) / 0.0026);
+    spot = exp(-dot(q, q) / 0.00016);
   }
-  // Between the colours: a bright line, and before the amber two short dark ones
-  float seam = max(0.0016, dots * 0.7), join = abs(at_.x - (abs(at_.x - WHITE) < abs(at_.x - REDS) ? WHITE : REDS)), dash = smoothstep(0.0095, 0.007, min(abs(at_.y - 0.0414), abs(at_.y - 0.0937)));
-  field = mix(field, max(field, tone * day * 1.25), smoothstep(seam * 1.8, seam, join));
-  field *= 1.0 - 0.75 * dash * smoothstep(seam * 1.1, seam * 0.4, join) * (at_.x > (WHITE + REDS) * 0.5 ? 1.0 : 0.3);
-  field += burn * (0.3 + 0.55 * halo + 1.5 * spot + 0.35 * high) * lines;
+  field *= mix(0.55, 1.0, inside_) * lines;
+  // Between the colours a line that catches the light, and beside it, deeper, two dark posts that hold the glass
+  float seam = min(abs(at_.x - WHITE), abs(at_.x - REDS)), post = at_.x + go.x * 0.015;
+  field *= 1.0 + (white ? 0.0 : 0.45) * smoothstep(0.001 + thin_ * 2.0, 0.0006, seam);
+  field *= 1.0 - 0.75 * smoothstep(0.0021 + thin_, 0.0021 - thin_, min(abs(post - WHITE - 0.0024), abs(post - REDS + 0.0045))) * smoothstep(0.0062 + thin_, 0.0062 - thin_, min(abs(at_.y - 0.042), abs(at_.y - 0.091)));
+  field += fire * (0.6 + 0.7 * halo + 1.6 * spot) * all_ * lines * mix(0.6, 1.0, inside_);
   // The groove between the rim and the field
-  float wide = max(0.0006, dots * 0.5), groove = smoothstep(0.0093 - wide, 0.0093 + wide, edge_) * smoothstep(0.0128 + wide, 0.0128 - wide, edge_);
-  return mix(rim + burn * 0.12, field, smoothstep(0.0105, 0.0115, edge_)) * (1.0 - 0.72 * groove);
+  float groove = smoothstep(thin_, -thin_, abs(edge_ - 0.0102) - (white ? 0.0019 : 0.0014));
+  return mix(rim + fire * 0.12, field, smoothstep(0.0104 - thin_, 0.0104 + thin_, edge_)) * (1.0 - 0.86 * groove);
 }
 `;
 
