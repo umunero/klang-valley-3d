@@ -4,10 +4,12 @@
 // Its doors are pressed in one piece with the frame of their window. That frame covers the pillar of the windscreen and the edge of the roof: the gap around a door runs along the rubber of the windscreen
 // and below the roof, not beside the window.
 
-import { CHROME, K, KNOWN, SHADED, add, at, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
+import { CHROME, K, KNOWN, PAINT, SHADED, add, at, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
 import { Twin, flat, loft, moulding, panel, pebble, plane, rect, shrink, spline, turned } from './shaping.js';
+import { screens } from './sagatop.js';
 
 const BLACK = { hex: 0x17181a, kind: K.vinyl }, BRIGHT = { hex: 0x525457, kind: K.vinyl }, WORN = { hex: 0x2a2c2f, kind: K.vinyl }, SKY = { hex: 0x45484c, kind: K.vinyl }; // the strip stands in the sun: its rubber is greyer than that of the windows
+const CHANNEL = { hex: 0x2d2f32, kind: K.vinyl };
 const BOWL = { hex: 0xb9bec2, kind: K.cast }, SLOT = { hex: 0x0c0d0e, kind: K.vinyl };
 
 // ---------- the shape of the sides ----------
@@ -79,7 +81,7 @@ const HOLES = [FRONT, REAR].map((frame) => more(hole(frame)));
 const BELT = [[-1.14, 0.8973, 0.9246], [-1.0735, 0.8953, 0.9226], [-0.9574, 0.8935, 0.9169], [-0.7639, 0.8885, 0.9112], [-0.609, 0.883, 0.9061], [-0.4543, 0.8779, 0.9009], [-0.2995, 0.8724, 0.895], [-0.2028, 0.868, 0.8929], [-0.0869, 0.8673, 0.8903], [0.0871, 0.8616, 0.8851], [0.2418, 0.8549, 0.8795], [0.3965, 0.8494, 0.874], [0.5511, 0.8438, 0.868], [0.66, 0.8391, 0.8662]];
 const [LOW, HIGH] = [1, 2].map((k) => (x) => at(BELT.map((r) => [r[0], r[k]]), x));
 // The gap behind the rear door, from the belt up to the roof, and the crease that runs beside it
-const BEHIND = [[-1.1465, 0.898], [-1.1536, 0.9195], [-1.161, 0.947], [-1.1613, 0.9615], [-1.1548, 0.976], [-1.1385, 0.997], ...[0.17, 0.33, 0.5, 0.67, 0.83].map((t) => [mix(-1.1385, -0.8155, t), mix(0.997, 1.297, t)])]; // and on, straight, to where the row -0.9 of the ribbon ends. The real one bulges 3 mm there: each bend in it would be a small step in the drawn line
+const BEHIND = [[-1.1465, 0.898], [-1.1536, 0.9195], [-1.161, 0.947], [-1.1613, 0.9615], [-1.1548, 0.976], [-1.1385, 0.997], ...[0.17, 0.33, 0.5, 0.67, 0.83].map((t) => [mix(-1.1385, -0.8155, t), mix(0.997, 1.297, t)])]; // and on, straight, to where the row -0.81 of the ribbon ends, and over the edge of the roof. The real one bulges 3 mm there: each bend in it would be a small step in the drawn line
 // The same gap from the belt down: straight to the fold, there it turns round to the front, and after 13 cm down again beside the wheel
 const AFTER = [...spline([[-1.1318, 0.8395], [-1.1017, 0.7629], [-1.0859, 0.7246], [-1.0525, 0.6479], [-1.0462, 0.633], [-1.0402, 0.6268], [-1.03, 0.6239], [-0.9903, 0.6218], [-0.913, 0.6198], [-0.8937, 0.6174], [-0.8742, 0.6099], [-0.8548, 0.6005], [-0.8354, 0.5873], [-0.8159, 0.5682], [-0.7964, 0.5452], [-0.7768, 0.5125], [-0.7572, 0.4662], [-0.7396, 0.4175], [-0.7179, 0.336]], 1), [-0.703, 0.309]];
 const CREASE = [[-1.1364, 0.9185], [-1.144, 0.936], [-1.1475, 0.9546], [-1.1465, 0.9635], [-1.1384, 0.9745], [-1.1186, 0.9935], [-1.0411, 1.0694], [-0.9284, 1.1758], [-0.815, 1.2763], [-0.7885, 1.299], [-0.7771, 1.3085], [-0.7617, 1.3143], [-0.735, 1.3158], [-0.712, 1.3195]];
@@ -87,15 +89,24 @@ const CREASE = [[-1.1364, 0.9185], [-1.144, 0.936], [-1.1475, 0.9546], [-1.1465,
 // What the net of the body gets from here in place of the numbers of the city's car, see sagaskin.js
 //   eaves: the upper edges of both doors, from the front corner to the gap between them, and on to the corner behind. In front of the rear window and behind the windscreen it is the outer edge of the roof, column 3 of the ribbon.
 const ROOF = 3, SIDE = 6;
-// Where the gaps turn down from the roof to the side the rows of the ribbon end elsewhere: [x, y] on the side, then of the edge of the roof, and the corner [x, y, z] between both
-const TURNS = new Map([[0.9, [[0.8165, 0.9035]]], [-0.24, [[-0.2395, 1.323]]], [-0.75, [[-0.772, 1.3315], [-0.742, 1.3385], [-0.7575, 1.3375, 0.4905]]], [-0.9, [[-0.8155, 1.297], [-0.8495, 1.3335], [-0.8316, 1.3328, 0.5115]]]]);
-// How far out both windows reach, by the row: their sides are curved too
-const PANES = new Map([[0.836, 0.6705], [0.7, 0.6377], [0.532, 0.5844], [0.385, 0.5237], [0.325, 0.4966], [-0.985, 0.482], [-1.055, 0.5085], [-1.195, 0.5563], [-1.359, 0.6066], [-1.452, 0.629]]);
-export const upTo = (ribbon) => ribbon.map((r) => { const [low, edge = r.slice(2, 4), bend = []] = TURNS.get(r[0]) ?? [r.slice(6, 8)]; return [...r.slice(0, 2), ...edge, PANES.get(r[0]) ?? r[4], r[5], ...low, ...bend, ...r.slice(8)]; });
+// Where the rows beside both windows end: [x, y, z] at the rubber, and [x, y] on the side
+const BESIDE = new Map([
+  [0.9, [0.818, 0.906, 0.683, 0.8165, 0.9035]], [0.836, [0.751, 0.9533, 0.6705, 0.735, 0.947]], [0.7, [0.6171, 1.0478, 0.6377, 0.6, 1.044]], [0.532, [0.462, 1.1621, 0.5835, 0.445, 1.1535]], [0.385, [0.3205, 1.2606, 0.522, 0.305, 1.254]],
+  [-1.055, [-1.0058, 1.2655, 0.5085, -0.975, 1.2156]], [-1.195, [-1.1474, 1.1665, 0.5563, -1.095, 1.1122]], [-1.359, [-1.3126, 1.051, 0.6066, -1.175, 1.0369]], [-1.452, [-1.407, 0.985, 0.629, -1.39, 0.96]],
+]);
+// The round corner between such an edge and the side is pulled to the place where the way on from the roof, or from the glass, meets the way up from the side: so nothing sticks out there. fall: how much the first of both falls on its way out.
+const wideAt = (x, y) => at(WIDTH, x) * share(x, y) * at(LEAN, level(x, y));
+const bend = ([ex, ey, ez], [sx, sy], fall) => { const over = wideAt(ex, ey), low = wideAt(sx, sy), t = Math.min(0.9, Math.max(0.02, (over - ez) / (Math.hypot(ex - sx, ey - sy) / fall + over - low))); return [mix(ex, sx, t), mix(ey, sy, t), mix(over, low, t)]; };
+// The wide pillar behind is a flat panel that comes in towards the rear window, from a soft line 4 to 8 cm behind the gap of the door on. Beside the rubber it folds over within 2 cm, and it ends on the shoulder of the wing.
+const isPanel = (x) => x <= -0.87 && x > -1.44;
+const folded = ([ex, ey, ez], [sx, sy]) => { const down = (sx - ex) * 0.572 + (ey - sy) * 0.82, [t, u] = [0.0023, 0.0108].map((d) => Math.sqrt(d / down)); return { corner: [ex, ey, ez + (0.0085 - (wideAt(sx, sy) - ez) * t * t) / (2 * t * (1 - t))], shares: [t, u] }; };
+const endsOf = (r) => { const [ex, ey, ez, sx, sy] = BESIDE.get(r[0]) ?? [...r.slice(2, 5), ...r.slice(6, 8)]; return [[ex, ey, ez], [sx, sy]]; };
+export const upTo = (ribbon) => ribbon.map((r) => { const [x, y] = r, [e, s] = endsOf(r); return [x, y, ...e, r[5], ...s, ...(isPanel(x) ? folded(e, s).corner : x <= 0.7 && x >= -0.81 ? bend(e, s, x > 0.34 ? 0.2 : 0.11) : []), ...r.slice(8)]; });
+export const sharesOf = (ribbon) => ribbon.filter((r) => isPanel(r[0])).map((r) => [r[0], ...folded(...endsOf(r)).shares]);
 export const DOORS = {
   look, width: WIDTH, lean: LEAN, level, pinch, bends: BENDS, wing,
-  doors: [SAGA.doors[0], [[-0.1775, 0.872], ...SAGA.doors[1].slice(1)], [BEHIND[0], ...AFTER]], post: [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => [mix(-0.1775, -0.2395, t), mix(0.872, 1.323, t)]),
-  windows: HOLES, rubber: [0.022, RUBBER], tight: [0.022, 0.009], pillar: PILLAR, corner: [[0.764, 0.8395], [0.7255, 0.912], [...HOLES[0][1].slice(0, 2)], [...HOLES[0][0].slice(0, 2)]], bar: [[-0.683, 0.9], [-0.663, 0.9], [-0.644, 1.297], [-0.664, 1.297]],
+  doors: [SAGA.doors[0], [[-0.1775, 0.872], ...SAGA.doors[1].slice(1)], [BEHIND[0], ...AFTER]], post: [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => [mix(-0.1775, -0.2395, t), mix(0.872, 1.3262, t)]),
+  windows: HOLES, rubber: [0.022, RUBBER], tight: true, screens, pillar: PILLAR, corner: [[0.764, 0.8395], [0.7255, 0.912], [...HOLES[0][1].slice(0, 2)], [...HOLES[0][0].slice(0, 2)]], bar: [[-0.683, 0.9], [-0.663, 0.9], [-0.644, 1.297], [-0.664, 1.297]],
   behind: BEHIND,
   eaves: ({ rows, rim, begin, foot, head, rear }) => {
     const across = (r) => rows[r].slice(ROOF, SIDE), edge = rows.map((r) => r[ROOF]);
@@ -151,6 +162,21 @@ function line(pen, on, curve, wide, dark) {
   loft(pen, SHADED, places.map(([x, y], i) => [-1, 0, 1].map((s) => { const [u, v] = way(i), d = (s * wide(share[i])) / 2; return on(x + u * d, y + v * d, 0.0007); })), { closed: false, out: [0, 0.3, 0.9] });
 }
 
+// Between the gap behind the rear door and the crease on its frame lies a dark channel, from the belt up to the roof
+function channel(pen, on) {
+  const gap = [...BEHIND.slice(1, 6), ...[0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.96, 1.077].map((t) => [mix(-1.1385, -0.8155, t), mix(0.997, 1.297, t)])], crease = spline(CREASE, 3);
+  const beside = ([x, y]) => crease.slice(1).map((b, i) => { const a = crease[i], w = [b[0] - a[0], b[1] - a[1]], t = clamp01(((x - a[0]) * w[0] + (y - a[1]) * w[1]) / (w[0] ** 2 + w[1] ** 2)); return [a[0] + w[0] * t, a[1] + w[1] * t]; }).reduce((p, q) => (Math.hypot(q[0] - x, q[1] - y) < Math.hypot(p[0] - x, p[1] - y) ? q : p));
+  pen.out.dim = () => 0.2;
+  loft(pen, CHANNEL, gap.map((p) => { const q = beside(p), far = Math.hypot(q[0] - p[0], q[1] - p[1]); return [0.0022 / far, 0.5, 1].map((t) => on(mix(p[0], q[0], t), mix(p[1], q[1], t), 0.0004)); }), { closed: false, out: [0, 0.3, 0.9] });
+}
+// The round flap for the petrol, on the left side. It is lit like the wing around it, so that one sees only the line at its edge
+const PETROL = { x: -1.282, y: 0.816, r: 0.0665, n: 24 };
+function petrol(pen) {
+  const { x, y, r, n } = PETROL, place = (far, i) => { const a = (i / n) * Math.PI * 2, p = [x + Math.cos(a) * far, y + Math.sin(a) * far], [u, v, w] = look(p); return { p: [...p, -wideAt(...p) - 0.003], n: [u, v, -w], uv: [-1.45 * (r - far) - 1e-5, p[1]] }; };
+  const draw = (list) => { const seen = [...list].reverse(); pen.face(PAINT, seen.map((q) => q.p), seen.map((q) => q.n), seen.map((q) => q.uv)); };
+  [0, 0.024, 0.046, r].forEach((far, k, all) => { if (k) for (let i = 0; i < n; i++) { const [a, b, c, d] = [place(all[k - 1], i), place(far, i), place(far, i + 1), place(all[k - 1], i + 1)]; draw([a, b, c]); if (k > 1) draw([a, c, d]); } });
+}
+
 // ---------- the plates of the mirrors ----------
 
 const PLATE = [[0.6265, 0.9986], [0.6656, 0.9695], [0.7, 0.9395], [0.7205, 0.9215], [0.7345, 0.9075], [0.7478, 0.8895], [0.758, 0.8715], [0.7655, 0.8525], [0.7688, 0.8425], [0.7683, 0.8372], [0.7635, 0.8352], [0.633, 0.8405]];
@@ -192,7 +218,11 @@ export function sides({ out, side, BONE, paint }) {
   frames(all);
   belt(all);
   plates(all);
-  const rear = new Twin(out, BONE.door + 2, BONE.door + 3);
+  const [fore, rear] = [0, 2].map((k) => new Twin(out, BONE.door + k, BONE.door + 1 + k));
+  // The gap between the doors beside their windows: each door has its half of it
+  for (const [pen, d] of [[fore, 0.0012], [rear, -0.0012]]) line(pen, on, [[-0.1804, 0.8935], [-0.2395, 1.3262]].map(([x, y]) => [x + d, y]), () => 0.0024, 1);
+  channel(rear, on);
+  petrol(out.part(BONE.flap));
   line(rear, on, spline(CREASE, 3), (t) => 0.0046 * soft(0, 0.12, t + 0.02) * soft(1.01, 0.95, t), 0.86);
   line(rear, on, [[-1.1355, 0.9188], [-1.105, 0.9183], [-1.0745, 0.9172], [-1.056, 0.916]].map(([x, y]) => [x, Math.max(y, HIGH(x) - 0.004)]), () => 0.0026, 0.42);
   handles(all);
