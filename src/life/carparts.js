@@ -22,7 +22,7 @@ export const LOOSE = Object.fromEntries(['block', 'head', 'cover', 'belt', 'timi
 export const ALL = BONES + Object.keys(LOOSE).length;
 export const canMove = (id) => !!KNOWN[id]?.opens;
 // How a car stands on its wheels, if that is known better than from its table: so much lower, with its nose so much down (radians), and its tyres so flat where they stand (metres).
-const LEVEL = { low: 0, nose: 0, flat: 0 };
+const LEVEL = { low: 0, nose: 0, flat: 0, room: 0.045 };
 
 const SEAL = { ...TRIM, hex: 0x101113 };
 const BLACK = { ...INSIDE, hex: 0x1b1c1e };

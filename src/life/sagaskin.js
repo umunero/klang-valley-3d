@@ -30,7 +30,7 @@ const arches = [
 // The second line along the side runs just where the round arch of the rear wheel is highest: the rear wing does without it.
 const hind = KNOWN.saga.bends.filter((v) => v !== 0.568);
 // How the car of the photos stands, measured in eight of them at once: with its nose a little down, and lower than a wheel is high, because a tyre is flat where it touches the road
-export const STANCE = { low: 0.0386, nose: 0.0092, flat: 0.027 };
+export const STANCE = { low: 0.0386, nose: 0.0092, flat: 0.027, room: 0.028 };
 export const SHAPE = { ...DOORS, dressed: true, ribbon: upTo(RIBBON), opens: OPENS, bumpers: [FRONT, BACK], skin, more: ({ rows }) => corner(rows), seams: lidLines, arches, hind, hem: HEM, bowls: BOWLS };
 
 // ---------- wheels ----------

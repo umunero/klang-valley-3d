@@ -14,9 +14,11 @@ const TOP = 14, PULL = 3.2, STOP = 7.5, LOCK = 0.58; // metres per second, and p
 const WIPE = 1.25; // seconds there and back
 const swing = { stiff: 24, damp: 7.2 };
 
+// room: how far the body may sink above a wheel before the tyre meets the wing, metres
 export class CarMotion {
-  constructor(id) {
+  constructor(id, room = 0.045) {
     const m = MODELS[id];
+    this.room = room;
     this.base = m.wheelbase;
     this.radius = m.radius;
     this.pose = restPose();
@@ -125,8 +127,10 @@ export class CarMotion {
 
     // The body on its springs: out of the bend, nose down when it brakes, up when it pulls away
     const push = (this.speed - before) / dt, side = this.speed * this.speed * bend;
-    this.spring('lean', -clamp(side, -9, 9) * 0.0085, 95, 11, dt);
-    this.spring('dip', -clamp(push, -9, 5) * 0.0055, 80, 9, dt);
+    // Above each wheel sits a stop of rubber: the harder somebody brakes in a bend, the less the body follows, and no tyre comes through the wing.
+    const lean = -clamp(side, -9, 9) * 0.0085, dip = -clamp(push, -9, 5) * 0.0055, down = (Math.abs(lean) * 0.7 + (Math.abs(dip) * this.base) / 2) / this.room, soft = 1 / Math.sqrt(Math.sqrt(1 + down * down * down * down));
+    this.spring('lean', lean * soft, 95, 11, dt);
+    this.spring('dip', dip * soft, 80, 9, dt);
     const rough = Math.min(1, Math.abs(this.speed) / 8) * 0.0025 * (Math.sin(this.gone * 1.9) + Math.sin(this.gone * 3.1 + 1)), idle = this.engine ? 0.0005 * Math.sin(this.time * 70) : 0;
     this.spring('lift', rough, 160, 14, dt);
     p.lift += idle * dt * 20;

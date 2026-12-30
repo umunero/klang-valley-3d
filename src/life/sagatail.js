@@ -162,16 +162,17 @@ vec3 tailInside(vec3 p, vec3 d, vec3 n, vec2 at_, float c, float s, vec3 tone) {
   float a = dot(to_, d), b = dot(up_, d), near_ = dot(to_, to_) - a * a, over = dot(up_, up_) - b * b, spot = exp(-near_ / 0.00014), halo = exp(-near_ / 0.0011), high = exp(-over / 0.0004);
   vec3 field;
   if (kind < 0.5) {
-    // White, and in the middle the dark hole of the bulb behind a fine grid
-    vec2 q = (at_ - vec2(WHITE * 0.54, HIGH * 0.52)) / vec2(0.019, 0.024);
-    float hole = exp(-pow(dot(q, q), 1.6));
-    field = tone * light * mix(1.0, 0.17 + 0.16 * (rib.x + rib.y + 1.0), hole);
+    // White, and nearer to the red the wide dark hole of the bulb behind a fine grid, darkest above its middle
+    vec2 q = (at_ - vec2(WHITE * 0.6, HIGH * 0.56)) / vec2(0.0245, 0.038);
+    float hole = exp(-pow(dot(q, q), 2.2)) * (0.92 + 0.08 * clamp(q.y - q.x * 0.5, -1.0, 1.0));
+    field = tone * light * mix(1.0, 0.07 + 0.11 * (rib.x + rib.y + 1.0), hole);
     spot = halo = high = 0.0;
   } else if (kind < 1.5) {
     // Below the middle it is brighter, above that divided in two, and darker towards the amber
     float low = smoothstep(0.52, 0.42, e.y), top = smoothstep(0.8, 0.92, e.y), half_ = smoothstep(max(0.0009, dots * 0.7), 0.0, abs(at_.x - mix(from, to, 0.5)));
     field = tone * light * (0.72 + 0.3 * low + 0.3 * top * smoothstep(0.95, 0.6, e.x) + 0.35 * halo) * (1.0 - 0.4 * half_ * (1.0 - low)) * (1.0 - 0.36 * smoothstep(0.68, 0.9, e.x));
-    field += vec3(1.0, 0.2, 0.1) * day * 0.45 * spot;
+    // The sky lies on its upper half as a thin veil: there the red is a little cooler
+    field += vec3(1.0, 0.2, 0.1) * day * 0.45 * spot + dot(day, vec3(0.33)) * vec3(0.012, 0.012, 0.034) * smoothstep(0.25, 0.75, e.y);
   } else {
     float dim_ = exp(-pow((e.y - 0.62) / 0.13, 2.0)) * smoothstep(0.62, 0.3, e.x);
     field = tone * light * (1.12 - 0.3 * dim_) + vec3(1.0, 0.45, 0.0) * day * (0.5 * halo + 0.45 * high) + vec3(1.0, 0.85, 0.3) * day * 0.75 * spot * lines;

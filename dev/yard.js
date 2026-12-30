@@ -59,7 +59,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     color: `vec2 w = fwidth(vP);
       float joint = max(band(vP.x / 5.0 + 0.5, -0.003, 0.003, w.x / 5.0), band(vP.y / 5.0 + 0.5, -0.003, 0.003, w.y / 5.0));
       float bay = max(once(abs(vP.y), 1.5, 1.6, w.y) * step(abs(vP.x), 2.8), once(vP.x, -2.8, -2.7, w.x) * step(abs(vP.y), 1.6));
-      vec3 stone = vec3(0.27, 0.262, 0.245) * (0.72 + 0.4 * texture2D(uNoise, vP * 0.21).r + 0.2 * texture2D(uNoise, vP * 0.031).b);
+      vec3 stone = vec3(0.198, 0.203, 0.209) * (0.72 + 0.4 * texture2D(uNoise, vP * 0.21).r + 0.2 * texture2D(uNoise, vP * 0.031).b);
       diffuseColor.rgb = mix(stone * (1.0 - joint * 0.5), vec3(0.6), bay * 0.8);`,
   }));
   land.receiveShadow = true;
@@ -410,7 +410,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
         old = car;
         old.group.removeFromParent();
       }
-      motion = new CarMotion(id);
+      motion = new CarMotion(id, shape.joints.stance.room);
       car = new MovingCar(scene, shape, { color: hex, shadows: true });
       car.hex = hex;
       car.shape = shape;

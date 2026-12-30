@@ -272,6 +272,46 @@ test('it drives, turns to the right, brakes and stands still', () => {
   }
 });
 
+// Full gas, then the wheel turned as far as it goes and the brake: there the body leans on the outer front wheel and dips on it, and the wheel is still turned.
+test('no tyre comes through a wing, however hard somebody brakes in a bend', () => {
+  for (const id of IDS) {
+    const { solid: s, joints: { axles, track, radius, stance } } = shapes[id], out = new Float32Array(BONES * 16), states = [];
+    for (const time of [0.8, 1.6, 3]) for (const wait of [0.3, 0.6]) {
+      const m = new CarMotion(id, stance.room);
+      let most = 0, worst = null;
+      m.gas = 1;
+      run(m, time);
+      m.steer = 1; // the left wheel is outside
+      run(m, wait);
+      m.gas = 0;
+      m.brake = 1;
+      run(m, 1.5, () => { const down = axles[0] * m.pose.dip - track[0] * m.pose.lean - m.pose.lift; if (down > most) { most = down; worst = { ...m.pose }; } });
+      states.push(worst);
+    }
+    // How far out the flank of the left front tyre is at a distance from its axle, and the paint around it that looks to the side
+    const R = radius, flank = new Float32Array(200), skin = [], at = (i) => [s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]];
+    for (let i = 0; i < s.pos.length / 3; i++) if (boneOf(s, i) === BONE.wheel + 1) { const [x, y, z] = at(i); for (let k = Math.min(199, Math.floor(Math.hypot(x - axles[0], y - R) * 500)); k >= 0 && flank[k] < -z - track[0]; k--) flank[k] = -z - track[0]; }
+    for (let t = 0; t < s.idx.length; t += 3) {
+      const [i, j, k] = s.idx.slice(t, t + 3), [a, b, c] = [i, j, k].map(at);
+      if (s.info[i * 4] !== 20 || boneOf(s, i) !== BONE.body || a[2] > -0.5 || Math.hypot(a[0] - axles[0], a[1] - R) > R + 0.25) continue;
+      const [u, v] = [b, c].map((q) => q.map((w, n) => w - a[n])), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      if (n[2] > -0.7 * Math.hypot(...n)) continue;
+      const steps = Math.ceil(Math.max(Math.hypot(...u), Math.hypot(...v)) / 0.015);
+      for (let p = 0; p <= steps; p++) for (let q = 0; p + q <= steps; q++) skin.push(a.map((w, m) => w + (u[m] * p + v[m] * q) / steps));
+    }
+    assert.ok(skin.length > 100, id);
+    for (const p of [pose({ steer: 0.58 }), pose({ steer: -0.58 }), ...states]) {
+      const bones = bonesOf(shapes[id].joints, p, out), c = Math.cos(p.steer), d = Math.sin(p.steer);
+      let through = 0;
+      for (const q of skin) {
+        const [x, y, z] = moved(bones, BONE.body, q), dx = x - axles[0], dz = z + track[0], far = Math.hypot(dx * c + dz * d, y - R + stance.flat);
+        if (far < R - 0.012) through = Math.max(through, flank[Math.floor(far * 500)] - (dx * d - dz * c));
+      }
+      assert.ok(through < 0.002, `${id}: the tyre stands ${(through * 1000).toFixed(0)} mm out of the wing at ${JSON.stringify(p)}`);
+    }
+  }
+});
+
 test('the parts are worked out without new lists', () => {
   const { joints } = shapes[IDS[0]], out = new Float32Array(BONES * 16);
   assert.equal(bonesOf(joints, pose({ steer: 0.3, wipe: 0.4 }), out), out);
