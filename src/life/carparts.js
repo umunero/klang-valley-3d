@@ -337,7 +337,7 @@ export function movingShape({ id, dressed = true }) {
       if (!own) put(f, BONE.wiper + i);
       continue;
     }
-    if (f.what === 'flap') { joints.flap = f.more; put(f, BONE.flap); continue; }
+    if (f.what === 'flap') { joints.flap = f.more; if (!own || !dressed) put(f, BONE.flap); continue; }
     // The wheel arches go across the whole car. Between the front wheels is the engine.
     if (f.what === 'under' && m[0] > ways.front[0][0] && m[1] > 0.29 && f.pts.some((p) => p[2] > 0.43) && f.pts.some((p) => p[2] < -0.43)) {
       for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put(own?.well ? { ...half, pts: half.pts.map(own.well) } : half, BONE.body); }
