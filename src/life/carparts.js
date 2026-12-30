@@ -18,7 +18,7 @@ export const BONE = { body: 0, wheel: 1, steering: 5, driver: 6, door: 7, glass:
 export const BONES = 23;
 // What does not move on its own but can be taken out, for the page that takes a car apart, see apart.js: it has a number too, and stands with the body.
 export const LOOSE = Object.fromEntries(['block', 'head', 'cover', 'belt', 'timing', 'mount', 'exhaust', 'intake', 'pan', 'paper', 'lid', 'duct', 'ignition', 'gearbox', 'dynamo', 'radiator', 'fan', 'hoses', 'battery', 'tank', 'brake', 'steering',
-  'seatRight', 'seatLeft', 'bench', 'dash', 'console', 'windscreen', 'rearWindow', 'lamps', 'tailLamps', 'pistons', 'camshaft', 'clutch', 'boot', 'strap'].map((name, i) => [name, BONES + i]));
+  'seatRight', 'seatLeft', 'bench', 'dash', 'console', 'windscreen', 'rearWindow', 'lamps', 'tailLamps', 'pistons', 'camshaft', 'clutch', 'boot', 'strap', 'crankRight', 'crankLeft'].map((name, i) => [name, BONES + i]));
 export const ALL = BONES + Object.keys(LOOSE).length;
 export const canMove = (id) => !!KNOWN[id]?.opens;
 // How a car stands on its wheels, if that is known better than from its table: so much lower, with its nose so much down (radians), and its tyres so flat where they stand (metres).

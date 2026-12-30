@@ -43,8 +43,8 @@ const ENGINE = [
 ];
 const inEngine = ENGINE.flatMap(({ parts }) => parts);
 
-const doors = (out, high) => [
-  item('Doors', [door, door + 2], [0, 0, out], 0.1, 0.6, [door + 1, door + 3]),
+const doors = (out, high, right = [], left = []) => [
+  item('Doors', [door, door + 2, ...right], [0, 0, out], 0.1, 0.6, [door + 1, door + 3, ...left]),
   item('Door windows', [glass, glass + 2], [0, high, out], 0.1, 0.8, [glass + 1, glass + 3]),
   item('Door mirrors', [mirror], [0.16, 0.06, out + 0.12], 0.1, 0.7, [mirror + 1]),
 ];
@@ -54,7 +54,7 @@ const SAGA = [
   item('Body', [body, prop, L.strap], [0, UP, 0], 0.15, 1),
   item('Bonnet', [bonnet], [0.42, UP + 0.3, 0], 0, 0.95),
   item('Boot lid', [lid], [-0.42, UP + 0.3, 0], 0, 0.95),
-  ...doors(0.9, 0.36),
+  ...doors(0.9, 0.36, [L.crankRight], [L.crankLeft]),
   wheels,
   item('Windscreen', [L.windscreen], [0.26, UP + 0.4, 0], 0.05, 1),
   item('Rear window', [L.rearWindow], [-0.26, UP + 0.4, 0], 0.05, 1),

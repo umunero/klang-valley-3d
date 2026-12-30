@@ -22,15 +22,18 @@ uniform mat4 uBones[${BONES}];
 uniform vec4 uApart[${ALL}]; // how far each part is moved away from its place when the car is taken apart, see apart.js, and 0 for one that is not shown, 1 for one that is, 2 for the one that somebody has picked
 uniform float uBare; // 0 whole, 1 taken apart: then the light gets to all of it
 int partOf() { return int(aMore.w + 0.5); }
-int boneOf() { int i = partOf(); return i < ${BONES} ? i : 0; } // what does not move on its own stands with the body
+uniform vec4 uCrank; // how far the cranks of the rear windows are turned, right and left, and where their axle is, see joints.crank in sagacranks.js
+int boneOf() { int i = partOf(); return i < ${BONES} ? i : i < ${LOOSE.crankRight} ? 0 : i - ${LOOSE.crankRight - BONE.door - 2}; } // what does not move on its own stands with the body, a crank with its door
+vec2 cranked(vec2 p) { float a = partOf() == ${LOOSE.crankRight} ? uCrank.x : uCrank.y; return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); }
+bool onArm() { return partOf() >= ${LOOSE.crankRight} && distance(aMore.xy, uCrank.zw) < 0.001; } // its knob stands on a place of its own: that is only carried round
 `;
 const MORE = 'varying vec4 vCar, vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js
 const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, C.flesh, C.linen, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
-const PLACE = 'transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);';
+const PLACE = `if (partOf() >= ${LOOSE.crankRight}) transformed.xy = uCrank.zw + cranked(aMore.xy - uCrank.zw) + (onArm() ? cranked(transformed.xy - aMore.xy) : transformed.xy - aMore.xy); transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);`;
 const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
-const AJAR = `(aMore.w > ${BONE.door}.0 - 0.5 && aMore.w < ${BONE.door + 3}.5 ? clamp((1.0 - uBones[int(aMore.w + 0.5)][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
-const NORMAL = 'objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
+const AJAR = `(boneOf() >= ${BONE.door} && boneOf() <= ${BONE.door + 3} ? clamp((1.0 - uBones[boneOf()][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
+const NORMAL = 'if (onArm()) objectNormal.xy = cranked(objectNormal.xy); objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
 // The inner side of a bonnet or boot lid that is shut is not drawn, nor the lining of a boot that is shut: nobody sees it, and where one looks along its walls and ribs they came through the paint before them as single dark dots.
 const shutAt = (bone) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > 0.9999`;
 const WORN = `partOf() == ${LOOSE.strap} && uBones[${BONE.driver}][0].x != 0.0 && uApart[${BONE.driver}].w > 0.5`; // the belt hangs at the pillar only while nobody wears it
@@ -46,7 +49,7 @@ export class MovingCar {
     this.bones = new Float32Array(BONES * 16);
     this.apart = new Float32Array(ALL * 4); // see apart.js
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) }, uTrees: { value: trees ?? BARE } };
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) }, uTrees: { value: trees ?? BARE } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
@@ -92,6 +95,11 @@ export class MovingCar {
     const hood = this.uniforms.uHood.value, open = Math.atan2(this.bones[BONE.bonnet * 16 + 1], this.bones[BONE.bonnet * 16]) - 0.187; // shut it slopes down to the front
     hood.z = Math.cos(open);
     hood.w = this.uniforms.uBare.value > 0.02 ? -1 : Math.sin(open); // taken apart there is no bonnet above the engine
+    const { crank } = this.joints, turned = this.uniforms.uCrank.value;
+    if (crank) {
+      turned.x = -pose.windows[2] * crank.turns * 2 * Math.PI; // both go the same way round in the car: from the front down and back
+      turned.y = -pose.windows[3] * crank.turns * 2 * Math.PI;
+    }
     const car = this.uniforms.uCar.value;
     car.x = brake;
     car.y = signal;
