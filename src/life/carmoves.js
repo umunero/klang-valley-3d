@@ -85,8 +85,14 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
   turn(out, p, foot[0], foot[1], foot[2], 0, 0, 1, up * t);
   if (roll) turn(out, p, foot[0], foot[1], foot[2], 1, 0, 0, roll * (1 - t)); // a bent rod also turns around its own line
   for (let i = 0; i < 2; i++) {
-    const [x, y, z] = joints.wipers[i], [ax, ay] = joints.screen;
-    turn(out, (BONE.wiper + i) * 16, x, y, z, ax, ay, 0, SWEEP * pose.wipe);
+    const [x, y, z] = joints.wipers[i], [ax, ay] = joints.screen, own = joints.wiping?.[i], w = pose.wipe, o = (BONE.wiper + i) * 16;
+    turn(out, o, x, y, z, ax, ay, 0, (own ? own.sweep : SWEEP) * w);
+    if (!own) continue;
+    // Over a bowed windscreen the arm goes up and down with the glass, and the blade turns about the pin on which it sits, see sagawipers.js
+    const { across: [bx, by, bz], pin, lift, rock } = own;
+    turn(out, o, x, y, z, bx, by, bz, w * (lift[0] + w * (lift[1] + w * lift[2])));
+    copy(out, BONE.wiper + i, BONE.blade + i);
+    turn(out, (BONE.blade + i) * 16, pin[0], pin[1], pin[2], bx, by, bz, w * (rock[0] + w * (rock[1] + w * rock[2])));
   }
   if (joints.flap) turn(out, BONE.flap * 16, joints.flap.x, 0, joints.flap.z, 0, 1, 0, FLAP * pose.flap * joints.flap.side);
   return out;

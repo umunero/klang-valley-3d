@@ -8,7 +8,7 @@
 import { ALL, BONE, LOOSE } from './carparts.js';
 import { KNOWN } from './carshapes.js';
 
-const { body, wheel, steering, driver, door, glass, bonnet, lid, wiper, flap, prop, mirror } = BONE, L = LOOSE;
+const { body, wheel, steering, driver, door, glass, bonnet, lid, wiper, blade, flap, prop, mirror } = BONE, L = LOOSE;
 
 // parts: those on the right side or in the middle, left: those on the left, which go the other way. way: metres to the front, up and to the right. from, to: when it goes, of the whole way from 0 to 1.
 const item = (name, parts, way, from = 0, to = 1, left = []) => ({ name, parts, left, way, from, to });
@@ -43,8 +43,8 @@ const ENGINE = [
 ];
 const inEngine = ENGINE.flatMap(({ parts }) => parts);
 
-const doors = (out, high) => [
-  item('Doors', [door, door + 2], [0, 0, out], 0.1, 0.6, [door + 1, door + 3]),
+const doors = (out, high, right = [], left = []) => [
+  item('Doors', [door, door + 2, ...right], [0, 0, out], 0.1, 0.6, [door + 1, door + 3, ...left]),
   item('Door windows', [glass, glass + 2], [0, high, out], 0.1, 0.8, [glass + 1, glass + 3]),
   item('Door mirrors', [mirror], [0.16, 0.06, out + 0.12], 0.1, 0.7, [mirror + 1]),
 ];
@@ -54,13 +54,13 @@ const SAGA = [
   item('Body', [body, prop, L.strap], [0, UP, 0], 0.15, 1),
   item('Bonnet', [bonnet], [0.42, UP + 0.3, 0], 0, 0.95),
   item('Boot lid', [lid], [-0.42, UP + 0.3, 0], 0, 0.95),
-  ...doors(0.9, 0.36),
+  ...doors(0.9, 0.36, [L.crankRight], [L.crankLeft]),
   wheels,
   item('Windscreen', [L.windscreen], [0.26, UP + 0.4, 0], 0.05, 1),
   item('Rear window', [L.rearWindow], [-0.26, UP + 0.4, 0], 0.05, 1),
   item('Front lamps', [L.lamps], [0.3, UP, 0], 0.15, 1),
   item('Tail lamps', [L.tailLamps], [-0.3, UP, 0], 0.15, 1),
-  item('Wipers', [wiper, wiper + 1], [0.36, UP + 0.24, 0], 0.05, 1),
+  item('Wipers', [wiper, wiper + 1, blade, blade + 1], [0.36, UP + 0.24, 0], 0.05, 1),
   item('Petrol flap', [flap], [0, UP, 0.24], 0.15, 1),
   item('Front seats', [L.seatRight], [0, 0, 0.06], 0.5, 1, [L.seatLeft]),
   item('Back seat', [L.bench], [-0.3, 0, 0], 0.5, 1),

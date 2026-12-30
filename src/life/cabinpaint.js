@@ -4,12 +4,12 @@
 // Each place carries how little light gets to it (the first number of its uv, 0 in the light to 1 where there is none), worked out in sagacabin.js. Here it takes away the light of the sky only:
 // where the sun shines in through a window it is as bright as outside, and its shadow is the real one. What shines mirrors the windows, and the sun only where that gets to.
 
-import { K, MODELS, SAGA_MIRRORS, sub, unit } from './carshapes.js';
+import { K } from './carshapes.js';
 import { OUTSIDE } from './outsidepaint.js';
 
-export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55 }, LACQUER = 50, RAW = 51;
+export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55, lining: 56 }, LACQUER = 50, RAW = 51;
 const own = (kind) => (hex) => ({ hex, kind, shady: true });
-export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view), tweedOf = own(C.tweed);
+export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view), tweedOf = own(C.tweed), liningOf = own(C.lining);
 // Both cloths have three numbers for each place: its shade, and where it lay across and along the cloth before that was sewn, in metres. So the threads follow the cloth around every edge, see Fine in carparts.js.
 
 // The driver of the Saga: where his head is between his ears, at the height of his eyes, and how it is turned, in degrees. The same numbers as in models/saga-driver.py, and the same list: how far up his hair begins, by the degrees from his nose around his head.
@@ -213,6 +213,13 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       bump = vec3(d, f * 0.6, f) * 0.3 + vec3(a, b, c) * 0.08 * fine;
       sheen = 0.12;
       dull = 0.6;
+    } else if (k == ${C.lining}) {
+      // The lining of the roof: a thin cloth, drawn tight. Seen along it, its nap catches the light of the windows
+      float d = texture2D(uNoise, flat2 * 57.0).r - 0.5;
+      base *= (1.0 + 0.7 * d * fine) * (1.0 + 0.3 * a * coarse) * (1.0 + 0.12 * b);
+      bump = vec3(a, d, c) * 0.16 * fine;
+      sheen = 0.7;
+      dull = 0.55;
     } else if (k == ${C.felt}) {
       base *= (1.0 + 1.1 * a * coarse) * (1.0 + 0.5 * b);
       bump = vec3(a, b, c) * 0.5 * fine;
@@ -255,20 +262,20 @@ vec4 cabinSeen(vec3 p, vec3 d, float blur) {
   else { low = 0.915; half_ = 0.66 - (h.y - 0.9) * 0.42 - abs(h.z); }
   open = smoothstep(-e, e, h.y - low) * smoothstep(-e, e, high - h.y) * smoothstep(-e, e, half_);
   // The roof, the dark pillars, the doors and the seats, and the floor below
-  vec3 lining = mix(mix(vec3(0.016, 0.015, 0.014), vec3(0.075, 0.073, 0.07), smoothstep(0.3, 0.8, h.y)), t == up ? vec3(0.36, 0.35, 0.32) : vec3(0.024), smoothstep(0.9, 1.0, h.y));
+  vec3 lining = mix(mix(vec3(0.016, 0.015, 0.014), vec3(0.075, 0.073, 0.07), smoothstep(0.3, 0.8, h.y)), t == up ? vec3(0.028) : vec3(0.024), smoothstep(0.9, 1.0, h.y));
   return vec4(lining, open);
 }
 `;
 
 // What a mirror of the car shows. p, d: a place on its glass, and the direction to which that throws the look, both those of the car. warm: the light that the linings throw back. sky: what is seen out there without a car.
-// The glass lies straight in the model. A real one is turned towards the driver: here the picture is turned instead, and it is a little wider, as in a glass that is bent outwards.
+// The picture is a little wider than in a flat glass, as in one that is bent outwards.
 const far3 = (v) => `vec3(${v.map((q) => q.toFixed(4)).join(', ')})`;
-const thrown = (s) => { const { eye } = MODELS.saga, { z, rings: [[x, y]] } = SAGA_MIRRORS, [a, b, c] = unit(sub([x, y, s * z], [eye.x, eye.y, eye.z])); return [-a, b, c]; }; // the look of the driver at the middle of the glass, thrown back by it
+export const BEHIND = { right: [-0.996, -0.05, 0.075], left: [-0.996, -0.035, -0.06] }; // where the mirrors at the doors throw the look of the driver: sagamirrors.js turns their glass for it
 export const CABIN_MIRROR = /* glsl */ `
 vec3 mirrorWay(vec3 p, vec3 d) {
   float hand = p.z < 0.0 ? -1.0 : 1.0;
   if (abs(p.z) < 0.5) { const vec3 rear = vec3(-0.9987, -0.0503, 0.0); return normalize(rear + (d - rear) * 1.6); }
-  return normalize(hand > 0.0 ? vec3(-0.996, -0.05, 0.075) + (d - ${far3(thrown(1))}) * 1.5 : vec3(-0.996, -0.035, -0.06) + (d - ${far3(thrown(-1))}) * 2.4); // the one further away is bent more
+  return normalize(hand > 0.0 ? ${far3(BEHIND.right)} + (d - ${far3(BEHIND.right)}) * 1.5 : ${far3(BEHIND.left)} + (d - ${far3(BEHIND.left)}) * 2.4); // the one further away is bent more
 }
 vec3 mirrorView(vec3 p, vec3 d, vec3 r, vec2 way, vec3 sun, vec3 warm, vec3 paint) {
   // The road and the sky, with a clear line between them
@@ -280,11 +287,10 @@ vec3 mirrorView(vec3 p, vec3 d, vec3 r, vec2 way, vec3 sun, vec3 warm, vec3 pain
   vec3 seen = mix(mix(road, air, 0.35 * smoothstep(-0.12, 0.0, r.y)), air, smoothstep(-0.004, 0.004, r.y));
   if (abs(p.z) < 0.5) { vec4 cab = cabinSeen(p, d, 0.0); return mix(cab.rgb * warm, seen, cab.a); }
   // The side of the car itself, up to its rear end: paint, and above it the windows
-  float hand = p.z < 0.0 ? -1.0 : 1.0, away = d.z * hand, out_ = abs(p.z);
-  if (away > -1e-4) return seen;
-  float t = max(0.0, (out_ - 0.8) / -away), lean = 0.438 * d.y + 0.899 * away;
+  float hand = p.z < 0.0 ? -1.0 : 1.0, away = d.z * hand, out_ = abs(p.z), lean = 0.4 * d.y + 0.916 * away; // the doors stand upright up to the shoulder, and lean inwards above it
+  if (lean > -1e-4 || (out_ > 0.8 && away > -1e-4)) return seen;
+  float t = max(max(0.0, (0.4 * p.y + 0.916 * out_ - 1.027) / -lean), out_ > 0.8 ? (out_ - 0.8) / -away : 0.0);
   vec3 h = p + d * t;
-  if (h.y > 0.9 && lean < 0.0) h = p + d * max(0.0, (0.438 * p.y + 0.899 * out_ - 1.106) / -lean);
   float w = 0.004 + t * 0.002, own = smoothstep(-1.93 - w, -1.93 + w, h.x) * smoothstep(0.24 - w, 0.24 + w, h.y) * (1.0 - smoothstep(1.32 - w, 1.32 + w, h.y));
   float lit = max(dot(sun, vec3(-hand * way.y, 0.0, hand * way.x)), 0.0);
   vec3 side = paint / 3.1416 * (uSunPower * lit * 0.8 + mix(uEarthPower, uSkyPower, 0.5)) + air * 0.05;

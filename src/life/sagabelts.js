@@ -10,8 +10,8 @@ import { bar, panel, pebble, plane, spline, strap, turned } from './shaping.js';
 
 export const WEBBING = strapOf(0x7a6c6a); // the front ones are of the same webbing
 const SHELL = hardOf(0x131314), RED = hardOf(0x5e1516), STEEL = { hex: 0x8d9092, kind: K.cast };
-// Where the two outer ones hang at the pillars behind the doors: a plate on the lining, and to where it looks. up: its long way. to: where the webbing goes from there, face: to where its broad side looks at the plate
-const HANG = { at: [-1.135, 1.137, 0.5854], out: [0.218, -0.614, -0.758], up: [-0.74, 0.4, -0.54], to: [-1, 0.982, 0.513], face: [0, 0.47, -0.883] };
+// Where the two outer ones hang at the pillars behind the doors: a plate on the cover of the pillar, and to where it looks. up: its long way. to: where the webbing goes from there, face: to where its broad side looks at the plate
+const HANG = { at: [-1.112, 1.135, 0.558], out: [0.115, -0.559, -0.821], up: [-0.688, 0.552, -0.472], to: [-1, 0.982, 0.513], face: [0, 0.3, -0.954] };
 const PLATE = plane(HANG.at, cross(HANG.up, HANG.out), HANG.up), LOOP = PLATE(0, -0.02, 0.015); // the loop below it holds the webbing
 const BACK = unit([0.9, 0.42, 0]), FLANK = unit([0.6, 0.25, 0.76]); // to where the back of the bench looks, and its cushion beside the left door
 
