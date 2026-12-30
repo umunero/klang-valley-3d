@@ -13,7 +13,7 @@ import { BACK, FRONTS } from '../src/stations/panggong/plan.js';
 import { EDGE, GABLE_EDGE, HEDGE, ROW, ROW_EDGE, TREES, YELLOWS } from '../src/stations/panggong/street.js';
 import { Signs } from '../src/transit/signs.js';
 import { Build } from '../src/world/build.js';
-import { against, before, bodies, cutBoards, faces, holes, land, road, stands, tile } from './shapes.js';
+import { against, before, bodies, cutBoards, faces, holes, land, painted, road, stands, tile } from './shapes.js';
 
 const site = SITES.find((s) => s.id === 'panggong');
 
@@ -116,6 +116,15 @@ test('nothing cuts through a sign or through the front of an air conditioner', (
   assert.ok(boards > 100);
   found.delete('clothes at -1603, 1747'); // their rail
   assert.deepEqual([...found], []);
+});
+
+test('no window and no board lies behind the wall that it belongs to', () => {
+  const { all: city } = bodies(panggong, site);
+  for (const plain of [false, true]) {
+    const { found, seen } = painted(panggong, { city, plain });
+    assert.ok(seen > 150);
+    assert.deepEqual(found, []);
+  }
 });
 
 test('nobody looks into a wall through its back', () => {

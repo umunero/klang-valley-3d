@@ -216,24 +216,25 @@ export function slats(o, { x0, x1, y0, bar, fields, paint, z = -0.05 }) {
 }
 
 // A straight window: a frame, glass behind it, bars. bars: [upright ones, level ones] as parts of the opening from 0 to 1. room: how bright a room behind it is after dark.
-export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass = 0x2b3a44, bars = [[], []], bar = 0.035, light = 0.12, deep = 0.03, room = 0 }) {
-  const { b, plain } = o, a0 = x0 + side, a1 = x1 - side, l = y0 + side, h = y1 - side;
+// deep: how far the glass lies behind the frame. On weak devices walls have no holes and windows lie 1.4 cm before them, so there it is 1 cm, or the wall would hide the glass.
+export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass = 0x2b3a44, bars = [[], []], bar = 0.035, light = 0.12, deep = o.plain ? 0.01 : 0.03, room = 0 }) {
+  const { b, plain } = o, a0 = x0 + side, a1 = x1 - side, l = y0 + side, h = y1 - side, rail = Math.min(0.012, deep * 0.4); // the bars lie before the glass
   b.use(frame, 0, { night: 0.18 });
   if (side) plate(b, opening(x0, x1, y0, y1), [opening(a0, a1, l, h)], { z, deep: plain ? 0 : deep });
   if (side && z > 0.02 && !plain) b.box(x0, x1, y0, y1, 0, z, 'xXyY'); // a frame that stands out from the wall
-  for (const f of bars[0]) strip(b, a0 + (a1 - a0) * f - bar / 2, a0 + (a1 - a0) * f + bar / 2, l, h, z - 0.012);
-  for (const f of bars[1]) strip(b, a0, a1, l + (h - l) * f - bar / 2, l + (h - l) * f + bar / 2, z - 0.01);
+  for (const f of bars[0]) strip(b, a0 + (a1 - a0) * f - bar / 2, a0 + (a1 - a0) * f + bar / 2, l, h, z - rail);
+  for (const f of bars[1]) strip(b, a0, a1, l + (h - l) * f - bar / 2, l + (h - l) * f + bar / 2, z - rail * 0.8);
   b.use(glass, KIND.room, { night: light, tint: room }); // it mirrors less of the blue sky than KIND.glass
   strip(b, a0, a1, l, h, z - deep, 1, 0.8);
 }
 
 // A window with a round head: its frame, glass behind it, bars as for pane(). They end at the round.
-export function arched(o, { x0, x1, y0, y1, rise = (x1 - x0) / 2, z = -0.08, side = 0.06, frame, glass = 0x2b3a44, bars = [[], []], bar = 0.035, light = 0.12, deep = 0.03, room = 0 }) {
-  const { b, plain } = o, n = plain ? 4 : 8, a0 = x0 + side, a1 = x1 - side, l = y0 + side, h = y1 - side, w = (a1 - a0) / 2, mid = (x0 + x1) / 2, up = Math.min(w, rise - side * 0.5), r = (w * w + up * up) / (2 * up), hole = opening(a0, a1, l, h, up, n);
+export function arched(o, { x0, x1, y0, y1, rise = (x1 - x0) / 2, z = -0.08, side = 0.06, frame, glass = 0x2b3a44, bars = [[], []], bar = 0.035, light = 0.12, deep = o.plain ? 0.01 : 0.03, room = 0 }) {
+  const { b, plain } = o, n = plain ? 4 : 8, a0 = x0 + side, a1 = x1 - side, l = y0 + side, h = y1 - side, w = (a1 - a0) / 2, mid = (x0 + x1) / 2, up = Math.min(w, rise - side * 0.5), r = (w * w + up * up) / (2 * up), hole = opening(a0, a1, l, h, up, n), rail = Math.min(0.012, deep * 0.4);
   b.use(frame, 0, { night: 0.18 });
   plate(b, opening(x0, x1, y0, y1, rise, n), [hole], { z, deep: plain ? 0 : deep });
-  for (const f of bars[0]) { const x = a0 + (a1 - a0) * f; strip(b, x - bar / 2, x + bar / 2, l, h - r + Math.sqrt(Math.max(0, r * r - (x - mid) ** 2)) - 0.01, z - 0.012); }
-  for (const f of bars[1]) { const y = l + (h - l) * f, wide = y <= h - up ? w : Math.sqrt(Math.max(0, r * r - (y - h + r) ** 2)); strip(b, mid - wide, mid + wide, y - bar / 2, y + bar / 2, z - 0.01); }
+  for (const f of bars[0]) { const x = a0 + (a1 - a0) * f; strip(b, x - bar / 2, x + bar / 2, l, h - r + Math.sqrt(Math.max(0, r * r - (x - mid) ** 2)) - 0.01, z - rail); }
+  for (const f of bars[1]) { const y = l + (h - l) * f, wide = y <= h - up ? w : Math.sqrt(Math.max(0, r * r - (y - h + r) ** 2)); strip(b, mid - wide, mid + wide, y - bar / 2, y + bar / 2, z - rail * 0.8); }
   b.use(glass, KIND.room, { night: light, tint: room });
   plate(b, plain ? opening(a0 - 0.01, a1 + 0.01, l - 0.01, h + 0.01, up, n) : hole, [], { z: z - deep });
 }

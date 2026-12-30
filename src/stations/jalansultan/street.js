@@ -15,6 +15,8 @@ const is = (v) => () => v, STEP = 0.16; // metres: so much higher the walkway of
 // 0.33 m from the road.
 export const EDGE = (x) => 2.84 - 0.0079 * x, PAIR_EDGE = (x) => Math.min(2.53 + 0.0646 * x, 3.63 + 0.0235 * x), ROW_EDGE = (x) => 2.21 + (x < 0 ? 0.0325 : 0.0277) * x;
 export const PAIR = [FRONTS[2][0], FRONTS[3][1]], ALONG = { pair: [0, 51.15], row: [-12.05, 37.1] }; // from where to where along these lines
+// On the other side the corner house of Jalan Panggong, along its walkway: from its east end to the crossing.
+export const CORNER = [[-1569.5, 1707.3], [-1599.8, 1704.9]], CORNER_EDGE = (x) => Math.max(2.6 + 0.0181 * x, 2.35 + 0.04 * x), WEST = 36.95;
 const FENCE = (x) => 0.05 + (x - 40.79) * 0.2252; // the line of the fence, from the end of house 4 on
 
 export function* far(t) {
@@ -61,6 +63,14 @@ export function* far(t) {
     lay(o, 0, to, is(-BACK.row), ROW_EDGE, UP, { scale: 1.3 });
     b.use(kerb, KIND.concrete, { night: 0.3 });
     sides(o, from, to, inner, ROW_EDGE);
+  });
+  // The city has a pavement at the kerb there and a way at the house, with a ditch between them. In the photo it is one even pavement.
+  facing(t, CORNER, (o) => {
+    b.use(0x97989a, KIND.stone, { night: 0.55 }); // like the slabs round the corner, in panggong/street.js
+    lay(o, 0, o.wide, is(-0.3), CORNER_EDGE, UP, { scale: 0.9 });
+    lay(o, o.wide, WEST, is(0.1), CORNER_EDGE, UP, { scale: 0.9 });
+    b.use(kerb, KIND.concrete, { night: 0.3 });
+    sides(o, 0, WEST, is(0.1), CORNER_EDGE);
   });
   yield;
   for (const [k, [from, to, white]] of SETTS.entries()) setts(t, from, to, white, k + 3);

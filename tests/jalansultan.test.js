@@ -10,10 +10,10 @@ import jalansultan from '../src/stations/jalansultan.js';
 import pasarseni from '../src/stations/pasarseni.js';
 import panggong from '../src/stations/panggong.js';
 import { BACK, FRONTS, place } from '../src/stations/jalansultan/plan.js';
-import { ALONG, BOLLARDS, BOXES, EDGE, KERBS, LAMPS, LIGHTS, LINE, PAIR, PAIR_EDGE, ROW_EDGE, SETTS } from '../src/stations/jalansultan/street.js';
+import { ALONG, BOLLARDS, BOXES, CORNER, CORNER_EDGE, EDGE, KERBS, LAMPS, LIGHTS, LINE, PAIR, PAIR_EDGE, ROW_EDGE, SETTS } from '../src/stations/jalansultan/street.js';
 import { EAST, POSTS, ROOF, ROW, SQUARE } from '../src/stations/jalansultan/walkway.js';
 import { buildRoads } from '../src/world/roads.js';
-import { against, before, beside, bodies, build, cutBoards, faces, holes, land, lineOf, road, stands, terrain, tile } from './shapes.js';
+import { against, before, beside, bodies, build, cutBoards, faces, holes, land, lineOf, painted, road, stands, terrain, tile } from './shapes.js';
 
 const site = SITES.find((s) => s.id === 'jalansultan'), row = (front, from, to, step, out) => Array.from({ length: Math.floor((to - from) / step + 1.001) }, (_, i) => before(front, from + i * step, out));
 // Places every half metre along a line.
@@ -36,7 +36,8 @@ test('the bodies of the houses stand back as far as their fronts say', () => {
 
 test('the pavements end at the kerb, 0.33 m from the road', () => {
   for (const [name, front, from, to, edge] of [
-    ['house 1', FRONTS[1], 1, 23, EDGE], ['house 2 to the fence', PAIR, 1, ALONG.pair[1] - 1, PAIR_EDGE], ['the gap to the gate', FRONTS[8], ALONG.row[0] + 1, ALONG.row[1], ROW_EDGE], ['the square', SQUARE, 1, 17, () => 0],
+    ['house 1', FRONTS[1], 1, 23, EDGE], ['house 2 to the fence', PAIR, 1, ALONG.pair[1] - 1, PAIR_EDGE], ['the gap to the gate', FRONTS[8], ALONG.row[0] + 1, ALONG.row[1], ROW_EDGE],
+    ['the corner of Jalan Panggong', CORNER, 0, 36, CORNER_EDGE], ['the square', SQUARE, 1, 17, () => 0],
     ['the square at Jalan Panggong', [before(SQUARE, ...EAST[1]), before(SQUARE, ...EAST[2])], 0, 9, () => 0],
   ]) for (let x = from; x <= to; x += 1) {
     const gap = road(...before(front, x, edge(x)));
@@ -112,6 +113,7 @@ test('the posts of the covered walkway stand beside the ways of the map', () => 
 test('whoever walks in the street stands on its ground, not in it', () => {
   const solids = stands(jalansultan, [
     ...row(FRONTS[1], 2, 22, 4, 1.5), ...row(FRONTS[1], 3, 21, 6, -1.2), ...row(PAIR, 2, 50, 4, 2.2), ...row(FRONTS[8], -11, 36, 4, 1.3), ...row(SQUARE, 1, 17, 4, 2), ...row(SQUARE, 3, 15, 4, 4.6), ...row(SQUARE, 1, 17, 4, 9), before(SQUARE, 19, 4),
+    ...row(CORNER, 1, 36, 5, 0.6), ...row(CORNER, 1, 36, 5, 2.2),
   ]);
   assert.equal(solids.kerb(-1600, 1696, land(-1600, 1696)), 0, 'not on the road');
 });
@@ -129,6 +131,15 @@ test('nothing cuts through a sign', () => {
   assert.ok(boards > 100);
   found.delete('mural at -1596, 1685'); // it stands in an arch, its upper corners lie in the wall
   assert.deepEqual([...found], []);
+});
+
+test('no window and no board lies behind the wall that it belongs to', () => {
+  const { all: city } = bodies(jalansultan, site);
+  for (const plain of [false, true]) {
+    const { found, seen } = painted(jalansultan, { city, plain });
+    assert.ok(seen > 150);
+    assert.deepEqual(found, []);
+  }
 });
 
 test('nobody looks into a wall through its back', () => {

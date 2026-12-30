@@ -10,7 +10,7 @@ import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { cross, dot, minus } from '../scripts/stations/faces.js';
 import { whole } from '../src/core/chores.js';
 import { LEAVES } from '../src/stations/kit/things.js';
-import { Build } from '../src/world/build.js';
+import { Build, KIND } from '../src/world/build.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
 import { underfoot } from '../src/world/underfoot.js';
@@ -95,6 +95,23 @@ export function cutBoards(file) {
   const all = faces(file, false), found = new Set(), boards = all.filter((t) => t.board && !(t.board in LEAVES));
   for (const t of boards) for (const w of all) if (!w.board && near(t, w) && (cuts(t, w) || cuts(w, t))) found.add(`${t.board} at ${(t.pts[0][0] + file.x).toFixed(0)}, ${(t.pts[0][2] + file.z).toFixed(0)}`);
   return { found, boards: boards.length };
+}
+
+// The windows and boards that nobody sees, because a wall lies less than 6 cm before them. city: as bodies() gives it. Gives their names and places.
+export function painted(file, { city, plain }) {
+  const all = faces(file, plain), meets = raysOf([...city, ...all.filter((t) => !(t.board in LEAVES))]), found = new Set();
+  let seen = 0;
+  for (const t of all) {
+    if (t.board in LEAVES || (!t.board && t.kind !== KIND.room)) continue;
+    // Seven places on it: can one of them be seen from 6 cm before it?
+    const free = [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [5, 5, 1], [5, 1, 5], [1, 5, 5]].some((w) => {
+      const sum = w[0] + w[1] + w[2], p = [0, 1, 2].map((k) => t.pts.reduce((v, q, i) => v + (q[k] * w[i]) / sum, 0) + t.n[k] * 0.06), [first] = meets(p, t.n.map((v) => -v));
+      return !first || first[0] > 0.0595 || first[1].kind === KIND.room; // or the pane of a wing before it
+    });
+    if (free) seen++;
+    else found.add(`${t.board ?? 'a window'} at ${(t.pts[0][0] + file.x).toFixed(1)}, ${(t.pts[0][2] + file.z).toFixed(1)}, ${(t.pts[0][1] - land(t.pts[0][0] + file.x, t.pts[0][2] + file.z)).toFixed(1)} m high`);
+  }
+  return { found: [...found], seen };
 }
 
 // The walls and the flat tops of the houses that the city draws behind the fronts, as faces() gives them: those whose height is in SITES. Their floor lies half way between their lowest

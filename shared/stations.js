@@ -248,7 +248,7 @@ export const SITES = [
     },
     // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
     // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
-    // gates and the lamps of the green roof that the file builds, so it goes. The last two are Entrance C and the bridge over the
+    // gates and the lamps of the curved roof that the file builds, so it goes. The last two are Entrance C and the bridge over the
     // road to the LRT, as closed blocks: one walks through both, see src/transit/walks/pasarseni.js.
     // The walkway from exit E goes over the river and on through this building (OpenStreetMap: footways, steps and stairs inside of it). What the inside
     // looks like is not known: it is only cut open around these ways.
@@ -560,17 +560,20 @@ export const SITES = [
     lit: [[-1653.7, 1683.5], [-1603.3, 1690.9], [-1605.6, 1706.9], [-1580, 1704.1]],
     town: [-1600, 1692, 90],
     // The ground that the file lays: before house 1 and in its walkway, before the houses 2 to 4, before the fence, along the side of house 5, before house 8 and in its open shops, and
-    // between Entrance A of the MRT station and Jalan Panggong.
-    // Petaling Street is paved from house to house, from gate to gate; the map has a way of 5 m there. And the yard between the food front and the low house behind it.
+    // between Entrance A of the MRT station and Jalan Panggong. The last one lies before the corner house of Jalan Panggong.
+    // Petaling Street is paved from house to house, from gate to gate; the map has a way of 5 m there. Then the yard between the food front and the low house behind it, and the ground
+    // before Entrance A of the MRT station, up to the corner of Jalan Tun H.S. Lee.
     paved: [
       [[-1520.7, 1698], [-1526, 1645.3], [-1532.5, 1604.1], [-1535.5, 1587.2], [-1538.4, 1562.4], [-1540.4, 1543.3], [-1547.5, 1489.2], [-1554.5, 1443.9], [-1559.8, 1430], [-1570.2, 1434], [-1565.5, 1446.1], [-1558.5, 1490.8], [-1551.6, 1544.7], [-1549.6, 1563.6], [-1546.5, 1588.8], [-1543.5, 1605.9], [-1537.2, 1646.7], [-1531.9, 1699.2]],
       [[-1581.9, 1667], [-1577.9, 1667], [-1577.1, 1680], [-1575, 1682.6], [-1581.2, 1683.1]],
+      [[-1678, 1692.6], [-1669.5, 1691.8], [-1640.3, 1695.7], [-1634.8, 1696.6], [-1636.3, 1706.6], [-1639, 1706.6], [-1642.6, 1701.2], [-1678.6, 1704], [-1678.1, 1712.2], [-1683, 1712.2], [-1680, 1702.8]],
     ],
     floors: [
       [[-1666.1, 1679.6], [-1666.5, 1682.1], [-1642.75, 1685.4], [-1642.35, 1682.9]], [[-1642.4, 1682.7], [-1642, 1680.4], [-1665.2, 1677.1], [-1665.8, 1679.4]],
       [[-1636.8, 1683.7], [-1637, 1686.1], [-1610.6, 1690.35], [-1596.6, 1692], [-1596.2, 1687.6]], [[-1613.4, 1685.9], [-1596.2, 1687.6], [-1595.95, 1684.9], [-1613.15, 1683.2]],
       [[-1596.29, 1687.64], [-1596.73, 1692.16], [-1586.35, 1693.4], [-1586.11, 1690.96]], [[-1580.1, 1691.93], [-1580.24, 1694.14], [-1568.14, 1695.31], [-1567.92, 1691.81]],
       [[-1568.02, 1691.8], [-1568.24, 1695.31], [-1531.29, 1698.73], [-1530.99, 1694.2]], [[-1634.58, 1696.19], [-1616.85, 1699.03], [-1616.36, 1700.3], [-1616.4, 1709.7], [-1636.24, 1706.55]],
+      [[-1569.52, 1707.5], [-1569.3, 1704.71], [-1580.74, 1703.6], [-1605.98, 1700.6], [-1606.27, 1704.24]],
     ],
   },
   // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.

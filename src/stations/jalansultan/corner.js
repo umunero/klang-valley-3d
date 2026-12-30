@@ -59,7 +59,7 @@ function post(o, x0, x1, z0, z1) {
 // A brown window of two wings in its opening, a sill below it, a hood of concrete on two brackets over it. y: the foot of the hood.
 function window(o, x, wide, y, room = 0) {
   const { b, plain } = o;
-  pane(o, { x0: x, x1: x + wide, y0: SILL, y1: HEAD, z: plain ? 0.012 : -0.06, side: 0.055, frame: FRAME, glass: GLASS, bars: [[0.5], []], bar: 0.07, room, deep: 0.03 });
+  pane(o, { x0: x, x1: x + wide, y0: SILL, y1: HEAD, z: plain ? 0.012 : -0.06, side: 0.055, frame: FRAME, glass: GLASS, bars: [[0.5], []], bar: 0.07, room });
   b.use(0xc9ab8d, 0, { night: 0.18 }).box(x - 0.08, x + wide + 0.08, SILL - 0.11, SILL - 0.006, 0, 0.09, 'xXyYZ');
   b.use(STAINED, KIND.concrete, { night: 0.15 }).box(x - 0.3, x + wide + 0.3, y, y + 0.13, 0, 0.46);
   if (plain) return;
