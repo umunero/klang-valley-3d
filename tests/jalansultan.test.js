@@ -13,7 +13,8 @@ import { BACK, FRONTS, place } from '../src/stations/jalansultan/plan.js';
 import { ALONG, BOLLARDS, BOXES, CORNER, CORNER_EDGE, EDGE, KERBS, LAMPS, LIGHTS, LINE, PAIR, PAIR_EDGE, ROW_EDGE, SETTS } from '../src/stations/jalansultan/street.js';
 import { EAST, POSTS, ROOF, ROW, SQUARE } from '../src/stations/jalansultan/walkway.js';
 import { buildRoads } from '../src/world/roads.js';
-import { against, before, beside, bodies, build, cutBoards, faces, holes, land, lineOf, painted, road, stands, terrain, tile } from './shapes.js';
+import { against, before, beside, bodies, build, cutBoards, faces, holes, land, lineOf, over, painted, road, stands, terrain, tile } from './shapes.js';
+import { above } from './streets.js';
 
 const site = SITES.find((s) => s.id === 'jalansultan'), row = (front, from, to, step, out) => Array.from({ length: Math.floor((to - from) / step + 1.001) }, (_, i) => before(front, from + i * step, out));
 // Places every half metre along a line.
@@ -34,16 +35,29 @@ test('the bodies of the houses stand back as far as their fronts say', () => {
   }
 });
 
+// The pavements: their line, from where to where along it, and how far out they go.
+const PAVEMENTS = [
+  ['house 1', FRONTS[1], 1, 23, EDGE], ['house 2 to the fence', PAIR, 1, ALONG.pair[1] - 1, PAIR_EDGE], ['the gap to the gate', FRONTS[8], ALONG.row[0] + 1, ALONG.row[1], ROW_EDGE],
+  ['the corner of Jalan Panggong', CORNER, 0, 36, CORNER_EDGE], ['the square', SQUARE, 1, 17, () => 0],
+  ['the square at Jalan Panggong', [before(SQUARE, ...EAST[1]), before(SQUARE, ...EAST[2])], 0, 9, () => 0],
+];
+
 test('the pavements end at the kerb, 0.33 m from the road', () => {
-  for (const [name, front, from, to, edge] of [
-    ['house 1', FRONTS[1], 1, 23, EDGE], ['house 2 to the fence', PAIR, 1, ALONG.pair[1] - 1, PAIR_EDGE], ['the gap to the gate', FRONTS[8], ALONG.row[0] + 1, ALONG.row[1], ROW_EDGE],
-    ['the corner of Jalan Panggong', CORNER, 0, 36, CORNER_EDGE], ['the square', SQUARE, 1, 17, () => 0],
-    ['the square at Jalan Panggong', [before(SQUARE, ...EAST[1]), before(SQUARE, ...EAST[2])], 0, 9, () => 0],
-  ]) for (let x = from; x <= to; x += 1) {
+  for (const [name, front, from, to, edge] of PAVEMENTS) for (let x = from; x <= to; x += 1) {
     const gap = road(...before(front, x, edge(x)));
     assert.ok(gap > 0.23 && gap < 0.4, `${name}, ${x.toFixed(0)} m along: the pavement ends ${gap.toFixed(2)} m from the road`);
   }
   for (const ring of site.floors) for (const [x, z] of ring) assert.ok(road(x, z) > -0.6, `the floor at ${x}, ${z}: ${road(x, z).toFixed(2)}`);
+});
+
+test('no bare ground shows between the pavements and the road', () => {
+  for (const plain of [false, true]) {
+    const city = above([buildRoads(tile, terrain, 2, null, plain).mesh, tile.ox, tile.oz]), ours = faces(jalansultan, plain).filter((t) => t.n[1] > 0.95);
+    for (const [name, front, from, to, edge] of PAVEMENTS) for (let x = from; x <= to; x += 0.5) for (const out of [0.03, 0.12, 0.21]) {
+      const [px, pz] = before(front, x, edge(x) + out), [u, v] = [px - jalansultan.x, pz - jalansultan.z], high = (t) => (t.far - t.n[0] * u - t.n[2] * v) / t.n[1] - land(px, pz);
+      assert.ok(city(px, pz).length || ours.some((t) => over(t, u, v) && high(t) < 0.3), `${name}, ${x.toFixed(1)} m along, ${out} m past the pavement${plain ? ' on weak devices' : ''}`);
+    }
+  }
 });
 
 test('crossings of stone, painted kerbs and yellow paint lie where the road is', () => {

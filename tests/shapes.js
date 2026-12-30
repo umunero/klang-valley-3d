@@ -69,16 +69,19 @@ export function faces(file, plain, leaves = 'hedge') {
   return all;
 }
 
+// Does this triangle lie over or below a place?
+export function over({ pts: [p, q, r] }, x, z) {
+  const [u, v, w] = [[p, q], [q, r], [r, p]].map(([a, c]) => (c[0] - a[0]) * (z - a[2]) - (c[2] - a[2]) * (x - a[0]));
+  return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0);
+}
+
 // Whoever walks at these places stands on the ground that the file draws, not in it.
 export function stands(file, places) {
-  const solids = new Solids({ terrain, near: [], tiles: new Map(), underground: false }), is = (t, x, z) => {
-    const [p, q, r] = t.pts, [u, v, w] = [[p, q], [q, r], [r, p]].map(([a, c]) => (c[0] - a[0]) * (z - a[2]) - (c[2] - a[2]) * (x - a[0]));
-    return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0);
-  };
+  const solids = new Solids({ terrain, near: [], tiles: new Map(), underground: false });
   solids.add(file.x, file.z, file.r, [], [], [], [], [], whole(underfoot(build(file, 'far', false), 0, 0, 0, { land })).raised);
   const flat = faces(file, false).filter((t) => t.n[1] > 0.98);
   for (const [px, pz] of places) {
-    const low = land(px, pz), x = px - file.x, z = pz - file.z, up = flat.filter((t) => is(t, x, z)).map((t) => (t.far - t.n[0] * x - t.n[2] * z) / t.n[1] - low).filter((h) => h < 0.3), drawn = Math.max(...up), feet = solids.kerb(px, pz, low);
+    const low = land(px, pz), x = px - file.x, z = pz - file.z, up = flat.filter((t) => over(t, x, z)).map((t) => (t.far - t.n[0] * x - t.n[2] * z) / t.n[1] - low).filter((h) => h < 0.3), drawn = Math.max(...up), feet = solids.kerb(px, pz, low);
     assert.ok(drawn > 0.05 && Math.abs(feet - drawn) < 0.02, `at ${px.toFixed(1)}, ${pz.toFixed(1)}: drawn ${drawn.toFixed(3)} m high, the feet at ${feet.toFixed(3)} m`);
   }
   return solids;

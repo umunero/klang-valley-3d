@@ -34,12 +34,12 @@ The drawing that the owner said yes to. Where the 3D city differs from it, see [
 | Place | Triangles before | Triangles now | Calls before | Calls now | Weakest level before | Weakest level now |
 | --- | --- | --- | --- | --- | --- | --- |
 | S4, out of Entrance A | 273,000 | 318,000 | 187 | 197 | 72,000 | 79,000 |
-| S8, along the row | 249,000 | 293,000 | 183 | 184 | 64,000 | 70,000 |
+| S8, along the row | 249,000 | 293,000 | 183 | 184 | 64,000 | 71,000 |
 | S9, the gate | 244,000 | 275,000 | 162 | 173 | 75,000 | 77,000 |
 | at the crossing, -1616.5, 1702.8 | 260,000 | 308,000 | 178 | 185 | 77,000 | 83,000 |
 | in Petaling Street, -1534, 1640 | 168,000 | 204,000 | 125 | 135 | 64,000 | 67,000 |
 
-The street itself has 20,300 triangles that one sees from far away and 7,400 more from close by, and the new gate with the curved roof 5,400 more than the old one. Weak devices get 8,300 and nothing more from close by, and 180 more at the gate. (A board counts as two triangles.) The heaviest street so far is the
+The street itself has 20,300 triangles that one sees from far away and 7,400 more from close by, and the new gate with the curved roof 5,400 more than the old one. Weak devices get 8,500 and nothing more from close by, and 180 more at the gate. (A board counts as two triangles.) The heaviest street so far is the
 one before Lot 10, with 325,000 and 87,000 ([weigh.mjs](../../scripts/weigh.mjs)). Here one picture reaches that: at the top of the stair of Entrance A it is 89,000 on the weakest level now, before it was 83,000. How smooth it is was not measured: a cloud machine cannot do that.
 
 ## Sources

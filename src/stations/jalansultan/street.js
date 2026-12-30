@@ -1,10 +1,10 @@
 // The ground of Jalan Sultan on the side of the houses, and what stands on it: pavements, crossings of small stones, painted kerbs, posts, signs and lamps. The pavements lie where
-// `floors` of SITES in shared/stations.js takes away those of the city. Where a thing stands was read from photos, see docs/places/jalansultan.md; the corners of our kerbs are not
-// round like the real ones, so what stands there was moved by up to a metre.
+// `floors` of SITES in shared/stations.js takes away those of the city. The kerb stones of the city stay, but on weak devices it draws none, so there we do. Where a thing stands was
+// read from photos, see docs/places/jalansultan.md; the corners of our kerbs are not round like the real ones, so what stands there was moved by up to a metre.
 
 import { KIND } from '../../world/build.js';
 import { standing } from '../parts.js';
-import { UP, WHITE, lay, onRoad, sides } from '../kit/ground.js';
+import { UP, WHITE, lay, onRoad, sides, stones } from '../kit/ground.js';
 import { beside, facing } from '../kit/shapes.js';
 import { dice, sign } from '../kit/things.js';
 import { BACK, FRONTS, local, place } from './plan.js';
@@ -26,6 +26,7 @@ export function* far(t) {
     lay(o, 0, 24, is(0.1), EDGE, UP, { scale: 1.3 });
     b.use(kerb, KIND.concrete, { night: 0.3 });
     sides(o, 0, 24, is(-BACK.corner), EDGE);
+    if (plain) stones(o, 0, 24, EDGE);
     // The walkway, a step higher.
     b.use(0xb9a98c, KIND.tile, { night: 0.4 });
     lay(o, 0.37, 24.22, is(-BACK.corner), is(0.1), UP + STEP, { scale: 1.6 });
@@ -40,6 +41,7 @@ export function* far(t) {
     lay(o, o.wide, end, FENCE, PAIR_EDGE, UP, { scale: 1.3 });
     b.use(kerb, KIND.concrete, { night: 0.3 });
     sides(o, 0, end, inner, PAIR_EDGE);
+    if (plain) stones(o, 0, end, PAIR_EDGE);
     // The walkway of the houses 3 and 4 lies a step higher: pale tiles, then red ones.
     for (const [x0, x1, color] of [[from, at + 4.6, 0xb7b0a8], [at + 4.6, to, 0x9a5f49]]) {
       b.use(color, KIND.tile, { night: 0.4 });
@@ -63,6 +65,7 @@ export function* far(t) {
     lay(o, 0, to, is(-BACK.row), ROW_EDGE, UP, { scale: 1.3 });
     b.use(kerb, KIND.concrete, { night: 0.3 });
     sides(o, from, to, inner, ROW_EDGE);
+    if (plain) stones(o, from, to, ROW_EDGE);
   });
   // The city has a pavement at the kerb there and a way at the house, with a ditch between them. In the photo it is one even pavement.
   facing(t, CORNER, (o) => {
