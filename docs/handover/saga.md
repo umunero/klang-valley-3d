@@ -291,7 +291,7 @@ What helped most after that:
 - **Driver:** his shoes have no sole and no laces.
 - **Below:** the room behind the rear bumper is darker than on the photo, the beam below the radiator lighter. Small rods in the opening of the front bumper are not built.
 - The car is 1.625 m wide over its strips, the books say 1.635 m.
-- Never seen on a real phone, and not with a real graphics chip. Drawn by the processor (640 × 400) a picture of it takes 259 ms, before the second check 205 ms. One of the Viva takes 85 ms instead of 64: trees, glass and light cost that. The page shows this car 4.9 s after its start, before 3.5 s.
+- Never seen on a real phone, and not with a real graphics chip. Drawn by the processor (640 × 400) a picture of it takes 285 ms, before the second check 205 ms. One of the Viva takes 80 ms instead of 64: trees, glass and light cost that. The page shows this car 4.6 s after its start, before 3.5 s.
 
 ## The inside, the engine and the boot
 
