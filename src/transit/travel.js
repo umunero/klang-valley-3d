@@ -24,6 +24,8 @@ export class Travel {
     this.from = null; // station of the platform they were on last, or behind whose gates they were put, as long as they are not back in the street
     this.joined = new Map(); // station -> the other ones behind the same gates or close by, see changes()
     this.offers = []; // those of them that are offered right now
+    this.inView = null; // where the street and a hall are both there: which of them one sees, see inview.js
+    this.hidden = []; // what is not in this picture, see unseen()
     game.limit = (x, z, player) => this.limit(x, z, player);
   }
 
@@ -406,12 +408,33 @@ export class Travel {
     // On stairs that lead straight up to the street one hears that less and less on the way down, not all at once nothing.
     this.under = this.inside > 0.5 || (!!this.room && !look?.open);
     world.showDeep = deep;
+    this.inView = (deep && open && this.foot.low?.inView) || null;
     world.surface.visible = open;
     sky.dome.visible = open;
     // Light that comes back from walls, floors and lamps where a roof hides the sky.
     const back = Math.max(this.inside * 0.75, ride && ride.camera < 2 ? 0.5 : 0, this.at || look ? 0.26 : 0);
     const glow = game.peopleMaterials.light;
     glow.value = Math.abs(back - glow.value) < 0.004 ? back : ease(glow.value, back, 6, dt);
+  }
+
+  // On stairs between the street and a hall: which groups are there, but not in the picture that this camera makes.
+  unseen(camera) {
+    const { inView, hidden, game: { world, sky, stations, tracks } } = this;
+    hidden.length = 0;
+    if (!inView) return hidden;
+    camera.updateMatrixWorld(); // somebody may have moved it since the last step
+    inView.look(camera);
+    if (!inView.street) {
+      this.hide(world.surface);
+      this.hide(sky.dome);
+    }
+    if (!inView.hall) this.hide(stations.deep);
+    if (!inView.rails) this.hide(tracks.deep);
+    return hidden;
+  }
+
+  hide(group) {
+    if (group.visible) this.hidden.push(group);
   }
 }
 

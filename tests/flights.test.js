@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { escalator, lay, stairs } from '../src/stations/hall/flights.js';
-import { stage, walk } from './stage.js';
+import { heights, stage, walk } from './stage.js';
 
 const near = (a, b, more = 1e-6, what = '') => assert.ok(Math.abs(a - b) <= more, `${what} ${a} is not ${b}`);
 // The long escalator from platform 2 to the hall, the short one from platform 1, one that leads to the street at an angle, and stairs with landings.
@@ -147,6 +147,24 @@ test('the sides of a flight stand on the floor as far as it is closed: one sees 
       const side = faces.filter(({ p, n }) => n[2] * k > 0.9 && p.every(([, , z]) => Math.abs((z - f.foot[1]) * k - half) < 0.01));
       for (let s = 0.05; laid.at(s) - f.y0 < 2.5; s += 0.1) assert.ok(side.some(({ p }) => covers(p, laid.place(s)[0], f.y0 + 0.01)), `a gap ${s.toFixed(2)} m behind the foot`);
     }
+  }
+});
+
+// Where the steps get level one rises by a millimetre only, and beside them the steel leans outwards: through both one saw a thin line of light.
+test('between the steps of an escalator and beside them it is closed: nobody looks through below it', () => {
+  for (const f of [LONG, SHORT]) for (const plain of [false, true]) {
+    const { faces, laid } = alone(escalator, f, { plain }), top = (s, q) => heights(faces, ...laid.place(s, q), 1, 0.05).at(-1) ?? -Infinity;
+    let rises = 0;
+    for (let s = -1.795, last = top(-1.8, 0); s < laid.long + 1.8; s += 0.005) {
+      const y = top(s, 0), [x, z] = laid.place(s - 0.0025);
+      if (Math.abs(y - last) > 1e-5) {
+        rises++;
+        assert.ok(y > last && faces.some(({ p, n }) => n[0] * laid.dir[0] < -0.9 && Math.abs(p[0][0] - x) < 0.003 && covers(p.map(([, h, w]) => [w, h]), z, (y + last) / 2)), `open below the step ${s.toFixed(2)} m from the foot, ${((y - last) * 1000).toFixed(1)} mm high`);
+      }
+      last = y;
+      for (const q of [0.49, 0.503, 0.51, 0.518, 0.53, 0.59]) for (const k of [-1, 1]) assert.ok(top(s, q * k) > laid.at(s) - 0.15, `open beside the steps ${s.toFixed(2)} m from the foot, ${q} m from their middle`);
+    }
+    assert.ok(rises > 20, `${rises} steps`);
   }
 });
 

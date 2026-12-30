@@ -45,13 +45,16 @@ how high the street is there and where the glass house stands. All else follows 
 | Who asks | What for |
 | --- | --- |
 | `src/transit/walks/bukitbintang.js` | the parts and points of the walk: `out` (the stairs) and `house` (the floor above), with `top`, `line` and `peeks` |
-| `src/transit/stations.js` | `holeOf()`: the opening in the ground. `tunnelOf()`: where the way lies close below it. `entranceOf()`: where the house stands. Both worlds are drawn on these stairs |
+| `src/transit/stations.js` | `holeOf()`: the opening in the ground. `tunnelOf()`: where the way lies close below it. `entranceOf()`: where the house stands. Both worlds are there on these stairs |
+| `src/transit/inview.js` | the opening in the ground and the mouth in the wall of the hall: a world whose opening is not in the picture is not drawn, only its shadow is (`src/world/without.js`) |
 | `wayUp()`, `heads()` and `stoop()` | what one sees |
 | `shared/stations.js` | has the places of the entrances once more, because the tools for the map know no plan. A test compares them |
 
 - The ways are drawn in meshes of their own, one set for each entrance (`way` of the `room` of a station). They show with the rooms below, and from the street when somebody is near.
 - All that opens the ground has to be known before the first tile of the map is made. So `climb.js` and `lay.js` come with the page and must not load three.js. What draws comes with the file of the station.
 - In a glass house nothing of the map may lie: `cutWays()` takes out the pavement as well.
+- At its edges the ground of a map tile hangs down 25 m like a curtain. Where the street is drawn too it would stand in the hall like a brown wall. So the walk also says where its hall is (`hall`, from where to where
+  along and across the station), and `coverHall()` in `src/transit/stations.js` ends the curtain right below the ground there.
 
 What has gone wrong before:
 

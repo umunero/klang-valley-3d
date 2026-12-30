@@ -245,7 +245,7 @@ function build([st]) {
   });
 
   const lesson = { y: FLOORS.hall, gates: GATES, shops: SHOPS.map((spot) => ({ at: spot })) }; // see Hall.told()
-  return { parts, points, links: known, oneWay, frames, goals, starts, words, lesson, climbs, peeks, signs: [], boards: {}, doors: [], ends: [], platforms: [['low0', 'low1']] };
+  return { parts, points, links: known, oneWay, frames, goals, starts, words, lesson, climbs, peeks, hall: [u0h, u1h, v0h, v1h], signs: [], boards: {}, doors: [], ends: [], platforms: [['low0', 'low1']] };
 }
 
 export const BUKIT_BINTANG = {

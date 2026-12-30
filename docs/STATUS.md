@@ -1,4 +1,4 @@
-# What is done and what is not (29 December 2026)
+# What is done and what is not (30 December 2026)
 
 ## Summary
 
@@ -10,10 +10,12 @@ above the other, one red wall goes from the lower one up to the hall, and one wa
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
 ("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
 
-**New: at Bukit Bintang one walks straight from the street into the MRT station** (29 December 2026, "can the 3d map enter station don't loading, i mean straight connect together, don't split"). At all
+**New: at Bukit Bintang one walks straight from the street into the MRT station** (29 December 2026, "can the 3d map enter station don't loading, i mean straight connect together, don't split"; in `main` since 30 December, 11:31, [149](https://github.com/umunero/klang-valley-3d/pull/149)). At all
 five Pintu the stairs and escalators go on in one piece from the glass house in the street down to the hall, and back up. Nothing goes dark, and from the stairs one sees both. Three glass houses moved by 0.4 to
 1.9 m for that. The other stations below the ground still have the dark moment at their stairs. How it works, and what is a guess:
 [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md#from-the-street-straight-into-the-hall).
+The leader tested it on 30 December 2026 ("Join 149") and mended three things (not in `main` yet, [153](https://github.com/umunero/klang-valley-3d/pull/153)): the stairs were up to three times as much to draw, a brown wall stood in the hall between
+Pintu D and E, and the escalators had thin lines of light. [The numbers](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026)
 
 **New: roads with jams and accidents on the map** (28 December 2026, "show roads in-game", "then simulate on the map for the traffic jam"). The map has a fourth tab, "Traffic". **Jams** lets a
 working day pass on 22 roads, simulated and marked as such: free in the night, redder and slower in the morning and in the evening. **Accidents** shows 38 roads and places that lists of the police and
@@ -56,7 +58,7 @@ Around 190 stations and landmarks the shoes were in the ground on 32,135 m², no
 **New: another walk for the avatar** (29 December 2026, "Fix the feet first"; in `main` and online since 20:51, [143](https://github.com/umunero/klang-valley-3d/pull/143)). The shoe that stood slid forward, about 45 cm with every step, and on stairs both shoes hovered over the steps for more than half of the time. Now a shoe that stands stays where it is until the body has gone over it,
 on level ground, at kerbs and on stairs. How it works, what was measured and what stays: [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
 At first he sank as if he squatted before the first step down a stair, and at the ends of a stair the shoes slid a little. That is mended, in `main` and online since 23:37 ([145](https://github.com/umunero/klang-valley-3d/pull/145)).
-And when he walked down raised stairs of the map, he stayed up in the air at about every third of them. That is mended since 30 December 2026, and comes into `main` together with this note ([148](https://github.com/umunero/klang-valley-3d/pull/148)): [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
+And when he walked down raised stairs of the map, he stayed up in the air at about every third of them. That is mended, in `main` and online since 30 December 2026, 09:44 ([148](https://github.com/umunero/klang-valley-3d/pull/148)): [handover/avatar.md](handover/avatar.md#his-walk-29-december-2026).
 
 **New: pavements that reach the other road** (29 December 2026; in `main` and online since 14:32, [133](https://github.com/umunero/klang-valley-3d/pull/133)). Pavements and kerbs stopped too early at many junctions, or they lay across the other road. Now each of them ends exactly where the asphalt of the other road begins, in the
 whole city. How it works and what is left: [handover/pavements.md](handover/pavements.md)
@@ -73,7 +75,7 @@ depth ("Build the other 14"; in `main` and online since 17:18, [140](https://git
 **New: the first Saga after the notes of the owner** (29 December 2026; "do the saga first"; in `main` and online since 23:27, [144](https://github.com/umunero/klang-valley-3d/pull/144)): plates that are one straight sheet, an aerial that stands on the roof, rims like metal, a new inside, and an engine and a boot of its own.
 What is known and what is guessed: [handover/saga.md](handover/saga.md#the-inside-the-engine-and-the-boot)
 
-**New, only on the page to check the cars: the Saga of 1990** (29 December 2026; "do it properly", "The engine part try follow"; not in `main` yet, [150](https://github.com/umunero/klang-valley-3d/pull/150)). It follows the photos of one restored car, [seen at paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/): outside, inside, engine and boot.
+**New, only on the page to check the cars: the Saga of 1990** (29 December 2026; "do it properly", "The engine part try follow"; in `main` and online since 30 December, 10:00, [150](https://github.com/umunero/klang-valley-3d/pull/150)). It follows the photos of one restored car, [seen at paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/): outside, inside, engine and boot.
 Every car on that page can be taken apart, and the engine of the Saga into 25 parts. The Saga in the city is the one of 1985, as before: the new one has 241,008 triangles. Not tried on a real phone. [handover/saga.md](handover/saga.md#the-car-of-1990-on-the-check-page)
 
 **New: tunnels that keep apart, and a wall round the mouth of every tunnel** (29 December 2026; "Join 82"; in `main` and online since 16:48, [82](https://github.com/umunero/klang-valley-3d/pull/82) with [138](https://github.com/umunero/klang-valley-3d/pull/138)). From the front window of a train
@@ -88,7 +90,7 @@ by day, at 21 o'clock and on "lowest", walked in and out, and opened the online 
 air like a sheet of paper, without sides and without a rail, also close to stations like Titiwangsa, Bangsar, Sultan Ismail, Pasar Seni and Ampang Park. Now the sides and the rails begin on the ground. The leader compared 48 places before and after,
 walked up and down six stairs at stations, and mended small bright dots on the rails of weak devices. Not checked: a real phone, and how smooth it is. [handover/ramps.md](handover/ramps.md)
 
-**New: no raised road and no footbridge ends in the open** (29 December 2026; [142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground, because the map knows no more there, and the traveller walked off them. Now a rail stands across,
+**New: no raised road and no footbridge ends in the open** (29 December 2026; in `main` and online since 30 December, 09:40, [142](https://github.com/umunero/klang-valley-3d/pull/142) with [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground, because the map knows no more there, and the traveller walked off them. Now a rail stands across,
 or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. Not checked: a real phone, and how smooth it is. [handover/ends.md](handover/ends.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
@@ -211,14 +213,15 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 
 ## How it was checked
 
-- `npm test`: 3,000 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 3,035 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
 - `npm run check:stations` looks over all 175 stations for faults that pictures miss, see [its page](../scripts/stations/README.md).
 - **From the street straight into the MRT station Bukit Bintang** (29 December 2026): a robot with the real camera walks down and up at all five Pintu, never in the dark, and on the stairs the camera moves softly. Looked at in rows of pictures from the
   cloud, by day, at 21 o'clock and on "lowest", also with the avatar close up. Counted what goes to the graphics chip in one picture: at Pintu C 38 MB before, about 1 MB now.
-  19 tests are new. **Not checked:** how smooth it is on a device with a graphics chip, a real phone, Safari and Firefox.
+  After the join on 30 December again, also running, and at 614 places on the ways a picture of all beside a picture of only what one sees: [what was found](places/bukitbintang-mrt.md#joined-and-tested-on-30-december-2026).
+  **Not checked:** how smooth it is on a device with a graphics chip, a real phone, Safari and Firefox.
 - **The new order of the start** (28 December 2026): 177 pictures of ten stations before and after, "medium" by day and at night and "lowest", are the same but for faint dots at the horizon. Also looked at:
   a jump into Masjid Jamek right after a first visit began, the inside of a monorail train by day and at night, "Check this device", and both finished builds opened like a visitor
   does. On the Surface the start takes 5.2 s now, on 25 December it took 9.1 s. See [handover/city-file.md](handover/city-file.md).
