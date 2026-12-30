@@ -65,7 +65,7 @@ Two things came to light when the leader joined it and looked at the pictures (3
 - **Slits beside the road.** A road for cars stands on walls where it is lower than 3.1 m, stairs only up to 2.45 m. So where stairs come down from a road that is 2.5 to 3.1 m high, one looked through a slit at its edge into the hollow stairs: at Dang Wangi,
   Merdeka, Masjid Jamek, Pasar Seni, Semantan, Taman Jaya and Universiti. Now the stairs, and all ways on foot that meet them there, have walls as far up as the road (`closeSides()`, the mark is `solid`): 73 ways on the whole map. Where somebody gets through
   below one of them nothing is closed. With this the three landings that were open below are closed, too.
-- **Landings in the way.** Where a landing stands now a pavement passed on the ground before. Who only wanted to walk past had to climb up to 2.9 m and down again, and the guide led people up there: at 5 of the 22 places that were tried. Now a path on the ground goes
+- **Landings in the way.** Where a landing stands now a pavement passed on the ground before. Who only wanted to walk past had to climb up to 2.9 m and down again, and the guide led people up there: on 5 of 32 ways past such a landing that were tried, now on none. A path on the ground goes now
   from the foot of one of the stairs around to the foot of the next one, if no house, water, street or other stairs are in the way (`goAround()`): 14 paths, the nearest one 135 m from Bandaraya, others at Merdeka, Pasar Seni, Asia Jaya, Maharajalela, Subang Jaya,
   Taman Jaya, PWTC, Dato' Keramat, Universiti, Masjid Jamek and in Putrajaya. **It lies 3 cm beside the stairs:** if it touched them, their rail would open there for half a metre.
 - **For the guide every metre up or down is as long as 1.5 m more** (`CLIMB` in `src/world/ways.js`). Before, it led over a landing if that was a few steps shorter. Of 1,400 ways around all stations that were tried five are different now: two of them no longer lead
@@ -109,8 +109,10 @@ Two things came to light when the leader joined it and looked at the pictures (3
 - `tests/stairs-at-roads.test.js`: every edge of a raised road in the 144 tiles around the centre, also across the borders of tiles; 16 places near stations, where one walks and runs down such stairs and up again, and the guide knows them;
   nothing sticks out of the asphalt; and made-up stairs, with a pavement beside the road, with enough room, between two roads, below another road, at the border of a tile, and where something is in the way. With the code of before all ten tests
   fail. `tests/road-rails.test.js` is stricter now: five places where one got only up are open both ways.
-- `npm test`: 3,152 tests, all pass. `npm run build` works. `npm run check:stations`: 175 stations, nothing new.
+- `npm test`: 3,155 tests, all pass, joined with `main` as it was with 164 and with the walls and paths. `npm run build` works. `npm run check:stations`: 175 stations, nothing new.
 - The whole map: every edge of a raised road; walks along all raised ways, both ways; who presses against the rails around all changed ways (one falls deeper than 1.6 m at 16 places, before at 17, all of them older); and how much of the
   stripes one sees.
 - Pictures before and after, by day, at 23:00 and with `--level=lowest`: `node scripts/look-town.mjs scripts/views/stairs-at-roads-town.json`.
+- The walls and paths of 31 December 2026: three more tests, which fail without them. No road for cars changed, and besides these places only nine footpaths and stairs: a bend that would be only a bit higher than 2.45 m lies at 2.38 m now, as landings do. Around the 41 places where they are, 71 of 510 walks along raised ways did not arrive before the stairs were repaired, now 10 of 1,034, all of them older,
+  and nobody falls. Along the 14 paths one walks and runs both ways on the ground. In the middle of the city a tile takes 0.3 ms longer to unpack. Pictures of all 14 paths, and of those near stations also at 23:00 and on the level "lowest".
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
