@@ -4,7 +4,7 @@ Some raised roads and footbridges of the map stop above the ground, and nothing 
 air. No wall and no rail stood across, so the traveller walked off them, and from the side one looked into the road. Now every such end is closed, in the whole city. The map files are the same as before: it is done when
 a tile is unpacked.
 
-It is [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147), and stands on [pull request 137](https://github.com/umunero/klang-valley-3d/pull/137), the sides of ramps and footbridges: [ramps.md](ramps.md).
+It came with [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147), and builds on the sides of ramps and footbridges: [ramps.md](ramps.md).
 
 ## What it brought
 
@@ -41,7 +41,8 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **A low bridge over a ditch,** 50 cm high for people and 90 cm for cars, comes down on its last metres. Not above the water: there it is a pier and gets a rail.
 - **A house** counts with its real height, `standOf()` in `src/world/buildings.js`. On a hillside its roof can lie below the footbridge, though it is higher above its own ground. Some houses hang over the ground, and
   nobody bumps into those (`holdsBack()`). One sees their wall at the end, but walked through it. There the end stops people without a rail: `stop`. So it is at a covered footbridge that the map has as a house.
-- **All others get a rail:** `shut()` in `src/world/roads.js`, inside of `raise()`. It is the rail of the sides that goes round the end. Where the way is solid it goes down to the ground.
+- **All others get a rail:** `shut()` in `src/world/roads.js`, inside of `raise()`. It is the rail of the sides that goes round the end. Where the way is solid it goes down to the ground. On weak devices
+  it stands 2 cm further out than the floor, as at the sides, see [ramps.md](ramps.md).
 - **The marks** of a way are `shut` (a rail), `stop` and `bare` (a street gets no pavement on its last half metre). Each is 1 for its first point, 2 for its last one, 3 for both.
 - **The guide** goes round a low end that is closed: `outline()` in `src/world/ways.js`.
 
@@ -87,4 +88,5 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
 - **Once more after it was joined with the newest `main`** (30 December 2026, by the leader), with the new walk of the avatar and the houses of [146](wrong-shops.md): all 2,997 tests, the station check with nothing new, six stairs of stations up and down.
   He walked and ran, straight on and slanted, to the end in the 28 views of the list that look along a way: before he fell off in 134 of 168 tries, now in none. He also gets up again on the nine ways that come down there. At Bukit Bintang
   14 triangles more, to unpack a tile takes at most 0.3 ms more. `check:stations` reads the map with the heights of the land now, as the city does.
+- **Both joins in one** (30 December 2026, [148](https://github.com/umunero/klang-valley-3d/pull/148)), that of 142 itself and that of 147, together with [the mended walk on raised stairs](avatar.md#his-walk-29-december-2026): all 3,000 tests pass, the build works, and the station check shows nothing new.
 - **Not checked:** a real phone, and how smooth it is. There is no graphics chip in the cloud.
