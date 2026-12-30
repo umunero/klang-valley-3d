@@ -21,6 +21,8 @@ const TALL = 1.8; // metres: who walks below something that is so much higher do
 const TOUCH = 1.6; // metres: two roads whose heights differ by more are not in each other's way
 const STEP = 0.4; // metres: beside a road that lies so much lower there is a rail
 export const OVER = 0.15; // metres: where a raised road or footpath is no higher than this one gets on and off it at its sides, too
+const MORE = 0.09; // metres: the wall behind the rail of a road is so much higher than one sees. Somebody on a road beside it that is a STEP higher would step over it else, see LEG in solids.js
+const NARROW = 0.6; // metres: nobody fits through between two rails that end so close to each other, see knit()
 const HUMP = 0.55; // metres: a footpath that is down again without being higher than this has no rail. One steps on to it from anywhere, see solids.js
 const GRID = 62.5; // size of the ground triangles
 const UNDER = 0.3; // metres that a road goes on below a junction, which lies a little higher: or one would look under its edge and see a thin line of grass
@@ -52,6 +54,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const lamps = [];
   const lifts = []; // floors to walk on, nine numbers each: x, z and height of both ends of its middle line, half the width, and how much higher than the middle the left edge is at both ends
   const tops = []; // more floors, triangles: of raised junctions, and of raised roads where they are drawn higher because the ground is folded there, see lay(). x, z and height of each corner
+  const rails = []; // the rails of raised roads for cars, see knit()
   const pavements = []; // the tops of those one can walk on, and of the kerb stones where there is none, four corners each
   const near = detail === 2;
   // The rail of a raised road has an outside, a top and an inside. Without a top it is as thin as paper. Near by its outside still stands a little further out
@@ -103,7 +106,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   // middle of a junction. own: this road is no other one, or in a junction all of its roads, a set. next: the road that this one goes on as, see joints().
   // Where they meet it is no other road.
   // rail: for a rail, how high the road is that it belongs to. Another road lies in its way only if it is no step lower and not higher than the rail. Just
-  // beyond the end of a road there is none. low: only one that lies on the ground there
+  // beyond the end of a road there is none: half a metre, because the next one may begin at a slant, or none at all where a rail stands across the end. low: only one
+  // that lies on the ground there
   const blocked = (x, z, h, own, pad, next = null, rail = null, low = false) => {
     const list = (h < TOUCH ? grid : flyovers).get(cell(x, z));
     if (!list) return null;
@@ -114,8 +118,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const ex = dx * t - px, ez = dz * t - pz, up = s[5] + (s[6] - s[5]) * t;
       if (ex * ex + ez * ez >= reach * reach || s[7] === own || s[7] === next || Math.abs(up - h) >= TOUCH || (low && up > OVER) || own.has?.(s[7])) continue;
       if (rail !== null) {
-        const y = ground(x + ex, z + ez) + up, past = along < 0 ? -along : Math.max(0, along - l2), k = along < 0 ? 0 : 2;
-        if (y < rail - STEP || y > rail + RAIL[0] || (past * past > 0.25 * l2 && endsAt(s[7], s[k], s[k + 1]))) continue;
+        const past = along < 0 ? -along : Math.max(0, along - l2), k = along < 0 ? 0 : 2, last = past > 0 && endsAt(s[7], s[k], s[k + 1]);
+        const u = past > 0 && !last ? along / l2 : t, y = ground(s[0] + dx * u, s[1] + dz * u) + s[5] + (s[6] - s[5]) * u; // beyond a piece it goes on, about as steep: a wide road is 2 m higher 11 m further on
+        if (y < rail - STEP || y > rail + RAIL[0] || (last && past * past > (narrows(s[7], k) ? 0.0025 : 0.25) * l2)) continue;
         const run = t * s[11], crossing = run < s[12] - 0.05 ? s[7].a : run > s[13] + 0.05 ? s[7].b : null;
         if (crossing !== null && plateAt(crossing, x, z) === -Infinity) continue; // it is not drawn there, and the junction is narrower
       }
@@ -123,6 +128,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
     return null;
   };
+
+  // Does only something narrower go on from this end of a road? Then a rail may stand across it, see partly(). last: 0 at its first point, else at its last one
+  const narrows = (e, last) => (e.part & (last ? 2 : 1)) > 0 || (last ? meets.get(e)?.after : meets.get(e)?.before)?.width < e.width - 0.2;
 
   // The road that a line goes on as, if a place beside it is close to where they meet, and not behind the slanted line between the two: there it is no other
   // road, see blocked(). k: which side of the line it is, 0 left or 1 right, to: so many metres along the line, px, pz: the place
@@ -614,6 +622,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (const { c, turn, low } of near && lift > 0.02 ? stepsOf(x, z, edges, y, ground) : []) {
       const l = Math.hypot(c[0] - x, c[1] - z), nx = (turn * (z - c[1])) / l, nz = (turn * (c[0] - x)) / l, foot = low - ground(...c) < 0.05 ? 0.6 : 0.05, high = y(c) + 0.032 - low + foot;
       const at = (d, y, up) => put(x + (c[0] - x) * d, y, z + (c[1] - z) * d, nx, 0, nz, up, l * d, high, SURFACE.concrete << 8);
+      const drop = y(c) - low;
+      if (walls && drop > 1) walls.push(x + (c[0] - x) / drop, z + (c[1] - z) / drop, ...c, low - foot, y(c) + RAIL[0]); // from where it is a metre high nobody gets over it
       const ring = [at(0, y(middle) + 0.032, high), at(1, low - foot, 0), at(1, y(c) + 0.032, high)];
       if (foot > 0.5) ring.splice(1, 0, at(0, y(middle) - foot, 0)); // it stands in the ground, which may be lower in between
       lay(turn > 0 ? ring : ring.reverse(), true);
@@ -749,7 +759,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         });
         const wide = way === 2 ? 0.3 : deep, [u, v] = [a, b].map((c, k) => parapet(c.px, c.pz, c.px + c.dx * wide, c.pz + c.dz * wide, ...out, c.h, ups[k], c.down, c.t * l));
         for (const k of way === 2 ? slit : faces) mesh.quad(u + k, u + k + 1, v + k + 1, v + k);
-        if (walls && closed) walls.push(a.px, a.pz, b.px, b.pz, Math.min(a.down, b.down), Math.max(a.h + ups[0], b.h + ups[1]) + (way ? 0.09 : 0));
+        if (walls && closed) rails.push([walls.length, here]), walls.push(a.px, a.pz, b.px, b.pz, Math.min(a.down, b.down), Math.max(a.h + ups[0], b.h + ups[1]) + (way || Math.max(...ups) === RAIL[0] ? MORE : 0));
         if (walls && way === 2) ledge([a.px, a.pz, a.h], [b.px, b.pz, b.h], [out[0] * 0.3, out[1] * 0.3], [out[0] * 0.3, out[1] * 0.3], a.h - a.g, here);
         for (const [c, up, dir] of closed && deep ? [[a, ups[0], -1], [b, ups[1], 1]] : []) { // where it ends beside an opening
           if (!ends.includes(c)) stump(c.px, c.pz, c.px + c.dx * deep, c.pz + c.dz * deep, ((q[0] - p[0]) / l) * dir, ((q[1] - p[1]) / l) * dir, c.h - 0.05, c.h + up, c.t * l);
@@ -1301,7 +1311,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const stop = (p, q) => {
         if (Math.max(p.h, q.h) <= OVER || (p.ix === q.ix && p.iz === q.iz)) return;
         const a = p.h < OVER ? between(p, q, OVER) : p, b = q.h < OVER ? between(p, q, OVER) : q;
-        walls.push(a.ix, a.iz, b.ix, b.iz, Math.min(a.down, b.down), Math.max(a.y + a.up, b.y + b.up));
+        if (drive) rails.push([walls.length, e]);
+        walls.push(a.ix, a.iz, b.ix, b.iz, Math.min(a.down, b.down), Math.max(a.y + a.up, b.y + b.up) + (drive && Math.max(a.h, b.h) > full ? MORE : 0));
       };
       const same = (p, q) => p.ix === q.ix && p.iz === q.iz && p.ex === q.ex && p.ez === q.ez;
       const ends = [null, null]; // the first and the last place where one sees the edge: the place, how high it was there, how far down it went, was it a rail? See seam()
@@ -1468,6 +1479,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       });
       if (!walls) return;
       const [[ax, az, p], [bx, bz, q]] = ends, low = Math.min(p.down, q.down), top = Math.max(p.y, q.y) + up;
+      if (drive) rails.push([walls.length, e]);
       walls.push(ax - dx * deep, az - dz * deep, bx - dx * deep, bz - dz * deep, low, top);
       if (h[i] < solid) walls.push(ax, az, bx, bz, low, top); // for who comes from outside
     }
@@ -1589,6 +1601,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     mesh.quad(v[0], v[1], v[2], v[3]);
   }
 
+  if (walls) knit(walls, rails);
   const high = tall.n;
   tall.room(flat.n);
   tall.a.set(flat.a.subarray(0, flat.n), high);
@@ -1605,6 +1618,25 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     graph: near ? graph(tile, ground, (e) => e.cls <= ROAD.service && !(e.flags & (COVERED | AISLE))) : null,
     walks: near ? graph(tile, ground, (e) => e.cls >= ROAD.plaza && e.cls <= ROAD.steps && !(e.flags & COVERED)) : null,
   };
+}
+
+// Where several raised roads meet, the rail of one may end a little before that of the next one begins. Nobody fits through there, but who runs would slip through: a wall goes from
+// one end to the other, as high as the higher rail. Not across an opening in the rail of one road: there a footpath may come, however little of it is open.
+// rails: where each of them begins in the list of walls, and whose it is
+function knit(walls, rails) {
+  const ends = [];
+  rails.forEach(([r, own], i) => {
+    for (const [k, next, last] of [[r, rails[i - 1], 2], [r + 2, rails[i + 1], 0]]) {
+      const goesOn = next && Math.hypot(walls[k] - walls[next[0] + last], walls[k + 1] - walls[next[0] + last + 1]) < 0.01;
+      if (!goesOn) ends.push({ own, x: walls[k], z: walls[k + 1], low: walls[r + 4], top: walls[r + 5] });
+    }
+  });
+  ends.forEach((a, i) => {
+    for (const b of ends.slice(i + 1)) {
+      const far = Math.hypot(b.x - a.x, b.z - a.z), low = Math.max(a.low, b.low);
+      if (far < NARROW && far > 0.01 && a.own !== b.own && Math.min(a.top, b.top) - low > 0.5) walls.push(a.x, a.z, b.x, b.z, low, Math.max(a.top, b.top));
+    }
+  });
 }
 
 // Columns: half as thick as this, and how far beside the middle they stand. legs above 0: one on each

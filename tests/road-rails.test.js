@@ -23,7 +23,16 @@ const FOUND = {
   'between two roads that part': [[-1150, 970.8], [-3230.1, 2888], [-3270.9, 3681.5], [-5258.3, -3501.1], [-4721.6, 25513.7], [-2669.4, 27315.1]],
   'beside narrower stairs or a narrower path': [[817.5, 1896.2], [-2176.8, 359.5], [-4059, 18242.8], [-10849.5, 16268.4], [-10893.2, 16250.1]],
 };
-const PLACES = Object.entries(FOUND).flatMap(([kind, list]) => list.map(([x, z]) => ({ x, z, name: `${kind}, ${x}, ${z}` })));
+// Found on 30 December 2026 by a walk over all raised roads of the map
+const ALSO = {
+  'beside the end of a wider road': [[-21114.9, 343.6], [-6269.4, 8209.5]],
+  'beside a road that is a step lower': [[-1188.7, 6475.6], [-10927.6, 8097.1]],
+  'where the rails of two roads end close to each other': [[-2008.3, 2180.4], [-10987.3, 17576.8]],
+  'between two roads on a steep slope': [[1626.7, -8020.1]],
+  'at a step inside of a junction': [[-1542.8, -8643.3], [-6695.5, 8452]],
+};
+const placesOf = (found) => Object.entries(found).flatMap(([kind, list]) => list.map(([x, z]) => ({ x, z, name: `${kind}, ${x}, ${z}` })));
+const PLACES = placesOf(FOUND);
 
 const tiles = new Map();
 async function tileOver(x, z) {
@@ -56,15 +65,19 @@ function starts({ near, solids }, x, z, r) {
   return list;
 }
 
-test('at the 21 places where one fell off a raised road nobody falls any more, neither walking nor running', async () => {
+// The falls of those who press from everywhere around such places in all directions
+async function fallsAt(places) {
   const falls = [];
-  for (const { x, z, name } of PLACES) {
+  for (const { x, z, name } of places) {
     const place = await placeOf(x, z, 14), from = starts(place, x, z, 5);
     assert.ok(from.length > 15, `${name}: only ${from.length} places to begin from`);
     for (const [px, pz, y] of from) for (const how of [WALK, RUN]) falls.push(...press(place.solids, y, [px, pz], 16, 5, how).filter((f) => f.deep > LOW).map((f) => `${name}: ${show(f)}`));
   }
-  assert.deepEqual([...new Set(falls)], []);
-});
+  return [...new Set(falls)];
+}
+
+test('at the 21 places where one fell off a raised road nobody falls any more, neither walking nor running', async () => assert.deepEqual(await fallsAt(PLACES), []));
+test('nor at nine others, where two raised roads meet or lie side by side', async () => assert.deepEqual(await fallsAt(placesOf(ALSO)), []));
 
 const EVERY = 0.25; // metres from one dot to the next
 // Dots along the middle of a way: [x, z, height above the sea, metres above the ground]. At both ends of a footpath it goes on for 1.5 m: it may stop just at the edge of the road
@@ -221,4 +234,14 @@ test('nor where a road goes on as a narrower one and has no room to get narrow s
     if (!plain && up) for (const at of hollow(mesh, [M, H, M + side * 3.7], [[-1.5, 3], [-3, 4], [-2, 0], [2, 1.5]].map(([x, z]) => [M + x, H + 1.4, M + side * z]))) wrong.push(`${where}: one looks into it at ${at}`);
   }
   assert.deepEqual(wrong, []);
+});
+
+test('and between two raised roads side by side the rail of the higher one has no gaps, on a steep slope either', () => {
+  const wrong = [], half = 11, land = { at: (x, z) => 0.15 * x + 0.16 * z }, drive = (x, along) => way(ROAD.trunk, 2 * half, along.map((z) => [x, z, H]));
+  // The lower one lies 1.8 m lower, and reaches far below the other. shift: so much further on are its points on the map
+  for (const plain of [false, true]) for (const shift of [0, 4, 8]) {
+    const { tile } = solidsOf(tileOf([drive(half, range(-40, 40, 10)), drive(-1, range(-46 + shift, 50 + shift, 12))]), land, () => {}, plain), solids = world(land, tile);
+    for (const z of range(-30, 30, 2)) for (const how of [WALK, RUN]) for (const f of press(solids, land.at(M + half, M + z) + H, [M + 1, M + z], 8, 4, how)) wrong.push(`its points ${shift} m further on${plain ? ', weak devices' : ''}: falls at ${show({ x: f.x - M, z: f.z - M, deep: f.deep })}`);
+  }
+  assert.deepEqual([...new Set(wrong)], []);
 });
