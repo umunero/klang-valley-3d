@@ -30,6 +30,7 @@ const PLACE = 'transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + 
 const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const AJAR = `(aMore.w > ${BONE.door}.0 - 0.5 && aMore.w < ${BONE.door + 3}.5 ? clamp((1.0 - uBones[int(aMore.w + 0.5)][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
+const OPEN = `max(uBare, clamp((4.0 - uBones[${BONE.door}][0].x - uBones[${BONE.door + 1}][0].x - uBones[${BONE.door + 2}][0].x - uBones[${BONE.door + 3}][0].x) * 1.8, 0.0, 1.0))`; // 1 when a door stands open: then the sun comes in there too
 const NORMAL = 'objectNormal = mat3(uBones[boneOf()]) * objectNormal;';
 // The inner side of a bonnet or boot lid that is shut is not drawn, nor the lining of a boot that is shut: nobody sees it, and where one looks along its walls and ribs they came through the paint before them as single dark dots.
 const shutAt = (bone) => `dot(uBones[${bone}][0].xyz, uBones[0][0].xyz) > 0.9999`;
@@ -53,9 +54,9 @@ export class MovingCar {
       uniforms, vertexTop: `${TOP}${CARRIES}${CLOTH_TOP}${MORE} uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
       vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
-        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${cabinVertex(AJAR)} ${SHOWN} ${PLACE} ${HIDDEN}`,
+        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${cabinVertex(AJAR, OPEN)} ${SHOWN} ${PLACE} ${HIDDEN}`,
       top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace(CAR_SKY, CAR_FIELD).replace('vec3 carSky(', 'vec3 openSky(').replace('vec3 lampInside(', 'vec3 otherLamp(') + LAMP_TOP + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)'),
-      light: cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, 0.0)') + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
+      light: cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, dull)') + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
     });
     paint.shadowSide = THREE.DoubleSide; // with the back sides alone light gets through where two parts touch: a bright line in the fold of a seat
     const pane = glassMaterial(plain ? 'moving-plain' : 'moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_FIELD, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });
