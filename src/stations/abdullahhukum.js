@@ -230,7 +230,8 @@ export const PIERS = [[-4277.2, 4320.7], [-4272.6, 4324.2], [-4264, 4334.4], [-4
 // The bridge (the helper in parts.js): dark panels below, glass above, a copper-coloured ceiling under a silver roof. The real one goes
 // on inside KL Eco City (a corridor and a second bridge to The Gardens and Mid Valley, not built): here it ends with doors and a board.
 function* far(t) {
-  yield* coveredLinks(t, LINK, { dark: DARK, ceiling: [COPPER, { night: 0.5, lit: 0.12 }], silver: SILVER, chain: true, board: (n) => n === LINK.length - 1 && 'ecoCity' });
+  // It comes to the door of the hall at a slant, 10 degrees: on its right side the hall stands farther back.
+  yield* coveredLinks(t, LINK, { dark: DARK, ceiling: [COPPER, { night: 0.5, lit: 0.12 }], silver: SILVER, chain: true, begin: (o) => -0.18 * o, board: (n) => n === LINK.length - 1 && 'ecoCity' });
   linkPiers(t, LINK, PIERS);
 }
 

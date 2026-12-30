@@ -71,16 +71,18 @@ export class Player {
       this.held = this.aloft && solids.wet(this.x, this.z);
     }
     if (this.ground && this.up) this.y -= this.up; // down to the floor, for as long as the feet look for it
-    // Above the water nobody jumps over the rail of a bridge: it counts from the floor on.
-    const low = !this.ground && this.held ? this.y - this.high : this.y;
     // Small steps, so nobody runs through a thin wall.
     const steps = Math.max(1, Math.ceil((Math.hypot(this.vx, this.vz) * dt) / 0.22));
     for (let i = 0; i < steps; i++) {
+      // Above the water nobody jumps over the rail of a bridge: it counts from the floor on.
+      const low = !this.ground && this.held ? this.y - this.high : this.y;
       const nx = this.x + (this.vx * dt) / steps, nz = this.z + (this.vz * dt) / steps;
       const p = solids.push(nx, nz, RADIUS, low + 0.45, this.y + TALL, this);
       const at = limit ? limit(p.x, p.z, this) : p;
       const f = solids.floor(at.x, at.z, this.y, this.ground ? 0.55 : 0.3);
       if (f === -Infinity && this.ground) continue; // nothing to stand on there
+      // At the inside of a bend stairs can be so steep that the next step is too high for the feet. Nobody slips through below it
+      if (this.ground && f < this.y - 0.7 && solids.floor(at.x, at.z, this.y, TALL) > this.y) continue;
       // nor in the water below a bridge. And nobody flies over the edge of the water, as through a gap between two bridges
       if ((this.aloft || (!this.ground && solids.dry(this.x, this.z, at.x, at.z) < 1)) && solids.sinks(at.x, at.z, f)) continue;
       this.aloft = solids.aloft(at.x, at.z, f);
@@ -88,8 +90,11 @@ export class Player {
       this.x = at.x;
       this.z = at.z;
       if (this.ground) {
-        if (f < this.y - 0.7) this.ground = this.held = false; // walked off an edge
-        else {
+        if (f < this.y - 0.7) { // walked off an edge. If it is the next flight of a footbridge that lies below, its rail holds them as well, although they are still higher
+          this.ground = false;
+          this.held = solids.raised(at.x, at.z, f);
+          this.high = this.y - f;
+        } else {
           // Onto a floor or down from it softly, like up a kerb. A slope is no step.
           if (Math.abs(f - this.y) > 0.03 + STEEP * Math.hypot(this.x - x, this.z - z)) this.up += this.y - f;
           this.y = f;

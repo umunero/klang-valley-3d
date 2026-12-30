@@ -93,6 +93,10 @@ walked up and down six stairs at stations, and mended small bright dots on the r
 **New: no raised road and no footbridge ends in the open** (29 December 2026; in `main` and online since 30 December, 09:40, [142](https://github.com/umunero/klang-valley-3d/pull/142) with [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground, because the map knows no more there, and the traveller walked off them. Now a rail stands across,
 or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. Not checked: a real phone, and how smooth it is. [handover/ends.md](handover/ends.md)
 
+**Finished, not in `main` yet: nobody falls off the corners of footbridges** (30 December 2026; [151](https://github.com/umunero/klang-valley-3d/pull/151)). Where raised stairs met a footbridge at a bend, the outside of the corner had
+neither floor nor rail. Now both go around every corner, in the whole city. Before, one fell at 1,407 corners. One is left that people get to, beside a raised road for cars: those roads still have gaps in their rails at 21 places. The slits beside the doors of Abdullah Hukum, Hang Tuah
+and the KL Monorail station Bukit Bintang are closed, too, with small rails, plates and panels that the owner has not seen yet. Not checked: a real phone, and how smooth it is. [handover/corners.md](handover/corners.md)
+
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
 [places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).

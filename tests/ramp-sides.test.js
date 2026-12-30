@@ -6,7 +6,7 @@ import test from 'node:test';
 import { ROAD } from '../shared/kinds.js';
 import { SOLID, SURFACE, buildRoads } from '../src/world/roads.js';
 import { BESIDE, bodies, looks, surface, walk } from './rails.js';
-import { above, cityTile, flat, piece, terrain, tileOf } from './streets.js';
+import { above, below, cityTile, flat, piece, terrain, tileOf } from './streets.js';
 
 const THICK = SOLID[0] - 2; // metres, of a road for cars. Up to SOLID there is a wall below it, above that it is a bridge
 
@@ -174,7 +174,6 @@ test('also close to a sharp corner the steps go up to the sides, and no piece of
 });
 
 // Up to SOLID a way stands on walls, and there one more goes across below it, see front() in raise(). As at -413, -398, where that is close behind a corner.
-const turned = ({ pos, idx, dir, a }) => ({ pos: pos.map((v, i) => (i % 3 === 1 ? -v : v)), idx: idx.map((_, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]]), dir: dir.map((v, i) => (i % 4 === 1 ? -v : v)), a }); // upside down: above() then tells what one sees from below
 test('at a corner, too, one stands on the steps that are drawn, and falls through nowhere', () => {
   for (const [what, more, slope] of [['stairs', { cls: ROAD.steps, width: 2.4 }, 0.65], ['a footbridge', { cls: ROAD.path, width: 2.2 }, 0.12]]) for (const [where, land] of LANDS) {
     for (const turn of [35, 62, 90]) for (const side of [-1, 1]) for (const back of [false, true]) for (const high of [0.4, SOLID[1] - 0.6, SOLID[1] + 0.2, 4]) {
@@ -214,12 +213,11 @@ test('stairs that turn rise evenly, and nobody falls through them on the way up 
 });
 
 test('the underside of stairs that turn goes round the corner as their steps do, and nowhere comes through them', () => {
-  const down = ({ pos, idx, dir, a }) => ({ pos, idx: idx.map((v, i) => (i % 3 ? idx[i + (i % 3 === 1 ? 1 : -1)] : v)), dir: dir.map((v) => -v), a }); // what one sees from below
   for (const turn of [-120, -90, -60, -30, 30, 60, 90, 120]) for (const flight of [2.4, 4.8]) for (const [detail, plain] of [[2, false], [2, true]]) {
     const a = (turn * Math.PI) / 180, line = [[-flight, 0], [0, 0], [Math.cos(a) * flight, Math.sin(a) * flight]];
     for (const pts of [line, line.toReversed()]) {
       const e = piece(-1, -1, pts.flat(), { cls: ROAD.steps, width: 2.4, lift: Float32Array.from(pts, (_, i) => 3 + (i * flight) / 2) }), { mesh } = buildRoads(tileOf([e]), flat, detail, null, plain);
-      const top = above([mesh, 0, 0]), low = above([down(mesh), 0, 0]);
+      const top = above([mesh, 0, 0]), low = below(mesh);
       let spots = 0;
       for (let x = -flight - 1; x < flight + 1; x += 0.17) for (let z = -flight - 1; z < flight + 1; z += 0.17) {
         const steps = top(x, z).filter(([, kind]) => kind === SURFACE.steps).map(([h]) => h), under = low(x, z).filter(([, kind]) => kind === SURFACE.concrete).map(([h]) => h);
@@ -242,7 +240,7 @@ test('where the solid part of a way ends close to a corner, there is an undersid
       const pts = [[foot, 0, 0], [0, 0, high], [dx * on, dz * on, high + on * slope]], line = back ? pts.toReversed() : pts;
       const e = piece(-1, -1, line.flatMap(([x, z]) => [x, z]), { ...more, lift: Float32Array.from(line, (p) => p[2]) }), name = `${what}, a turn of ${turn * side}, solid up to ${after} m behind it${back ? ', from above' : ''}`;
       for (const plain of [false, true]) {
-        const { mesh } = buildRoads(tileOf([e]), flat, 2, null, plain), look = looks(mesh), up = above([mesh, 0, 0]), down = above([turned(mesh), 0, 0]);
+        const { mesh } = buildRoads(tileOf([e]), flat, 2, null, plain), look = looks(mesh), up = above([mesh, 0, 0]), down = below(mesh);
         const floor = (x, z) => up(x, z).filter(([, kind]) => kind !== SURFACE.concrete).at(-1)?.[0] ?? Infinity; // the lowest one
         for (let x = -reach; x < reach; x += half * 0.37) for (let z = -reach; z < reach; z += half * 0.37) {
           const h = floor(x, z), y = h * 0.5;

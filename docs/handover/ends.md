@@ -4,7 +4,8 @@ Some raised roads and footbridges of the map stop above the ground, and nothing 
 air. No wall and no rail stood across, so the traveller walked off them, and from the side one looked into the road. Now every such end is closed, in the whole city. The map files are the same as before: it is done when
 a tile is unpacked.
 
-It came with [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147), and builds on the sides of ramps and footbridges: [ramps.md](ramps.md).
+It came with [pull request 142](https://github.com/umunero/klang-valley-3d/pull/142), joined with the newest `main` in [147](https://github.com/umunero/klang-valley-3d/pull/147), and builds on the sides of ramps and footbridges: [ramps.md](ramps.md). What came after it,
+the corners of footbridges and four doors of stations, stands in [corners.md](corners.md).
 
 ## What it brought
 
@@ -26,24 +27,29 @@ A program with the avatar's own code went to these ends, all over the map. Not c
 | They go straight on or slanting, walking and at full speed: they fall off so many of 607 ends | 228 | **0** |
 | They press against the rails in 24 directions, from up to 3 m before the end: they fall to the ground at so many of 611 ends | 239 | **23** |
 
-None of these 23 is at the end itself, and each was looked at: 13 are older corners and joints further up on the same way, 6 are beside a street or another ramp, where every rail of the map is open low down, 1 is the sharp
-turn below, and at 3 the program itself began in a wall or outside of the rail.
+None of these 23 is at the end itself, and each was looked at: 13 are older corners and joints further up on the same way, 6 are beside a street or another ramp, where every rail of the map is open low down, 1 is a very sharp
+turn, and at 3 the program itself began in a wall or outside of the rail. The corners and the sharp turn are closed since then.
+
+**14 more ends** were found with the corners. Another way only lies beside them, or only leads to them, and that had counted as one that goes on. Ten have a rail now: -21753.8, 9756.8; -13475.8, 6860.6; -13951.7, 10077.3;
+-11844.8, 4998.9; -5446.6, 1564.1; -4068.6, 4177.7; -1787.3, -4691.8; -29.3, 9020.5; -500.9, 14273.8; 511.6, 1560.6. Three come down to the ground: -18322.3, 23861.1; -18218.7, 23868.5; -6801.8, 3572.5. One goes on to a house:
+-28919.1, 24124.9. The numbers above are without them.
 
 The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly none further away. To unpack a tile takes about half a millisecond longer, of about 170 ms for the whole tile, in the background.
 
 ## How it works
 
 - **`closeEnds()` in `src/world/ends.js`** looks for the ends as soon as a tile is unpacked, at the end of `decode()` in `src/world/tile.js`. So the picture, what one bumps into and the guide all know the same.
-- **What counts as open:** an end that is not at a junction, not at the border of the tile (there it goes on in the next one), and has no other way at its height, up to 60 cm beside it. Not what is drawn or made by hand for a
-  station: `steel`, `made` and `meets`.
+- **What counts as open:** an end that is not at a junction, not at the border of the tile (there it goes on in the next one), and has no other way at its height, up to 60 cm beside it. A way right behind the end does not
+  count, it only leads to it. Nor does what is drawn or made by hand for a station: `steel`, `made` and `meets`.
 - **What the map calls no bridge lies on the ground where it ends.** It was only too short to come down as gently as other ways do. Now it is steeper, up to what `tests/ramps.test.js` allows, and up to 1.5 m longer
-  (`MORE`). A short footpath becomes stairs, and still turns like a path where it leaves the footbridge at its top: `slanted`, see `joints()` in `src/world/roads.js`. Its columns get shorter, or go (`lower()`).
+  (`MORE`). A short footpath becomes stairs. Its columns get shorter, or go (`lower()`).
 - **A low bridge over a ditch,** 50 cm high for people and 90 cm for cars, comes down on its last metres. Not above the water: there it is a pier and gets a rail.
 - **A house** counts with its real height, `standOf()` in `src/world/buildings.js`. On a hillside its roof can lie below the footbridge, though it is higher above its own ground. Some houses hang over the ground, and
   nobody bumps into those (`holdsBack()`). One sees their wall at the end, but walked through it. There the end stops people without a rail: `stop`. So it is at a covered footbridge that the map has as a house.
 - **All others get a rail:** `shut()` in `src/world/roads.js`, inside of `raise()`. It is the rail of the sides that goes round the end. Where the way is solid it goes down to the ground. On weak devices
   it stands 2 cm further out than the floor, as at the sides, see [ramps.md](ramps.md).
-- **The marks** of a way are `shut` (a rail), `stop` and `bare` (a street gets no pavement on its last half metre). Each is 1 for its first point, 2 for its last one, 3 for both.
+- **The marks** of a way are `shut` (a rail), `stop`, `bare` (a street gets no pavement on its last half metre) and `part` (another way only lies beside the end: a rail goes across the rest). Each is 1 for its first
+  point, 2 for its last one, 3 for both.
 - **The guide** goes round a low end that is closed: `outline()` in `src/world/ways.js`.
 
 ## When you change something
@@ -61,14 +67,20 @@ The price, in 144 tiles within 6 km: 0.03 % more triangles near by, and nearly n
   known, it needs a photo.
 - **Short pieces stay,** as small bays with a rail: two side roads of a raised street at -1320, 1748, and 32 at a group of huts in the water at 15450, 11780. The map calls the walkway there a bridge, so it stands 5.8 m high, about
   2 m above the roofs of the huts. How high it really is is not known.
-- **Slits beside four doors of stations.** The rail one sees reaches the door, but what one bumps into ends 30 cm before it. Who presses into the corner beside the ticket machine falls 6 to 8 m: Abdullah Hukum
-  (-4285, 4316), Hang Tuah (-613, 1912) and the KL Monorail station Bukit Bintang (3, 1323 and 15, 1306). That is older, and those stations are approved, so it was not touched here.
-- **The corner at the top of raised stairs is open** on its outside, where the footbridge turns away: the stairs end square, the path too, and between the two there is neither floor nor rail. In the whole map one gets off
-  there at 487 of 765 such corners, and at 125 one falls more than 3 m, for example at 591, -292; -1016, 181 and -1689, -283. That is older. The paths that became stairs here do not have it (`slanted`). Tried in a copy: with
-  `!e.lift` in place of `!e.slanted` in `joints()` that counts for all raised stairs, and 36 are left. It was not done here, because it touches stairs at stations that are approved.
-- **At a very sharp turn of raised stairs** one can get along the inside corner below the upper flight and fall, so at -28885, 13695. In the map as it was that happens at 15 of 47 such turns.
-- **Beside a street or another ramp the rail is open** where a way is lower than 1.6 m, as at every ramp of the map, see `gate()`. At -5648, -3150 that is a notch of 70 cm.
-- **The first step at the top of stairs** can be high, as at all stairs of the map: they lead to the middle of a footbridge, and at its edge they are still up to 1 m lower. One gets up and down there.
+- **Beside a street on the ground the rail is open** where a way is lower than 1.6 m, as at every ramp of the map, see `gate()`. At -5648, -3150 that is a notch of 70 cm.
+- **Raised roads for cars are still open at 21 places** where people come on to them from a footpath. One falls 2 to 6 m there, once 11 m. All are older, and eleven lie within 500 m of a station. Falls between such roads alone
+  stand in [junctions.md](junctions.md#what-is-left). There are three kinds:
+  - *The edge of the road above a lower footpath.* The rail is open as soon as another way is close (`joined()` in `gate()`), also where the two floors do not touch. Footpaths have a more exact rule since the corners:
+    `passage()`. -2247.7, -741.2; -1171.6, 1003.4; 892.5, 1947.7; -4359, 4503.7; -5235, 4777; -29198.5, 12349.8; -6127.6, -3552.9; -9619, 3012.9; -18440.9, 6109.4; 5319.6, 6527.2.
+  - *Between two raised roads that part.* -1150, 970.8; -3230.1, 2888; -3270.9, 3681.5; -5258.3, -3501.1; -4721.6, 25513.7; -2669.4, 27315.1.
+  - *Where narrower stairs or a narrower path go on from the end or the side of the road.* Beside them there is no rail: `part` is only for footpaths. 817.5, 1896.2; -2176.8, 359.5; -4059, 18242.8; -10849.5, 16268.4;
+    -10893.2, 16250.1.
+- **At a very sharp turn** the lower flight still goes through the floor of the upper way beside it. Some ways of the map cross each other too low to walk under: -4361, 18578; -1272, 1365; -11386, 250.
+- **At -1182, 5731** stairs lead down into the side of another ramp, and one can get stuck between the two. It was so before.
+- **The covered way at Abdullah Hukum** has no drawn side at the outside of two sharp bends, only something to bump into: -4263, 4334 and -4267, 4346.
+- **The first step at the top of stairs** can be high where they come off the side of a footbridge that goes straight on: the map lets them begin in the middle of it, and at its edge they are already 50 to 80 cm lower. One gets up and down there.
+  Since the corners it is more than 45 cm at 56 of 354 raised stairs within 4 km, before at 130.
+- **At Pasar Seni,** -1865.1, 1701.1, steep stairs of the map lead up below a raised cycle path. He gets stuck under it, 2 m above the ground, and his legs twitch. It was so before, and was only tried without the station.
 - **Who jumps gets over a rail,** at the ends as at the sides of every raised way. Only above the water nobody does, see `walk()` in `src/life/player.js`.
 - **Stairs that go through a roof:** at -9976, 8107 stairs of the map lead through the roof of a covered way. That is older, now they only reach the ground.
 - **At -67, 1651 the front of Berjaya Times Square closes the end,** so no rail stands there. The mall comes with the file of the station Imbi. If that does not arrive, the mall is missing and the end is open.

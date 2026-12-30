@@ -1,4 +1,4 @@
-// Streets for the tests: some made up, and those of the real city, and what one sees of them from above. For turns.test.js and junctions.test.js.
+// Streets for the tests: some made up, and those of the real city, and what one sees of them from above and from below. For turns.test.js and junctions.test.js.
 
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -42,6 +42,12 @@ export function above(...meshes) {
     }
     return found.sort((p, q) => q[0] - p[0]);
   };
+}
+
+// The same from below, of one mesh: what lies there face down, the lowest first
+export function below(mesh) {
+  const at = above([{ ...mesh, dir: mesh.dir.map((v) => -v), idx: mesh.idx.map((_, i) => mesh.idx[i - (i % 3) + [0, 2, 1][i % 3]]) }, 0, 0]);
+  return (x, z) => at(x, z).reverse();
 }
 
 // ---------- the city ----------
