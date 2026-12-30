@@ -128,6 +128,14 @@ test('a road that lies across a pavement between two points of the map cuts it t
   fine(roads, above([build(roads).mesh, 0, 0]), 'a footpath with a sharp bend');
 });
 
+// The last place along such a gap once lay a hair beyond the end of its road, by rounding, and two points were no numbers. Nobody saw it, because other asphalt lies above
+test('the asphalt between two roads has no holes: all its points are numbers', async () => {
+  for (const [x, z, weak, where] of [[0, 7, false, 'near 21, 7446'], [2, 19, true, 'near 2045, 19702, for weak devices']]) {
+    const { mesh } = buildRoads(await cityTile(x, z), terrain, 2, null, weak);
+    assert.ok(mesh.pos.length > 1000 && mesh.pos.every(Number.isFinite), where);
+  }
+});
+
 test('between two roads side by side the pavement fills the room, and asphalt where there is too little', () => {
   const across = (gap, { ways = ONEWAY, back = 0, weak = false } = {}) => { // what lies between two roads that are so far apart, from the first one to the second one
     const roads = [piece(1, 2, [X - 40, Z, X + 40, Z], { flags: ways }), piece(...(back ? [4, 3, [X + 40, Z + 7 + gap, X - 40, Z + 7 + gap]] : [3, 4, [X - 40, Z + 7 + gap, X + 40, Z + 7 + gap]]), { flags: ways })], at = above([build(roads, { weak }).mesh, 0, 0]);
