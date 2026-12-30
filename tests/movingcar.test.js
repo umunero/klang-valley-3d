@@ -12,7 +12,8 @@ import { NOTHING, dotAt, photo } from './carlook.js';
 // That takes 25 times as many as the simple form, and more than a weak phone draws of the whole city (85,000, a common one 365,000, see docs/handover/road-vehicles.md). It is for the page to check the cars, one at a time. No car in the city may ever get it.
 const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 330000 }; // 6,000 of them are its driver, see sagadriver.test.js
 // What such a car has made anew also on its outside, a little rounder than the simple form and so a few millimetres away from it: the mirrors, the wipers, the handles and the locks. Where they are is checked in sagaparts.test.js.
-const anew = (id, part, x, y) => id in OWN && ([BONE.wiper, BONE.wiper + 1, BONE.mirror, BONE.mirror + 1].includes(part) || (part >= BONE.door && part < BONE.door + 4 && (SAGA_HANDLES.at.some(([a, b]) => x > a - 0.004 && x < a + 0.152 && y > b - 0.004 && y < b + 0.083) || Math.hypot(x - SAGA_HANDLES.lock[0], y - SAGA_HANDLES.lock[1]) < 0.014)));
+const FRESH = [BONE.wiper, BONE.wiper + 1, BONE.blade, BONE.blade + 1, BONE.mirror, BONE.mirror + 1]; // wipers and mirrors of such a car lie elsewhere, as on its photos: see sagawipers.test.js and sagamirrors.test.js
+const anew = (id, part, x, y) => id in OWN && (FRESH.includes(part) || (part >= BONE.door && part < BONE.door + 4 && (SAGA_HANDLES.at.some(([a, b]) => x > a - 0.004 && x < a + 0.152 && y > b - 0.004 && y < b + 0.083) || Math.hypot(x - SAGA_HANDLES.lock[0], y - SAGA_HANDLES.lock[1]) < 0.014)));
 const each = (make) => Object.fromEntries(IDS.map((id) => [id, make(id)]));
 const shapes = each((id) => movingShape({ id })), stills = each((id) => carShape({ id, lod: 0 })); // stills: the simple form for the traffic, near by
 const bare = each((id) => (id in OWN ? movingShape({ id, dressed: false }) : shapes[id])); // to compare with those: the Saga without its own outside, that is another car of the same model, see sagaparts.test.js
@@ -62,8 +63,8 @@ test('a shut car with moving parts has the same body as the one without', () => 
       }
       return grid;
     };
-    const all = (shape, at) => ['solid', 'glass'].flatMap((layer) => [...shape[layer].idx].map((i) => at(shape[layer], i)));
-    const [now, before] = [all(bare[id], (layer, i) => moved(bones, boneOf(layer, i), place(layer, i))), all(stills[id], place)];
+    const all = (shape, at, kept = () => true) => ['solid', 'glass'].flatMap((layer) => [...shape[layer].idx].filter((i) => kept(shape[layer], i)).map((i) => at(shape[layer], i)));
+    const [now, before] = [all(bare[id], (layer, i) => moved(bones, boneOf(layer, i), place(layer, i)), (layer, i) => !(id in OWN && FRESH.includes(boneOf(layer, i)))), all(stills[id], place)];
     for (const [axis, side, what] of [[0, 1, 'front'], [0, -1, 'back'], [2, 1, 'right'], [2, -1, 'left'], [1, 1, 'above']]) {
       const [a, b] = [seen(now, axis, side), seen(before, axis, side)];
       for (const [key, far] of a) {
@@ -117,7 +118,7 @@ test('a moving car stays light, and every part has something to show', () => {
       seen.add(boneOf(layer, i));
     }
     // A car with three doors has none at the back. There and in doors that slide the windows are fixed.
-    const { doors, glass: panes } = shapes[id].joints, none = [2, 3].flatMap((i) => [...(doors.length < 2 ? [BONE.door + i] : []), ...(panes.length < 2 ? [BONE.glass + i] : [])]);
+    const { doors, glass: panes } = shapes[id].joints, none = [2, 3].flatMap((i) => [...(doors.length < 2 ? [BONE.door + i] : []), ...(panes.length < 2 ? [BONE.glass + i] : [])]).concat(id in OWN ? [] : [BONE.blade, BONE.blade + 1]); // only a car of its own has blades that turn on their arms
     for (let b = 0; b < BONES; b++) assert.equal(seen.has(b), !none.includes(b), `${id}: part ${b}`);
   }
 });
