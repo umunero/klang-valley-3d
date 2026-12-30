@@ -3,7 +3,7 @@
 From a footpath or from stairs one can get on to a raised road for cars. At 21 places that were known one fell off it there, 2 to 6 m deep, once 11 m: its rail had a gap. Now nobody falls at any of them, and the ways on to these
 roads are still open. The rules are the same for every raised road, so nearly all other gaps in the city are closed, too. The map files are the same as before: it is done when a tile is built.
 
-It builds on the corners of footbridges, [corners.md](corners.md), and on the ends of raised ways, [ends.md](ends.md), and is joined with the newest `main` of 30 December 2026, that is with 154.
+It builds on the corners of footbridges, [corners.md](corners.md), and on the ends of raised ways, [ends.md](ends.md), and is joined with the newest `main` of 30 December 2026, that is with 154. Its pull request is [155](https://github.com/umunero/klang-valley-3d/pull/155).
 
 ## What it brought
 
@@ -22,7 +22,7 @@ New ones are open, for example the stairs near Masjid Jamek at -1175, 1007: a ra
 Only two ways are closed that were open. At -7440, -785 the map lets a footpath run up inside of a ramp, and one fell through its side there. At 1245, -8762 one could turn back around the tip between two roads, through a slit of 27 cm.
 (The program also calls the footpath at -2078, 771 closed, but the avatar gets through there as before.)
 
-The price, in 144 tiles within 6 km: 0.05 % fewer triangles near by, and the same further away. A tile takes about 1 ms longer, of about 170 ms, in the background.
+The price, in 144 tiles within 6 km: 0.05 % fewer triangles near by, and the same further away. A tile takes 1 to 1.5 ms longer, of about 170 ms, in the background.
 
 ## How it works
 

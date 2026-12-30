@@ -103,7 +103,7 @@ and the KL Monorail station Bukit Bintang are closed, too, with small rails, pla
 The leader joined it with the newest `main` and tested it on 30 December 2026 ("Join 151"): of 5,599 walks at random on the footbridges of the whole map 635 went off one before, now 2. One thing was mended: whoever jumped on to a ticket
 gate could not walk out of it any more, only jump. Not checked: a real phone, and how smooth it is. [handover/corners.md](handover/corners.md)
 
-**Finished, not in `main` yet: nobody falls off raised roads for cars where a footpath comes on to them** (30 December 2026; branch `claude/adoring-ramanujan-d0qxvh`, joined with the newest `main`). Their rails had gaps at 21 known places.
+**Finished, not in `main` yet: nobody falls off raised roads for cars where a footpath comes on to them** (30 December 2026; [155](https://github.com/umunero/klang-valley-3d/pull/155), joined with the newest `main`). Their rails had gaps at 21 known places.
 Now they are closed there, and the ways on to the roads are still open. In the whole city one could fall off a raised road at 1,114 places, now at 12, none of them within 4 km of the centre. Not checked: a real phone, and how smooth it is.
 [handover/road-rails.md](handover/road-rails.md)
 

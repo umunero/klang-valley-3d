@@ -109,8 +109,7 @@ and [the crossing in front of McDonald's at Bukit Bintang like the real one](han
 
 - [154](https://github.com/umunero/klang-valley-3d/pull/154): nobody falls off the corners of footbridges any more, nor beside four doors of stations. It is [151](https://github.com/umunero/klang-valley-3d/pull/151) of another session, which the leader joined with the newest `main`, that is with 152, and tested ("Join 151", 30 December 2026). One thing was
   mended: with 151 alone, whoever jumped on to a ticket gate could not walk out of it any more, only jump. All of it is on the branch `main-q0kjph`: [what was tested](handover/corners.md#joined-and-tested-on-30-december-2026).
-- The branch `claude/adoring-ramanujan-d0qxvh`: [nobody falls off raised roads for cars any more](#rails-of-raised-roads-for-cars-done), where a footpath comes on to them. It is joined with the newest `main`, that is with 154. There is no pull
-  request yet, the owner has to ask for it.
+- [155](https://github.com/umunero/klang-valley-3d/pull/155): [nobody falls off raised roads for cars any more](#rails-of-raised-roads-for-cars-done), where a footpath comes on to them. It is the branch `claude/adoring-ramanujan-d0qxvh`, joined with the newest `main`, that is with 154.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -939,8 +938,8 @@ but not in `main` yet, it waits for the owner: [154](https://github.com/umunero/
 ### Rails of raised roads for cars: done
 
 **The rail of a raised road had gaps** where people come on to it from a footpath or from stairs: at 21 known places one fell off, up to 6 m deep, once 11 m. Now nobody does, and the ways on to these roads are still open. The rules are the
-same for the whole city, so of 1,114 places at raised roads where one could fall 12 are left, none of them within 4 km of the centre: [handover/road-rails.md](handover/road-rails.md). Not in `main` yet, it waits for the owner: branch
-`claude/adoring-ramanujan-d0qxvh`, joined with the newest `main`.
+same for the whole city, so of 1,114 places at raised roads where one could fall 12 are left, none of them within 4 km of the centre: [handover/road-rails.md](handover/road-rails.md). Not in `main` yet, it waits for the owner:
+[155](https://github.com/umunero/klang-valley-3d/pull/155), joined with the newest `main`.
 
 **Done when** the owner has looked at the pictures, and it is in `main`.
 
