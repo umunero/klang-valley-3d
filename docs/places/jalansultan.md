@@ -4,7 +4,7 @@ The second street with real shapes, step 5 of [job 15](../NEXT.md#15-buildings-a
 
 ## Where it stands (30 December 2026)
 
-- **Built like plan 1,** after the yes of the owner ("Build plan 1", 30 December 2026). That yes was for building it. It goes to `main`, and with that online, only after another yes. In `main` are the drawing and the first version of these notes ([159](https://github.com/umunero/klang-valley-3d/pull/159)).
+- **Built like plan 1,** after the yes of the owner ("Build plan 1", 30 December 2026). That yes was for building it. It goes to `main`, and with that online, only after another yes: [pull request 162](https://github.com/umunero/klang-valley-3d/pull/162). In `main` are the drawing and the first version of these notes ([159](https://github.com/umunero/klang-valley-3d/pull/159)).
 - The street: the north side of Jalan Sultan, from the corner of Jalan Tun H.S. Lee to the gate of Petaling Street, about 155 m. Eight houses, the gate, and the low front in a gap between them. With it the curved roof over Petaling Street, the covered walkway at
   Entrance A, the pavements, the crossings of small stones, lamps, lights and signs.
 - Why this one: it is the first thing one sees when one comes out of Entrance A, it goes on from Jalan Panggong, and almost every house can be seen in photos.
@@ -40,7 +40,7 @@ The drawing that the owner said yes to. Where the 3D city differs from it, see [
 | in Petaling Street, -1534, 1640 | 168,000 | 204,000 | 125 | 135 | 64,000 | 67,000 |
 
 The street itself has 20,300 triangles that one sees from far away and 7,400 more from close by, and the new gate with the curved roof 5,400 more than the old one. Weak devices get 8,500 and nothing more from close by, and 180 more at the gate. (A board counts as two triangles.) The heaviest street so far is the
-one before Lot 10, with 325,000 and 87,000 ([weigh.mjs](../../scripts/weigh.mjs)). Here one picture reaches that: at the top of the stair of Entrance A it is 89,000 on the weakest level now, before it was 83,000. How smooth it is was not measured: a cloud machine cannot do that.
+one before Lot 10, with 325,000 and 87,000 ([weigh.mjs](../../scripts/weigh.mjs)). Here one picture reaches that: at the top of the stair of Entrance A it is 87,000 on the weakest level now, before it was 83,000. How smooth it is was not measured: a cloud machine cannot do that.
 
 ## Sources
 
