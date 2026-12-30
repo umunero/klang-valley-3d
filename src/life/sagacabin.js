@@ -4,7 +4,8 @@
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: there stands too what they do not show, and what the restorers changed.
 
 import { K, PAINT, PART, add, mix, soft } from './carshapes.js';
-import { feltOf, hardOf, hideOf, strapOf } from './cabinpaint.js';
+import { feltOf, hardOf, hideOf } from './cabinpaint.js';
+import { WEBBING, hangers, rearBelts } from './sagabelts.js';
 import { buckles, middle } from './sagaconsole.js';
 import { TILT, dash, wheel } from './sagadash.js';
 import { VINYL, card, sills, tube } from './sagadoors.js';
@@ -14,11 +15,11 @@ import { doorMirrors, mirror } from './sagamirrors.js';
 import { ROOF, border, roof } from './sagaroof.js';
 import { SEAT_Z, bench, seat } from './sagaseats.js';
 import { wipers } from './sagawipers.js';
-import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, spline, strap, turned } from './shaping.js';
+import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, shrink, spline, strap, stroke, turned } from './shaping.js';
 
 const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827); // the shelf behind the seats, the pillars
-const CARPET = feltOf(0x33312e), MAT = feltOf(0x1a1a1b), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517);
-const WEBBING = strapOf(0x6b5955), SEAL = hideOf(0x101113);
+const CARPET = feltOf(0x33312e), MAT = feltOf(0x222122), HEM = hideOf(0x1c1b1b), SEAM = feltOf(0x6e2420), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517);
+const SEAL = hideOf(0x101113);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
 const SEAT = { x: 0, z: SEAT_Z };
 
@@ -102,7 +103,13 @@ function floor(pen, { wall, belt, sill }) {
   const line = [[-0.9, 0.3], [-0.758, 0.3], [-0.752, 0.3], [-0.58, 0.3], [-0.42, 0.3], [-0.24, 0.3], [-0.05, 0.3], [0.15, 0.3], [0.34, 0.3], [0.5, 0.3], [0.57, 0.304], [0.63, 0.327], [0.7, 0.372], [0.77, 0.43], [0.812, 0.49], [0.822, 0.58], [0.824, 0.75]], half = [0, 0.045, 0.075, 0.092, 0.108, 0.122, 0.14, 0.18, 0.3, 0.44, 0.58, 0.672];
   const hump = (z, x) => 0.044 * (1 - soft(0.07, 0.145, z)) * (1 + 0.5 * soft(0.1, 0.7, x));
   loft(pen, CARPET, line.map(([x, y]) => [...half.slice(1).reverse().map((z) => -z), ...half].map((z) => [x - (x > 0.6 ? hump(Math.abs(z), x) * 0.8 : 0), y + hump(Math.abs(z), x) * (1 - soft(0.7, 0.8, x)), x < -0.755 ? Math.max(-0.56, Math.min(0.56, z)) : z])), { closed: false, out: UP });
-  for (const s of [-1, 1]) pebble(pen, MAT, plane([0.37, 0.3, s * 0.36], RIGHT, AHEAD), panel(-0.2, 0.2, -0.13, 0.18, 0.03, { across: 4, up: 3 }), [[0, 0], [0, 0.004], [0.002, 0.0062], [0.006, 0.0068], [0.01, 0.005], [0.02, 0.0048]]);
+  // The mats: black velour, with a round hem of vinyl around it and a thin red seam beside that
+  for (const s of [-1, 1]) for (const [x, z, u, v0, v1] of [[0.37, 0.36, 0.2, -0.13, 0.18], [-0.46, 0.335, 0.165, -0.15, 0.15]]) {
+    const on = plane([x, 0.3, s * z], RIGHT, AHEAD), ring = panel(-u, u, v0, v1, 0.035, { across: 3, up: 3 });
+    pebble(pen, MAT, on, ring, [[0, 0], [0, 0.0045], [0.004, 0.0055], [0.02, 0.0052]]);
+    bar(pen, HEM, ring.map(([u, v]) => on(u, v, 0.0042)), 0.006, { closed: true, flat: 0.75, up: UP, n: 8 });
+    stroke(pen, SEAM, on, 0.0059, shrink(ring, 0.0098), 0.0011, true);
+  }
 
   pedals(pen);
   // The shelf behind the seats, from their back to the rear window
@@ -153,6 +160,8 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   bench(out.part(LOOSE.bench));
   sills(new Twin(out, BONE.body), wall);
   belts(out, BONE, LOOSE);
+  rearBelts(out.part(LOOSE.bench));
+  hangers(new Twin(out, BONE.body), out);
   dash(out.part(LOOSE.dash), wall(0.6) - 0.0015, lineOf(sill(foot)));
   out.part(BONE.body);
   roof(pen);

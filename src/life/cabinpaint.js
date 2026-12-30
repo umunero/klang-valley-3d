@@ -83,14 +83,14 @@ vec3 wool(vec2 p, bool plain) {
   float light = mix(1.0, 0.7 + 0.45 * high, near) * (1.0 - 0.07 * cos(872.7 * p.y) * (1.0 - smoothstep(0.002, 0.0045, w.y)));
   if (plain) {
     // Some of its wool is like sand, some cooler. Every 130 mm there is a pair of paler threads
-    vec3 yarn = vec3(1.74, 1.74, 1.66) * mix(vec3(1.05, 1.01, 0.91), vec3(0.97, 1.0, 1.05), smoothstep(-0.25, 0.25, n.r + n.g * 0.4));
-    return mix(vec3(0.69, 0.675, 0.65), yarn, pale) * light * (1.0 + 0.1 * lines(abs(fract((p.x - 0.0065) / 0.1305) - 0.5) * 0.1305 - 0.0026, 1.0, 0.0024, w.x));
+    vec3 yarn = vec3(1.73, 1.74, 1.71) * mix(vec3(1.05, 1.01, 0.91), vec3(0.97, 1.0, 1.05), smoothstep(-0.25, 0.25, n.r + n.g * 0.4));
+    return mix(vec3(0.685, 0.675, 0.665), yarn, pale) * light * (1.0 + 0.1 * lines(abs(fract((p.x - 0.0065) / 0.1305) - 0.5) * 0.1305 - 0.0026, 1.0, 0.0024, w.x));
   }
   q *= THREAD;
   float cream = lines(q.x, CHECK.x, 0.0013, w.x) * 0.7, blue = lines(q.x - CHECK.x * 0.5, CHECK.x, 0.001, w.x) * mix(0.4, step(0.05, tone), near), rust = lines(q.y, CHECK.y, 0.0012, w.y), navy = lines(q.y - CHECK.y * 0.5, CHECK.y, 0.0012, w.y);
-  vec3 yarn = vec3(2.45, 2.43, 2.36) * mix(vec3(1.03, 1.0, 0.93), vec3(1.03, 1.08, 1.14), mix(1.0 - smoothstep(0.002, 0.0065, abs(fract(col) - 0.5) * CHECK.x), 0.3, smoothstep(0.006, 0.014, w.x)));
+  vec3 yarn = vec3(2.41, 2.43, 2.44) * mix(vec3(1.03, 1.0, 0.93), vec3(1.03, 1.08, 1.14), mix(1.0 - smoothstep(0.002, 0.0065, abs(fract(col) - 0.5) * CHECK.x), 0.3, smoothstep(0.006, 0.014, w.x)));
   yarn = mix(mix(yarn, vec3(3.2, 2.75, 2.35) * (1.0 + 0.5 * tone * near), cream), vec3(0.6, 1.3, 2.6), blue * 0.8);
-  return mix(mix(mix(vec3(0.37, 0.345, 0.33), vec3(0.66, 0.27, 0.19), rust), vec3(0.17, 0.23, 0.32), navy), yarn, mix(pale, max(pale, 0.7), cream * 0.85) * (1.0 - 0.65 * max(rust, navy * 0.8))) * light;
+  return mix(mix(mix(vec3(0.362, 0.345, 0.342), vec3(0.66, 0.27, 0.19), rust), vec3(0.17, 0.23, 0.32), navy), yarn, mix(pale, max(pale, 0.7), cream * 0.85) * (1.0 - 0.65 * max(rust, navy * 0.8))) * light;
 }
 // The grain of vinyl and of moulded plastic: small cushions with creases between them. p: the place on the surface, in metres. many: how often the picture of noise fits into one metre, a cushion is a hundredth part of it.
 // Gives how it slopes (xy) and how high it is, 0 in a crease to 1.
@@ -169,15 +169,15 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       c = texture2D(uNoise, at2.yx * 7.0 + 0.71).r - 0.5;
     }
     if (vinyl) {
-      // Soft vinyl has cushions of about a millimetre and is a little uneven, as leather: it shines, but wide and soft. Hard plastic has a grain like fine sand. Only what is black is smooth, and shines as if it were wet.
+      // Soft vinyl has cushions of about a millimetre, and behind the seats, where it is stretched, long creases across. It shines, but wide and soft. Hard plastic has a grain like fine sand. Only what is black is smooth, and shines as if it were wet.
       bool hard = k == ${C.hard};
-      float many = hard ? 38.0 : k == ${C.skin} ? 10.0 : 13.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) : 1.0, near = sand * (1.0 - smoothstep(0.003, 0.0105, dotSize * many));
+      float many = hard ? 38.0 : k == ${C.skin} ? 6.0 : 13.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) : 1.0, near = sand * (1.0 - smoothstep(0.003, 0.0105, dotSize * many));
       vec4 wide = texture2D(uNoise, at2 * 2.3 + 0.13) - 0.5;
-      vec3 h = near > 0.0 ? grainOf(flat2, many) : vec3(0.0, 0.0, 0.75);
-      vec2 lean = -(hard ? 0.35 : 0.6) * near * h.xy + (hard ? 0.02 : k == ${C.skin} ? 0.3 : 0.12) * sand * wide.gb;
+      vec3 h = near > 0.0 ? grainOf(k == ${C.skin} ? flat2 * vec2(0.35, 1.0) : flat2, many) : vec3(0.0, 0.0, 0.75);
+      vec2 lean = -(hard ? 0.35 : k == ${C.skin} ? 0.13 : 0.4) * near * h.xy + (hard ? 0.02 : k == ${C.skin} ? 0.14 : 0.04) * sand * wide.gb;
       bump = g.y > max(g.x, g.z) ? vec3(lean.x, 0.0, lean.y) : g.x > g.z ? vec3(0.0, lean.y, lean.x) : vec3(lean, 0.0);
-      base *= 1.0 + 0.4 * near * (h.z - 0.75);
-      sheen = (hard ? 1.0 : 1.4) * (1.0 + 0.9 * near * (h.z - 0.75));
+      base *= 1.0 + (k == ${C.skin} ? 0.22 : 0.4) * near * (h.z - 0.75);
+      sheen = (hard ? 1.0 : k == ${C.skin} ? 1.9 : 1.3) * (1.0 + (k == ${C.skin} ? 0.4 : 0.9) * near * (h.z - 0.75));
       dull = hard ? mix(0.14, 0.5, sand) : 0.6;
       grit = 1.0;
       spot = hard ? mix(90.0, 16.0, sand) : 9.0;
@@ -316,23 +316,28 @@ if (cabin) {
   } else if (sheen > 0.0) {
     float brush = 1.0 - clamp(-dot(dir, wn), 0.0, 1.0);
     vec3 turned = vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y);
-    vec4 seen = dull > 0.3 && inside > 0.0 ? vec4(vec3(0.03), windows(${skin}, turned, 5.0 / (dull * dull))) : cabinSeen(${skin}, turned, dull);
+    bool soft = dull > 0.3 && inside > 0.0;
+    vec4 seen = soft ? vec4(vec3(0.03), windows(${skin}, turned, 5.0 / (dull * dull))) : cabinSeen(${skin}, turned, dull);
+    // A wide cone always finds the sky above the trees too. Out there it is far brighter than a picture can show, and so all vinyl on the photos has a cool shine
+    if (soft) r = normalize(vec3(r.x, max(r.y, 0.4), r.z));
     vec3 air = ${sky};
-    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), 0.7) * 2.0, seen.a) * sheen * sqrt(room) * (0.04 + max(0.75 - dull * 0.9, 0.25) * brush * brush * brush * brush);
+    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), soft ? 0.35 : 0.7) * (soft ? 5.0 : 2.0), seen.a) * sheen * sqrt(room) * (0.04 + max(0.75 - dull * 0.9, 0.25) * brush * brush * brush * brush);
   }
   // What looks down gets its light from the ground outside only by way of the seats and the floor, and so it is less coloured
   vec3 dust = uEarthPower / max(dot(uEarthPower, vec3(0.3333)), 1e-4);
   diffuseColor.rgb /= mix(vec3(1.0), max(dust, vec3(0.2)), 0.75 * (0.5 - 0.5 * wn.y));
-  skyLeft *= room;
+  skyLeft *= inside > 0.0 ? sqrt(room) : room; // in the cabin the light goes from one lining to the next, so that it is not quite dark in the corners
   if (inside > 0.0) {
-    // The light of the sky comes in from the side, past trees and houses and over pale linings: as bright, but hardly blue any more
+    // The light of the sky comes in from the side, past trees and houses and over pale linings: as bright, but less blue
     vec3 blue = uSkyPower * (0.5 + 0.5 * wn.y) * skyLeft;
-    glow += diffuseColor.rgb * (vec3(dot(blue, vec3(0.2126, 0.7152, 0.0722))) - blue) * 0.9;
+    glow += diffuseColor.rgb * (vec3(dot(blue, vec3(0.2126, 0.7152, 0.0722))) - blue) * 0.55;
     vec3 sunny = vec3(uSun.x * way2.x + uSun.z * way2.y, uSun.y, uSun.z * way2.x - uSun.x * way2.y);
-    float shut = 1.0 - clamp(vM.y, 0.0, 1.0);
-    // Tinted glass takes a part of the sun away, and at the edge of a window it fades. What falls in goes around in the cabin a little, from one lining to the next
-    glow += diffuseColor.rgb * uSunPower * vec3(1.0, 0.96, 0.9) * 0.045 * sqrt(room);
-    sunLeft *= mix(1.0, 0.62 * smoothstep(0.42, 1.0, cabinSeen(${skin}, sunny, 0.3).a), shut);
+    float shut = 1.0 - clamp(vM.y, 0.0, 1.0), facing = 0.5 + 0.5 * dot(wn, uSun);
+    // The sky is brightest around the sun, and what the sun shines on in the cabin lights what is near it: on the photos the shade is soft, and what looks to that side is hardly darker in it
+    facing *= facing;
+    glow += diffuseColor.rgb * dot(uSunPower, vec3(0.2126, 0.7152, 0.0722)) * (0.06 + 0.14 * facing * facing) * sqrt(room);
+    // Tinted glass takes a part of the sun away, and at the edge of a window it fades
+    sunLeft *= mix(0.75, 0.36 * smoothstep(0.42, 1.0, cabinSeen(${skin}, sunny, 0.3).a), shut);
   }
   if (spot > 0.0) {
     // The sun on what shines: brighter where it is mirrored, and only where it gets to. So the light of the sky is made less by as much
