@@ -1,7 +1,7 @@
 // Draws one car whose parts move. plain: for weak devices. trees: the picture of what stands around, see dev/trees.js. The Fleet draws many cars that only roll; this one costs more, so it is for cars that somebody looks at from near by.
 //
 //   const car = new MovingCar(parent, movingShape({ id: 'kancil' }), { color: 0xa3201f, shadows: true });
-//   car.show(pose, state)   once per picture. pose: see restPose() in carmoves.js, state: { brake, signal, lights }, 0 to 1, signal also -1.
+//   car.show(pose, state)   once per picture. pose: see restPose() in carmoves.js, state: { brake, signal, lights, back }, 0 to 1, signal also -1.
 // Where it stands: car.group.position and car.group.rotation, forward is +x.
 
 import * as THREE from 'three';
@@ -14,6 +14,7 @@ import { bonesOf } from './carmoves.js';
 import { CAR_GLSL, K, MODELS, SOLID, carPaint } from './carshapes.js';
 import { CAR_FIELD, CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js';
 import { PANE, beams } from './fleet.js';
+import { OUTSIDE_TOP, outsidePaint } from './outsidepaint.js';
 import { LAMP_TOP } from './sagalamps.js';
 
 const TOP = /* glsl */ `
@@ -46,7 +47,7 @@ export class MovingCar {
     this.bones = new Float32Array(BONES * 16);
     this.apart = new Float32Array(ALL * 4); // see apart.js
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) }, uTrees: { value: trees ?? BARE } };
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
@@ -54,11 +55,11 @@ export class MovingCar {
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
       vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
         vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${cabinVertex(AJAR)} ${SHOWN} ${PLACE} ${HIDDEN}`,
-      top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace(CAR_SKY, CAR_FIELD).replace('vec3 carSky(', 'vec3 openSky(').replace('vec3 lampInside(', 'vec3 otherLamp(') + LAMP_TOP + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)'),
-      light: cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, 0.0)') + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
+      top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace(CAR_SKY, CAR_FIELD).replace('vec3 carSky(', 'vec3 openSky(').replace('vec3 lampInside(', 'vec3 otherLamp(') + LAMP_TOP + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${OUTSIDE_TOP}${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)') + `{ int k = int(vInfo.x + 0.5); ${outsidePaint('vSkin.xyz')} }`,
+      light: (plain ? '' : 'sunIs = uSun;\n') + cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, 0.0)') + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
     });
     paint.shadowSide = THREE.DoubleSide; // with the back sides alone light gets through where two parts touch: a bright line in the fold of a seat
-    const pane = glassMaterial(plain ? 'moving-plain' : 'moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_FIELD, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });
+    const pane = glassMaterial(plain ? 'moving-plain' : 'moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_FIELD, seen: '(sunIs = uSun, (gl_FrontFacing ? 1.0 : 0.12) * (carSky(r, 0.0) + carSun(r, uSun)))', mirror: '0.075 + 0.925 * pow(1.0 - abs(dot(dir, wn)), 4.0)' }), tint: PANE });
     const shadow = tune(new THREE.MeshDepthMaterial(), 'moving-shadow', { uniforms, vertexTop: TOP, vertex: `${PLACE} if (${WORN}) transformed = vec3(0.0);` });
     this.materials = [paint, pane, shadow];
     this.group = new THREE.Group();
@@ -87,7 +88,7 @@ export class MovingCar {
     this.uniforms.uTint.value.set(((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255, SOLID.has(hex) ? 0 : 1); // the last one: metallic
   }
 
-  show(pose, { brake = 0, signal = 0, lights = 0 }) {
+  show(pose, { brake = 0, signal = 0, lights = 0, back = 0 }) {
     bonesOf(this.joints, pose, this.bones);
     const hood = this.uniforms.uHood.value, open = Math.atan2(this.bones[BONE.bonnet * 16 + 1], this.bones[BONE.bonnet * 16]) - 0.187; // shut it slopes down to the front
     hood.z = Math.cos(open);
@@ -96,6 +97,7 @@ export class MovingCar {
     car.x = brake;
     car.y = signal;
     car.z = lights;
+    this.uniforms.uBack.value = back;
     this.beam.mesh.visible = lights > 0.02 && shared.uNight.value > 0.01;
     if (this.beam.mesh.visible) {
       this.beam.data.array[5] = lights;

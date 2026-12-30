@@ -1561,7 +1561,7 @@ function panelsOf(parts) {
     if (c <= flat && ((r > foot && r <= top) || (r > high && r <= low))) return near ? null : BLIND;
     return lod < 2 ? spec.skin(parts, r, c) : PAINT;
   });
-  if (near && spec.more) body.net(spec.more(parts), () => PAINT);
+  if (near && spec.more) for (const net of spec.more(parts)) body.net(net, () => PAINT);
   if (lod === 2) return; // the sides wait for the bumpers
   body.rail = spec.joints ? [arches[0].at(-1), ...backwards(joints[0]), ...rim, ...joints[1], arches[1].at(-1)] : rim;
   const told = levelOf(spec), height = (p) => told(p[0], p[1]);
@@ -1812,13 +1812,9 @@ function bedOf(pen, { spec, lod, near, flat, on, high: high0, low, rows, row }) 
 //   windows, corner: the rings of the door windows, and the black corner that carries the mirror. panes: how far in front of the body the windows lie further away. They are cut so
 //   that they follow a side that is very round, or the paint would come through. rubber: how wide it is, around windscreen and
 //   rear window and at the doors. bar: the upright in the last window, if there is one. lined(place): is the lining needed there?
-// tight: how far both corners of windscreen and rear window are round, at the paint and at the glass, for a car whose windows are nearly square there. bowed() makes them so: half of an outline, whose fourth place from either end is a corner.
-export const bowed = (half, round) => half.flatMap((p, i) => {
-  if (i !== 3 && i !== half.length - 4) return [p];
-  const [a, b] = [half[i - 1], half[i + 1]].map((q) => add(p, unit(sub(q, p)), round));
-  return [a, curve(a, p, b, 0.25), curve(a, p, b, 0.5), curve(a, p, b, 0.75), b];
-});
-function windowsOf(pen, { spec, lod, near, on, rows, foot, top, high, low, windows, step, corner, body, black, glass }) {
+// tight: the side windows are curved from below to above. screens(parts, gum): draws the glass of windscreen and rear window, for a car whose own are not cut out like those of the others.
+function windowsOf(pen, parts) {
+  const { spec, lod, near, on, rows, foot, top, high, low, windows, step, corner, body, black, glass } = parts;
   // A ring inside another one, so far away from it
   const inset = (ring, wide, deep) => {
     const n = unit(spread(ring)), all = ring.length;
@@ -1841,8 +1837,8 @@ function windowsOf(pen, { spec, lod, near, on, rows, foot, top, high, low, windo
     return;
   }
   // The rubber along a ring. count: so many of its points get one, the rest is the mirror image.
-  const gum = spec.gum ?? TRIM, rubber = (ring, count, wide, inner = inset(ring, wide, 0.007)) => {
-    const all = ring.length, deep = ring.map((p) => add(p, body.way(p), -LINING));
+  const gum = spec.gum ?? TRIM, rubber = (ring, count, wide) => {
+    const all = ring.length, inner = inset(ring, wide, 0.007), deep = ring.map((p) => add(p, body.way(p), -LINING));
     for (let i = 0; i < count; i++) {
       const j = (i + 1) % all;
       black.add(gum, [ring[i], ring[j], inner[j], inner[i]]);
@@ -1851,19 +1847,9 @@ function windowsOf(pen, { spec, lod, near, on, rows, foot, top, high, low, windo
     return inner;
   };
   // Windscreen and rear window, with round corners cut out of the last pieces of the ribbon
-  for (const [i0, i1] of spec.bordered ? [[foot, top]] : [[foot, top], [high, low]]) {
+  if (spec.screens) spec.screens(parts, gum);
+  for (const [i0, i1] of spec.screens ? [] : spec.bordered ? [[foot, top]] : [[foot, top], [high, low]]) {
     const a = rows[i0], b = rows[i1], edge = backwards(rows.slice(i0 + 1, i1).map((r) => r[3])), arc = (from, tip, to) => [curve(from, tip, to, 1 / 3), curve(from, tip, to, 2 / 3)];
-    if (spec.tight) {
-      // Its corners are nearly square, and its edges are curved: the glass reaches out to every place on them
-      const all = (half) => [...half, ...backwards(half.slice(1, -1)).map(mirror)], square = [b[0], b[1], b[2], b[3], ...edge, a[3], a[2], a[1], a[0]], half = bowed(square, spec.tight[0]), n = half.length - 1;
-      body.add(PAINT, [b[3], ...backwards(half.slice(3, 8))]);
-      body.add(i0 === foot ? TRIM : PAINT, [a[3], ...backwards(half.slice(n - 7, n - 2))]); // below the windscreen all is black
-      body.meet();
-      const inner = rubber(all(half), n, spec.rubber[0], all(bowed(inset(all(square), spec.rubber[0], 0.007).slice(0, square.length), spec.tight[1])));
-      for (let i = 0; i < 7; i++) glass.add(GLASS, [inner[i], inner[i + 1], inner[n - 1 - i], inner[n - i]]);
-      glass.add(GLASS, inner.slice(7, n - 6));
-      continue;
-    }
     const arc0 = arc(b[2], b[3], edge[0]), arc1 = arc(edge.at(-1), a[3], a[2]);
     body.add(PAINT, [b[3], edge[0], ...backwards(arc0), b[2]]);
     body.add(PAINT, [a[3], a[2], ...backwards(arc1), edge.at(-1)]);

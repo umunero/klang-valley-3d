@@ -13,7 +13,7 @@ from kit_cloth import unit
 from kit_flesh import ball, bend, cut, fewer, hits, join, limb, mix, onto, patch, skin, slope, smooth, tube, without
 
 # Surfaces of src/life/cabinpaint.js
-FLESH, SHIRT, TROUSERS, SHOES = paint("54", 0xA07A63, "flesh"), paint("55", 0x98A2A6, "shirt"), paint("55", 0x2B2D33, "trousers"), paint("45", 0x1C1917, "shoes")
+FLESH, SHIRT, TROUSERS, SHOES = paint("54", 0xA07A63, "flesh"), paint("55", 0x262D3E, "shirt"), paint("55", 0x2B2D33, "trousers"), paint("45", 0x1C1917, "shoes")
 WEBBING = paint("44", 0x6B5955, "belt")
 
 HEAD = (-0.046, 1.108, 0.0)  # between his ears, at the height of his eyes

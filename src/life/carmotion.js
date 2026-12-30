@@ -25,7 +25,7 @@ export class CarMotion {
     // What it should be. The pose follows as fast as the real thing can.
     this.want = { doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0 };
     this.fast = { doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0, steer: 0, lean: 0, dip: 0, lift: 0 };
-    this.state = { brake: 0, signal: 0, lights: 0 };
+    this.state = { brake: 0, signal: 0, lights: 0, back: 0 };
     this.wiping = false;
     this.engine = false;
     this.signal = 0; // -1, 0, 1: what the driver has set. While driving it also follows the wheel.
@@ -136,6 +136,7 @@ export class CarMotion {
     p.lift += idle * dt * 20;
 
     s.brake = this.brake > 0.05 || (this.gas < 0 && !back) ? 1 : 0;
+    s.back = back || this.speed < -0.05 ? 1 : 0;
     const bent = Math.abs(p.steer) > 0.12 && Math.abs(this.speed) > 0.5 ? Math.sign(p.steer) : 0;
     s.signal = this.signal || bent;
   }

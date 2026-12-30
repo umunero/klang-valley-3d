@@ -5,6 +5,7 @@
 // where the sun shines in through a window it is as bright as outside, and its shadow is the real one. What shines mirrors the windows, not the sun: that would be a sharp dot, also in the shade.
 
 import { K, MODELS, SAGA_MIRRORS, sub, unit } from './carshapes.js';
+import { OUTSIDE } from './outsidepaint.js';
 
 export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55 }, LACQUER = 50, RAW = 51;
 const own = (kind) => (hex) => ({ hex, kind, shady: true });
@@ -61,7 +62,7 @@ bool cabin = false, looksBack = false;
 float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and how blurred they are in it
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
 varying vec2 vCloth;    // the place on a cloth, across and along
-bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed}; }
+bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE}; }
 ${FACE}// Light and dark grains of 2.5 mm all over a cloth, a little warmer here and cooler there. From far away they fade to one grey by themselves, as the small copies of the picture of noise do.
 vec3 pepper(vec2 p, float much) {
   vec4 n = texture2D(uNoise, vec2(dot(p, vec2(0.866, 0.5)), dot(p, vec2(-0.5, 0.866))) * 1.55) - 0.5;
@@ -96,7 +97,7 @@ vec3 carSky(vec3 r, float rough) {
   if (thin > 0.0) seen = mix(seen, 0.5 * (openSky(normalize(vec3(r.x, 0.6, r.z)), 0.6) + openSky(normalize(vec3(r.x, -0.25, r.z)), 0.6)), thin); // see carLight()
   // Over the Klang Valley the sky is pale on most days. With the blue one above the yard a silver car would be a blue car
   float pale = dot(seen, vec3(0.3, 0.5, 0.2));
-  seen = mix(seen, vec3(pale), 0.62 * smoothstep(0.0, 0.35, (seen.b - seen.r) / (seen.b + 1e-4)));
+  seen = mix(seen, vec3(pale), 0.5 * smoothstep(0.0, 0.35, (seen.b - seen.r) / (seen.b + 1e-4)));
   if (!underHood || uHood.w < 0.0) return seen; // shut, or taken away
   vec2 d = vec2(r.x * ${way}.x + r.z * ${way}.y, r.y), h = uHood.xy - ${at}.xy;
   float z = r.z * ${way}.x - r.x * ${way}.y, turn = d.x * uHood.w - d.y * uHood.z;
@@ -109,7 +110,7 @@ vec3 carSky(vec3 r, float rough) {
 `;
 
 // In the vertex shader: an open door stands in the light. ajar: GLSL for how far the door is open that a point belongs to, 0 to 1.
-export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed}; }\n`;
+export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${OUTSIDE}; }\n`;
 export const cabinVertex = (ajar) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM = vec2(aMore.x, 0.0); if (inner(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.8 * ${ajar};`;
 
 // The colour. skin: GLSL for the place on the car in metres. metallic: GLSL, 1 when the car has a metallic paint.
@@ -245,7 +246,11 @@ vec3 mirrorWay(vec3 p, vec3 d) {
 }
 vec3 mirrorView(vec3 p, vec3 d, vec3 r, vec2 way, vec3 sun, vec3 warm, vec3 paint) {
   // The road and the sky, with a clear line between them
-  vec3 road = vec3(0.082, 0.079, 0.074) * (uSunPower * max(sun.y, 0.0) + uSkyPower) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05, air = skyLight(normalize(vec3(r.x, max(r.y, 0.004), r.z)));
+  vec3 road = vec3(0.062, 0.059, 0.057) * (uSunPower * max(sun.y, 0.0) + uSkyPower) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05, air = skyLight(normalize(vec3(r.x, max(r.y, 0.004), r.z)));
+  #ifdef TREES
+  vec4 wood = treesAt(vec3(r.x, max(r.y, 0.004), r.z), 1.0);
+  air = air * (1.0 - wood.a) + wood.rgb;
+  #endif
   vec3 seen = mix(mix(road, air, 0.35 * smoothstep(-0.12, 0.0, r.y)), air, smoothstep(-0.004, 0.004, r.y));
   if (abs(p.z) < 0.5) { vec4 cab = cabinSeen(p, d, 0.0); return mix(cab.rgb * warm, seen, cab.a); }
   // The side of the car itself, up to its rear end: paint, and above it the windows

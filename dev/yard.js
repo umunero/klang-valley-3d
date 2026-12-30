@@ -20,10 +20,14 @@ import { noise } from '../src/world/spots.js';
 import { OPENS, PLACES, TILT, fit, outline, outside, slide } from './places.js';
 import { Trees } from './trees.js';
 
-const SIGHT = 38, INSIDE = 68; // degrees, of the whole height of the picture
+const SIGHT = 24, INSIDE = 68; // degrees, of the whole height of the picture. Narrow, as somebody photographs a car who stands ten metres away: from near by its nose gets big and its tail small
 const SHADE = 1.6; // how much brighter the picture is for somebody who sits in the car: the eye gets used to the shade there
-const DAY = 10.5, NIGHT = 21; // hours. In the morning the sun shines on the front and into the engine bay
+const DAY = 10.7, NIGHT = 21; // hours
+const LEFT = 0.4; // where the one who looks at the car has the sun: so far to the left behind the back, in radians. On the photos of the first Saga it stood there too
 const GAP = 0.3; // metres: nearer than that nobody comes to the car
+const ROOM = 26; // metres that the car may drive away from the middle of the yard before the trees come along
+const WHITE = new THREE.Color(1, 1, 1);
+const STONE = [0.18, 0.168, 0.163]; // how light the yard is
 const AROUND = ['apart', 'pieces', 'corner', 'front', 'side', 'back', 'top']; // views of PLACES that also show a car in its pieces
 
 // The edge of a shadow is looked up at five places. From near by, where the light only brushes a surface, that leaves teeth: here at fourteen.
@@ -51,22 +55,34 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   shared.uOpen.value = open;
   shared.uReach.value = quality.reach;
 
-  // A yard of concrete with joints every 5 m, and a painted bay. It is as dark as the asphalt on the photos of the first Saga. Its triangles are small near the car and grow outwards: with two that reach over the whole
+  // A yard of old, light asphalt with joints every 5 m, as on the photos of the first Saga, and grass before the trees. Its triangles are small near the car and grow outwards: with two that reach over the whole
   // yard the depth was so coarse that the ground hid the lower part of the tyres when one looked from low down.
-  const ground = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2), spots = ground.attributes.position;
+  const ground = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2), spots = ground.attributes.position, middle = { value: new THREE.Vector2() }, stands = { value: new THREE.Vector4() }, big = { value: new THREE.Vector2() };
   for (let i = 0; i < spots.count; i++) spots.setXYZ(i, 1500 * spots.getX(i) ** 3, 0, 1500 * spots.getZ(i) ** 3);
   const land = new THREE.Mesh(ground, tune(new THREE.MeshLambertMaterial(), 'garage-yard', {
-    vertexTop: 'varying vec2 vP;', vertex: 'vP = position.xz;', top: 'varying vec2 vP;',
+    uniforms: { uMiddle: middle, uStands: stands, uBig: big },
+    vertexTop: 'varying vec2 vP;', vertex: 'vP = position.xz;', top: 'varying vec2 vP; uniform vec2 uMiddle, uBig; uniform vec4 uStands;',
     color: `vec2 w = fwidth(vP);
-      float joint = max(band(vP.x / 5.0 + 0.5, -0.003, 0.003, w.x / 5.0), band(vP.y / 5.0 + 0.5, -0.003, 0.003, w.y / 5.0));
-      float bay = max(once(abs(vP.y), 1.5, 1.6, w.y) * step(abs(vP.x), 2.8), once(vP.x, -2.8, -2.7, w.x) * step(abs(vP.y), 1.6));
-      vec3 stone = vec3(0.146, 0.147, 0.15) * (0.72 + 0.4 * texture2D(uNoise, vP * 0.21).r + 0.2 * texture2D(uNoise, vP * 0.031).b);
-      diffuseColor.rgb = mix(stone * (1.0 - joint * 0.5), vec3(0.6), bay * 0.8);`,
+      float joint = max(band(vP.x / 5.0 + 0.5, -0.0024, 0.0024, w.x / 5.0), band(vP.y / 5.0 + 0.5, -0.0024, 0.0024, w.y / 5.0));
+      float near = 1.0 - smoothstep(0.004, 0.02, max(w.x, w.y)), far = 1.0 - smoothstep(0.02, 0.12, max(w.x, w.y));
+      vec4 wide = texture2D(uNoise, vP * 0.031), grain = texture2D(uNoise, vP * 1.7), dust = texture2D(uNoise, vP * 7.3), fine = texture2D(uNoise, vP.yx * 17.9 + 0.37);
+      float light = 0.78 + 0.3 * texture2D(uNoise, vP * 0.21).r + 0.14 * wide.b + far * (0.75 * (grain.g - 0.5) + 0.55 * (grain.b - 0.5)) + near * (0.42 * (dust.r - 0.5) + 0.5 * (fine.g - 0.5) - 0.2 * smoothstep(0.6, 0.78, dust.b) + 0.22 * smoothstep(0.64, 0.82, dust.g));
+      vec3 stone = vec3(${STONE.join(', ')}) * light * (1.0 - joint * 0.5);
+      float lawn = smoothstep(49.0, 50.5, distance(vP, uMiddle) + wide.r * 3.0);
+      diffuseColor.rgb = mix(stone, vec3(0.085, 0.098, 0.032) * (0.7 + 0.6 * texture2D(uNoise, vP * 0.11).g), lawn);`,
+    // The car hides much of the sky from the ground beside it, and nearly all of it from the ground below. far: how far a place is outside its edge, below it less than 0
+    light: `{
+      vec2 d = vP - uStands.xy, q = abs(vec2(d.x * uStands.z + d.y * uStands.w, d.y * uStands.z - d.x * uStands.w)) - uBig + 0.3;
+      float far = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.3;
+      float open = far > 0.0 ? 0.5 + 0.5 * far / sqrt(far * far + 0.7) : max(0.06, 0.5 + 0.5 * far / sqrt(far * far + 0.03));
+      skyLeft *= open;
+      townLeft *= open;
+    }`,
   }));
   land.receiveShadow = true;
   scene.add(land);
-  const trees = new Trees(renderer);
-  scene.add(trees.wall);
+  const trees = new Trees(renderer), { wall } = trees;
+  scene.add(wall);
   trees.make().then(() => { shownHours = -1; again(); });
 
   let car = null, old = null, motion = null, hours = DAY, shownHours = -1, wide = 0, high = 0, tour = null, round = null, last = 0;
@@ -74,6 +90,23 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   const eye = { turn: 0.62, up: 0.2, far: 6.6, aim: 0.7, along: 0, out: 0, inside: false }, goal = { ...eye };
   // place: the view of PLACES that the eye goes to or stands at, there: has it arrived. free: somebody has come closer or gone back, else the whole car stays in the picture. opened: what a view has opened
   let place = null, there = false, name = '', free = false, opened = null;
+
+  // ---------- the car turns, not the one who looks ----------
+
+  // On photos of a car the photographer stays where the light is good and has the car turned. Here it is the same: when somebody looks from another side, the yard turns with the car on it, and the sun, the trees and the
+  // eye stay. While it drives nothing turns. spin: how far the yard has turned, in radians. world: where the car stands then. base: a place of the yard (x, z), and where in the world it is (atX, atZ).
+  let spin = 0;
+  const world = { x: 0, z: 0 }, base = { x: 0, z: 0, atX: 0, atZ: 0 };
+  sky.set(DAY);
+  const good = Math.atan2(sky.dir.z, sky.dir.x) - LEFT; // the direction in which the eye should stand from the car
+  function swing(by) {
+    [base.x, base.z, base.atX, base.atZ] = [motion.x, motion.z, world.x, world.z];
+    spin += by;
+  }
+  const amiss = () => { const d = good - motion.turn - spin - eye.turn; return d - Math.round(d / (Math.PI * 2)) * Math.PI * 2; }; // how far it is from there now
+  const sunFrom = (turn) => swing(good - motion.turn - turn - spin); // the light for an eye that stands so far around the car, see PLACES
+  const settle = (left) => sunFrom(eye.turn + left);
+  const driving = () => !!round || Math.abs(motion.speed) > 0.05;
 
   // ---------- looking ----------
 
@@ -110,6 +143,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     if (next.inside) {
       Object.assign(eye, { inside: true, turn: next.turn, up: next.up });
       place = null;
+      if (!driving()) sunFrom(0.45 - LEFT); // the sun shines in from the front, a little from the right
       return;
     }
     if (eye.inside) now = true;
@@ -117,6 +151,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     if (now) {
       aimAt(place);
       Object.assign(eye, goal, { inside: false });
+      if (!driving()) settle(0);
     }
   }
   // Glides to where one wants to look, the short way around.
@@ -124,14 +159,17 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   function glide(dt) {
     if (!openedNow() && there && holder.clientWidth === wide && holder.clientHeight === high) return;
     aimAt(place);
-    const k = 1 - Math.exp(-dt * 7);
+    const k = 1 - Math.exp(-dt * 7), left = driving() ? 0 : amiss();
     eye.turn += Math.round((goal.turn - eye.turn) / (Math.PI * 2)) * Math.PI * 2;
     there = true;
     for (const key of WAYS) {
-      const left = goal[key] - eye[key], near = Math.abs(left) < 1e-3;
-      eye[key] += near ? left : left * k;
+      const way = goal[key] - eye[key], near = Math.abs(way) < 1e-3;
+      eye[key] += near ? way : way * k;
       there &&= near;
     }
+    if (driving()) return;
+    settle(Math.abs(left) < 1e-3 ? 0 : left * (1 - k));
+    there &&= Math.abs(left) < 1e-3;
   }
   // Somebody turns the car or comes closer by hand.
   function turnBy(x, y) {
@@ -139,7 +177,9 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     if (tour && !round) tour = null;
     place = null;
     if (!eye.inside) name = '';
+    const left = amiss();
     eye.turn += x;
+    if (!eye.inside && !driving()) settle(left);
     eye.up = Math.max(eye.inside ? -0.6 : TILT[0], Math.min(TILT[1], eye.up + y));
     if (free) clear();
     else if (!eye.inside) { openedNow(); const { far } = eye; whole(eye); eye.far = Math.max(eye.far, far); } // no coming and going while it turns
@@ -154,7 +194,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     name = '';
     free = true;
     const { far } = eye, skin = apart.mode ? 0 : outside(car.model, eye);
-    eye.far = Math.min(30, skin + Math.max(GAP, (far - skin) * k));
+    eye.far = Math.min(48, skin + Math.max(GAP, (far - skin) * k));
     move(x * broad() * (far - eye.far), y * tall * (far - eye.far));
   }
   // What one looks at stays on the car.
@@ -168,8 +208,19 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   }
 
   function stand() {
-    const { x, z, turn, pose } = motion, w = holder.clientWidth, h = holder.clientHeight;
+    const { pose } = motion, w = holder.clientWidth, h = holder.clientHeight, turn = motion.turn + spin, cs = Math.cos(spin), sn = Math.sin(spin), dx = motion.x - base.x, dz = motion.z - base.z;
+    const x = (world.x = base.atX + dx * cs - dz * sn), z = (world.z = base.atZ + dx * sn + dz * cs);
+    land.rotation.y = -spin;
+    land.position.set(base.atX - base.x * cs + base.z * sn, 0, base.atZ - base.x * sn - base.z * cs);
+    // The trees come along when the car drives far
+    const ax = x - wall.position.x, az = z - wall.position.z, far = Math.hypot(ax, az), pull = far > ROOM ? 1 - ROOM / far : 0;
+    wall.position.x += ax * pull;
+    wall.position.z += az * pull;
+    const mx = wall.position.x - land.position.x, mz = wall.position.z - land.position.z;
+    middle.value.set(mx * cs + mz * sn, mz * cs - mx * sn);
     car.group.position.set(x, 0, z);
+    stands.value.set(motion.x, motion.z, Math.cos(motion.turn), Math.sin(motion.turn));
+    big.value.set(car.model.length / 2 - 0.08, car.model.width / 2 - 0.04);
     car.group.rotation.y = -turn;
     const c = Math.cos(turn), s = Math.sin(turn);
     if (eye.inside) {
@@ -203,9 +254,15 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     sky.clouds.update(1 / 60, 40, -0.02);
     if (hours !== shownHours) {
       sky.set(shownHours = hours);
+      // The light yard throws more light up at the car than a street does
+      const { sun, hemi } = sky;
+      hemi.groundColor.setRGB(hemi.groundColor.r * 1.25, hemi.groundColor.g * 1.4, hemi.groundColor.b * 1.6);
+      // Out in the open there is less light from all sides than between houses, and more from the sun
+      if (hours === DAY) { hemi.intensity *= 0.76; sun.intensity *= 1.12; sun.color.lerp(WHITE, 0.55); }
+      sky.share();
       trees.draw(sky);
     }
-    shared.uEye.value.set(motion.x, 0, motion.z);
+    shared.uEye.value.set(world.x, 0, world.z);
     shared.uTime.value = motion.time;
     // At the wheel the driver would sit in front of the eye.
     const { driver } = motion.pose;
@@ -214,8 +271,8 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     car.uniforms.uBare.value = apart.mode === 'engine' ? 1 : apart.now;
     car.show(motion.pose, motion.state);
     motion.pose.driver = driver;
-    light.update(motion.x, 0, motion.z, sky.dir, 1);
-    sky.follow(motion.x, 0, motion.z);
+    light.update(world.x, 0, world.z, sky.dir, 1);
+    sky.follow(world.x, 0, world.z);
     picture.exposure = eye.inside ? SHADE : 1;
     picture.draw(scene, camera);
     // Only now: the programs of the graphics chip stay because the new car uses them already.
@@ -269,7 +326,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     other = more > 0 || s.signal !== 0; // the indicators blink
     if (more > 0) more--;
     is(eye.turn); is(eye.up); is(eye.far); is(eye.aim); is(eye.along); is(eye.out); is(eye.inside ? 1 : 0);
-    is(motion.x); is(motion.z); is(motion.turn); is(hours); is(car.hex); is(holder.clientWidth); is(holder.clientHeight);
+    is(motion.x); is(motion.z); is(motion.turn); is(spin); is(hours); is(car.hex); is(holder.clientWidth); is(holder.clientHeight);
     for (let i = 0; i < 4; i++) { is(p.doors[i]); is(p.windows[i]); }
     is(p.bonnet); is(p.lid); is(p.mirrors); is(p.flap); is(p.wipe); is(p.steer); is(p.roll); is(p.lean); is(p.dip); is(p.lift); is(p.driver);
     is(s.brake); is(s.signal); is(s.lights); is(apart.now); is(apart.pick); is(apart.list.length);
@@ -322,15 +379,16 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
       [12.2, () => { w.bonnet = 1; }], [16.4, () => { w.bonnet = 0; }], [18.2, () => { w.lid = 1; }], [21.8, () => { w.lid = 0; }], [23.4, () => { w.flap = w.mirrors = 1; }], [25.4, () => { w.flap = w.mirrors = 0; }],
       [27, () => { motion.wiping = true; motion.state.lights = 1; }], [29.6, () => { motion.wiping = false; }], [30.4, () => { round = circuit(); }],
     ];
-    const views = [[0, 0.95, 0.24, 6.6, 0.7], [6, 1.5, 0.2, 6, 0.75], [11.4, 0.45, 0.4, 5, 0.8], [13.5, 0.4, 0.6, 3.5, 0.75, 0.9], [17, 0.6, 0.35, 5.4, 0.8], [18.4, 2.8, 0.4, 4, 0.85, -0.8], [22.5, 2.6 * Math.sign(car.joints.flap?.side ?? 1), 0.25, 5.4, 0.8], [26, 0.45, 0.22, 5, 0.9], [30, 0.8, 0.3, 9, 0.6]];
+    const views = [[0, 0.95, 0.12, 10.7, 0.7], [6, 1.5, 0.1, 9.7, 0.75], [11.4, 0.45, 0.3, 8.1, 0.8], [13.5, 0.4, 0.55, 5.7, 0.75, 0.9], [17, 0.6, 0.2, 8.7, 0.8], [18.4, 2.8, 0.32, 6.5, 0.85, -0.8], [22.5, 2.6 * Math.sign(car.joints.flap?.side ?? 1), 0.13, 8.7, 0.8], [26, 0.45, 0.12, 8.1, 0.9], [30, 0.8, 0.18, 14.6, 0.6]];
     return { t: 0, next: 0, list, views };
   }
   function guide(dt) {
     tour.t += dt;
     while (tour.next < tour.list.length && tour.list[tour.next][0] <= tour.t) tour.list[tour.next++][1]();
-    const { views } = tour, i = views.findLastIndex((v) => v[0] <= tour.t), k = 1 - Math.exp(-dt * 1.6), narrow = Math.max(1, (1.25 * tall) / broad());
+    const { views } = tour, i = views.findLastIndex((v) => v[0] <= tour.t), k = 1 - Math.exp(-dt * 1.6), narrow = Math.max(1, (1.25 * tall) / broad()), left = amiss();
     for (const [n, key] of ['turn', 'up', 'far', 'aim', 'along'].entries()) eye[key] += ((views[i][n + 1] ?? 0) * (key === 'far' ? narrow : 1) - eye[key]) * k;
     eye.out -= eye.out * k;
+    if (!driving()) settle(left * (1 - k));
     if (tour.next === tour.list.length && !round) tour = null;
   }
 
@@ -410,7 +468,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   requestAnimationFrame(frame);
 
   return {
-    eye, look, step, draw, turnBy, closer,
+    eye, look, step, draw, turnBy, closer, sunFrom,
     put(id, shape, hex) {
       if (car) {
         old?.dispose();
@@ -418,6 +476,8 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
         old.group.removeFromParent();
       }
       motion = new CarMotion(id, shape.joints.stance.room);
+      spin = world.x = world.z = base.x = base.z = base.atX = base.atZ = 0;
+      wall.position.set(0, 0, 0);
       car = new MovingCar(scene, shape, { color: hex, shadows: true, trees: trees.texture });
       car.hex = hex;
       car.shape = shape;
