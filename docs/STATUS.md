@@ -97,9 +97,9 @@ walked up and down six stairs at stations, and mended small bright dots on the r
 **New: no raised road and no footbridge ends in the open** (29 December 2026; in `main` and online since 30 December, 09:40, [142](https://github.com/umunero/klang-valley-3d/pull/142) with [147](https://github.com/umunero/klang-valley-3d/pull/147)). Some of them stop above the ground, because the map knows no more there, and the traveller walked off them. Now a rail stands across,
 or the way comes down to the ground, or it goes on to the house in front of it: 409 ends in the whole city. Not checked: a real phone, and how smooth it is. [handover/ends.md](handover/ends.md)
 
-**Finished, not in `main` yet: nobody falls off the corners of footbridges** (30 December 2026; [154](https://github.com/umunero/klang-valley-3d/pull/154), which holds [151](https://github.com/umunero/klang-valley-3d/pull/151)). Where raised stairs met a footbridge at a bend, the outside of the corner had
+**New: nobody falls off the corners of footbridges** (in `main` and online since 30 December 2026, 12:44, [151](https://github.com/umunero/klang-valley-3d/pull/151) with [154](https://github.com/umunero/klang-valley-3d/pull/154)). Where raised stairs met a footbridge at a bend, the outside of the corner had
 neither floor nor rail. Now both go around every corner, in the whole city. Before, one fell at 1,407 corners. One is left that people get to, beside a raised road for cars: those roads still have gaps in their rails at 21 places. The slits beside the doors of Abdullah Hukum, Hang Tuah
-and the KL Monorail station Bukit Bintang are closed, too, with small rails, plates and panels that the owner has not seen yet.
+and the KL Monorail station Bukit Bintang are closed, too, with small rails, plates and panels. The owner got pictures of them before the merge.
 The leader joined it with the newest `main` and tested it on 30 December 2026 ("Join 151"): of 5,599 walks at random on the footbridges of the whole map 635 went off one before, now 2. One thing was mended: whoever jumped on to a ticket
 gate could not walk out of it any more, only jump. Not checked: a real phone, and how smooth it is. [handover/corners.md](handover/corners.md)
 
