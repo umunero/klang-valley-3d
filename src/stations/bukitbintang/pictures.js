@@ -253,8 +253,4 @@ export const PICTURES = {
     words(g, 'Selamat datang ke Bukit Bintang', w * 0.04, h * 0.54, h * 0.62, w * 0.62, '#ffffff', 'left', 600);
     words(g, 'Welcome to KL', w * 0.96, h * 0.54, h * 0.5, w * 0.28, '#ffe3a8', 'right', 600);
   } },
-  zone: { w: 408, h: 92, paint(g, w, h) {
-    fill(g, w, h, '#b3202a', '#a81c26');
-    words(g, 'ZON MOTOSIKAL', w / 2, h * 0.54, h * 0.62, w * 0.9, '#f2ece6', 'center');
-  } },
 };

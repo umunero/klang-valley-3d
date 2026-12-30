@@ -97,6 +97,14 @@ Used under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ Changed: made
 
 ==============================================================================
 
+THE CROSSING AT BUKIT BINTANG
+Where its kerbs, stripes and lights are was measured in three photos that everybody may use (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/):
+by Ahmad Ali Karim: https://commons.wikimedia.org/wiki/File:Bukit_Bintang_crossing_20260825.JPG
+by Renek78: https://commons.wikimedia.org/wiki/File:View_from_Lot_10_-_Forest_in_the_City_to_Bukti_Bintang_junction_1.jpg
+by Renek78: https://commons.wikimedia.org/wiki/File:Bukit_Bintang_junction_in_2024_2.jpg
+
+==============================================================================
+
 three.js, https://threejs.org
 
 The MIT License

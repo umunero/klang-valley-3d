@@ -47,7 +47,8 @@ vec3 street(inout vec3 glow, inout float wet) {
   float spots = exp(-pow((mod(s + 10.0, 36.0) - 18.0) / 8.5, 2.0)) * uNight * smoothstep(200.0, 270.0, dist);
   vec3 warm = vec3(1.0, 0.68, 0.36) * (lampAt(cameraPosition + vFar) + spots * 0.9 + uNight * 0.06) * 1.5;
 
-  if (surface <= 1 || surface == 6) {
+  bool made = surface == 11; // of a crossing that was measured: cls is its colour, see shared/crossing.js
+  if (surface <= 1 || surface == 6 || (made && cls < 7.5)) {
     vec3 col = vec3(0.088, 0.088, 0.090) * (0.72 + n1.r * 0.36 + (texture2D(uNoise, vP * 2.3).r - 0.5) * 0.5 * (1.0 - smoothstep(4.0, 22.0, dist))) * (0.78 + n2.b * 0.44) * (0.85 + n3.b * 0.3);
     if (cls > 5.5 && surface == 0) col *= 1.22;
     float paint = 0.0;
@@ -91,7 +92,12 @@ vec3 street(inout vec3 glow, inout float wet) {
     }
     if (surface == 6) paint = band(s / 1.15, 0.0, 0.52, w.y / 1.15) * 0.95;
     // The stripes of a crossing with only one way are yellow, see shared/stations.js.
-    col = mix(col, surface == 6 && one ? vec3(0.70, 0.43, 0.06) : vec3(0.66), paint * used);
+    vec3 ink = surface == 6 && one ? vec3(0.70, 0.43, 0.06) : vec3(0.66);
+    if (made && cls < 6.5) {
+      paint = 0.95;
+      ink = cls < 0.5 ? ink : cls < 1.5 ? vec3(0.70, 0.43, 0.06) : cls < 2.5 ? vec3(0.075, 0.07, 0.066) : cls < 3.5 ? vec3(0.50, 0.045, 0.04) : cls < 4.5 ? vec3(0.30, 0.31, 0.33) : cls < 5.5 ? vec3(0.05, 0.17, 0.42) : vec3(0.34, 0.33, 0.31);
+    }
+    col = mix(col, ink, paint * used);
     glow += col * warm * 1.3;
     wet = 1.0;
     return col;
@@ -106,6 +112,13 @@ vec3 street(inout vec3 glow, inout float wet) {
     float grime = smoothstep(0.45, 0.75, n2.g * 0.6 + n3.b * 0.5);
     col = mix(col, col * vec3(0.52, 0.50, 0.44), grime * 0.75);
     col *= rough(vP * 1.3, 1.1);
+    glow += col * warm;
+    return col;
+  }
+  if (made) { // big slabs of concrete, or earth
+    vec3 t = paving(vec2(s, x), vec2(2.4, 2.1), w.yx, 0.012);
+    vec3 col = cls < 8.5 ? mix(vec3(0.34, 0.33, 0.31), vec3(0.43, 0.42, 0.39), t.x) * (1.0 - t.y * 0.45) : vec3(0.17, 0.12, 0.07);
+    col *= blotch * grain * mix(1.0, 0.68, smoothstep(0.45, 0.75, n2.g * 0.6 + n3.b * 0.5)) * rough(vP * 1.3, 1.1);
     glow += col * warm;
     return col;
   }
@@ -151,7 +164,7 @@ export function roadMaterial() {
     vertex: `vR = vec4(aRoad.xyz / vec3(100.0, 20.0, 100.0), 0.0); vCode = aRoad.w; vP = position.xz;
       int surface = int(aRoad.w / 256.0);
       float cls = mod(aRoad.w, 16.0);
-      float layer = surface == 0 ? 3.0 - cls * 0.2 : surface == 1 ? 3.4 : surface == 6 ? 4.2 : surface == 2 || surface == 9 ? 3.8 : surface == 5 || surface == 7 ? 0.0 : surface == 8 ? 0.4 : 1.2;
+      float layer = surface == 0 ? 3.0 - cls * 0.2 : surface == 1 ? 3.4 : surface == 6 ? 4.2 : surface == 11 ? (cls < 2.5 ? 4.9 : cls < 6.5 ? 4.5 : cls < 7.5 ? 3.7 : 3.8) : surface == 2 || surface == 9 ? 3.8 : surface == 5 || surface == 7 ? 0.0 : surface == 8 ? 0.4 : 1.2;
       transformed.y += layer * 0.006;`,
     // Overlapping flat things are pulled a hair towards the camera, so the right one stays on top.
     project: `float away = length(mvPosition.xyz);
@@ -270,7 +283,7 @@ attribute vec2 aTurn; // turn, random number
 attribute vec3 aLeaf; // sway, light, 1 for leaves
 varying vec4 vTint;
 `;
-const TINT = 'mix(vec3(0.80, 0.95, 0.72), vec3(1.26, 1.12, 0.86), fract(aTurn.y * 3.7))';
+const TINT = '(aTurn.y < 0.0 ? vec3(0.85, 0.17, 0.85) : mix(vec3(0.80, 0.95, 0.72), vec3(1.26, 1.12, 0.86), fract(aTurn.y * 3.7)))'; // below 0: bushes with dark red leaves
 const PLANT = /* glsl */ `
 float tc = cos(aTurn.x), ts = sin(aTurn.x);
 float size = aAt.w;
