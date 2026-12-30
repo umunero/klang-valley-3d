@@ -34,7 +34,7 @@ test('in front and behind, one thing lies above the other as in the photos', () 
     side: [
       [-1.95, [['the amber lamp', 0.706, 0.8, AMBER, 0.733]]],
       [1.654, [['the small lamp in front', 0.559, 0.589, AMBER, 0.762]]],
-      [1.72, [['the lowest rib beside it', 0.5525, 0.5605, PAINT, 0.746], ['the middle one', 0.5725, 0.5815, PAINT, 0.744], ['the upper one', 0.588, 0.594, PAINT, 0.742]]],
+      [1.72, [['the lowest rib beside it', 0.5525, 0.5605, PAINT, 0.746], ['the middle one', 0.5725, 0.5815, PAINT, 0.744], ['the upper one', 0.5882, 0.5943, PAINT, 0.742]]],
     ],
   };
   for (const [side, stacks] of Object.entries(STACKS)) for (const [along, list] of stacks) for (const [what, low, high, kind, out] of list) {
