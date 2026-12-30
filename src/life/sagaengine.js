@@ -4,7 +4,7 @@
 // Built after the photos of a restored car, see docs/handover/saga.md: what is where, how big it is beside the rest, and which colour it has. Nobody measured it.
 // The engine stands across the car, its belts on the left, the gearbox on the right. Each thing that a hand could take out is a part of its own (LOOSE in carparts.js), so that the page can take it apart.
 
-import { add, clamp01, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { add, clamp01, cross, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { AHEAD, LEFT, RIGHT, TURN, UP, bar, block, bolt, dots, flat, loft, panel, pebble, plane, rect, spline, turned } from './shaping.js';
 import { crossbar, prop, walls } from './sagabay.js';
 import { hoses, looms } from './sagaleads.js';
@@ -180,7 +180,7 @@ function mounting(pen) {
   loft(pen, GLOSS, [shut(rings[0]), rings[0], ...rings, rings.at(-1), shut(rings.at(-1))], { closed: false, out: UP });
   for (const [x, z] of [[1.514, -0.366], [1.5395, -0.368], [1.6815, -0.293], [1.6825, -0.331]]) { turned(pen, GOLD, [x, 0.6908, z], UP, [[0, 0.0145], [0.002, 0.0142, 1], [0.002, 0.0085]], 18); nut(pen, [x, 0.6918, z], UP, 0.0085, x > 1.6 ? 0.012 : 0); }
   // Beside it the block of rubber in its box of sheet, on the frame
-  const box = over(1.589, 0.66, -0.4375);
+  const box = over(1.589, 0.646, -0.4375); // a little lower than the sheet of the wheel, which reaches over it
   rise(pen, GLOSS, box, [0.036, 0.034], [[0, 0, -0.055, 0.01], [0, 0, -0.004, 0.01], [0.0015, 0.0015, 0.0005, 0.0095], [0.004, 0.004, 0.001, 0.008], [0.0065, 0.0065, -0.0025, 0.007], [0.0085, 0.0085, -0.011, 0.006]], { n: 3 });
   turned(pen, BRIGHT, box(-0.004, 0.002, -0.0115), UP, [[0, 0.0135], [0.0015, 0.013]], 16);
   nut(pen, box(-0.004, 0.002, -0.0105), UP, 0.0072, 0.007);

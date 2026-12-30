@@ -1,9 +1,9 @@
 // Hoses, leads and thin pipes under the bonnet of the first Proton Saga. looms: what stays with the body. hoses: what comes off with the engine.
 // Only sagaengine.js loads this. Each line of places comes from a photo of a restored car from above, see docs/handover/saga.md; how high something lies there was judged by what it lies on.
 
-import { add, sub, unit } from './carshapes.js';
-import { AHEAD, LEFT, RIGHT, UP, block, bolt, flat, pebble, plane, rect, turned } from './shaping.js';
-import { BLACK, BRIGHT, BROWN, GLOSS, GOLD, GREY, HOSE, PALE, cast, PLATED, RED, RUBBER, STEEL, TUBE, WHITE, along, brick, clamp, nut, over, plug, ribbed, rise, screw, soot, spring, tie, wires, hose } from './sagametal.js';
+import { add, unit } from './carshapes.js';
+import { AHEAD, LEFT, UP, block, bolt, flat, pebble, plane, rect, turned } from './shaping.js';
+import { BLACK, BRIGHT, BROWN, GLOSS, GOLD, GREY, HOSE, PALE, PLATED, RED, RUBBER, STEEL, TUBE, WHITE, along, brick, clamp, nut, over, plug, ribbed, rise, screw, soot, spring, tie, wires, hose } from './sagametal.js';
 
 const ALU = TUBE, LINE = soot(0x222427); // drawn pipes of aluminium, and the skin of a lead
 const lead = (pen, mat, r, places, opts) => hose(pen, mat, r, places, { ...opts, low: false }); // nobody sees these from below

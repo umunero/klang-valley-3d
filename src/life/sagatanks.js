@@ -3,7 +3,7 @@
 
 import { add, dot, mix, sub, unit } from './carshapes.js';
 import { AHEAD, LEFT, RIGHT, TURN, UP, block, dots, flat, loft, panel, pebble, plane, rect, turned } from './shaping.js';
-import { ALU, AMBER, BLACK, BRIGHT, DARK, FINS, GLASS, GLOSS, GOLD, HOSE, NIGHT, PALE, RED, RUBBER, STEEL, WHITE, YELLOW, brick, cast, clamp, nut, over, pipe, ribbed, rise, screw, soot, lacquer, hose } from './sagametal.js';
+import { ALU, AMBER, BLACK, BRIGHT, DARK, FINS, GLASS, GLOSS, GOLD, HOSE, NIGHT, PALE, RED, RUBBER, STEEL, WHITE, YELLOW, brick, cast, clamp, nut, over, ribbed, rise, screw, soot, lacquer, hose } from './sagametal.js';
 
 // The radiator stands on the right half, its tank of black plastic has a toothed rim of bright metal
 export const RAD = { x: 1.8, z0: -0.014, z1: 0.485, top: 0.642 };
