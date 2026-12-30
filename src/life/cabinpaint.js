@@ -7,9 +7,9 @@
 import { K, MODELS, SAGA_MIRRORS, sub, unit } from './carshapes.js';
 import { OUTSIDE } from './outsidepaint.js';
 
-export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55 }, LACQUER = 50, RAW = 51;
+export const C = { strap: 44, hide: 45, cloth: 46, felt: 47, hard: 48, view: 49, tweed: 52, skin: 53, flesh: 54, linen: 55, lining: 56 }, LACQUER = 50, RAW = 51;
 const own = (kind) => (hex) => ({ hex, kind, shady: true });
-export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view), tweedOf = own(C.tweed);
+export const strapOf = own(C.strap), hideOf = own(C.hide), clothOf = own(C.cloth), feltOf = own(C.felt), hardOf = own(C.hard), viewOf = own(C.view), tweedOf = own(C.tweed), liningOf = own(C.lining);
 // Both cloths have three numbers for each place: its shade, and where it lay across and along the cloth before that was sewn, in metres. So the threads follow the cloth around every edge, see Fine in carparts.js.
 
 // The driver of the Saga: where his head is between his ears, at the height of his eyes, and how it is turned, in degrees. The same numbers as in models/saga-driver.py, and the same list: how far up his hair begins, by the degrees from his nose around his head.
@@ -197,6 +197,13 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       bump = vec3(d, f * 0.6, f) * 0.3 + vec3(a, b, c) * 0.08 * fine;
       sheen = 0.12;
       dull = 0.6;
+    } else if (k == ${C.lining}) {
+      // The lining of the roof: a thin cloth, drawn tight. Seen along it, its nap catches the light of the windows
+      float d = texture2D(uNoise, flat2 * 57.0).r - 0.5;
+      base *= (1.0 + 0.7 * d * fine) * (1.0 + 0.3 * a * coarse) * (1.0 + 0.12 * b);
+      bump = vec3(a, d, c) * 0.16 * fine;
+      sheen = 0.7;
+      dull = 0.55;
     } else if (k == ${C.felt}) {
       base *= (1.0 + 1.1 * a * coarse) * (1.0 + 0.5 * b);
       bump = vec3(a, b, c) * 0.5 * fine;
@@ -229,7 +236,7 @@ vec4 cabinSeen(vec3 p, vec3 d, float blur) {
   else { low = 0.915; half_ = 0.66 - (h.y - 0.9) * 0.42 - abs(h.z); }
   open = smoothstep(-e, e, h.y - low) * smoothstep(-e, e, high - h.y) * smoothstep(-e, e, half_);
   // The roof, the dark pillars, the doors and the seats, and the floor below
-  vec3 lining = mix(mix(vec3(0.016, 0.015, 0.014), vec3(0.075, 0.073, 0.07), smoothstep(0.3, 0.8, h.y)), t == up ? vec3(0.36, 0.35, 0.32) : vec3(0.024), smoothstep(0.9, 1.0, h.y));
+  vec3 lining = mix(mix(vec3(0.016, 0.015, 0.014), vec3(0.075, 0.073, 0.07), smoothstep(0.3, 0.8, h.y)), t == up ? vec3(0.028) : vec3(0.024), smoothstep(0.9, 1.0, h.y));
   return vec4(lining, open);
 }
 `;

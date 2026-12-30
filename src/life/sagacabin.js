@@ -1,17 +1,18 @@
-// The cabin of the first Proton Saga for the car whose parts move: belts, floor, pedals and the pillars between the doors. The other pieces have files of their own: sagaroof.js, sagamirrors.js, sagawipers.js, sagaseats.js, sagadash.js, sagaconsole.js, sagadoors.js.
+// The cabin of the first Proton Saga for the car whose parts move: belts, floor, pedals and the pillars between the doors. The other pieces have files of their own: sagaroof.js, sagamirrors.js, sagawipers.js, sagaseats.js, sagadash.js, sagaconsole.js, sagadoors.js, sagacranks.js.
 // All of them are round and padded, with the light that really gets to each place. Only sagaparts.js loads this. The Saga in the city keeps the simple inside of carshapes.js.
 //
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: there stands too what they do not show, and what the restorers changed.
 
-import { K, PAINT, PART, add, mix, soft } from './carshapes.js';
+import { K, PAINT, PART, add, mix, soft, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, strapOf } from './cabinpaint.js';
 import { buckles, middle } from './sagaconsole.js';
+import { cranks } from './sagacranks.js';
 import { TILT, dash, wheel } from './sagadash.js';
 import { VINYL, card, sills, tube } from './sagadoors.js';
 import { driver } from './sagadriver.js';
 import { around, light } from './sagalight.js';
 import { doorMirrors, mirror } from './sagamirrors.js';
-import { ROOF, border, roof } from './sagaroof.js';
+import { border, roof } from './sagaroof.js';
 import { SEAT_Z, bench, seat } from './sagaseats.js';
 import { wipers } from './sagawipers.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, edge, flat, loft, panel, pebble, plane, spline, strap, turned } from './shaping.js';
@@ -154,12 +155,16 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   sills(new Twin(out, BONE.body), wall);
   belts(out, BONE, LOOSE);
   dash(out.part(LOOSE.dash), wall(0.6) - 0.0015, lineOf(sill(foot)));
+  roof({ out, BONE });
   out.part(BONE.body);
-  roof(pen);
   mirror(pen, [eye.x, eye.y, eye.z]);
   doorMirrors({ out, BONE });
   wipers({ out, joints, BONE });
+  cranks({ out, joints, wall, BONE, LOOSE });
   out.dim = light;
 }
 
-export const SAGA_CABIN = { inside, cabin, tilt: TILT, post, card, tube, border, roof: ROOF, lining: VINYL };
+// The side windows are cut from the body and have its small folds, which would show as stripes in what they mirror. So they look like one smooth curve that was laid through all their places
+const pane = ([x, y, z]) => unit([0.014 - 0.0404 * (y - 1.08) + 0.046 * x, 0.507 + 0.615 * (y - 1.08) - 0.0404 * x, Math.sign(z)]);
+
+export const SAGA_CABIN = { pane, inside, cabin, tilt: TILT, post, card, tube, border, lining: VINYL };

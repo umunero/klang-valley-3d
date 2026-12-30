@@ -17,7 +17,7 @@ const beside = (x, y) => {
 const ahead = (_, y, z) => within(y, 0.915, 1.295) * within(Math.abs(z), -1, 0.66 - (y - 0.9) * 0.42), behind = (_, y, z) => within(y, 1.01, 1.295) * within(Math.abs(z), -1, 0.57 - (y - 1) * 0.3);
 // The cabin as planes: which way each looks, how far out it is, how much light its lining throws back, and its windows
 const WALLS = [
-  [0, -1, 0, -0.3, 0.05], [0, 1, 0, 1.345, 0.26], [1, 0, 0, 0.86, 0.05], [-1, 0, 0, 1.45, 0.05], [0, 0, 1, 0.68, 0.1], [0, 0, -1, 0.68, 0.1],
+  [0, -1, 0, -0.3, 0.05], [0, 1, 0, 1.345, 0.05], [1, 0, 0, 0.86, 0.05], [-1, 0, 0, 1.45, 0.05], [0, 0, 1, 0.68, 0.1], [0, 0, -1, 0.68, 0.1],
   [0, 0.438, 0.899, 1.0236, 0.16, beside], [0, 0.438, -0.899, 1.0236, 0.16, beside], [0.618, 0.786, 0, 1.2018, 0.2, ahead], [-0.5737, 0.8193, 0, 1.6523, 0.2, behind],
 ];
 // What stands in there, as boxes a little smaller than the real things, and how much light each throws back
