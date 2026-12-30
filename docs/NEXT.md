@@ -26,7 +26,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
-| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)), the second one is drawn ([159](https://github.com/umunero/klang-valley-3d/pull/159)) and waits for the owner's yes |
+| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)), the second one, too: its drawing is in `main` ([159](https://github.com/umunero/klang-valley-3d/pull/159)), the street itself waits for the owner's yes |
 | [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads ([121](https://github.com/umunero/klang-valley-3d/pull/121), [122](https://github.com/umunero/klang-valley-3d/pull/122)), the feet ([132](https://github.com/umunero/klang-valley-3d/pull/132), [143](https://github.com/umunero/klang-valley-3d/pull/143), [145](https://github.com/umunero/klang-valley-3d/pull/145)), the foot of ramps and footbridges ([137](https://github.com/umunero/klang-valley-3d/pull/137)) and the raised ways that ended in the open ([142](https://github.com/umunero/klang-valley-3d/pull/142), [147](https://github.com/umunero/klang-valley-3d/pull/147)) are mended, and so are the [corners of footbridges](#corners-of-footbridges-done) ([151](https://github.com/umunero/klang-valley-3d/pull/151), [154](https://github.com/umunero/klang-valley-3d/pull/154)) and the [rails of raised roads for cars](#rails-of-raised-roads-for-cars-done) ([155](https://github.com/umunero/klang-valley-3d/pull/155)); open: a photo of the Blue Mosque in Shah Alam |
 | [17. Faults in and before the tunnels](#17-faults-in-and-before-the-tunnels) | nothing special | medium | the six faults are mended ([157](https://github.com/umunero/klang-valley-3d/pull/157)); nothing lies in the way of a train any more ([158](https://github.com/umunero/klang-valley-3d/pull/158)); open: smaller things |
 
@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 19:00.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 21:30.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -109,7 +109,7 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155), [a check that tells how long the picture stands still on arriving](devices.md#at-a-new-place) (156),
 [whole tunnels, with trains that stay on their rails](handover/tunnels.md#the-six-faults-of-30-december) (157), and [no road, stair, lamp or tree in the way of a train any more](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train) (158).
 
-**Finished, and waiting for the owner:** no pull request at the moment. [The drawing of Jalan Sultan](places/jalansultan.md) is in `main` (159): only notes and a picture, no code. The owner has not said yet that the street shall be built like it. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** no pull request at the moment. [Jalan Sultan](places/jalansultan.md), the second street with real shapes, is built like its drawing ("Build plan 1", 30 December 2026) on the branch `main-q0kjph`, with a new gate of Petaling Street. It needs a pull request and their yes. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -800,8 +800,9 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 4. **The owner decides: may photos of surfaces with a free licence come in, as in the Manhattan example?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming
    anybody. For walls and roads they make the biggest difference. Without them the owner can take photos of walls, or the surfaces are painted in Blender.
 5. **After their yes to the street:** the streets at the other stations, then all buildings. The avatar gets folds, hands and hair in the same way.
-   **The next street is drawn, not built** ("Build next street", 30 December 2026): [Jalan Sultan](places/jalansultan.md), the row across from Entrance A of the MRT station Pasar Seni, up to the gate of Petaling Street. Measured from photos and the map. The owner has to look at
-   [the drawing](pictures/jalan-sultan-plan-1.jpg) first. Nothing in 3D before their yes. All sizes stand in its notes.
+   **The second street:** [Jalan Sultan](places/jalansultan.md), the row across from Entrance A of the MRT station Pasar Seni, up to the gate of Petaling Street ("Build next street", 30 December 2026). Measured from photos and the map, and drawn.
+   The owner looked at [the drawing](pictures/jalan-sultan-plan-1.jpg) and said "Build plan 1". **Built on 30 December 2026:** eight houses, the food front between them, the gate with golden tiles and its curved roof, the pavements with crossings of small stones, lamps and lights,
+   and the covered walkway at Entrance A. It is not in `main` yet. What is a guess stands in [its notes](places/jalansultan.md#not-known-so-it-is-a-guess-or-left-empty). For the street after it the owner has named none.
 
 **What stays as it is**
 
