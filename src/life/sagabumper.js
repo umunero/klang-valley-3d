@@ -1,7 +1,7 @@
 // The front bumper of the Proton Saga of 1990 on the page that shows one car, and the panel of sheet metal below it. Only that page loads this.
 // Measured in five photos of one restored car, see docs/handover/saga.md. Places are [x, y, z] in metres from the middle between the axles, forward is +x, up is +y, the right side is +z.
 
-import { CHROME, DEEP, K, MATT, PAINT, PLATE, SHADED, add, at, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { DEEP, K, MATT, PAINT, PLATE, SHADED, add, at, cross, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { STRIP } from './outsidepaint.js';
 import { Pair, Twin, UP, arcs, bar, edge, flat, lit, loft, moulding, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
@@ -80,7 +80,7 @@ export function around(pen, rows, form, end, joint, { of = null, ring = 0.0015, 
 }
 
 // The outline of the hollow for an indicator, [z, y]: cut into the bumper by sagaFront() in carshapes.js. As many places as its glass has
-export const HOLLOW = arcs([[0.6178, 0.4256, 0.017], [0.4582, 0.4256, 0.008], [0.4582, 0.4812, 0.005], [0.6178, 0.4812, 0.007]], 4);
+export const HOLLOW = arcs([[0.6178, 0.421, 0.017], [0.4582, 0.421, 0.008], [0.4582, 0.4812, 0.005], [0.6178, 0.4812, 0.007]], 4);
 // The orange glass of an indicator in front. The shader finds out where a dot of it lies, see amberInside() in sagalamps.js: so far from its middle to the middle of the car, 5.1 more (the small one beside the bars: 6.1), and so high above it
 export function indicator(out, bone, lamp, outline, profile, small) {
   const o = lamp(0, 0), right = sub(lamp(1, 0), o), before = out.dim;
@@ -117,10 +117,12 @@ export function bumper({ out, BONE, paint, skin: { front: ahead } }) {
   body.look(MATT, [wedge[0][0], wedge[0][1], wedge[1][1], wedge[1][0]], [0, -1, 0]);
   body.look(MATT, [wedge[1][0], wedge[1][1], wedge[2][1], wedge[2][0]], [-1, 0, 0]);
   for (const s of [0, 1]) body.look(MATT, wedge.map((p) => p[s]), [0, 0, s ? 1 : -1]);
-  // The indicators: orange glass that lies a little deeper at its foot, wider round at its lower outer corner, and two screws. The paint goes down to it in a slope. The one below it looks up into the light
-  const at3 = (z, y) => [paintAt(y, z), y, z], q = 0.4563, lamp = plane(add(mix3(at3(0.46, q), at3(0.614, q), 0.5), [-0.0022, 0, 0]), sub(at3(0.46, q), at3(0.614, q)), add(sub(at3(0.537, 0.48), at3(0.537, 0.432)), [0.0034, 0, 0]));
-  const shape = (u, v) => arcs([[-u, -v, 0.013], [u, -v, 0.0045], [u, v, 0.0045], [-u, v, 0.0055]], 4), slope = [HOLLOW.map(([z, y]) => [paintAt(y, z) - 0.0009, y, z]), shape(0.0773, 0.0246).map(([u, v]) => lamp(u, v, v < 0 ? -0.0075 : -0.005))];
+  // The indicators: orange glass that lies a little deeper at its foot, wider round at its lower outer corner, and two screws. The paint goes down to it in a slope, widest below it, where it looks up into the light
+  const at3 = (z, y) => [paintAt(y, z), y, z], q = 0.4541, lamp = plane(add(mix3(at3(0.46, q), at3(0.614, q), 0.5), [-0.0022, 0, 0]), sub(at3(0.46, q), at3(0.614, q)), add(sub(at3(0.537, 0.48), at3(0.537, 0.432)), [0.0034, 0, 0]));
+  const shape = (u, v) => arcs([[-u, -v, 0.013], [u, -v, 0.0045], [u, v, 0.0045], [-u, v, 0.0055]], 4), foot = shape(0.0773, 0.0267), slope = [[0, 0], [0.18, 0.0004], [0.85, 0.0029], [1, 0.004], [1, 0.0088]].map(([t, h]) => HOLLOW.map(([z, y], i) => add(mix3([paintAt(y, z) - 0.0009, y, z], lamp(...foot[i], 0.0013), t), lamp.out, -h)));
+  out.dim = paint; // without that it counts as the edge of a gap, and is black
   loft(twin, PAINT, slope, { out: lamp.out });
-  indicator(out, BONE.body, lamp, shape(0.0768, 0.0241), [[0, -0.008], [0, -0.0024], ...edge(0.0036, 0.0012)], 0);
-  for (const e of [-1, 1]) turned(twin, CHROME, lamp(e * 0.067, 0.0045, 0.0007), lamp.out, [[0, 0.0034], [0.0012, 0.0034], [0.002, 0.0022]], 8, 1);
+  out.dim = null;
+  indicator(out, BONE.body, lamp, shape(0.0768, 0.0262), [[0, -0.008], [0, -0.0024], ...edge(0.0036, 0.0012)], 0);
+  for (const e of [-1, 1]) turned(twin, { hex: 0xb4b7b9, kind: K.trim }, lamp(e * 0.067, 0.0045, 0.0007), lamp.out, [[0, 0.0034], [0.0012, 0.0034], [0.002, 0.0022]], 8, 1);
 }
