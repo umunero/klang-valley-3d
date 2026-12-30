@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 16:30.
+Kept by the leader, since 26 December a session in the cloud. As of 30 December 2026, 17:50.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 

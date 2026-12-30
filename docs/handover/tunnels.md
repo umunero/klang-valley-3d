@@ -137,3 +137,5 @@ All of these are older than this work. They were found on the way, and none of t
 - **Two tracks on one bridge that lie at different heights:** the step between them is closed, but it is still there, up to 1 m. Near Subang Alam, `-15456, 17120`, two walls stand back to back there.
 - **Where the tunnel of the map is longer than the drawn one** the track comes up earlier, or it would be too steep, for example at the west end of the tunnel at Stadium Shah Alam.
 - **The footpath beside Putrajaya Sentral,** `-4896, 26314`, ends at the walls of the cutting.
+- **Footpaths across the rails:** at seven places a footpath or a farm track of the map crosses rails that lie on the ground, for example at `-156, 9076` and `3898, 2556`. Here it ends at the wall beside them and goes on behind it. What leads across there
+  is not known.
