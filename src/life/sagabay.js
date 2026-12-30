@@ -2,8 +2,8 @@
 // Only sagaparts.js and sagaengine.js load this. The places come from a photo of a restored car from above, see docs/handover/saga.md.
 
 import { add, clamp01, mix, mix3, soft, unit } from './carshapes.js';
-import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, bar, block, bolt, dots, flat, hose, loft, panel, pebble, plane, rect, turned } from './shaping.js';
-import { BLACK, BRIGHT, DARK, GLOSS, GOLD, HOSE, NIGHT, PALE, PLATED, RUBBER, SHEET, WHITE, brick, cast, lacquer, nut, over, rise, screw, soot } from './sagametal.js';
+import { AHEAD, LEFT, RIGHT, Twin, UP, bar, bolt, dots, flat, loft, panel, pebble, plane, rect, turned } from './shaping.js';
+import { BLACK, BRIGHT, DARK, GOLD, HOSE, NIGHT, PALE, PLATED, RUBBER, SHEET, WHITE, brick, cast, lacquer, nut, over, rise, screw, soot, hose } from './sagametal.js';
 
 const TOWER = [1.264, 0.53], CAP = 0.757; // the top of a spring: x and z, and how high its cap of rubber lies
 export const WALL = 1.078, LIP = 0.7415; // the wall to the cabin, and how high the lower edge of the box is that hangs over it
@@ -20,7 +20,7 @@ function sides({ out, body, ring, floor, clear }) {
     const slope = ledge(x, over.at(-1)); // from there it bends down to the frame, softly also where the spring is near
     return [[x, y, z], [x, Math.min(y - 0.002, Math.max(foot, ledge(x, z)) + 0.022), z - 0.002], [x, Math.min(y - 0.004, Math.max(foot, ledge(x, z - 0.006)) + 0.006), z - 0.006], [x, Math.min(y - 0.006, Math.max(foot, ledge(x, z - 0.02))), z - 0.02], ...over.map((q) => [x, Math.max(ledge(x, q), q > 0.6 ? mix(ledge(x, q), foot, (q - 0.6) / 0.03) : 0), q]), [x, slope - 0.009, 0.4185], [x, slope - 0.03, 0.4145], [x, 0.56, 0.4135], [x, floor, 0.412]];
   };
-  const steps = [0.84, 0.95, 1.03, 1.055, ...Array.from({ length: 20 }, (_, i) => 1.08 + i * 0.019), 1.47, 1.5, 1.54, 1.575, PIT];
+  const steps = [0.84, 0.95, 1.03, 1.055, ...Array.from({ length: 15 }, (_, i) => 1.08 + i * 0.026), 1.475, 1.54, PIT];
   loft(twin, SHEET, steps.map(row), { closed: false, out: [0, 1, -0.6] });
 
   // Where two sheets were welded together a thin fold stands up; and beads pressed into it. places: [x, z]
@@ -60,7 +60,14 @@ function sides({ out, body, ring, floor, clear }) {
     twin.look(BLACK, [a, b, down(b), down(a)], [-1, 0, 0]);
   }
   twin.look(BLACK, [[0.862, floor, 0], [0.862, floor, 0.413], [PIT, floor, 0.413], [PIT, floor, 0]], UP);
-  twin.look(BLACK, [[PIT, floor, 0], [PIT, floor, wide], ...front.map(([x, y, z]) => [clear(x, y, z), floor, z])], UP);
+  // In front of the engine there is no floor: one looks down on the road. z: how far that opening goes to the side
+  const foot = front.map(([x, y, z]) => [clear(x, y, z), floor, z]), k = foot.findIndex(([, , z]) => z < 0.4), side = foot[k][2], [from, to] = [1.652, 1.806];
+  twin.look(BLACK, [[PIT, floor, side], [PIT, floor, wide], ...foot.slice(0, k + 1)], UP);
+  twin.look(BLACK, [[PIT, floor, 0], [PIT, floor, side], [from, floor, side], [from, floor, 0]], UP);
+  twin.look(BLACK, [[to, floor, 0], [to, floor, side], ...foot.slice(k)], UP);
+  for (const [a, b, way] of [[[from, 0], [from, side], AHEAD], [[to, 0], [to, side], [-1, 0, 0]], [[from, side], [to, side], LEFT]]) twin.look(BLACK, [[a[0], floor, a[1]], [b[0], floor, b[1]], [b[0], floor - 0.03, b[1]], [a[0], floor - 0.03, a[1]]], way);
+  // Across the car below the engine a beam of sheet, on it lies the rack of the steering
+  loft(twin, SHEET, [0, 0.413].map((z) => [[1.283, floor], [1.287, 0.392], [1.293, 0.399], [1.301, 0.402], [1.382, 0.402], [1.39, 0.399], [1.396, 0.392], [1.4, floor]].map(([x, y]) => [x, y, z])), { closed: false, out: UP });
 
   // The caps of rubber on the tops of the springs: a lip around the edge with a gap in it, and a dome in the middle
   const cap = [TOWER[0], CAP - 0.0005, TOWER[1]], shine = lacquer(0x1b1d1f);
@@ -106,7 +113,7 @@ function bulkhead({ out, body, ring }) {
   // The seam there, a thin fold
   loft(twin, SHEET, [0.44, 0.47, 0.5, 0.53, 0.57, 0.61, 0.645].map((z, i, all) => { const x = mix(1.128, 1.0955, soft(0.43, 0.52, z)), e = i === 0 || i === all.length - 1 ? 0.2 : 1; return [[-0.0042, -0.001], [-0.0026, 0.0024], [0, 0.0034], [0.0026, 0.0024], [0.0042, -0.001]].map(([d, h]) => [x + d, ledge(x + d, z) + 0.0012 + h * e, z]); }), { closed: false, out: UP });
   // The strip of rubber
-  hose(pen, lacquer(0x1d1f22), 0.0082, [-0.6, -0.56, -0.5, -0.42, -0.3, 0, 0.3, 0.42, 0.5, 0.56, 0.6].map((z) => { const [x, y] = edgeAt(z); return [x - 0.003, y - 0.006, z]; }), { n: 10, between: 2, caps: true });
+  hose(pen, lacquer(0x1d1f22), 0.0082, [-0.6, -0.56, -0.5, -0.42, -0.3, 0, 0.3, 0.42, 0.5, 0.56, 0.6].map((z) => { const [x, y] = edgeAt(z); return [x - 0.003, y - 0.006, z]; }), { n: 9, caps: true });
 
   // Small plates, black and shiny in a thin frame of silver, their words left out
   const plate = lacquer(0x0b0c0f);
@@ -125,7 +132,10 @@ function bulkhead({ out, body, ring }) {
   brick(pen, soot(0xd9a02e), plane([WALL + 0.036, 0.7225, -0.187], RIGHT, UP), 0, 0, 0.004, 0.009, 0.006);
   // The cover over the joint of the steering, and the bellows of its rack
   turned(pen, soot(0x33353a), [WALL + 0.02, 0.5, 0.2], [0.86, 0.5, 0], [[-0.03, 0.05], [0.02, 0.0495], [0.022, 0.0515], [0.026, 0.0495], [0.055, 0.044], [0.078, 0.032], [0.09, 0.014]], 20);
-  turned(pen, DARK, [1.24, 0.43, 0.41], LEFT, [[0, 0.014], [0.06, 0.014], ...Array.from({ length: 19 }, (_, i) => [0.075 + i * 0.0085, i % 2 ? 0.036 - i * 0.0004 : 0.028 - i * 0.0003]), [0.24, 0.024], [0.3, 0.024]], 14, 0);
+  for (const s of [1, -1]) {
+    turned(pen, HOSE, [1.2475, 0.45, 0.41 * s], [0, 0, -s], [[0, 0.013], [0.055, 0.013], [0.06, 0.02], ...Array.from({ length: 21 }, (_, i) => [0.066 + i * 0.0092, i % 2 ? 0.0325 : 0.0245]), [0.258, 0.026], [0.262, 0.0225], [0.4, 0.0225]], 16, 0);
+    pen.box(DARK, 1.215, 1.29, 0.4, 0.474, s * 0.115 - 0.014, s * 0.115 + 0.014, 'xXYzZ');
+  }
 
   wiperMotor(pen);
   // The flat box on the left, on two ears of bright sheet. It leans forward
@@ -148,7 +158,7 @@ function bulkhead({ out, body, ring }) {
 
 // The motor of the wipers on its plate: a flat round housing with the gears in it, across that the long black can
 function wiperMotor(pen) {
-  const on = Object.assign((u, y, c) => face(u, y, c), { out: AHEAD }), olive = cast(0xb7a36a);
+  const on = Object.assign((u, y, c) => face(u, y, c), { out: AHEAD }), olive = cast(0x8a7d50);
   pebble(pen, olive, on, [[-0.452, 0.846], [-0.31, 0.843], [-0.293, 0.83], [-0.29, 0.812], [-0.306, 0.79], [-0.34, 0.768], [-0.43, 0.768], [-0.434, 0.79], [-0.466, 0.805], [-0.467, 0.836]], [[0, 0.004], [0, 0.0062], [0.0008, 0.0068]], { back: true });
   pebble(pen, GOLD, on, panel(-0.437, -0.322, 0.826, 0.838, 0.004, { n: 2 }), [[0, 0.006], [0.002, 0.0105], [0.004, 0.0125]]);
   pebble(pen, olive, on, [[-0.47, 0.764], [-0.44, 0.764], [-0.438, 0.792], [-0.468, 0.792]], [[0, 0.001], [0, 0.014], [0.0008, 0.015]]);
@@ -180,31 +190,31 @@ const ROD = -0.385; // how far to the left the rod stands that holds the bonnet
 const NOTCHES = [0.318, 0.294, 0.231, 0.145, -0.114, -0.139, -0.199, -0.228, -0.292, -0.318]; // dents in its rear edge
 
 export function crossbar({ out, body, ring, X, high }) {
-  const pen = out.part(body), twin = new Twin(out, body), half = 0.5985, top = over((X[0] + X[1]) / 2, high + 0.0012, 0), [a, b] = X;
+  const pen = out.part(body), twin = new Twin(out, body), BAR = { ...SHEET, hex: 0xc2c2c2 }, half = 0.5985, top = over((X[0] + X[1]) / 2, high + 0.0012, 0), [a, b] = X;
   const cuts = [-half, -0.36, ...NOTCHES.flatMap((z) => [z - 0.0055, z, z + 0.0055]), 0.02, 0.4, half].sort((p, q) => p - q);
-  loft(pen, SHEET, cuts.map((z) => {
+  loft(pen, BAR, cuts.map((z) => {
     const deep = NOTCHES.includes(z) ? 0.0042 : 0, x = (d) => a + d;
     return [[x(0), high - 0.045], [x(0), high - 0.0075 - deep], [x(0.002), high - 0.002 - deep], [x(0.0055), high - deep], [x(0.024), high + 0.0011 - deep * 0.3], [x(0.03), high + 0.0012], [b - 0.0125, high + 0.0008], [b - 0.009, high - 0.0012], [b - 0.0078, high - 0.0052], [b - 0.006, high - 0.0064], [b + 0.001, high - 0.0066], [b + 0.0024, high - 0.0085], [b + 0.0024, high - 0.034]].map(([p, y]) => [p, y, z]);
   }), { closed: false, out: [0.1, 1, 0] });
   // A corner piece on each side joins it to the wing
   const wing = [[1.775, 0.7295, 0.6425], [1.8, 0.7245, 0.642], [1.83, 0.718, 0.6415], [1.856, 0.71, 0.641], [1.873, 0.699, 0.6415], [1.8835, 0.687, 0.6425]], bar0 = [[a, high - 0.002], [a + 0.006, high], [a + 0.022, high + 0.0011], [b - 0.018, high + 0.001], [b - 0.0085, high - 0.0012], [b + 0.0005, high - 0.0066]].map(([x, y]) => [x, y, 0.6012]);
-  loft(twin, SHEET, [0, 0.12, 0.35, 0.62, 0.84, 1].map((t) => bar0.map((p, i) => { const q = wing[i], s = t * t * (3 - 2 * t), curl = Math.sin(t * Math.PI) * (i < 2 ? 0.012 - i * 0.005 : 0); return [mix(p[0], q[0], s) + curl, mix(p[1], q[1], t ** 1.7), mix(p[2], q[2], t)]; })), { closed: false, out: UP });
+  loft(twin, BAR, [0, 0.12, 0.35, 0.62, 0.84, 1].map((t) => bar0.map((p, i) => { const q = wing[i], s = t * t * (3 - 2 * t), curl = Math.sin(t * Math.PI) * (i < 2 ? 0.012 - i * 0.005 : 0); return [mix(p[0], q[0], s) + curl, mix(p[1], q[1], t ** 1.7), mix(p[2], q[2], t)]; })), { closed: false, out: UP });
   // The stops of rubber for the bonnet, and two screws that hold the radiator
   turned(twin, RUBBER, top(0.434, 0, -0.001), UP, [[0, 0.0192], [0.0105, 0.0186], [0.0125, 0.0174], [0.0132, 0.0155], [0.0125, 0.0135, 1], [0.0105, 0.0128, 1], [0.0105, 0.009, 1], [0.0122, 0.0082], [0.0122, 0.0045, 1], [0.007, 0.004]], 22);
   for (const u of [0.328, 0.198]) { turned(pen, BRIGHT, top(u, 0.004), UP, [[0, 0.0108], [0.0016, 0.0104], [0.0022, 0.0085]], 16); bolt(pen, BRIGHT, top(u, 0.004, 0.002), UP, 0.0064, 0.0055); }
-  for (const [u, v, r] of [[0.068, 0.009, 0.0045], [-0.065, 0.009, 0.0045], [-0.193, 0.004, 0.0048], [-0.324, 0.003, 0.0045], [0.505, -0.006, 0.0022]]) { turned(pen, SHEET, top(u, v, -0.0006), UP, [[0, r + 0.0022], [0.0008, r + 0.0008], [0.0008, r]], 12, 0); flat(pen, NIGHT, top, 0.0006, dots(u, v, r, 12)); }
-  for (const u of [0.083, 0.055, 0.032, 0.012, 0.51, 0.545, -0.35, -0.49, -0.52]) turned(pen, SHEET, top(u, u > 0.02 && u < 0.09 ? 0.013 : 0.002, -0.0003), UP, [[0, 0.005], [0.0012, 0.0031]], 7);
+  for (const [u, v, r] of [[0.068, 0.009, 0.0045], [-0.065, 0.009, 0.0045], [-0.193, 0.004, 0.0048], [-0.324, 0.003, 0.0045], [0.505, -0.006, 0.0022]]) { turned(pen, BAR, top(u, v, -0.0006), UP, [[0, r + 0.0022], [0.0008, r + 0.0008], [0.0008, r]], 12, 0); flat(pen, NIGHT, top, 0.0006, dots(u, v, r, 12)); }
+  for (const u of [0.083, 0.055, 0.032, 0.012, 0.51, 0.545, -0.35, -0.49, -0.52]) turned(pen, BAR, top(u, u > 0.02 && u < 0.09 ? 0.013 : 0.002, -0.0003), UP, [[0, 0.005], [0.0012, 0.0031]], 7);
 
   // The bracket of the rod: a dark strap over the front edge of the bar, held by one yellow screw
   const y = high + 0.002, w = (x) => X[1] + x, strap = [[w(-0.0415), y, 0.004], [w(-0.0395), y, 0.0115], [w(-0.0345), y, 0.0168], [w(-0.0265), y, 0.0197], [w(-0.016), y, 0.0206], [w(-0.0085), y - 0.0004, 0.02], [w(0), y - 0.003, 0.0192], [w(0.0062), y - 0.0085, 0.0184], [w(0.0105), y - 0.0165, 0.0177], [w(0.0135), y - 0.0265, 0.017]];
-  loft(pen, cast(0x5a5750), strap.map(([x, h, wide], i) => { const [p, q] = [strap[Math.max(0, i - 1)], strap[Math.min(strap.length - 1, i + 1)]], v = unit([q[0] - p[0], q[1] - p[1], 0]), up = [-v[1], v[0], 0]; return [[-1, -0.002], [-1, 0.0018], [-0.9, 0.003], [-0.5, 0.003], [-0.38, 0.0044], [0.38, 0.0044], [0.5, 0.003], [0.9, 0.003], [1, 0.0018], [1, -0.002]].map(([u, far]) => add([x, h, ROD + u * wide], up, i ? far : Math.min(far, 0.0012))); }), { closed: false, out: UP });
+  loft(pen, cast(0x4c4a46), strap.map(([x, h, wide], i) => { const [p, q] = [strap[Math.max(0, i - 1)], strap[Math.min(strap.length - 1, i + 1)]], v = unit([q[0] - p[0], q[1] - p[1], 0]), up = [-v[1], v[0], 0]; return [[-1, -0.002], [-1, 0.0018], [-0.9, 0.003], [-0.5, 0.003], [-0.38, 0.0044], [0.38, 0.0044], [0.5, 0.003], [0.9, 0.003], [1, 0.0018], [1, -0.002]].map(([u, far]) => add([x, h, ROD + u * wide], up, i ? far : Math.min(far, 0.0012))); }), { closed: false, out: UP });
   const s = [w(-0.021), y + 0.0042, ROD];
   turned(pen, GOLD, s, UP, [[0, 0.0104], [0.0012, 0.0101], [0.0014, 0.0066], [0.0034, 0.0061], [0.0042, 0.004]], 14);
   for (const t of [0.5, 2.07]) pen.look(NIGHT, [[-0.0034, -0.0006], [0.0034, -0.0006], [0.0034, 0.0006], [-0.0034, 0.0006]].map(([p, q]) => [s[0] + Math.cos(t) * p - Math.sin(t) * q, s[1] + 0.0044, ROD + Math.sin(t) * p + Math.cos(t) * q]), UP);
 
   // In front of the middle the plate with the lock, on a strut
-  const lock = over(1.901, high - 0.019, 0.058), zinc = cast(0xb9bcb4);
-  rise(pen, SHEET, lock, [0.069, 0.0235], [[0, 0, -0.018, 0.009], [0, 0, 0, 0.009], [0.002, 0.002, 0.003, 0.008], [0.005, 0.005, 0.0038, 0.006]], { n: 2 });
+  const lock = over(1.901, high - 0.019, 0.058), zinc = cast(0x8f928b);
+  rise(pen, BAR, lock, [0.069, 0.0235], [[0, 0, -0.018, 0.009], [0, 0, 0, 0.009], [0.002, 0.002, 0.003, 0.008], [0.005, 0.005, 0.0038, 0.006]], { n: 2 });
   turned(pen, zinc, lock(-0.0145, 0.001, 0.0036), UP, [[0, 0.0205], [0.0026, 0.0212], [0.0046, 0.0195], [0.0036, 0.0135], [-0.0005, 0.0115]], 24, 0);
   flat(pen, NIGHT, lock, 0.0041, dots(-0.0145, 0.001, 0.0125, 18));
   for (let i = 0; i < 6; i++) { const t = i * 1.047 + 0.4; turned(pen, zinc, lock(-0.0145 + Math.cos(t) * 0.0165, 0.001 + Math.sin(t) * 0.0165, 0.0072), UP, [[0, 0.0026], [0.0016, 0.002]], 6); }
@@ -215,7 +225,7 @@ export function crossbar({ out, body, ring, X, high }) {
   for (const [u, v] of [[0.0435, -0.0165], [-0.05, 0.0135]]) { turned(pen, GOLD, lock(u, v, 0.0036), UP, [[0, 0.0064], [0.001, 0.0061], [0.0012, 0.0046], [0.0046, 0.0044], [0.0056, 0.0032, 1], [0.0036, 0.0024], [0.0036, 0]], 12); }
   pen.box(SHEET, 1.884, 1.906, 0.36, high - 0.036, 0.047, 0.072, 'xXzZ');
   // Two struts, on each a white cap and a stop of rubber
-  rise(twin, SHEET, over(1.8975, high - 0.026, 0.388), [0.0235, 0.0195], [[0, 0, -0.29, 0.004], [0, 0, -0.002, 0.004], [0.001, 0.001, 0, 0.0035]], { n: 1 });
+  rise(twin, BAR, over(1.8975, high - 0.026, 0.388), [0.0235, 0.0195], [[0, 0, -0.29, 0.004], [0, 0, -0.002, 0.004], [0.001, 0.001, 0, 0.0035]], { n: 1 });
   turned(twin, WHITE, [1.888, high - 0.0262, 0.399], UP, [[0, 0.009], [0.0018, 0.0084], [0.0024, 0.006], [0.005, 0.0052], [0.0052, 0]], 14);
   turned(twin, RUBBER, [1.9065, high - 0.0262, 0.39], UP, [[0, 0.0102], [0.013, 0.0098], [0.016, 0.0086], [0.0166, 0.0066], [0.0166, 0.002, 1], [0.0146, 0.0016]], 16);
   // The housings of the lamps from behind: dark plastic with a rim, a rib and the ends of screws
@@ -225,7 +235,7 @@ export function crossbar({ out, body, ring, X, high }) {
   for (const u of [-0.03, 0.045]) turned(twin, BRIGHT, box(u, 0.006, -0.0004), UP, [[0, 0.0048], [0.0014, 0.0044], [0.0016, 0.002]], 8);
 
   // On the left in front of the bar the cooler of the air condition: a long beam of aluminium with grooves, and the pipe beside it
-  const alu = cast(0xf0f1f2), beam = [[-0.018, -0.24], [-0.018, -0.001], [-0.0165, 0], [-0.0075, 0], [-0.0065, -0.0014], [-0.005, -0.0014], [-0.004, 0], [0.004, 0], [0.005, -0.0014], [0.0065, -0.0014], [0.0075, 0], [0.0165, 0], [0.018, -0.001], [0.018, -0.24]];
+  const alu = cast(0xc3c6c8), beam = [[-0.018, -0.24], [-0.018, -0.001], [-0.0165, 0], [-0.0075, 0], [-0.0065, -0.0014], [-0.005, -0.0014], [-0.004, 0], [0.004, 0], [0.005, -0.0014], [0.0065, -0.0014], [0.0075, 0], [0.0165, 0], [0.018, -0.001], [0.018, -0.24]];
   loft(pen, alu, [-0.052, -0.286].map((z) => beam.map(([x, y]) => [1.9, high - 0.056 + y, z])), { closed: false, out: UP });
   rise(pen, alu, over(1.9, high - 0.059, -0.044), [0.008, 0.017], [[0, 0, -0.24, 0.003], [0, 0, 0, 0.003], [0.001, 0.001, 0.001, 0.002]], { n: 1 });
   rise(pen, alu, over(1.9, high - 0.057, -0.297), [0.011, 0.016], [[0, 0, -0.24, 0.003], [0, 0, 0, 0.003], [0.001, 0.001, 0.001, 0.002]], { n: 1 });
@@ -239,7 +249,7 @@ export function prop(rod, X, high) { rod([X[1] + 0.0165, high - 0.012, ROD], nul
 function bentRod(pen, foot, length, turn) {
   const [a, b] = [KNEE[0] - foot[0], KNEE[1] - foot[1]], [c, s] = [Math.cos(turn), Math.sin(turn)], knee = [a * c + b * s, b * c - a * s, 0], tip = [length, 0, 0], [from, to] = [mix3([0, 0, 0], knee, 0.78), mix3(knee, tip, 0.22)];
   const round = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return mix3(mix3(from, knee, t), mix3(knee, to, t), t); });
-  bar(pen, cast(0xa9854a), [[0, 0, 0], ...round, tip].map((p) => add(foot, p)), 0.0043, { ends: true });
+  bar(pen, cast(0x7d6334), [[0, 0, 0], ...round, tip].map((p) => add(foot, p)), 0.0043, { ends: true });
   return { lie: Math.PI / 2, roll: -2 };
 }
 
@@ -248,4 +258,3 @@ export function walls({ out, body, ring, floor, clear }) {
   bulkhead({ out, body, ring });
   sides({ out, body, ring, floor, clear });
 }
-export { BLACK, HOSE, GLOSS, TURN, block };
