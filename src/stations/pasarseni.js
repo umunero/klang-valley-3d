@@ -66,9 +66,8 @@ const byExit = (name, x, z) => {
   return [e.x + c * x - s * z, e.z + s * x + c * z];
 };
 
-// Yellow paving for blind people from the entrances to the crossing. Not known: the real lines, so these are short and straight. From Entrance A it goes on below the covered walkway.
+// Yellow paving for blind people from Entrance B to the crossing. Not known: the real line, so it is short and straight. Before Entrance A photos show none.
 export const PAVING = [
-  [byExit('A', -4, 0), [-1633.2, 1701.45], [-1618.3, 1703.45]],
   [byExit('B', -4, 0), byExit('B', -15, 0)],
 ];
 
