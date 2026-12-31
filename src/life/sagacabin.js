@@ -30,7 +30,7 @@ const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = ca
 
 // The belt comes from its reel at the foot of the pillar, goes through a ring at the top of it and hangs down again to the sill, where a dark sleeve holds it beside the hinge of the seat. Where the ring and the sleeve are was measured on three photos.
 // The ring turns around its bolt: with nobody in the seat it looks more to the front than to the side, and the belt with it, further down less and less. The driver wears his: then the ring looks to him, and what hangs there is not shown, see WORN in movingcar.js.
-const LOOP = [-0.2065, 1.088, 0.5435], SLEEVE = [[-0.05, 0.31, 0.6445], [-0.066, 0.418, 0.6515]], AWAY = 1;
+const LOOP = [-0.2065, 1.088, 0.5435], SLEEVE = [[-0.05, 0.31, 0.6445], [-0.066, 0.418, 0.6515]], AWAY = 1, WORN = -1.05; // the last two: how far the ring is turned, for the belt that hangs and for the one that the driver wears. That one pulls it to the front and to the middle of the car
 function belts(out, BONE, LOOSE) {
   const twin = new Twin(out, BONE.body), hung = new Twin(out, LOOSE.strap, BONE.body), [lx, ly, lz] = LOOP, wide = 0.047, off = 0.0042, slot = [-0.172, 0.4905, 0.644];
   // turn: how far the ring is turned away from the seat
@@ -38,7 +38,7 @@ function belts(out, BONE, LOOSE) {
     const [c, s] = [Math.cos(turn), Math.sin(turn)], beside = (h, up = 0) => [lx + s * h, ly + up, lz + c * h], from = beside(0.0085, -0.034), many = turn ? 18 : 6; // finer where it twists, or its back would come through its front
     const rising = [...Array.from({ length: many + 1 }, (_, k) => [0, 1, 2].map((q) => mix(slot[q] - (q === 1 ? 0.004 : 0), from[q], (k / many) ** 1.4))), beside(off, -0.006)], over = Array.from({ length: 5 }, (_, k) => ((k + 1) / 6) * Math.PI).map((t) => beside(Math.cos(t) * off, Math.sin(t) * off));
     out.dim = light;
-    strap(pen, WEBBING, [...rising, ...over, beside(-off, -0.006), beside(-0.0085, -0.034)], wide, 0.0013, (i) => { const a = turn * Math.min(1, i / many); return [Math.cos(a), 0, -Math.sin(a)]; });
+    strap(pen, WEBBING, [...rising, ...over, beside(-off, -0.006), ...(turn === WORN ? [] : [beside(-0.0085, -0.034)])], wide, 0.0013, (i) => { const a = turn * Math.min(1, i / many); return [Math.cos(a), 0, -Math.sin(a)]; });
     // The ring: a thick round rim, and within it a plate that goes up under the cap
     out.dim = around([lx + 0.01, ly + 0.03, lz], 0.03);
     const on = plane(LOOP, [-c, 0, s], UP), ring = arcs([[-0.041, -0.027, 0.013], [0.041, -0.027, 0.013], [0.029, 0.052, 0.014], [-0.029, 0.052, 0.014]], 4);
@@ -46,9 +46,9 @@ function belts(out, BONE, LOOSE) {
     pebble(pen, COATED, on, arcs([[-0.036, 0.0055], [0.036, 0.0055], [0.028, 0.052, 0.01], [-0.028, 0.052, 0.01]], 3), [[0.0008, -0.0032], [0, -0.0016], [0, 0.0016], [0.0008, 0.0032]], { back: true });
   };
   looped(hung, AWAY);
-  looped(out.part(BONE.driver), 0);
+  looped(out.part(BONE.driver), WORN);
   const [foot, top] = SLEEVE, start = [lx - Math.sin(AWAY) * 0.0085, ly - 0.034, lz - Math.cos(AWAY) * 0.0085], falls = 18, end = [0, 1, 2].map((q) => mix(foot[q], top[q], 0.8));
-  out.dim = light;
+  out.dim = (p, n) => mix(light(p, n), 1, 0.75 * soft(1, 0.5, p[1])); // further down it hangs between the seat and the pillar
   strap(hung, WEBBING, Array.from({ length: falls + 1 }, (_, k) => { const t = (k / falls) ** 0.62; return [0, 1, 2].map((q) => mix(start[q], end[q], t) - (q === 2 ? 0.006 * Math.sin(t * Math.PI) : 0)); }), wide, 0.0013, (i) => { const a = AWAY * (1 - i / falls); return [Math.cos(a), 0, -Math.sin(a)]; });
   // A thick cap over the bolt of the ring
   out.dim = around([lx + 0.01, ly + 0.03, lz], 0.03);
@@ -62,22 +62,24 @@ function belts(out, BONE, LOOSE) {
   strap(twin, SHEATH, Array.from({ length: 5 }, (_, k) => [0, 1, 2].map((q) => mix(foot[q], top[q], k / 4))), 0.0515, 0.0052, [1, 0, 0]);
   strap(twin, STITCHED, [0.79, 0.81].map((t) => [0, 1, 2].map((q) => mix(foot[q], top[q], t))), 0.0519, 0.0058, [1, 0, 0]);
 
-  // The tongue rests on a button that keeps it from sliding down
-  out.dim = around([-0.16, 0.79, 0.57]);
-  const turn = AWAY * 0.782, grip = plane([-0.1555, 0.8, 0.5762], [-Math.cos(turn), 0, Math.sin(turn)], [-0.23, 1, -0.169]);
-  tongue(hung, grip);
-  turned(hung, SOOT, grip(0, -0.066, 0.0005), grip.out, [[0, 0.0068], [0.0018, 0.0066], [0.0028, 0.005]], 12);
+  // The tongue hangs close below the ring, as on two photos of the other seat
+  const t = 0.0487, turn = AWAY * (1 - t), rise = unit([start[0] - end[0], start[1] - end[1], start[2] - end[2]]);
+  out.dim = around([start[0], 1.02, start[2]]);
+  tongue(hung, plane([0, 1, 2].map((q) => mix(start[q], end[q], t) - (q === 2 ? 0.006 * Math.sin(t * Math.PI) : 0)), [-Math.cos(turn), 0, Math.sin(turn)], rise));
   buckles(out.part(BONE.body));
 }
 
-// Its housing and its blade with a hole
+// A wide black frame with a window, through which one sees the webbing. A plate of steel comes out of its lower bar, and from that the tongue itself: with a hole, and a small notch at its end
 function tongue(pen, grip) {
-  pebble(pen, SOOT, grip, panel(-0.0315, 0.0315, -0.013, 0.013, 0.0085), [[0.003, -0.0056], [0, -0.0024], [0, 0.0026], [0.0012, 0.0052], [0.0036, 0.0063]], { back: true });
-  const outer = panel(-0.0128, 0.0128, -0.055, -0.008, 0.006, { n: 3 }), hole = panel(-0.0068, 0.0068, -0.047, -0.0325, 0.002, { n: 3 }), at = (list, c) => list.map(([u, v]) => grip(u, v, c));
-  loft(pen, STEEL, [at(outer, 0.004), at(hole, 0.004)], { out: grip.out });
-  loft(pen, STEEL, [at(outer, 0.0018), at(outer, 0.004)]);
-  loft(pen, STEEL, [at(outer, 0.0018), at(hole, 0.0018)], { out: grip.out.map((v) => -v) });
-  loft(pen, STEEL, [at(hole, 0.0018), at(hole, 0.004)], { inside: true });
+  const at = (list, c) => list.map(([u, v]) => grip(u, v, c)), outer = (d) => panel(-0.032 + d, 0.032 - d, -0.021 + d, 0.021 - d, Math.max(0.0075 - d, 0.002), { n: 4 }), inner = (d) => panel(-0.0243 - d, 0.0243 + d, -0.007 - d, 0.012 + d, 0.003 + d, { n: 4 });
+  const rings = [[outer(0.003), -0.0046], [outer(0.0006), -0.0036], [outer(0), -0.0014], [outer(0), 0.0014], [outer(0.0006), 0.0036], [outer(0.003), 0.005], [inner(0.002), 0.005], [inner(0.0005), 0.004], [inner(0), 0.0018], [inner(0), -0.0018], [inner(0.002), -0.0046], [outer(0.003), -0.0046]];
+  loft(pen, SOOT, rings.map(([list, c]) => at(list, c)));
+  pebble(pen, STEEL, grip, panel(-0.0215, 0.0215, -0.0238, -0.018, 0.001, { n: 1 }), [[0, 0.0002], [0, 0.0026], [0.0004, 0.003]], { back: true });
+  const blade = panel(-0.0092, 0.0092, -0.0505, -0.0225, 0.006, { n: 3, across: 2 }).map(([u, v]) => [u, v < -0.05 && Math.abs(u) < 0.001 ? v + 0.0028 : v]), hole = panel(-0.004, 0.004, -0.0432, -0.0278, 0.0034, { n: 3, across: 2 });
+  loft(pen, STEEL, [at(blade, 0.0026), at(hole, 0.0026)], { out: grip.out });
+  loft(pen, STEEL, [at(blade, 0.0004), at(blade, 0.0026)]);
+  loft(pen, STEEL, [at(blade, 0.0004), at(hole, 0.0004)], { out: grip.out.map((v) => -v) });
+  loft(pen, STEEL, [at(hole, 0.0004), at(hole, 0.0026)], { inside: true });
 }
 
 // ---------- the pillar between the doors ----------

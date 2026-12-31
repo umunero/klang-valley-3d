@@ -8,7 +8,7 @@ import { LEVER, PIVOTS, moved } from './sagalevers.js';
 import { around } from './sagalight.js';
 import { AHEAD, LEFT, RIGHT, UP, arcs, bar, bezel, dots, flat, loft, panel, pebble, pierced, plane, rect, spline, stroke, turned } from './shaping.js';
 
-const PLASTIC = hardOf(0x302f2e), GRAIN = hideOf(0x2b2a29), PANEL = hardOf(0x31302e), RUBBER = hardOf(0x17181a), SOOT = hardOf(0x1b1d20), KNOB = hideOf(0x454443), WHITE = hardOf(0xd9d7cc), RED = hardOf(0x5c1a13);
+const PLASTIC = hardOf(0x302f2e), GRAIN = hideOf(0x2b2a29), PANEL = hardOf(0x31302e), RUBBER = hardOf(0x17181a), SOOT = hardOf(0x1b1d20), KNOB = hideOf(0x454443), WHITE = hardOf(0xd9d7cc), RED = hardOf(0x561b13);
 const HOLE = { hex: 0x030303, kind: K.trim }, STEEL = { hex: 0xaeb1b1, kind: K.cast };
 const DECK = 0.375, WIDE = 0.09; // how high its flat top lies, and half its width
 
@@ -189,15 +189,19 @@ export function buckles(pen) {
     // Its outline from the foot to the end: it gets broader, with a bend in the edge at the back
     const slice = (far, low, high, w, r) => panel(-w, w, low, high, r, { n: 3, up: 2 }).map(([u, v]) => on(u, v, far));
     loft(pen, KNOB, [slice(-0.002, -0.0002, 0.0002, 0.0002, 0.0001), slice(-0.002, -0.0145, 0.0145, 0.0076, 0.0035), slice(0.0006, -0.0168, 0.0168, 0.0092, 0.0045), slice(0.005, -0.0178, 0.0178, 0.0102, 0.005), slice(0.034, -0.0206, 0.0205, 0.0108, 0.005), slice(0.048, -0.0228, 0.0226, 0.0112, 0.005), slice(0.072, -0.0236, 0.0234, 0.0114, 0.005), slice(long - 0.0045, -0.024, 0.0238, 0.0114, 0.005), slice(long - 0.0012, -0.0232, 0.023, 0.0106, 0.0045), slice(long, -0.0216, 0.0214, 0.0088, 0.0036), slice(long, -0.0002, 0.0002, 0.0002, 0.0001)]);
-    // The red button takes most of the end and goes around its edge, beside it the slot
-    const end = plane([...top, z], RIGHT, cross(way, RIGHT));
-    pebble(pen, RED, end, panel(-0.0086, 0.0086, -0.0215, 0.0075, 0.0026, { n: 2, up: 3 }), [[0, -0.0225], [-0.0032, -0.0205], [-0.0034, -0.003], [-0.0022, 0.0004], [0.0004, 0.0016], [0.0024, 0.0018]]);
+    // The red button takes more than half of the end. It goes around its edge on the side towards the middle of the car: whoever sits there sees only a line of it. Beside it the slot
+    const end = plane([...top, z], RIGHT, cross(way, RIGHT)), wrap = (w, u0, u1, r) => (s > 0 ? panel(-u1, -u0, w[0], w[1], r, { n: 2, up: 3 }) : panel(u0, u1, w[0], w[1], r, { n: 2, up: 3 }));
+    pebble(pen, RED, end, wrap([-0.0215, 0.0065], -0.0084, 0.0112, 0.0024), [[0.0004, -0.0132], [-0.0009, -0.0122], [-0.0011, -0.0015], [-0.0003, 0.0009], [0.0016, 0.0017]]);
     pebble(pen, SOOT, end, panel(-0.009, 0.009, 0.009, 0.0195, 0.0018, { n: 1 }), [[0, 0], [0.0006, 0.0008]]);
     flat(pen, HOLE, end, 0.0009, panel(-0.0072, 0.0072, 0.0125, 0.0152, 0.0008, { n: 1 }));
-    // Its two halves meet in a line, and a screw holds them together
+    // Both broad sides: a line across below the end, two screws in the middle, and further down a field with the words of its maker, which are left out
     for (const side of [-1, 1]) {
-      const face = plane(on(side * 0.0114, 0, 0), side > 0 ? way : way.map((q) => -q), cross(way, RIGHT).map((q) => q)), flip = side > 0 ? 1 : -1;
-      if (Math.sign(face.out[2]) === side) flat(pen, HOLE, face, 0.0002, dots(flip * 0.03, 0, 0.0024, 10));
+      const face = plane(on(side * 0.0111, 0, 0), way.map((q) => -side * q), cross(way, RIGHT)), far = (u) => -side * u; // far: how far along the housing, from its foot
+      if (side === s) flat(pen, HOLE, face, 0.0004, rect(...[far(long - 0.014), far(long - 0.0131)].sort((a, b) => a - b), -0.0225, 0.0222));
+      for (const v of [-0.0135, 0.0135]) {
+        turned(pen, SOOT, face(far(0.043), v, -0.0004), face.out, [[0, 0.0034], [0.0008, 0.0031], [0.0008, 0]], 12);
+        flat(pen, HOLE, face, 0.0006, rect(far(0.043) - 0.0022, far(0.043) + 0.0022, v - 0.0004, v + 0.0004));
+      }
     }
   }
 }

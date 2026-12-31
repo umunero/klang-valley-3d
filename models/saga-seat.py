@@ -1,6 +1,6 @@
 # A front seat of the first Proton Saga, after photos of a restored one from 1990 (paultan.org, 28 June 2023, only looked at): light cloth on
 # its round sides, a dark herringbone in front, above and on the head rest, thin piping in the seams, and vinyl behind and below.
-# How it leans, how thick it is and where the vinyl ends was measured in one of them, from the windows of the car.
+# Its form was measured on two of them, through the open front door: the brown lines of the dark cloth can be followed on both, so one knows where each of them lies.
 # Its places are those of the car: x forward from the middle between the axles, z above the ground. Its middle is at y = 0. The game pushes it back a little.
 
 import bpy
@@ -22,29 +22,46 @@ def seat(pad, cloth, list_, flip, cord, rows, cols):
     return n
 
 
+def stitches(name, line, out, every, long, begin=0.004):
+    """Light stitches along a line, so far from one to the next, and so long. out: where the surface looks there."""
+    far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    spot = lambda t, q: np.stack([np.interp(t, far, q[:, k]) for k in range(3)], -1)
+    at = np.arange(begin, far[-1] - long - 0.002, every)
+    one, two, up = spot(at, line), spot(at + long, line), unit(spot(at, out))
+    wide = 0.0006 * unit(np.cross(up, two - one))
+    points = np.stack([one - wide, two - wide, two + wide, one + wide], 1) + (0.0007 * up)[:, None]
+    shape(name, points.reshape(-1, 3), [tuple(range(4 * k, 4 * k + 4)) for k in range(len(points))], THREAD)
+
+
 # ---------- the cushion ----------
 
-middle = table((-0.08, 0.452), (0, 0.4495), (0.1, 0.4515), (0.2, 0.46), (0.3, 0.471), (0.38, 0.478), (0.43, 0.476), (0.47, 0.468), (0.52, 0.452))
-nose = lambda a: soft(0.4, 0.475, a)  # its front end is rounder and goes down lower
+# It rises to the front, by 15 degrees, and its round sides stand high above its middle, except in front
+middle = table((-0.12, 0.38), (0, 0.4115), (0.075, 0.434), (0.15, 0.4565), (0.2, 0.4705), (0.277, 0.4895), (0.32, 0.504), (0.362, 0.5125), (0.39, 0.515), (0.42, 0.513), (0.447, 0.507), (0.475, 0.497))
+above = table((-0.12, 0.028), (0, 0.034), (0.05, 0.039), (0.1, 0.0435), (0.15, 0.046), (0.2, 0.045), (0.24, 0.042), (0.28, 0.036), (0.324, 0.025), (0.372, 0.013), (0.41, 0.003), (0.44, -0.004), (0.48, -0.006))
+below_it = table((-0.12, 0.44), (0, 0.4525), (0.06, 0.4585), (0.12, 0.465), (0.15, 0.469), (0.22, 0.4785), (0.283, 0.487), (0.33, 0.4915), (0.38, 0.4915), (0.403, 0.4895), (0.42, 0.4845), (0.432, 0.479), (0.4385, 0.471), (0.447, 0.468), (0.48, 0.466))  # the piping
+nose = lambda a: soft(0.36, 0.43, a)
 cushion = Pad(
-    [(0.492, 0), (0.4895, 0.06), (0.483, 0.12), (0.471, 0.168), (0.449, 0.207), (0.414, 0.234), (0.365, 0.247), (0.28, 0.2505), (0.17, 0.25), (0.09, 0.2435), (0.035, 0.231), (0, 0.21), (-0.022, 0.178), (-0.032, 0.13), (-0.035, 0.06), (-0.035, 0)],
-    high=lambda a, s: middle(a) + 0.006 * (1 - np.minimum(1, np.abs(s) / 0.14) ** 2) + 0.017 * soft(0.135, 0.185, np.abs(s)) * (1 - 0.6 * soft(0.28, 0.46, a)) * soft(-0.05, 0.1, a),
-    foot=lambda a, s: 0.437 - 0.05 * nose(a), roll=lambda a, s: 0.045 + 0.03 * nose(a),
-    seams=[table((-0.08, 0.137), (0.1, 0.139), (0.3, 0.147), (0.45, 0.155), (0.6, 0.158))], rows=[(0.088, None, 0), (0.185, None, 0), (0.283, None, 0)])
+    [(0.461, 0), (0.4595, 0.07), (0.4545, 0.14), (0.4485, 0.184), (0.438, 0.211), (0.4225, 0.23), (0.4, 0.2425), (0.36, 0.249), (0.29, 0.2505), (0.17, 0.25), (0.08, 0.2435), (0.02, 0.231), (-0.02, 0.21), (-0.045, 0.178), (-0.056, 0.13), (-0.06, 0.06), (-0.06, 0)],
+    high=lambda a, s: middle(a) + 0.002 * (1 - np.minimum(1, np.abs(s) / 0.14) ** 2) + above(a) * soft(0.137, 0.197, np.abs(s)),
+    foot=lambda a, s: below_it(a), roll=lambda a, s: 0.046 - 0.014 * nose(a),
+    seams=[table((-0.12, 0.139), (0.1, 0.141), (0.3, 0.147), (0.45, 0.152), (0.6, 0.154))], rows=[(0.075, None, 0), (0.176, None, 0, 0.35), (0.277, None, 0, 0.3)])
 lying = lambda p: np.stack([p[:, 0], -p[:, 1], p[:, 2]], 1)
 below = fill(cushion, lying)
 rows, cols = cushion.keep(2.5, 4.4)
 n = seat(cushion, below, [WEAVE, WEAVE, WEAVE, TWEED], False, 0.0029, rows, cols)
 line, out = rim(below, n, rows, cols, closed=True)
 piping("cord", line, out, 0.0033, CORD, lift=0.0015, closed=True)
-# Below it a skirt of vinyl
+# Below it a skirt of vinyl that goes in further down, with light stitches along its upper edge
 line, away = np.concatenate([line, line[:1]]), unit(np.concatenate([out, out[:1]]) * [1, 1, 0])
-skirt = np.stack([line + away * a + [0, 0, b] for a, b in ((0.0005, 0.001), (0.0015, -0.012), (-0.003, -0.05), (-0.012, -0.085), (-0.03, -0.098))], 1)
+down = lambda low, inwards: np.concatenate([(line + away * inwards)[:, :2], np.minimum(line[:, 2] - 0.02, low)[:, None]], 1)
+skirt = np.stack([line + away * 0.0005 + [0, 0, 0.001], line + away * 0.0015 - [0, 0, 0.012], down(0.44, -0.006), down(0.427, -0.0155), down(0.414, -0.0265), down(0.4025, -0.041), down(0.396, -0.06)], 1)
 sheet("skirt", skirt, looks(skirt, True), VINYL, True)
+stitches("skirt stitches", line * 0.62 + skirt[:, 1] * 0.38 + away * 0.0006, away, 0.0048, 0.0031)
 
 # ---------- the back ----------
 
-AT, UP, OUT = np.array([0.008, 0.432]), np.array([-0.3697, 0.9291]), np.array([0.9291, 0.3697])
+# It leans back by 15 degrees, as on the photos
+AT, UP, OUT = np.array([0.0117, 0.4319]), np.array([-0.2588, 0.9659]), np.array([0.9659, 0.2588])
 
 
 def leaning(at, up, out):
@@ -54,36 +71,52 @@ def leaning(at, up, out):
     return world
 
 
-SHAPE = [(0.543, 0), (0.541, 0.055), (0.535, 0.105), (0.521, 0.148), (0.496, 0.182), (0.457, 0.206), (0.402, 0.223), (0.33, 0.2365), (0.25, 0.2435), (0.165, 0.243), (0.085, 0.2405), (0.03, 0.2365), (-0.045, 0.218)]
-belly = table((-0.06, 0.05), (0, 0.056), (0.07, 0.064), (0.145, 0.067), (0.225, 0.06), (0.315, 0.05), (0.405, 0.041), (0.46, 0.032), (0.5, 0.018), (0.56, -0.01))
-# Where cloth and vinyl meet: at its sides far in front, at its top on the rear edge
-rim_at = table((-0.12, 0.036), (0.2, 0.036), (0.273, 0.033), (0.333, 0.027), (0.411, 0.016), (0.465, -0.002), (0.505, -0.022), (0.532, -0.058), (0.56, -0.074))
-upright = Pad(
-    SHAPE, high=lambda a, s: belly(a) + 0.005 * (1 - np.minimum(1, np.abs(s) / 0.13) ** 2) + 0.022 * soft(0.12, 0.18, np.abs(s)) * (1 - 0.6 * soft(0.42, 0.54, a)),
-    foot=lambda a, s: rim_at(a), roll=lambda a, s: 0.044 + 0.012 * soft(0.44, 0.53, a),
-    seams=[table((-0.06, 0.143), (0.09, 0.141), (0.27, 0.136), (0.405, 0.127), (0.495, 0.119), (0.63, 0.112))], rows=[(0.085, None, 0), (0.175, None, 0), (0.268, None, 0), (0.4, None, 0)], start=-0.04)
-behind = fill(upright, leaning(AT, UP, OUT), flip=True)
+def back(p):
+    """The places of its cloth and of its shell in the car. Its upper end goes over to the rear in a bow, and there a little down again."""
+    q = p.copy()
+    q[:, 0] -= 10 * soft(0.42, 0.5, p[:, 0]) * np.maximum(0, -0.03 - p[:, 2]) ** 2
+    return leaning(AT, UP, OUT)(q)
+
+
+SHAPE = [(0.5625, 0), (0.5615, 0.07), (0.558, 0.13), (0.551, 0.168), (0.538, 0.196), (0.517, 0.2155), (0.484, 0.2275), (0.44, 0.235), (0.36, 0.242), (0.31, 0.248), (0.26, 0.2535), (0.21, 0.2555), (0.16, 0.254), (0.1, 0.2485), (0.042, 0.241), (-0.045, 0.226)]
+# How far in front it is along its middle, in its two long seams, along the round sides and in the piping between cloth and vinyl, each from below to above:
+# it bulges at the small of the back and again at the shoulders, with a waist between them where the dark cloth begins
+belly = table((-0.08, -0.095), (-0.03, -0.06), (0, -0.035), (0.03, -0.012), (0.052, 0.004), (0.082, 0.018), (0.123, 0.0285), (0.163, 0.033), (0.2, 0.029), (0.24, 0.0195), (0.281, 0.0095), (0.308, 0.0105), (0.347, 0.0175), (0.387, 0.0235), (0.421, 0.0245), (0.451, 0.021), (0.479, 0.014), (0.506, 0.003), (0.53, -0.012), (0.56, -0.035))
+valley = table((-0.08, -0.092), (-0.03, -0.059), (0, -0.037), (0.03, -0.014), (0.05, -0.001), (0.08, 0.009), (0.12, 0.0165), (0.16, 0.018), (0.2, 0.0142), (0.24, 0.007), (0.285, -0.0035), (0.32, -0.001), (0.35, 0.0037), (0.39, 0.0078), (0.42, 0.0092), (0.45, 0.0074), (0.48, 0.003), (0.506, -0.004), (0.53, -0.018), (0.56, -0.04))
+sides = table((-0.08, -0.05), (0, -0.002), (0.047, 0.025), (0.08, 0.042), (0.111, 0.0525), (0.154, 0.056), (0.198, 0.0495), (0.249, 0.04), (0.292, 0.029), (0.347, 0.0255), (0.397, 0.021), (0.436, 0.011), (0.473, 0.002), (0.508, -0.01), (0.535, -0.028), (0.56, -0.05))
+rim_at = table((-0.12, -0.03), (-0.04, -0.012), (0, 0.002), (0.042, 0.0155), (0.07, 0.0235), (0.11, 0.0312), (0.165, 0.0357), (0.215, 0.0355), (0.265, 0.031), (0.312, 0.0215), (0.358, 0.01), (0.408, 0.0012), (0.453, -0.0105), (0.477, -0.0225), (0.49, -0.0335), (0.505, -0.046), (0.525, -0.063), (0.54, -0.074), (0.56, -0.083))
+SEAM = table((-0.08, 0.142), (0.05, 0.144), (0.1, 0.1465), (0.18, 0.1485), (0.24, 0.152), (0.29, 0.1555), (0.33, 0.16), (0.4, 0.1635), (0.46, 0.1655), (0.5, 0.166), (0.545, 0.163), (0.63, 0.155))
+
+
+def before(a, s):
+    """How far in front the cloth of the back is."""
+    s, q = np.abs(s), SEAM(a)
+    return np.where(s < q, belly(a) + (valley(a) - belly(a)) * np.minimum(1, s / q) ** 2.4, valley(a) + (sides(a) - valley(a)) * soft(0, 0.05, s - q))
+
+
+upright = Pad(SHAPE, high=before, foot=lambda a, s: rim_at(a), roll=lambda a, s: 0.036 + 0.014 * soft(0.44, 0.53, a), seams=[SEAM], rows=[(0.066, None, 0, 0.7), (0.19, None, 0), (0.285, None, 0, 0.4)], valley=0.005, start=-0.04)
+behind = fill(upright, back, flip=True)
 rows, cols = upright.keep(2.6, 4.4)
-n = seat(upright, behind, [WEAVE, WEAVE, WEAVE, TWEED, TWEED], True, 0.0029, rows, cols)
+n = seat(upright, behind, [WEAVE, WEAVE, WEAVE, TWEED], True, 0.0029, rows, cols)
 line, out = rim(behind, n, rows, cols)
 piping("cord", line, out, 0.0042, CORD, lift=0.002)
-# Its shell: one piece of vinyl around its back and its sides, round at its lower end too
-deep = table((-0.1, 0.066), (0, 0.074), (0.1, 0.077), (0.25, 0.073), (0.4, 0.076), (0.56, 0.08))
+# Its shell of vinyl goes around its back and its sides. It is thicker below, and ends in a hem that is tucked under
+deep = table((-0.1, 0.1), (0, 0.107), (0.05, 0.107), (0.1, 0.102), (0.16, 0.093), (0.22, 0.085), (0.3, 0.079), (0.4, 0.078), (0.48, 0.084), (0.56, 0.095))
 shell = Pad(
-    [*SHAPE[:-1], (-0.03, 0.224), (-0.062, 0.196), (-0.08, 0.15), (-0.086, 0.08), (-0.086, 0)], high=lambda a, s: -deep(a) + 0.012 * (np.abs(s) / 0.25) ** 2,
-    foot=lambda a, s: rim_at(a), roll=lambda a, s: 0.05 - 0.026 * soft(0.44, 0.53, a), cell=0.011)
-hull = fill(shell, leaning(AT, UP, OUT), pressure=3, extra=0.003)
+    [*SHAPE[:-1], (0.028, 0.236), (0.017, 0.224), (0.012, 0.2), (0.011, 0.14), (0.011, 0.07), (0.011, 0)], high=lambda a, s: -deep(a) + 0.012 * (np.abs(s) / 0.25) ** 2,
+    foot=lambda a, s: rim_at(a), roll=lambda a, s: 0.05 - 0.026 * soft(0.44, 0.53, a) - 0.03 * soft(0.05, 0.02, a), rows=[(0.036, None, None, -0.4)], cell=0.011)
+hull = fill(shell, back, pressure=3, extra=0.003)
 rows, cols = shell.keep(3, 3)
-# It is sewn together from two pieces, on both seats in the same way: the seam with its light stitches runs down a little to the right of the middle.
-# From its left edge to that seam goes a pocket for maps, whose edge hangs down a little. Both were measured on a photo through the open rear door.
+# It is sewn together from two pieces, on both seats in the same way: the seam with its light stitches runs down on the right, where the long seam of the cloth is too.
+# From its left edge to that seam goes a pocket for maps. Both were measured on a photo through the open rear door, on both seats.
 n, last, side = looks(hull), len(hull) - 1, hull.shape[1] - 1
 high_up, beside, ahead = (hull - [AT[0], 0, AT[1]]) @ [UP[0], 0, UP[1]], -hull[..., 1], (hull - [AT[0], 0, AT[1]]) @ [OUT[0], 0, OUT[1]]
-seam = table((-0.12, 0.073), (0.08, 0.072), (0.28, 0.066), (0.41, 0.056), (0.46, 0.051), (0.51, 0.05), (0.56, 0.056))
-near = np.arange(shell.middle - 6, shell.middle + 15)
+seam = table((-0.12, 0.135), (0.02, 0.146), (0.08, 0.156), (0.15, 0.161), (0.25, 0.162), (0.35, 0.157), (0.42, 0.15), (0.48, 0.144), (0.52, 0.134), (0.56, 0.12))
+near = np.arange(shell.middle, shell.middle + 20)
 sewn = np.array([np.interp(0, beside[i, near] - seam(high_up[i, near]), near) for i in range(last + 1)])
 seam_at = lambda i: np.interp(i, np.arange(last + 1), sewn)
-hangs, level = table((-0.26, 0.13), (-0.2, 0.126), (-0.14, 0.138), (-0.07, 0.152), (0, 0.168), (0.1, 0.197)), int(np.argmin(np.abs(high_up[:, shell.middle] - 0.15)))
-edge_at = np.array([np.interp(hangs(beside[level, j]) + 0.06 * soft(-0.05, 0.036, ahead[level, j]), high_up[4:-6, j], np.arange(4, last - 5)) for j in range(shell.middle + 12)])
+hangs, level = table((-0.26, 0.262), (-0.2, 0.251), (-0.1, 0.247), (0, 0.251), (0.1, 0.259), (0.18, 0.264)), int(np.argmin(np.abs(high_up[:, shell.middle] - 0.25)))
+edge_at = np.array([np.interp(hangs(beside[level, j]) + 0.05 * soft(-0.05, 0.036, ahead[level, j]), high_up[4:-6, j], np.arange(4, last - 5)) for j in range(shell.middle + 20)])
 mid = float(seam_at(level))
 top = lambda v: np.interp(v * mid, np.arange(len(edge_at)), edge_at)  # the row of the hull at which the pocket ends
 dip = lambda far: -0.0016 * np.exp(-(far * 0.011 / 0.0045) ** 2)  # at the seam both pieces go down a little. far: how many cells it is away
@@ -102,23 +135,18 @@ fold = np.concatenate([pocket[-1] + 0.0017 * (up * np.sin(turns) + look[-1] * (n
 sheet("fold", fold, np.concatenate([up * np.sin(turns) + look[-1] * np.cos(turns), -look[-1:]]), VINYL)
 # The stitches lie just beside the seam
 line = beyond[2:-1, 0] * 0.45 + beyond[2:-1, 1] * 0.55
-far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
-spot = lambda t: np.stack([np.interp(t, far, line[:, k]) for k in range(3)], -1)
-begin = np.arange(0.004, far[-1] - 0.007, 0.0076)
-one, two = spot(begin), spot(begin + 0.0054)
-out = np.stack([np.interp(begin, far, q) for q in unit(np.cross(beyond[2:-1, 2] - beyond[2:-1, 0], np.gradient(line, axis=0))).T], -1)
-wide = 0.0006 * unit(np.cross(two - one, out))
-points = np.stack([one - wide, two - wide, two + wide, one + wide], 1) + (0.0007 * out)[:, None]
-shape("stitches", points.reshape(-1, 3), [tuple(range(4 * k, 4 * k + 4)) for k in range(len(points))], THREAD)
+stitches("stitches", line, np.cross(beyond[2:-1, 2] - beyond[2:-1, 0], np.gradient(line, axis=0)), 0.0076, 0.0054)
+hem = hull[shell.row_at[0], 2:-2]
+stitches("hem stitches", hem, n[shell.row_at[0], 2:-2], 0.0076, 0.0054)
 
 # ---------- the head rest ----------
 
-# Its form was measured on two photos through the open door, its width on four. Its back and its flat sides are one piece of vinyl. A band of cloth goes over its top, down its front and under it.
-WIDE, ROUND, BULGE = 0.1055, 0.04, 0.012  # half its width up to the piping, how round the corners behind are, and how far cloth and vinyl bulge
-straight = leaning(np.array([-0.2274, 1.0414]), np.array([-0.2588, 0.9659]), np.array([0.9659, 0.2588]))
+# Its form was measured on two photos through the open door: they show its piping, its rear edge and its outline. Its back and its sides are one piece of vinyl. A band of cloth goes over its top, down its front and under it.
+WIDE, ROUND, BULGE = 0.117, 0.077, 0.018  # half its width up to the piping, how round the corners behind are, and how far cloth and vinyl bulge
+straight = leaning(np.array([-0.1522, 1.0663]), np.array([-0.1664, 0.986]), np.array([0.986, 0.1664]))
 # One of its sides, (ahead, up) from its middle: the piping from above over the front to below, and its rear edge from below, which goes over into the back
-SIDE = [(0.012, 0.0845), (0.024, 0.0822), (0.036, 0.0768), (0.047, 0.067), (0.0543, 0.054), (0.0562, 0.038), (0.0515, 0.012), (0.0425, -0.02), (0.031, -0.053), (0.0225, -0.071), (0.0125, -0.0805), (0.001, -0.0838), (-0.016, -0.084), (-0.036, -0.0825)]
-REAR = [(-0.058, -0.0825), (-0.056, -0.062), (-0.05, -0.029), (-0.044, -0.002), (-0.036, 0.024), (-0.025, 0.05), (-0.01, 0.0845)]
+SIDE = [(0.0118, 0.0728), (0.0217, 0.0725), (0.0335, 0.0696), (0.0448, 0.0635), (0.0541, 0.0555), (0.0602, 0.0471), (0.0632, 0.0379), (0.0633, 0.0299), (0.062, 0.0204), (0.0581, 0.005), (0.0532, -0.0125), (0.0472, -0.0301), (0.0408, -0.0491), (0.0345, -0.066), (0.0266, -0.0793), (0.017, -0.0881), (0.0059, -0.0923), (-0.0098, -0.093), (-0.0246, -0.0918), (-0.0364, -0.0893), (-0.0438, -0.0856)]
+REAR = [(-0.0658, -0.0856), (-0.0605, -0.0666), (-0.0515, -0.0349), (-0.0435, -0.0096), (-0.035, 0.0142), (-0.0245, 0.0396), (-0.0102, 0.0728)]
 
 
 def along(points, *corners):
@@ -130,7 +158,7 @@ def along(points, *corners):
     return [piece(a, b) for a, b in zip(cut, cut[1:])], d[-1]
 
 
-(over, front, under), _ = along(SIDE, (0.0435, 0.071), (0.0195, -0.0745))
+(over, front, under), _ = along(SIDE, (0.0541, 0.0555), (0.0266, -0.0793))
 (whole,), far = along(SIDE)
 (behind_it,), _ = along(REAR)
 turn = np.radians([90, 67.5, 45, 22.5, 0])

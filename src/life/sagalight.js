@@ -22,10 +22,11 @@ const WALLS = [
 ];
 // What stands in there, as boxes a little smaller than the real things, and how much light each throws back
 // The last number: in which frame the box stands. 0 is straight, in 1 and 2 it leans back like the front seats and the back seat: x is then how far a place is in front of that, y how far up along it.
-const LEANS = [[1, 0], [0.9291, 0.3697], [0.9546, 0.298]];
+const LEANS = [[1, 0], [0.9659, 0.2588], [0.9546, 0.298]];
 const pair = ([a, b, c, d, z0, z1, own, frame]) => [[a, b, c, d, SEAT_Z + z0, SEAT_Z + z1, own, frame], [a, b, c, d, -SEAT_Z - z1, -SEAT_Z - z0, own, frame]];
 const THINGS = [
-  ...pair([SEAT_X, SEAT_X + 0.455, 0.345, 0.44, -0.215, 0.215, 0.1]), ...pair([0.102 + SEAT_X * 0.9291, 0.2 + SEAT_X * 0.9291, 0.4 - SEAT_X * 0.3697, 0.92 - SEAT_X * 0.3697, -0.19, 0.19, 0.1, 1]), ...pair([SEAT_X - 0.265, SEAT_X - 0.18, 0.975, 1.13, -0.1, 0.1, 0.1]),
+  ...pair([SEAT_X - 0.04, SEAT_X + 0.44, 0.345, 0.405, -0.215, 0.215, 0.1]), ...pair([SEAT_X + 0.17, SEAT_X + 0.43, 0.405, 0.452, -0.215, 0.215, 0.1]),
+  ...pair([0.053 + SEAT_X * 0.9659, 0.125 + SEAT_X * 0.9659, 0.43 - SEAT_X * 0.2588, 0.92 - SEAT_X * 0.2588, -0.205, 0.205, 0.1, 1]), ...pair([SEAT_X - 0.2, SEAT_X - 0.115, 0.985, 1.125, -0.105, 0.105, 0.1]),
   [-0.86, -0.375, 0.33, 0.455, -0.62, 0.62, 0.12], [-0.57, -0.38, 0.455, 0.5, -0.55, 0.55, 0.12], [-0.765, -0.7, 0.68, 1.27, -0.59, 0.59, 0.12, 2], [-0.765, -0.57, 0.7, 0.8, 0.575, 0.6, 0.12, 2], [-0.765, -0.57, 0.7, 0.8, -0.6, -0.575, 0.12, 2], [-1.45, -1.1, 0.88, 0.918, -0.66, 0.66, 0.07],
   // The dashboard: its upper pad, the beam below it, the box with the vents, the glove box, heater and radio, the panel below the wheel, and the hood over the instruments
   [0.8, 0.9, 0.872, 0.9, -0.655, 0.655, 0.05], [0.65, 0.86, 0.75, 0.843, -0.66, 0.09, 0.05], [0.65, 0.86, 0.75, 0.843, 0.55, 0.66, 0.05], [0.66, 0.86, 0.745, 0.778, 0.09, 0.55, 0.05], [0.592, 0.7, 0.782, 0.85, -0.112, 0.112, 0.05],

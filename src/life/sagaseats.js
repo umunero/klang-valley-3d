@@ -4,13 +4,13 @@
 import BENCH from '../models/saga-bench.js';
 import FRONT from '../models/saga-seat.js';
 import { model } from '../world/model.js';
-import { K, add, dot, spread, sub, unit } from './carshapes.js';
+import { K, add, dot, soft, spread, sub, unit } from './carshapes.js';
 import { C, hardOf } from './cabinpaint.js';
 import { cover } from './sagacovers.js';
 import { AHEAD, RIGHT, arcs, bar, panel, pebble, plane, turned } from './shaping.js';
 
 const DARK = hardOf(0x1e1d1c), COATED = hardOf(0x141517), IRON = { hex: 0x3b3b36, kind: K.cast }, STEEL = { hex: 0xaeb1b1, kind: K.cast };
-export const SEAT_Z = 0.34, SEAT_X = -0.09; // how far the middle of a front seat is from the middle of the car, and how far it is pushed back on its rails
+export const SEAT_Z = 0.34, SEAT_X = -0.07; // how far the middle of a front seat is from the middle of the car, and how far it is pushed back on its rails
 
 const COLORS = { [C.skin]: 0x231f1d, [C.cloth]: 0x676a6c, [C.tweed]: 0x4e5051 }; // of what comes from Blender, measured again on the photos: the vinyl is a brownish black
 
@@ -37,12 +37,14 @@ function piecesOf(shape) {
   known.set(shape, list);
   return list;
 }
+// How dark it is in the gap of a front seat where its back stands on the cushion
+const gap = ([x, y]) => 0.92 * soft(0.07, 0.03, x) * soft(0.475, 0.445, y);
 // Draws such a shape with a pen. x: how far ahead it is, z: where its middle is
 export function poured(pen, shape, x0, z, around = (draw) => draw()) {
   const seen = new Map(), shade = (p, n) => { const key = `${p.map((v) => Math.round(v * 2000))}/${n.map((v) => Math.round(v * 12))}`; if (!seen.has(key)) seen.set(key, pen.dim(p, n)); return seen.get(key); };
   for (const { mat, pts, ns, laid, at } of piecesOf(shape)) {
     const places = pts.map(([x, y, q]) => [x + x0, y, q + z]);
-    const most = mat.kind === C.flesh ? 0.22 : 0.6, dim = places.map((p, i) => { const less = shade(p, ns[i]); return less + (1 - less) * Math.min(most, Math.max(0, at[i].deep - 0.05) * 1.7); });
+    const most = mat.kind === C.flesh ? 0.22 : 0.6, dim = places.map((p, i) => { const less = 1 - (1 - shade(p, ns[i])) * (shape === FRONT ? 1 - gap(pts[i]) : 1); return less + (1 - less) * Math.min(most, Math.max(0, at[i].deep - 0.05) * 1.7); });
     around(() => pen.face(mat, places, ns, dim.map((v, i) => (laid ? [v, ...laid[i]] : [v, pts[i][1]]))), mat, places);
   }
 }
@@ -52,13 +54,13 @@ const UPWARDS = [0, 1, 0];
 export function seat(pen, s) {
   const z = s * SEAT_Z;
   poured(pen, FRONT, SEAT_X, z);
-  // Below the head rest its two posts: each has a dark cup above, a flat collar in the seat below, and hardly anything of it is seen between them
-  const up = [-0.3697, 0.9291, 0], ahead = [0.9291, 0.3697, 0], foot = [SEAT_X - 0.2215, 0.927, 0];
-  for (const w of [-0.068, 0.068]) {
+  // Its head rest stands on two posts. Hardly anything of them is seen between the cup above, in the head rest, and the small collar in the seat
+  const up = [-0.1664, 0.986, 0], ahead = [0.986, 0.1664, 0], foot = [SEAT_X - 0.1704, 0.9453, 0];
+  for (const w of [-0.067, 0.067]) {
     const at = (h) => add(add(foot, up, h), RIGHT, z + w);
-    bar(pen, STEEL, [at(-0.004), at(0.02)], 0.0052, { n: 9 });
-    pebble(pen, DARK, plane(at(0.0075), RIGHT, ahead), panel(-0.022, 0.022, -0.0125, 0.0125, 0.006, { n: 3 }), [[0.0045, 0], [0.0032, 0.001], [0.0012, 0.0085], [0, 0.0092], [0, 0.03]], { back: true });
-    pebble(pen, DARK, plane(at(0.0035), RIGHT, ahead), panel(-0.0195, 0.0195, -0.012, 0.012, 0.006, { n: 3 }), [[0, -0.016], [0, -0.0022], [0.0008, -0.0006], [0.0024, 0]]);
+    bar(pen, STEEL, [at(-0.004), at(0.034)], 0.0052, { n: 9 });
+    pebble(pen, DARK, plane(at(0.0095), RIGHT, ahead), panel(-0.018, 0.018, -0.016, 0.016, 0.006, { n: 3 }), [[0.0045, 0], [0.0032, 0.001], [0.0004, 0.0085], [0, 0.0095], [0, 0.03]], { back: true });
+    pebble(pen, DARK, plane(at(0.0045), RIGHT, ahead), panel(-0.0135, 0.0135, -0.013, 0.013, 0.005, { n: 3 }), [[0, -0.012], [0, -0.0026], [0.0009, -0.0007], [0.0028, 0]]);
   }
   // The rails on which it slides
   for (const w of [-0.165, 0.165]) pebble(pen, COATED, plane([SEAT_X + 0.21, 0.3, z + w], RIGHT, AHEAD), panel(-0.014, 0.014, -0.24, 0.23, 0.006, { n: 2 }), [[0, 0], [0, 0.05]], { lid: false });

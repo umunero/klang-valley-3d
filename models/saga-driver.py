@@ -80,10 +80,10 @@ def ears(p):
 def throat(p):
     q = p.copy()
     q[:, 2] = np.abs(p[:, 2])
-    neck = tube(p, [(-0.156, 0.93, 0), (-0.126, 0.985, 0), (-0.082, 1.04, 0), (-0.054, 1.09, 0)], [(0.062, 0.062, 0.066), (0.0565, 0.06, 0.0595), (0.0545, 0.06, 0.057), (0.05, 0.06, 0.056)])
-    neck = join(0.016, neck, limb(q, [(-0.072, 0.934, 0.014), (-0.066, 0.985, 0.035), (-0.066, 1.03, 0.048), (-0.066, 1.075, 0.05)], [0.007, 0.008, 0.007, 0.002]))  # the muscles from the breastbone to the ears
+    neck = tube(p, [(-0.119, 0.93, 0), (-0.1, 0.985, 0), (-0.074, 1.04, 0), (-0.054, 1.09, 0)], [(0.062, 0.062, 0.066), (0.0565, 0.06, 0.0595), (0.0545, 0.06, 0.057), (0.05, 0.06, 0.056)])
+    neck = join(0.016, neck, limb(q, [(-0.04, 0.934, 0.014), (-0.046, 0.985, 0.035), (-0.058, 1.03, 0.048), (-0.066, 1.075, 0.05)], [0.007, 0.008, 0.007, 0.002]))  # the muscles from the breastbone to the ears
     neck = join(0.012, neck, ball(p, (-0.0315, 1.0, 0), (0.0085, 0.012, 0.0075)))
-    chest = tube(p, [(-0.075, 0.82, 0), (-0.118, 0.91, 0), (-0.14, 0.95, 0)], [(0.098, 0.05, 0.12), (0.072, 0.05, 0.13), (0.055, 0.05, 0.09)])
+    chest = tube(p, [(-0.044, 0.82, 0), (-0.077, 0.91, 0), (-0.102, 0.95, 0)], [(0.098, 0.05, 0.12), (0.072, 0.05, 0.13), (0.055, 0.05, 0.09)])
     return join(0.03, neck, chest)
 
 
@@ -149,9 +149,9 @@ def face_net():
 
 # ---------- the body in its shirt ----------
 
-SPINE = [(0.085, 0.47, 0), (0.05, 0.545, 0), (0.008, 0.635, 0), (-0.04, 0.735, 0), (-0.088, 0.83, 0), (-0.13, 0.905, 0), (-0.146, 0.948, 0)]
+SPINE = [(0.066, 0.476, 0), (0.036, 0.55, 0), (0.004, 0.637, 0), (-0.03, 0.735, 0), (-0.056, 0.83, 0), (-0.088, 0.905, 0), (-0.108, 0.948, 0)]
 TRUNK = [(0.085, 0.09, 0.158), (0.1, 0.102, 0.165), (0.106, 0.092, 0.152), (0.106, 0.092, 0.156), (0.106, 0.095, 0.165), (0.078, 0.082, 0.15), (0.056, 0.062, 0.085)]
-SHOULDER, UPPER, FORE = np.array([-0.112, 0.896, 0.168]), 0.292, 0.246  # his shoulders come forward a little, because he holds the wheel
+SHOULDER, UPPER, FORE = np.array([-0.071, 0.897, 0.168]), 0.292, 0.246  # his shoulders come forward a little, because he holds the wheel
 HUB, LEAN, RIM = np.array([0.45, 0.826, -0.022]), 0.445, 0.184  # the steering wheel, see src/life/sagalevers.js: RIM is RIM * SIZE there
 
 
@@ -241,16 +241,16 @@ def shirt(p):
     q = p.copy()
     q[:, 2] = np.abs(p[:, 2])
     body = tube(p, SPINE, [(a + 0.009, b + 0.006, c + 0.01) for a, b, c in TRUNK])
-    body = join(0.05, body, ball(q, (-0.014, 0.815, 0.07), (0.052, 0.05, 0.062)))  # breast
-    body = join(0.045, body, limb(q, [(-0.143, 0.945, 0.05), (-0.133, 0.914, 0.14)], [0.045, 0.053]))
+    body = join(0.05, body, ball(q, (0.017, 0.815, 0.07), (0.052, 0.05, 0.062)))  # breast
+    body = join(0.045, body, limb(q, [(-0.104, 0.946, 0.05), (-0.092, 0.915, 0.14)], [0.045, 0.053]))
     return join(0.034, body, right.sleeve(p), left.sleeve(p)) - folds(p)
 
 
 def open_at(p):
     """Below 0 where the shirt is open: around his neck, above a line from his nape to his collar bones, and below his chin."""
     x, y = p[:, 0], p[:, 1]
-    neck = np.maximum(tube(p, [(-0.156, 0.93, 0), (-0.126, 0.985, 0), (-0.082, 1.04, 0)], [(0.067, 0.066, 0.07)] * 3), 0.938 - 0.28 * (x + 0.07) - y)
-    return np.minimum(neck, np.maximum(np.maximum(np.abs(p[:, 2]) - 0.05 * smooth(0.866, 0.965, y) - 0.001, 0.87 - y), -0.12 - x))
+    neck = np.maximum(tube(p, [(-0.119, 0.93, 0), (-0.1, 0.985, 0), (-0.074, 1.04, 0)], [(0.067, 0.066, 0.07)] * 3), 0.938 - 0.28 * (x + 0.033) - y)
+    return np.minimum(neck, np.maximum(np.maximum(np.abs(p[:, 2]) - 0.05 * smooth(0.866, 0.965, y) - 0.001, 0.87 - y), -0.082 - x))
 
 
 def shirt_net():
@@ -279,7 +279,7 @@ def shirt_net():
         low, high = np.where(free, mid, low), np.where(free, high, mid)
     for t in (0.2, 0.42, 0.64, 0.84, 1):
         grid.append(ring(top, begin + (low - begin) * t))
-    grid.append(grid[-1] + np.array([-0.002, -0.008, 0]) + (np.array([-0.14, 0.95, 0]) - grid[-1]) * 0.05)
+    grid.append(grid[-1] + np.array([-0.002, -0.008, 0]) + (np.array([-0.102, 0.95, 0]) - grid[-1]) * 0.05)
     return np.array(grid)
 
 
@@ -310,7 +310,7 @@ def ringed(grid, closed=True):
 
 # ---------- the legs ----------
 
-HIP, THIGH, SHIN = np.array([0.055, 0.512, 0.086]), 0.408, 0.392
+HIP, THIGH, SHIN = np.array([0.042, 0.52, 0.086]), 0.408, 0.392
 
 
 class Leg:
@@ -359,19 +359,21 @@ def trousers(p):
 
 # ---------- the belt he wears ----------
 
-LOOP, BUCKLE, BOLT = np.array([-0.2065, 1.086, 0.199]), np.array([0.0925, 0.5335, -0.2395]), np.array([-0.0635, 0.4, 0.3105])  # see belts() in src/life/sagacabin.js and buckles() in sagaconsole.js
+LOOP, BUCKLE, BOLT = np.array([-0.203, 1.085, 0.2015]), np.array([0.0925, 0.5335, -0.2395]), np.array([-0.0635, 0.4, 0.3105])  # see belts() in src/life/sagacabin.js and buckles() in sagaconsole.js
 WAY = np.array([0.562, 0.827, 0])  # how the buckle stands
-WIDE, OVER = 0.047, 0.0028
+WIDE, OVER = 0.047, 0.0038
 
 
 def seat(p):
     """About where the seat is: the belt goes around its edge."""
-    q = np.abs(p - [0.2, 0.4, 0]) - [0.27, 0.054, 0.222]
+    q = np.abs(p - [0.155, 0.4, 0]) - [0.2, 0.034, 0.217]
     cushion = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.025
-    x, y = p[:, 0] + 0.082, p[:, 1] - 0.432
-    up, out = -0.3697 * x + 0.9291 * y, 0.9291 * x + 0.3697 * y
-    q = np.stack([np.abs(up - 0.25) - 0.265, np.abs(out + 0.01) - 0.035, np.abs(p[:, 2]) - 0.215], 1)
+    x, y = p[:, 0] + 0.0583, p[:, 1] - 0.4319  # its back leans by 15 degrees, see models/saga-seat.py
+    up, out = -0.2588 * x + 0.9659 * y, 0.9659 * x + 0.2588 * y
+    q = np.stack([np.abs(up - 0.284) - 0.248, np.abs(out + 0.0375) - 0.0425, np.abs(p[:, 2]) - 0.213], 1)
     back = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.025
+    q = np.abs(p - [-0.15, 1.066, 0]) - [0.03, 0.055, 0.1]  # its head rest
+    back = np.minimum(back, np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.034)
     # The cover at its side, see src/life/sagacovers.js: a long one, and a round one over the hinge
     q = np.abs(p - [0.14, 0.38, 0.24]) - [0.172, 0.048, 0.018]
     long = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.012
@@ -382,8 +384,9 @@ def seat(p):
 
 def sunk(p):
     """Below 0 for what one cannot see because it is deep in the seat."""
-    back = np.interp(p[:, 1], (0.45, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.93), (-0.01, -0.053, -0.072, -0.095, -0.128, -0.145, -0.176, -0.201, -0.243, -0.262))
-    return np.minimum(np.maximum(p[:, 1] - 0.437, p[:, 0] - 0.37), np.maximum(p[:, 0] - back + 0.014, np.abs(p[:, 2]) - 0.19))
+    back = np.interp(p[:, 1], (0.46, 0.5, 0.54, 0.58, 0.62, 0.66, 0.7, 0.74, 0.78, 0.82, 0.86, 0.9, 0.94, 0.97), (-0.045, -0.054, -0.052, -0.066, -0.085, -0.096, -0.119, -0.127, -0.131, -0.137, -0.148, -0.168, -0.214, -0.26))
+    cushion = np.interp(p[:, 0], (-0.02, 0.04, 0.1, 0.16, 0.22, 0.28, 0.31, 0.34, 0.37), (0.43, 0.45, 0.467, 0.483, 0.498, 0.515, 0.519, 0.516, 0.502))
+    return np.minimum(np.maximum(p[:, 1] - cushion + 0.014, p[:, 0] - 0.37), np.maximum(p[:, 0] - back + np.interp(p[:, 1], (0.555, 0.6), (0.001, 0.014)), np.abs(p[:, 2]) - 0.19))
 
 
 def body(p):
@@ -446,10 +449,10 @@ def strap(ways, first, last, many, leaf):
 
 def belt(patch):
     """From the loop at the pillar over the middle of his shoulder to the buckle, and from there over his hips to the sill."""
-    shoulder = np.array([-0.07, 0.985, 0.112])
+    shoulder = np.array([-0.04, 0.985, 0.112])
     shoulder = shoulder - (shirt(shoulder[None]) - OVER) * unit(slope(shirt, shoulder[None], 0.004))[0]
     leaf = collar_net()[2:].reshape(-1, 3)
-    chest = strap([(LOOP, shoulder, (0, 0.03, 0)), (shoulder, BUCKLE + WAY * 0.03, (0.2, 0.05, 0))], (1, 0, 0), (0.827, -0.562, 0), 27, leaf)
+    chest = strap([(LOOP, shoulder, (0, 0.03, 0)), (shoulder, BUCKLE + WAY * 0.03, (0.2, 0.05, 0))], (0.498, 0, 0.867), (0.827, -0.562, 0), 27, leaf)  # the loop turns to where he pulls: WORN in src/life/sagacabin.js
     lap = strap([(BUCKLE + WAY * 0.03, BOLT, (0.14, 0.2, 0))], (0.827, -0.562, 0), (1, 0, 0), 20, leaf)
     for grid, look, laid in (chest, lap):
         many, tri, p, n = len(grid), np.array(ringed(grid, False)), grid.reshape(-1, 3), look.reshape(-1, 3)
@@ -518,7 +521,7 @@ def collar_net():
     """It stands up around his neck, is folded over and lies on the shirt, with two points in front."""
     edge = shirt_net()[-2]
     edge = np.concatenate([edge[1:], edge[:0]])  # from beside the opening in front around his neck to its other side
-    axis, foot = unit(np.array([0.48, 0.877, 0])), np.array([-0.142, 0.955, 0])
+    axis, foot = unit(np.array([0.34, 0.94, 0])), np.array([-0.105, 0.955, 0])
     out = edge - foot
     out = unit(out - (out @ axis)[:, None] * axis)
     front = smooth(0.25, 0.95, out[:, 0] * axis[1] - out[:, 1] * axis[0])[:, None]

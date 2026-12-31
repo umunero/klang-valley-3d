@@ -76,12 +76,13 @@ vec3 wool(vec2 p, bool plain) {
   float col = p.x / CHECK.x, way = plain || abs(fract(col + 0.5) - 0.5) > 0.25 ? 1.0 : -1.0;
   // Clumps of wool, drawn out along the rows. With its own steps: where the side changes the picture of noise must not become blurred
   vec4 n = textureGrad(uNoise, vec2(p.x - p.y * way, p.x * way + p.y) * 2.8, vec2(px.x - px.y * way, px.x * way + px.y) * 2.8, vec2(py.x - py.y * way, py.x * way + py.y) * 2.8) - 0.5;
-  float near = 1.0 - smoothstep(0.4, 1.1, max(length(tx), length(ty))), rows = 1.0 - smoothstep(0.3, 0.54, 0.25 * length(vec2(tx.x * way + tx.y, ty.x * way + ty.y)));
+  float near = 1.0 - smoothstep(0.4, 1.1, max(length(tx), length(ty))), rows = 1.0 - smoothstep(0.34, 0.54, 0.25 * length(vec2(tx.x * way + tx.y, ty.x * way + ty.y)));
+  float grain = (textureGrad(uNoise, p.yx * 5.9 + 0.31, px.yx * 2.9, py.yx * 2.9).r - 0.5) * (1.0 - near); // from further away single stitches are smaller than a dot of the picture, and one sees them as a fine grain, as on every photo
   vec2 q = p / THREAD + n.gb * 1.5, cell = floor(q), f = q - cell - 0.5; // no thread is quite straight
   float s = mod(cell.x * way + cell.y, 4.0), tone = hash(vec3(cell.x, floor((cell.x * way + cell.y) * 0.25), 3.0)) - 0.5; // 0 and 1: the pale thread is above. Each stitch has a tone of its own
   bool above = s < 1.5;
   float u = above ? s + f.y - 0.5 : (way > 0.0 ? s - 2.0 : 3.0 - s) + f.x - 0.5, v = 2.0 * (above ? f.x + way * u * 0.3 : f.y), high = max(1.0 - v * v, 0.0) * (1.0 - u * u * u * u); // where on the stitch, -1 to 1
-  float pale = mix(0.37 + 0.35 * sin(1.5708 * (q.x * way + q.y)) * rows, above ? smoothstep(0.0, 0.8, high) * (1.0 + 1.1 * tone) : 0.12 * high, near) * max(0.0, 1.0 + mix(1.0, 3.0, near) * n.r + mix(0.4, 1.2, near) * n.g);
+  float pale = mix(0.37 + 0.35 * sin(1.5708 * (q.x * way + q.y)) * rows, above ? smoothstep(0.0, 0.8, high) * (1.0 + 1.1 * tone) : 0.12 * high, near) * clamp(1.0 + mix(0.6, 3.0, near) * n.r + mix(0.12, 1.2, near) * n.g + (plain ? 6.0 : 4.6) * grain, 0.0, 2.6);
   float light = mix(1.0, 0.7 + 0.45 * high, near) * (1.0 - 0.07 * cos(872.7 * p.y) * (1.0 - smoothstep(0.002, 0.0045, w.y)));
   if (plain) {
     // Some of its wool is like sand, some cooler. Every 130 mm there is a pair of paler threads
@@ -89,7 +90,7 @@ vec3 wool(vec2 p, bool plain) {
     return mix(vec3(0.71, 0.675, 0.64), yarn, pale) * light * (1.0 + 0.1 * lines(abs(fract((p.x - 0.0065) / 0.1305) - 0.5) * 0.1305 - 0.0026, 1.0, 0.0024, w.x));
   }
   q *= THREAD;
-  float cream = lines(q.x, CHECK.x, 0.0013, w.x) * mix(0.5, 0.7, near), blue = lines(q.x - CHECK.x * 0.5, CHECK.x, 0.001, w.x) * mix(0.4, step(0.05, tone), near), rust = lines(q.y, CHECK.y, 0.0012, w.y), navy = lines(q.y - CHECK.y * 0.5, CHECK.y, 0.0012, w.y);
+  float cream = lines(q.x, CHECK.x, 0.0013, w.x) * mix(0.75 + 2.0 * grain, 0.7, near), blue = lines(q.x - CHECK.x * 0.5, CHECK.x, 0.001, w.x) * mix(0.22, step(0.05, tone), near), rust = lines(q.y, CHECK.y, 0.0012, w.y), navy = lines(q.y - CHECK.y * 0.5, CHECK.y, 0.0012, w.y);
   vec3 yarn = vec3(2.48, 2.43, 2.38) * mix(vec3(1.03, 1.0, 0.93), vec3(1.03, 1.08, 1.14), mix(1.0 - smoothstep(0.002, 0.0065, abs(fract(col) - 0.5) * CHECK.x), 0.3, smoothstep(0.006, 0.014, w.x)));
   yarn = mix(mix(yarn, vec3(3.2, 2.75, 2.35) * (1.0 + 0.5 * tone * near), cream), vec3(0.6, 1.3, 2.6), blue * 0.8);
   return mix(mix(mix(vec3(0.372, 0.345, 0.332), vec3(0.66, 0.27, 0.19), rust), vec3(0.17, 0.23, 0.32), navy), yarn, mix(pale, max(pale, 0.7), cream * 0.85) * (1.0 - mix(0.95, 0.65, near) * max(rust, navy * 0.8))) * light;
@@ -284,20 +285,24 @@ float opened(float x, float hand) {
   return x > -0.17 ? two.x : two.y;
 }
 // How much of the windows a surface mirrors that is not polished. Where a door is open there is light down to the sill. It does not look along one line but into a wide cone around it. For each window that is measured at the place which is nearest to the line, so nothing has a border. sharp: how narrow the cone is.
-float windows(vec3 p, vec3 d, float sharp) {
-  // How far away the glass is along the line: beside, behind and ahead
-  float hand = d.z < 0.0 ? -1.0 : 1.0;
-  vec3 t = clamp(vec3((1.0236 - 0.438 * p.y - 0.899 * p.z * hand) / max(0.438 * d.y + 0.899 * abs(d.z), 0.05), (1.6523 + 0.5737 * p.x - 0.8193 * p.y) / max(0.8193 * d.y - 0.5737 * d.x, 0.05), (1.2018 - 0.618 * p.x - 0.786 * p.y) / max(0.618 * d.x + 0.786 * d.y, 0.05)), 0.0, 2.2);
-  vec3 a = p + d * t.x, b = p + d * t.y, c = p + d * t.z;
+// How near the line comes to the windows on one side
+float beside(vec3 p, vec3 d, float hand) {
+  vec3 a = p + d * clamp((1.0236 - 0.438 * p.y - 0.899 * p.z * hand) / max(0.438 * d.y + 0.899 * d.z * hand, 0.05), 0.0, 2.2);
   a.x = clamp(a.x, -0.98, 0.42);
   a.y = clamp(a.y, mix(0.91, 0.38, opened(a.x, hand)), 1.28);
   a.z = hand * min((1.0236 - 0.438 * a.y) / 0.899, 0.695);
+  return max(dot(d, normalize(a - p + d * 0.02)), 0.0);
+}
+float windows(vec3 p, vec3 d, float sharp) {
+  // How far away the glass is along the line, behind and ahead
+  vec2 t = clamp(vec2((1.6523 + 0.5737 * p.x - 0.8193 * p.y) / max(0.8193 * d.y - 0.5737 * d.x, 0.05), (1.2018 - 0.618 * p.x - 0.786 * p.y) / max(0.618 * d.x + 0.786 * d.y, 0.05)), 0.0, 2.2);
+  vec3 b = p + d * t.x, c = p + d * t.y;
   b.yz = vec2(clamp(b.y, 0.99, 1.28), clamp(b.z, -0.5, 0.5));
   b.x = (0.8193 * b.y - 1.6523) / 0.5737;
   c.yz = vec2(clamp(c.y, 0.915, 1.28), clamp(c.z, -0.55, 0.55));
   c.x = (1.2018 - 0.786 * c.y) / 0.618;
-  vec3 near = max(vec3(dot(d, normalize(a - p + d * 0.02)), dot(d, normalize(b - p + d * 0.02)), dot(d, normalize(c - p + d * 0.02))), 0.0);
-  return min(1.0, dot(pow(near, vec3(sharp)), vec3(1.0, 0.7, 0.8)));
+  vec4 near = vec4(beside(p, d, 1.0), beside(p, d, -1.0), max(vec2(dot(d, normalize(b - p + d * 0.02)), dot(d, normalize(c - p + d * 0.02))), 0.0));
+  return min(1.0, dot(pow(near, vec4(sharp)), vec4(1.0, 1.0, 0.7, 0.8)));
 }
 vec4 cabinSeen(vec3 p, vec3 d, float blur) {
   float behind = dot(vec2(-0.5737, 0.8193), d.xy), beside = 0.438 * d.y + 0.899 * abs(d.z), ahead = dot(vec2(0.618, 0.786), d.xy);
@@ -413,6 +418,10 @@ if (cabin) {
     // The sky is brightest around the sun, and what the sun shines on in the cabin lights what is near it: on the photos the shade is soft, and what looks to that side is hardly darker in it
     facing *= facing;
     glow += diffuseColor.rgb * dot(uSunPower, vec3(0.2126, 0.7152, 0.0722)) * (0.06 + 0.14 * facing * facing) * sqrt(room);
+    // The ground outside lies in the sun. Through an open door it lights all that stands upright and looks that way, less the further away the door is
+    vec3 there = ${skin};
+    float out_ = wn.z * way2.x - wn.x * way2.y, hand = out_ < 0.0 ? -1.0 : 1.0, away = max(0.7 - there.z * hand, 0.0);
+    glow += diffuseColor.rgb * uSunPower * vec3(1.0, 0.98, 0.95) * max(uSun.y, 0.0) * (int(vInfo.x + 0.5) == ${C.cloth} || int(vInfo.x + 0.5) == ${C.tweed} ? 0.62 : int(vInfo.x + 0.5) == ${C.strap} ? 0.06 : 0.16) * opened(there.x, hand) * abs(out_) * (1.0 - 0.35 * wn.y) / (1.0 + 2.2 * away * away) * room;
     // Tinted glass takes a part of the sun away, and at the edge of a window it fades
     sunLeft *= mix(0.55, 0.31 * smoothstep(0.42, 1.0, cabinSeen(${skin}, sunny, 0.3).a), shut);
   }

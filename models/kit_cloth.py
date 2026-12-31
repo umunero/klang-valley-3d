@@ -49,7 +49,7 @@ class Pad:
     start: where it ends there, open, because something hides it. Without it the outline goes on to the middle of the near end.
     high, foot, roll: how high it is at a place, how high its edge is, and how round it goes down to that, as functions of (along, across).
     seams: where it is sewn along its length, as functions of along, the nearest to the middle first.
-    rows: where it is sewn across, [(along, seam, seam), ...]: from which seam to which one, None is the middle."""
+    rows: where it is sewn across, [(along, seam, seam), ...]: from which seam to which one, None is the middle or the edge. With a fourth number, below 1, it is only a crease, so much of one."""
 
     def __init__(self, outline, high, foot, roll, seams=(), rows=(), start=None, cell=0.0075, valley=0.006, width=0.009, dent=0.0045):
         self.high, self.seams, self.rows, self.valley, self.width, self.dent, self.open = high, seams, rows, valley, width, dent, start is not None
@@ -130,9 +130,9 @@ class Pad:
         top, s = self.high(p[:, 0], p[:, 1]), np.abs(p[:, 1])
         for seam in self.seams:
             top = top - self.valley * np.exp(-(np.abs(s - seam(p[:, 0])) / self.width) ** 1.4)
-        for a, lo, hi in self.rows:
-            wide = (soft(0, 0.014, s - self.seams[lo](a)) if lo is not None else 1) * (1 - soft(-0.014, 0, s - self.seams[hi](a)))
-            top = top - self.dent * wide * np.exp(-(np.abs(p[:, 0] - a) / self.width) ** 1.3)
+        for a, lo, hi, *much in self.rows:
+            wide = (soft(0, 0.014, s - self.seams[lo](a)) if lo is not None else 1) * (1 - soft(-0.014, 0, s - self.seams[hi](a)) if hi is not None else 1)
+            top = top - self.dent * (much[0] if much else 1) * wide * np.exp(-(np.abs(p[:, 0] - a) / self.width) ** 1.3)
         return np.concatenate([p, (self.f[k] + (top - self.f[k]) * np.sin(t))[:, None]], 1).reshape(*flat.shape[:2], 3)
 
     def sewn(self):
@@ -141,7 +141,9 @@ class Pad:
         pin[[0, -1]] = pin[:, [0, -1]] = True
         for c in self.seam_at:
             pin[:, [self.middle - c, self.middle + c]] = True
-        for r, (_, lo, hi) in zip(self.row_at, self.rows):
+        for r, (_, lo, hi, *much) in zip(self.row_at, self.rows):
+            if much:
+                continue
             a, b = 0 if lo is None else self.seam_at[lo], self.seam_at[hi]
             pin[r, self.middle + a:self.middle + b + 1] = pin[r, self.middle - b:self.middle - a + 1] = True
         return pin
@@ -237,6 +239,14 @@ def cut(name, cloth, n, where, lift, u, v, paint, flip=False):
     p, look = at(u, v), unit(-way if flip else way)
     sheet(name, p, look, paint, flip)
     return p, look
+
+
+def lengths(pad, p):
+    """Where each place of a filled pad lies on its cloth when that is measured along the cloth itself: for a pad that is far from flat. Otherwise its weave would be drawn out on what is steep."""
+    m, flat = pad.middle, pad.flat
+    along, across = (np.concatenate([np.zeros_like(d[:1]), np.cumsum(d, 0)]) for d in (np.linalg.norm(np.diff(p, axis=0), axis=2), np.linalg.norm(np.diff(p, axis=1), axis=2).T))
+    across = across.T
+    return np.stack([flat[:1, :, 0] + along * np.sign(flat[-1, m, 0] - flat[0, m, 0]), (across - across[:, m:m + 1]) * np.sign(flat[0, -1, 1] - flat[0, 0, 1])], 2)
 
 
 def panels(name, pad, p, rows, cols, list_, flip=False):

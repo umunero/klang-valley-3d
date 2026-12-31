@@ -50,7 +50,7 @@ const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const AJAR = `(boneOf() >= ${BONE.door} && boneOf() <= ${BONE.door + 3} ? clamp((1.0 - uBones[boneOf()][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
 const OPEN = `max(uBare, clamp((4.0 - uBones[${BONE.door}][0].x - uBones[${BONE.door + 1}][0].x - uBones[${BONE.door + 2}][0].x - uBones[${BONE.door + 3}][0].x) * 1.8, 0.0, 1.0))`; // 1 when a door stands open: then the sun comes in there too
-const BESIDE = `(clamp((1.0 - uBones[${BONE.door} + (position.z > 0.0 ? 0 : 1) + (position.x > -0.17 ? 0 : 2)][0].x) * 1.8, 0.0, 1.0) * smoothstep(0.2, 0.62, abs(position.z)))`; // the light that comes in where the next door is open
+const BESIDE = `(clamp((1.0 - uBones[${BONE.door} + (position.z > 0.0 ? 0 : 1) + (position.x > -0.17 ? 0 : 2)][0].x) * 1.8, 0.0, 1.0) * smoothstep(0.2, 0.62, abs(position.z)) * mix(0.2, 1.0, smoothstep(0.38, 0.78, position.y + 0.25 * max(normal.y, 0.0))))`; // the light that comes in where the next door is open: less down at the sill, unless a place looks up
 const LEAF = `(boneOf() >= ${BONE.door} && boneOf() <= ${BONE.door + 3})`;
 const NEXT = `(transformed.x < 0.0 && transformed.x > -0.3 ? clamp((1.0 - uBones[boneOf() < ${BONE.door + 2} ? boneOf() + 2 : boneOf() - 2][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // the same for the other door on that side, which uncovers the edge that both share
 const TANK = `max(uBare, clamp((1.0 - uBones[${BONE.flap}][0].x) * 1.8, 0.0, 1.0))`; // and for the flap of the petrol: it, and the bowl behind it

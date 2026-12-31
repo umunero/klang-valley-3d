@@ -6,7 +6,7 @@
 import bpy
 import numpy as np
 from kit import details, paint
-from kit_cloth import Pad, every, fill, looks, panels, piping, rim, sheet, simple, soft, table, unit
+from kit_cloth import Pad, every, fill, lengths, looks, panels, piping, rim, sheet, simple, soft, table, unit
 
 # Surfaces of src/life/cabinpaint.js
 WEAVE, TWEED, VINYL, CORD, BOARD = (paint(k, c, n) for k, c, n in (("46", 0x7D7E7E, "weave"), ("52", 0x5F5F5E, "tweed"), ("53", 0x333436, "vinyl"), ("45", 0x1F1D1C, "cord"), ("47", 0x292725, "board")))
@@ -66,6 +66,7 @@ upright = Pad(
     seams=[table((-0.08, 0.146), (0, 0.148), (0.15, 0.16), (0.35, 0.172), (0.5, 0.176), (0.64, 0.172)), table((-0.08, 0.488), (0, 0.49), (0.35, 0.49), (0.5, 0.494), (0.64, 0.5))],
     rows=[(0.14, 0, 1), (0.254, 0, 1), (0.355, 0, 1), (0.5, 0, 1)], start=-0.06)
 cloth = fill(upright, leaning, flip=True)
+upright.flat = lengths(upright, cloth)  # beside the doors it comes forward so far that the weave has to follow it
 rows, cols = upright.keep(2.8, 4.6)
 n = bench(upright, cloth, [WEAVE] * 3 + [TWEED] * 2, True, rows, cols)
 line, out = rim(cloth, n, rows, cols)
