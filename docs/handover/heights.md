@@ -31,7 +31,7 @@ A height without a page does not belong there. If the map draws the tower and it
 
 ## Where the ground is wrong
 
-The ground is a grid with one height every 62.5 m, also seen by satellites. Where houses stand wall to wall they saw the roofs instead. Such points are put right in `KNOWN` in `shared/terrain.js`: `[x, z, metres above the sea]`, each one a point of the grid. The map files stay as they are, and the city, the
+The ground is a grid with one height every 62.5 m, also seen by satellites. Where houses stand wall to wall they probably saw the roofs instead. Such points are put right in `KNOWN` in `shared/terrain.js`: `[x, z, metres above the sea]`, each one a point of the grid. The map files stay as they are, and the city, the
 map and the ways of the guide all read the new height. The first eleven points are those around [Jalan Hang Lekir](../places/jalanhanglekir.md#the-ground), which is flat in photos and rose by 3.9 m here (31 December 2026).
 
 There has to be a reason that one can see, such as a street that is flat in photos. Then let all tests run with the new ground alone, and look at everything that stands on it.

@@ -15,7 +15,7 @@ goes into a folder, or into the two lists of helpers: `vite.config.js` and both 
 
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
 and steps to leave out, bridges the map lacks, paved ground (`paved`, or `brick` for red brick, `stones` for a crossing of small stones), a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), stripes only between the kerbs (`stripes`), how wide a road is (`broad`), the real height of buildings (`tall`), corners of houses that are wrong (`corners`), ground that the file lays itself (`floors`), street lamps of the city that go (`unlit`) and lamps of the file that light the ground at night (`lit`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`), footbridges and walks of the map that have a roof (`covered`). The comment at the top
-explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here. Where the ground itself is wrong, because satellites saw roofs, its points are put right in
+explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here. Where the ground itself is wrong, probably because satellites saw roofs, its points are put right in
 `KNOWN` of `shared/terrain.js`, see [docs/handover/heights.md](../../docs/handover/heights.md#where-the-ground-is-wrong).
 
 **2. The file** exports all of this; leave out what the station does not need:
