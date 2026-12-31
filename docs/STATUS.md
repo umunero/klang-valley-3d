@@ -132,7 +132,8 @@ track, and near Putrajaya Sentral the KLIA Transit comes down evenly below two b
 front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. In `main` and online since 28 December 2026, 23:19 ([120](https://github.com/umunero/klang-valley-3d/pull/120)). See
 [places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real). **The second street is built, too** (in `main` and online since 31 December 2026, 0:28, [162](https://github.com/umunero/klang-valley-3d/pull/162)): Jalan Sultan, across from
 the same entrance, up to the gate of Petaling Street, after a drawing that the owner said yes to ("Build plan 1", 30 December 2026). Eight houses, a food front, the gate with golden tiles and its curved roof, crossings of small stones, lamps, lights, and the covered walkway at Entrance A. Looked at by day and by night, on the
-levels "medium" and "lowest", beside the photos. Not checked: a real phone, and how smoothly it runs. See [places/jalansultan.md](places/jalansultan.md).
+levels "medium" and "lowest", beside the photos. Not checked: a real phone, and how smoothly it runs. See [places/jalansultan.md](places/jalansultan.md). **The third street is drawn, not built** (31 December 2026): Jalan Hang Lekir, the way from the LRT station Pasar Seni to Petaling Street, seven houses. The owner looks at the drawing first. See
+[places/jalanhanglekir.md](places/jalanhanglekir.md).
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the

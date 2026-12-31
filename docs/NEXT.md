@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 10:36.
+Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 11:40.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -112,7 +112,7 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [a picture that no longer stands still at a new place](devices.md#at-a-new-place) (161, with 164),
 and [stairs and footpaths that end at the edge of a raised road](handover/stairs-at-roads.md), with walls below them and paths around them (163, with 166).
 
-**Finished, and waiting for the owner:** nothing of the leader. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** [the drawing of Jalan Hang Lekir](places/jalanhanglekir.md), the third street. Nothing in 3D before their yes. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -803,7 +803,9 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 5. **After their yes to the street:** the streets at the other stations, then all buildings. The avatar gets folds, hands and hair in the same way.
    **The second street:** [Jalan Sultan](places/jalansultan.md), the row across from Entrance A of the MRT station Pasar Seni, up to the gate of Petaling Street ("Build next street", 30 December 2026). Measured from photos and the map, and drawn.
    The owner looked at [the drawing](pictures/jalan-sultan-plan-1.jpg) and said "Build plan 1". **Built on 30 December 2026:** eight houses, the food front between them, the gate with golden tiles and its curved roof, the pavements with crossings of small stones, lamps and lights,
-   and the covered walkway at Entrance A. It is in `main` and online since 31 December 2026, 0:28 ([162](https://github.com/umunero/klang-valley-3d/pull/162)). What is a guess stands in [its notes](places/jalansultan.md#not-known-so-it-is-a-guess-or-left-empty). For the street after it the owner has named none.
+   and the covered walkway at Entrance A. It is in `main` and online since 31 December 2026, 0:28 ([162](https://github.com/umunero/klang-valley-3d/pull/162)). What is a guess stands in [its notes](places/jalansultan.md#not-known-so-it-is-a-guess-or-left-empty).
+   **The third street is drawn, not built:** [Jalan Hang Lekir](places/jalanhanglekir.md), the way from the LRT station Pasar Seni to Petaling Street, its north side between Jalan Hang Kasturi and Jalan Tun H.S. Lee ("Build next street", 31 December 2026; the owner named no street). Seven houses, measured from
+   six photos and the map. The owner looks at [the drawing](pictures/jalan-hang-lekir-plan-1.jpg) first. **Before it is built the ground there has to be settled:** in reality the street is flat, in our city it rises by 3.9 m.
 
 **What stays as it is**
 
