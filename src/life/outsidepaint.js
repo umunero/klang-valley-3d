@@ -1,9 +1,11 @@
-// What the Proton Saga of 1990 has outside besides paint, chrome and glass: the rubber of its tyres and strips, and the silver of its wheel covers. Only the page that shows one car loads this. Its light: carLight() in carshine.js.
+// What the Proton Saga of 1990 has outside besides paint, chrome and glass: the rubber of its tyres and strips, the silver of its wheel covers, and the yellow zinc of the hooks for its doors. Only the page that shows one car loads this. Its light: carLight() in carshine.js.
 // All was compared with photos of one restored car, see docs/handover/saga.md.
 
 export const OUTSIDE = 60; // from here on a kind of surface is painted here, those below it in cabinpaint.js and carshapes.js
 // A place on a tyre carries how far across it lies: -1 at the wall inside, 1 at the one outside
 export const TYRE = { hex: 0x1b1b1c, kind: OUTSIDE, shady: true }, SILVER = { hex: 0x9aa2b2, kind: OUTSIDE + 1 }, STRIP = { hex: 0x151618, kind: OUTSIDE + 2 };
+// Yellow zinc, of the hooks that hold the doors. A place on it carries how golden it is, 0 to 1: pale where it is flat, golden at the rim and where it is bent
+export const ZINC = { hex: 0xd6d2bc, kind: OUTSIDE + 3, shady: true };
 
 // Above the main part of the shader. q: the place on the wheel, its radius is 1. a: how far across the tyre, see above.
 export const OUTSIDE_TOP = /* glsl */ `
@@ -36,5 +38,11 @@ if (k == ${TYRE.kind}) {
   // The strips along the car: rubber that somebody has cared for
   diffuseColor.rgb = lin(vPaint.rgb);
   satin = 1.0;
+} else if (k == ${ZINC.kind}) {
+  // Steel with a skin of yellow zinc: pale with a little green, golden at the rim, and lighter and darker in broad soft bands, as a pressed plate mirrors its surroundings
+  vec3 q = ${skin};
+  float cloud = 0.5 * sin(dot(q, vec3(70.0, 150.0, 90.0)) + 1.6 * sin(dot(q, vec3(120.0, -80.0, 160.0))));
+  diffuseColor.rgb = lin(vPaint.rgb) * (1.0 - clamp(vM.x, 0.0, 1.0)) * mix(vec3(0.93, 1.02, 0.78), vec3(1.22, 0.92, 0.36), clamp(vM.y + cloud * 0.35, 0.0, 1.0)) * mix(0.55, 1.2, smoothstep(-0.42, 0.3, cloud));
+  mirror = 0.74;
 }
 `;

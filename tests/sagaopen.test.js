@@ -111,3 +111,22 @@ test('the end of an open door is a pressed sheet with bends, no flat wall', () =
     }
   }
 });
+
+test('the sheet that is folded in at the edge of a door meets its paint', () => {
+  const key = (p) => Array.from(p, (v) => Math.round(v * 1e5)).join(), less = (a, b) => a.map((v, k) => v - b[k]);
+  const far = (p, [a, b]) => { const way = less(b, a), t = Math.max(0, Math.min(1, dot(less(p, a), way) / dot(way, way))); return lengthOf(less(p, a.map((v, k) => v + way[k] * t))); };
+  for (const part of [BONE.door, BONE.door + 2]) {
+    // The free edges of a layer: those sides that only one of its triangles has
+    const edges = (wanted) => {
+      const sides = new Map();
+      for (const t of triangles) if (t.part === part && wanted(t)) t.corners.forEach(({ at }, k) => { const [a, b] = [at, t.corners[(k + 1) % 3].at].map((p) => Array.from(p)), name = [key(a), key(b)].sort().join('|'); if (key(a) !== key(b)) sides.set(name, sides.has(name) ? null : [a, b]); });
+      return [...sides.values()].filter(Boolean);
+    };
+    const paint = edges((t) => t.what === 'body'), sheet = edges((t) => t.corners[0].kind === LACQUER);
+    // Beside the windows the frame covers the edge of the paint, and somewhere else than at the end of the door there is nothing folded in
+    const gaps = paint.flat().filter((p) => p[1] < 0.88).map((p) => [Math.min(...sheet.map((side) => far(p, side))), p]).filter(([d]) => d < 0.004);
+    assert.ok(gaps.length > 60, `${gaps.length} places`);
+    const [most, at] = gaps.reduce((a, b) => (b[0] > a[0] ? b : a));
+    assert.ok(most < 0.0005, `part ${part}: ${(most * 1000).toFixed(2)} mm at ${at.map((v) => v.toFixed(3))}`);
+  }
+});

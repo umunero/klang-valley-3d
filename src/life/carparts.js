@@ -14,6 +14,7 @@ import { ears } from './shaping.js';
 
 const OWN = { saga: SAGA_PARTS }; // cars that have a cabin, an engine and a boot of their own. All others share the simple ones below
 
+export const WIDE = [1.13, 1.2]; // how far the front and the rear doors open
 // The parts by their numbers. Doors and windows: front right, front left, rear right, rear left. Wheels in the same order.
 export const BONE = { body: 0, wheel: 1, steering: 5, driver: 6, door: 7, glass: 11, bonnet: 15, lid: 16, wiper: 17, flap: 19, prop: 20, mirror: 21, blade: 23 }; // blade: those of the wipers, only where they turn on their arms
 export const BONES = 25;
@@ -320,6 +321,8 @@ export function movingShape({ id, dressed = true }) {
     return door < 0 ? BONE.body : BONE.door + door * 2 + (m[2] < 0 ? 1 : 0);
   };
   const base = notes.list.filter((f) => f.what === 'body' || f.mat === GLASS), homes = base.map(whose);
+  // Where the paint was cut along the edge of a door it has corners of its own, between those of that edge. What is folded in there takes them over, or a crack stays open: see placesOf in sagaedge.js
+  if (own) ways.rings.forEach((ring, i) => { ring.corners = base.flatMap((f, k) => (homes[k] === BONE.door + i * 2 && f.mat === PAINT ? f.pts : [])); });
   const bent = dressed && own?.bonnet?.({ clip, base: skinOf(base.filter((f, i) => homes[i] === BONE.bonnet && f.mat === PAINT), 1) });
   if (bent) { out.bends = bent.pieces; bonnet.high = bent.high; }
   const pieces = base.flatMap(({ pts }, i) => pts.slice(2).map((p, k) => [homes[i], [pts[0], pts[k + 1], p]]));
@@ -546,7 +549,7 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
     }
     // They turn a little inside the narrowest place of the front edge, but not so far inside that the widest one would walk away.
     const across = line.filter((p) => p[1] > 0.32).map((p) => p[2]), turns = { x: Math.max(...line.map((p) => p[0])), z: Math.max(Math.min(...across) - 0.012, Math.max(...across) - 0.108) };
-    if (own) { own.card({ out, bone, i, ring, belt, wall, x0, tip }); return turns; }
+    if (own) { own.card({ out, bone, i, ring, belt, wall, x0, tip }); return own.axes?.[i] ?? turns; }
     // An arm rest with a grip, the handle, the crank for the window, and a loudspeaker or a pocket below
     const z = wall((x0 + x1) / 2) - 0.004, length = x1 - x0, rest = [x0 + length * 0.2, x0 + length * 0.68];
     block(bone, SEAT, rest[0], rest[1], y - 0.21, y - 0.165, z - 0.05, z, 1, 'xXyYz');
@@ -585,7 +588,7 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
       if (!own) both(BONE.body, INSIDE, pts, [0, -0.3, -1]);
     }
   });
-  own?.frames({ out, BONE, rings, belt, wall });
+  own?.frames({ out, BONE, WIDE, rings, belt, wall });
   own?.tube({ out, inner, lower: around.map(low), BONE });
   // The pillar between the doors, from the roof down to the sill
   const post = spec.coupe ? [] : [ways.top[1][0], ...backwards(ways.post), ...centre], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));

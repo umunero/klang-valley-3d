@@ -1,4 +1,4 @@
-# The first Proton Saga: notes, 27 to 30 December 2026
+# The first Proton Saga: notes, 27 to 31 December 2026
 
 The second real car in the game, after the [Kancil](kancil.md): the Proton Saga, the saloon with four doors. It is made in code, only its seats and its driver come from Blender. No model and no picture of
 others is in it.
@@ -80,7 +80,7 @@ These are the places of the car in the city. The car of 1990 begins with the sam
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 385,430 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 399,782 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
@@ -181,6 +181,24 @@ Beside the wheel the instruments are 7 to 12 % wider here than on the photos, an
 `tests/sagaopen.test.js` looks at the open doors, the petrol filler and the line behind the rear window, and from the seats for daylight, `tests/carhands.test.js` tries gears, needles, counters and levers, `tests/sagacolumn.test.js` that the wheel turns freely and both levers stay in their slots, `tests/sagaparts.test.js` where the numbers of the dials stand,
 `tests/shaping.test.js` that no piece of a letter turns its back and that moulded pieces look the right way.
 
+### The hooks that hold the doors
+
+31 December 2026. The owner wrote only "the door hook?". That was taken for the loop on the pillar that holds a shut door, and the lock in the door into which it goes. Both were there, but too plain and in the wrong place.
+
+| What was wrong | What it is now |
+| --- | --- |
+| **The hook** hung a little in the air and looked to the side. The one behind the rear door leaned the wrong way and looked out of the car | It sits flat on the sheet and looks ahead, the rear one ahead and up. An oval plate of yellow zinc, pale in the middle and golden at the rim, two dark screws with a cross, a black loop with golden collars at its feet |
+| **The lock** in the edge of the door was a dark slot | A slot with rolled edges and its screws, behind it a block of cream and amber plastic, two black jaws and a brown plate. The groove between them is worked out from the place of the loop, so one always fits the other |
+| **The open rear door** stood about 7 cm too far forward and hid the hook | It turns around the pins of its hinges, and the hook is free |
+| **The hinges** were small boxes | On the pillar a plate with two bolts, a rib and two arms, on the door a box with its bolt, the pin between them. Those of the front door are not seen on any photo, they are like the rear ones |
+| **The strap** that stops an open door ended in the air | A bracket with an upright pin holds it, and it goes through a slit into the wall of the door |
+| **The pillar** was almost flat | Its pressed shape: a ridge, a hollow beside it, the bend over the wheel, and at its foot a raised box with a black rubber stop |
+| **At the edge of the doors** a crack of up to 1.4 mm was open between the paint and the sheet that is folded in, as a row of light dots | The sheet takes over the corners of the paint: `ring.corners` in `carparts.js` |
+
+**How it was measured.** Two photos show the pillar between the doors from two sides. So a place that one sees on both has a depth, and hook, hinges, cable and the lines of the sheet could be measured in all three directions. The hook behind the rear door is on one photo only, there its distance follows from the sheet.
+
+`tests/sagahinges.test.js` looks whether both hooks sit on the sheet, whether each loop goes into its lock without touching anything on the way, whether something of the hinges or from inside a door comes out through the paint, and whether one sees the rear hook when the door is open.
+
 ### Taken apart
 
 The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" for this one, in 25 parts. A slider says how far, a tap on a part or its number names it and paints it yellow. Which parts there are stands in `LOOSE` in `src/life/carparts.js`, where each one goes in `src/life/apart.js`.
@@ -229,6 +247,7 @@ All in `src/life/`. Nothing else than `carparts.js` loads `sagaparts.js`, a test
 | `sagaengine.js` | the engine. It loads `sagabay.js` (the room around it), `sagatanks.js` (radiator, battery, bottles, brake), `sagaleads.js` (hoses, leads, pipes) and `sagametal.js` (what all this is made of, screws and clamps) |
 | `sagaboot.js` | the boot and its lid from the inside |
 | `sagaedge.js`, `sagaframe.js` | the ends of the open doors with the tables of their lines, and the body around them |
+| `sagahinges.js` | what holds the doors and what they shut into: the hooks, the locks, the hinges, the straps, the cables |
 | `sagaflap.js` | the petrol flap and what is behind it |
 | `sagalevers.js`, `carhands.js` | what turns inside and around what; and when: gears, pedals, needles, counters. `carhands.js` runs for all 15 cars, but only this one has the levers |
 | `sagacabin.js` | floor, pillars, belts, pedals. It loads `sagaroof.js` (the inner roof), `sagamirrors.js`, `sagawipers.js`, `sagadash.js` (with `sagadials.js`, the instruments, and `sagacolumn.js`, the cover behind the wheel with the lock and both levers), `sagaconsole.js`, `sagadoors.js`, `sagacranks.js`, `sagabelts.js` (those of the rear bench), `sagaseats.js` and `sagadriver.js` |
@@ -274,6 +293,8 @@ What helped most after that:
 - **Light that is worked out for a box** goes wrong where a thin sheet stands before it. Ask first which places can be seen at all: painted metal behind the new carpet came through beside the brake pedal.
 - **A long straight edge on a bent side** is cut away: the program that cuts the side into triangles leaves out places that lie on one line, and the paint takes the short way, up to 1 cm below its own edge. `bowed` in `sagasides.js` tells it that they do not lie on one line, as for the post between the doors.
 - **Send rays from the seats in all directions.** Not one may leave the car, or meet the paint from behind. This found in seconds what pictures had not shown.
+- **Look at the whole car again, with its doors shut,** after work on a small thing inside. Hinges and rubber looked right from near, and their corners came out through the paint of the rear door.
+- **What has to fit should be worked out from the other piece,** not measured twice: the groove of the lock from the loop, the end of the strap from the slit in the door.
 - **What lies close behind the paint and is seen exactly from its edge** comes through as a row of dark dots. So the inner sheet of a bonnet, a lid, a flap or a door that is shut is not drawn, see `HIDDEN` in `movingcar.js`.
 - A light lining shows what a dark one hides: around the open doors its rim lay on the same line as the paint or came 0.7 mm through it, as a row of light dots. It ends 2 mm earlier now, and the seal covers
   the panel above the windows by 3 mm. A test looks along these edges.
@@ -292,7 +313,7 @@ What helped most after that:
 - **Lamps:** the dark cap in the front lamp has a clearer outline than on the photo, the fine grid in the indicators breaks into dashes from some distances.
 - **Engine room:** the gearbox is lighter than on the photo, battery and water tank are darker, both bottles on the right stand 1 to 3 cm further in. With the bonnet half open it was not looked at.
 - **Inside:** vinyl, wheel and webbing shine less than on the photos, the lower backs of the seats are too dark. Not built: the mat over the tunnel and the lap part of the left belt. With a rear door open the end of the shelf behind the bench shows beside its cloth.
-- **Doors:** the line behind the rear window has steps of less than 1 mm at its upper end, a slightly crumpled corner of the front door beside the mirror. Not built: the black round stop low on the pillar, and the bracket of the strap that holds the door.
+- **Doors:** the line behind the rear window has steps of less than 1 mm at its upper end, a slightly crumpled corner of the front door beside the mirror. The inner side of the rear door lies 2 to 3 cm too deep beside its lock. Not built: a pressed wedge at the foot of the pillar between the doors, beside the rubber stop.
 - **Driver:** his shoes have no sole and no laces.
 - **Below:** the room behind the rear bumper is darker than on the photo, the beam below the radiator lighter. Small rods in the opening of the front bumper are not built.
 - The car is 1.625 m wide over its strips, the books say 1.635 m.

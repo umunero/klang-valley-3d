@@ -2,14 +2,13 @@
 // made while it runs, because it runs at every picture.
 
 import { atRest } from './carhands.js';
-import { BONE, BONES } from './carparts.js';
+import { BONE, BONES, WIDE } from './carparts.js';
 
 // How a car stands. Doors and windows: front right, front left, rear right, rear left; 0 shut, 1 open. All others 0 to 1 too, but:
 // steer: radians, positive to the right. roll: angle of the wheels, slip: how much further the front ones have turned than those behind. lean: to the right, dip: nose down, radians. lift: metres. wipe: 0 at rest to 1.
 // What the driver does with hands and feet and what the instruments show: see carhands.js.
 export const restPose = () => ({ doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0, wipe: 0, steer: 0, roll: 0, slip: 0, lean: 0, dip: 0, lift: 0, driver: 1, ...atRest() });
 
-export const WIDE = [1.13, 1.2]; // how far the front and the rear doors open
 const FOLD = 1.05, FLAP = 1.9, SWEEP = 1.55;
 const UPRIGHT = [0, 1, 0];
 

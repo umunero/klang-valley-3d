@@ -14,7 +14,7 @@ import { bonesOf } from './carmoves.js';
 import { CAR_GLSL, K, MODELS, SOLID, carPaint } from './carshapes.js';
 import { CAR_FIELD, CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js';
 import { PANE, beams } from './fleet.js';
-import { OUTSIDE_TOP, outsidePaint } from './outsidepaint.js';
+import { OUTSIDE_TOP, ZINC, outsidePaint } from './outsidepaint.js';
 import { LAMP_TOP } from './sagalamps.js';
 import { LEVERS, LEVER_TOP, leversOf } from './sagalevers.js';
 
@@ -44,7 +44,7 @@ float fromOutside() {
   return smoothstep(0.0, 0.25, max(max(eye.x - 0.75, -1.35 - eye.x), max(eye.y - 1.4, abs(eye.z) - 0.68)));
 }
 `;
-const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, C.flesh, C.linen, C.lining, LACQUER, RAW].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
+const CARRIES = `bool carries(int k) { return ${[K.deep, K.cast, K.vinyl, K.weave, C.strap, C.hide, C.cloth, C.felt, C.hard, C.tweed, C.skin, C.flesh, C.linen, C.lining, LACQUER, RAW, ZINC.kind].map((k) => `k == ${k}`).join(' || ')}; } // surfaces that carry how little light gets to them\n`;
 const PLACE = `if (leverOf() > 0) transformed = aMore.xyz + levered(transformed - aMore.xyz); if (partOf() >= ${LOOSE.crankRight}) transformed.xy = uCrank.zw + cranked(aMore.xy - uCrank.zw) + (onArm() ? cranked(transformed.xy - aMore.xy) : transformed.xy - aMore.xy); transformed = ((uBones[boneOf()] * vec4(transformed, 1.0)).xyz + uApart[partOf()].xyz) * min(uApart[partOf()].w, 1.0);`;
 const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x *= 1.0 - 0.85 * uBare; if (uApart[partOf()].w > 1.5) vPaint.rgb = mix(vPaint.rgb, vec3(1.0, 0.7, 0.08), 0.62);`;
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
