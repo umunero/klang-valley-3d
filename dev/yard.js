@@ -13,6 +13,7 @@ import { MODELS } from '../src/life/carshapes.js';
 import { MovingCar } from '../src/life/movingcar.js';
 import { CityLight } from '../src/world/citylight.js';
 import { Picture } from '../src/world/picture.js';
+import { CarMirrors } from '../src/life/carmirrors.js';
 import { shared, tune, useNoise } from '../src/world/shade.js';
 import { makeShopArt } from '../src/world/shopart.js';
 import { Sky } from '../src/world/sky.js';
@@ -86,7 +87,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   scene.add(wall);
   trees.make().then(() => { shownHours = -1; again(); });
 
-  let car = null, old = null, motion = null, hours = DAY, shownHours = -1, wide = 0, high = 0, tour = null, round = null, last = 0;
+  let car = null, mirrors = null, old = null, motion = null, hours = DAY, shownHours = -1, wide = 0, high = 0, tour = null, round = null, last = 0;
   let key = false, late = 0; // has somebody started the engine, and how long it still runs by itself, in seconds
   // turn, up: see PLACES. far: metres from the place one looks at: along (forward), aim (up), out (to the right). from: where the eye is inside the car, null at the place of the driver, sees: how many degrees it sees there
   const eye = { turn: 0.62, up: 0.2, far: 6.6, aim: 0.7, along: 0, out: 0, inside: false, from: null, sees: INSIDE }, goal = { ...eye };
@@ -283,7 +284,8 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     sky.follow(world.x, 0, world.z);
     picture.exposure = eye.inside ? SHADE : 1;
     wall.material.uniforms.uGain.value.setScalar(1);
-    if (eye.inside) wall.material.uniforms.uGain.value.set(5.2, 6.4, 4.6);
+    if (eye.inside && hours === DAY) wall.material.uniforms.uGain.value.set(5.2, 6.4, 4.6);
+    if (picture.count) mirrors?.draw(scene, camera); // from the second picture on: it needs the shadows of the one before
     picture.draw(scene, camera);
     // Only now: the programs of the graphics chip stay because the new car uses them already.
     old?.dispose();
@@ -494,6 +496,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
         old?.dispose();
         old = car;
         old.group.removeFromParent();
+        mirrors?.dispose();
       }
       motion = new CarMotion(id, shape.joints.stance.room);
       key = false;
@@ -503,6 +506,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
       car = new MovingCar(scene, shape, { color: hex, shadows: true, trees: trees.texture });
       car.hex = hex;
       car.shape = shape;
+      mirrors = shape.joints.mirrors ? new CarMirrors(picture, car) : null;
       Object.assign(apart, { mode: '', list: [], now: 0, want: 0, home: false, pick: -1 });
       car.now = [outline(shape), null, null, null];
       car.edges = Object.keys(OPENS).map((part) => outline(shape, part));

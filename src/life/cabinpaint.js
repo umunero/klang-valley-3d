@@ -340,6 +340,17 @@ vec3 mirrorWay(vec3 p, vec3 d) {
   if (abs(p.z) < 0.5) { const vec3 rear = vec3(-0.9987, -0.0503, 0.0); return normalize(rear + (d - rear) * 1.6); }
   return normalize(hand > 0.0 ? ${far3(BEHIND.right)} + (d - ${far3(BEHIND.right)}) * 1.5 : ${far3(BEHIND.left)} + (d - ${far3(BEHIND.left)}) * 2.4); // the one further away is bent more
 }
+// The picture that carmirrors.js has drawn for this glass. a: 0 when there is none, then what follows says roughly what would be seen
+uniform sampler2D uMirrors;
+uniform vec4 uGlass[6], uMirrorAt[3];
+uniform float uMirrorGain;
+vec4 mirrorSeen(vec3 p) {
+  int i = abs(p.z) < 0.5 ? 2 : p.z > 0.0 ? 0 : 1;
+  vec4 cell = i == 2 ? uMirrorAt[2] : i == 0 ? uMirrorAt[0] : uMirrorAt[1], across = i == 2 ? uGlass[4] : i == 0 ? uGlass[0] : uGlass[2], up = i == 2 ? uGlass[5] : i == 0 ? uGlass[1] : uGlass[3];
+  if (cell.z <= 0.0) return vec4(0.0);
+  vec2 at = clamp(vec2(dot(across, vec4(p, 1.0)), dot(up, vec4(p, 1.0))), 0.0, 1.0);
+  return vec4(texture2D(uMirrors, cell.xy + at * cell.zw).rgb * uMirrorGain, 1.0);
+}
 vec3 mirrorView(vec3 p, vec3 d, vec3 r, vec2 way, vec3 sun, vec3 warm, vec3 paint) {
   // The road and the sky, with a clear line between them
   vec3 road = vec3(0.062, 0.059, 0.057) * (uSunPower * max(sun.y, 0.0) + uSkyPower) + vec3(1.0, 0.7, 0.4) * townLeft * 0.05, air = skyLight(normalize(vec3(r.x, max(r.y, 0.004), r.z)));
@@ -396,7 +407,8 @@ if (cabin) {
   }
   if (looksBack) {
     vec3 d = mirrorWay(${skin}, vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y));
-    glow += mirrorView(${skin}, d, vec3(d.x * way2.x - d.z * way2.y, d.y, d.x * way2.y + d.z * way2.x), way2, uSun, vec3(1.0, 0.93, 0.82) * (uSkyPower * 0.2 + uSunPower * 0.05) + inner, lin(uTint.rgb)) * 0.88;
+    vec4 real = mirrorSeen(${skin});
+    glow += (real.a > 0.5 ? real.rgb : mirrorView(${skin}, d, vec3(d.x * way2.x - d.z * way2.y, d.y, d.x * way2.y + d.z * way2.x), way2, uSun, vec3(1.0, 0.93, 0.82) * (uSkyPower * 0.2 + uSunPower * 0.05) + inner, lin(uTint.rgb))) * 0.88;
     diffuseColor.rgb = vec3(0.004);
   } else if (sheen > 0.0) {
     float brush = max(0.0, 1.0 - clamp(-dot(dir, wn), 0.0, 1.0) - bend * 0.7);

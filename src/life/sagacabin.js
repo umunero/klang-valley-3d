@@ -207,7 +207,7 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   dash(out.part(LOOSE.dash), wall(0.6) - 0.0015, lineOf(sill(foot)));
   roof({ out, BONE });
   out.part(BONE.body);
-  mirror(pen, [eye.x, eye.y, eye.z]);
+  mirror(pen, [eye.x, eye.y, eye.z], joints);
   doorMirrors({ out, joints, eye, BONE });
   wipers({ out, joints, BONE });
   cranks({ out, joints, wall, BONE, LOOSE });

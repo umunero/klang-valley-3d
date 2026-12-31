@@ -108,12 +108,18 @@ def beam(p):
     return within(0.013, out, np.abs(z) - 0.655)
 
 
+def above_glass(p):
+    """How far a place is above a line 5 mm below the windscreen, whose plane stands in src/life/sagalight.js."""
+    x, y, z = p.T
+    return 0.82 * (y + 0.0065 - (1.2577 - 0.13 * z * z - 0.58 * x) / 0.8146)
+
+
 def upper(p):
     x, y, z = p.T
     lip, ridge = high_lip(z), roll(z)
     out = within(0.0095, side(x, y, ridge, lip), y - ridge[1] + 0.02 * (x - ridge[0]))
     # Along the glass it is a step higher, not quite as far as its ends
-    glass = y - 0.9465 - 0.69 * (ridge[0] + 0.0445 - x)
+    glass = above_glass(p)
     step = within(0.004, side(x, y, (ridge[0] + 0.041, ridge[1] + 0.0145), (ridge[0] + 0.0185, ridge[1])), glass, np.abs(z) - 0.572)
     # It ends in the hollow of the slot, and beside that in the beam
     out = np.maximum(grown(0.004, np.maximum(out, glass), step), mix(0.877, 0.86, smooth(0.6, 0.622, np.abs(z))) - y)
@@ -129,7 +135,7 @@ def hood(p):
     # The lip, and below it a hollow band that goes back to the instruments, down to a narrow rim on the black shell
     out = within(0.0045, out, 0.6015 - x, side(x, y, (0.603, 0.9665), (0.6395, 0.9455)))
     rim = within(0.0015, flank + 0.002, 0.6345 - x, y - gap(x) - 0.0042)
-    return np.maximum(grown(0.0075, out, rim), (gap(x) - y) / 1.127)
+    return np.maximum.reduce([grown(0.0075, out, rim), (gap(x) - y) / 1.127, above_glass(p)])
 
 
 def body(p):

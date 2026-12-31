@@ -100,7 +100,7 @@ export class MovingCar {
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
     this.levers = new Float32Array(LEVERS * 4); // a quaternion for each, see sagalevers.js
     for (let i = 3; i < this.levers.length; i += 4) this.levers[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uDoors: { value: new THREE.Vector4() }, uLevers: { value: this.levers }, uSigns: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 }, uWindows: { value: joints.windows.map((w) => new THREE.Vector4(...w)) }, uWide: { value: new THREE.Vector4(...joints.windows.flatMap((w) => w.slice(4))) } };
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uDoors: { value: new THREE.Vector4() }, uLevers: { value: this.levers }, uSigns: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 }, uWindows: { value: joints.windows.map((w) => new THREE.Vector4(...w)) }, uWide: { value: new THREE.Vector4(...joints.windows.flatMap((w) => w.slice(4))) }, uMirrors: { value: BARE }, uMirrorGain: { value: 1 }, uMirrorAt: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uGlass: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) } }; // the last four: see carmirrors.js
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
@@ -135,6 +135,7 @@ export class MovingCar {
     b[6] = 13;
     b[7] = this.model.width * 0.62;
     this.beam.mesh.geometry.instanceCount = 1;
+    this.body = body;
     this.group.add(body, ...windows, this.beam.mesh);
   }
 

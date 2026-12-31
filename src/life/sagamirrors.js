@@ -5,11 +5,16 @@ import { BEHIND, hardOf, viewOf } from './cabinpaint.js';
 import { around } from './sagalight.js';
 import { RIGHT, UP, arcs, bar, edge, loft, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
+// What carmirrors.js has to know about a glass: the part and the bone it belongs to, its middle, the way out of it, up on it and to the right, as seen by somebody who stands behind it, and how far it reaches from its middle: to the left, right, down and up.
+// bent: how much it is curved, as the radius in metres. 0: flat
+const glassOf = (part, bone, at, out, over, ring, bent) => { const up = unit(add(over, out, -dot(over, out))), right = unit(cross(out, up)), far = (way) => ring.map((p) => dot(sub(p, at), way)), u = far(right), v = far(up); return { part, bone, at, out, up, right, box: [Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)], bent }; };
+const BENT = 1.4; // those at the doors. A guess: most cars have between 1.2 and 1.4
+
 const SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), VIEW = viewOf(0x9aa0a4), BLACK = { hex: 0x17181a, kind: K.vinyl };
 
 // The one in the middle: a slim housing with a round back, a thin rim, the glass, a lever for the night, and an arm that hangs from the lining over the windscreen. It is turned so that the driver sees the rear window in it.
 const REAR = [-1.19, 1.15, 0];
-export function mirror(pen, eye) {
+export function mirror(pen, eye, joints) {
   const c = [0.318, 1.205, 0], way = unit(add(unit(sub(eye, c)), unit(sub(REAR, c)))), right = unit(cross(UP, way)), on = plane(c, right, cross(way, right));
   const form = arcs([[-0.107, -0.028, 0.0165], [0.107, -0.028, 0.0165], [0.115, 0.031, 0.021], [-0.115, 0.031, 0.021]], 6, [5, 1, 5, 1]);
   const { dim } = pen;
@@ -17,7 +22,9 @@ export function mirror(pen, eye) {
   const back = [[0, 0, -0.0305], [0.34, 0.3, -0.0302], [0.62, 0.58, -0.0288], [0.82, 0.8, -0.025], [0.94, 0.93, -0.0185], [0.988, 0.985, -0.011], [1, 1, -0.004]].map(([a, b, far]) => form.map(([u, v]) => on(u * a, 0.0015 + (v - 0.0015) * b, far)));
   const rim = [[0, 0.0004], [0.0008, 0.0022], [0.0024, 0.0029], [0.0038, 0.0021], [0.0043, 0.0003]].map(([d, far]) => shrink(form, d).map(([u, v]) => on(u, v, far)));
   loft(pen, SOOT, [...back, ...rim]);
-  loft(pen, VIEW, [shrink(form, 0.0042).map(([u, v]) => on(u, v, 0.0004)), form.map(() => on(0, 0.0015, 0.0004))], { out: way });
+  const glass = shrink(form, 0.0042).map(([u, v]) => on(u, v, 0.0004)), middle = on(0, 0.0015, 0.0004);
+  loft(pen, VIEW, [glass, form.map(() => middle)], { out: way });
+  joints.mirrors = [glassOf(0, 0, middle, way, cross(way, right), glass, 0)];
   pebble(pen, SOOT, on, panel(-0.0105, 0.0105, -0.0435, -0.02, 0.0045, { n: 3 }), [[0.0012, -0.0135], [0, -0.012], [0, -0.0085], [0.0012, -0.007]], { back: true });
   turned(pen, COATED, on(0, 0.004, -0.0265), way.map((v) => -v), [[0, 0.0135], [0.004, 0.0128], [0.0085, 0.0095], [0.0115, 0.005]], 14, 0);
   bar(pen, COATED, spline([on(0, 0.004, -0.035), [0.3545, 1.236, -0.0115], [0.34, 1.276, -0.004], [0.303, 1.304, 0], [0.285, 1.313, 0]], 3), (i) => 0.0058 + i * 0.0002, { n: 10 });
@@ -59,7 +66,9 @@ export function doorMirrors({ out, joints, eye, BONE }) {
     const c = on(WIDE / 2, 0, 0.0075), look = unit(add(unit(sub([eye.x, eye.y, eye.z], c)), unit(way))), plate = (less, high) => outline(0, less).map(([a, b]) => { const p = on(a, b, 0.0075); return add(add(p, back, dot(sub(c, p), look) / dot(back, look)), look, high); });
     loft(pen, BLACK, [plate(0.0082, -0.003), plate(0.0078, 0), plate(0.0081, 0.0009), plate(0.0087, 0.0012), plate(0.0094, 0.0009), plate(0.0098, -0.0002)], { out: look });
     out.dim = null;
-    loft(pen, VIEW, [plate(0.0096, 0), opening.map(() => c)], { out: look });
+    const glass = plate(0.0096, 0);
+    loft(pen, VIEW, [glass, opening.map(() => c)], { out: look });
+    joints.mirrors.splice(i, 0, glassOf(BONE.mirror + i, BONE.mirror + i, c, look, up, glass, BENT)); // the right one, the left one, and then that of the cabin
     out.dim = dark;
     // The arm on which it folds: it turns in the foot, and one sees it only when the mirror is folded
     const start = Math.atan2(Math.sin(turn) * 0.03 - 0.0065 - more * 0.26 + Math.abs(inner[2]) - joints.mirror[2], Math.cos(turn) * 0.03 + inner[0] - joints.mirror[0]), bend = [8, -10, -28, -48, -68].map((g) => start + (g * Math.PI) / 180);
