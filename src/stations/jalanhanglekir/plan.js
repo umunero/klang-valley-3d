@@ -13,7 +13,8 @@ export const FRONTS = {
 export const WEST = [FRONTS[1][0], FRONTS[5][1]], EAST = [FRONTS[6][0], FRONTS[7][1]]; // the houses 1 to 5 and the houses 6 and 7 as one line each
 export const LOW = 5.7; // metres: so wide is the low part of house 6, at its left end
 
-// The pillars at the foot of the tower, 0.7 m wide: where the west side of each stands along front 8, and the north side along front 9.
+// The grid of the tower, one line every 6.585 m: where the west side of a pillar stands along front 8, and the north side along front 9. The bands in the tile floor follow it. A pillar
+// does not stand on every line: see POSTS and SIDE in tower.js.
 export const PILLARS = { 8: [31.25, 24.665, 18.08, 11.495, 4.91, 0.7], 9: [-0.75, 5.83, 12.42] };
 
 // Its upper floors stand out over the pavement: their wall to the street and the one to Jalan Hang Kasturi. The city draws them from the height BEND on, over the pavement of house 1; below that

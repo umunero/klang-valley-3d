@@ -113,8 +113,8 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [stairs and footpaths that end at the edge of a raised road](handover/stairs-at-roads.md), with walls below them and paths around them (163, with 166),
 and [stairs and ramps beside a street with rails down to the ground](handover/low-rails.md) (168).
 
-**In work:** [Jalan Hang Lekir](places/jalanhanglekir.md), the third street, in 3D. On 31 December 2026 the owner said "Build plan 1".
-**Finished, and waiting for the owner:** nothing at the moment.
+**In work:** nothing at the moment.
+**Finished, and waiting for the owner:** [Jalan Hang Lekir](places/jalanhanglekir.md), the third street with real shapes, on the branch `main-q0kjph` ("Build plan 1", 31 December 2026).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -806,8 +806,9 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
    **The second street:** [Jalan Sultan](places/jalansultan.md), the row across from Entrance A of the MRT station Pasar Seni, up to the gate of Petaling Street ("Build next street", 30 December 2026). Measured from photos and the map, and drawn.
    The owner looked at [the drawing](pictures/jalan-sultan-plan-1.jpg) and said "Build plan 1". **Built on 30 December 2026:** eight houses, the food front between them, the gate with golden tiles and its curved roof, the pavements with crossings of small stones, lamps and lights,
    and the covered walkway at Entrance A. It is in `main` and online since 31 December 2026, 0:28 ([162](https://github.com/umunero/klang-valley-3d/pull/162)). What is a guess stands in [its notes](places/jalansultan.md#not-known-so-it-is-a-guess-or-left-empty).
-   **The third street is drawn, not built:** [Jalan Hang Lekir](places/jalanhanglekir.md), the way from the LRT station Pasar Seni to Petaling Street, its north side between Jalan Hang Kasturi and Jalan Tun H.S. Lee ("Build next street", 31 December 2026; the owner named no street). Seven houses, measured from
-   six photos and the map. The owner looks at [the drawing](pictures/jalan-hang-lekir-plan-1.jpg) first. **Before it is built the ground there has to be settled:** in reality the street is flat, in our city it rises by 3.9 m.
+   **The third street:** [Jalan Hang Lekir](places/jalanhanglekir.md), the way from the LRT station Pasar Seni to Petaling Street, its north side between Jalan Hang Kasturi and Jalan Tun H.S. Lee ("Build next street", 31 December 2026; the owner named no street). Measured from six photos and the map, and drawn.
+   The owner looked at [the drawing](pictures/jalan-hang-lekir-plan-1.jpg) and said "Build plan 1". **Built on 31 December 2026:** seven houses, across from them the foot of the tall tower with a restaurant, the pavements, lamps and lights, and the corner house that closes the view. The ground of the quarter was a hump that is not there
+   in reality; it is flat now. The branch is `main-q0kjph`; it is not in `main` yet. What is a guess stands in [its notes](places/jalanhanglekir.md#not-known-so-it-is-a-guess-or-left-empty). For the street after it the owner has named none.
 
 **What stays as it is**
 

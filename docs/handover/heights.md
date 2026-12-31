@@ -29,6 +29,13 @@ done as often as one likes) and `npm test -- tests/heights.test.js`. `npm run da
 
 A height without a page does not belong there. If the map draws the tower and its lower part as one outline, the height counts for the tower on it.
 
+## Where the ground is wrong
+
+The ground is a grid with one height every 62.5 m, also seen by satellites. Where houses stand wall to wall they saw the roofs instead. Such points are put right in `KNOWN` in `shared/terrain.js`: `[x, z, metres above the sea]`, each one a point of the grid. The map files stay as they are, and the city, the
+map and the ways of the guide all read the new height. The first eleven points are those around [Jalan Hang Lekir](../places/jalanhanglekir.md#the-ground), which is flat in photos and rose by 3.9 m here (31 December 2026).
+
+There has to be a reason that one can see, such as a street that is flat in photos. Then let all tests run with the new ground alone, and look at everything that stands on it.
+
 ## What the game makes of it
 
 `npm run data:heights` ([scripts/measure-heights.mjs](../../scripts/measure-heights.mjs)) does it with the finished map files, in about two minutes. It is a part of `npm run data:build`. The same files

@@ -1,15 +1,47 @@
 # Jalan Hang Lekir: from the LRT station Pasar Seni (KJ14) to Petaling Street
 
-The third street of [job 15](../NEXT.md#15-buildings-and-an-avatar-that-look-real), after [Jalan Panggong](jalanpanggong.md) and [Jalan Sultan](jalansultan.md). Looked up and measured on 31 December 2026.
+The third street with real shapes, step 5 of [job 15](../NEXT.md#15-buildings-and-an-avatar-that-look-real), after [Jalan Panggong](jalanpanggong.md) and [Jalan Sultan](jalansultan.md). Looked up, measured, drawn and built on 31 December 2026.
 
 ## Where it stands (31 December 2026)
 
-- **Drawn, not built.** The owner said "Build next street" on 31 December 2026 and named no street. This drawing is what they check first. **Nothing in 3D before their yes.**
-- The street: the north side of Jalan Hang Lekir, from the corner of Jalan Hang Kasturi to the corner of Jalan Tun H.S. Lee, 85 m. Seven houses, with an open space and a lane between house 5 and house 6. Across from houses 1 to 3 the foot of the tall tower with a restaurant.
+- **Built like plan 1,** after the yes of the owner ("Build plan 1", 31 December 2026). On the branch `main-q0kjph`, not in `main` yet.
+- The street: the north side of Jalan Hang Lekir, from the corner of Jalan Hang Kasturi to the corner of Jalan Tun H.S. Lee, 85 m. Seven houses, with an open space and a lane between house 5 and house 6. Across from houses 1 to 5 the foot of the tall tower with a restaurant.
+  With it the pavements on both sides, the crossing at Jalan Hang Kasturi, posts, signs and lamps, the wall of a building behind the south lane, and the red corner house beyond Jalan Tun H.S. Lee that closes the view.
 - Why this one: from the LRT station one walks through it to Petaling Street, as KL Walk Guide shows. It begins 170 m from Exit D, in a straight line. Central Market, the gates and the roof of Petaling Street, and Jalan Sultan, all close by, have real shapes already. And almost every house can be seen in photos.
 - Not part of it: the rest of the street, from Jalan Tun H.S. Lee over Petaling Street to its east end. In the map that is a way for walkers only.
+- Every shape and every picture on it is made by code. No photo, no model of others, no logo.
+
+The drawing that the owner said yes to. Where the 3D city differs from it, see [Measured later than the drawing](#measured-later-than-the-drawing).
 
 ![Plan 1](../pictures/jalan-hang-lekir-plan-1.jpg)
+
+## Where to find it in the code
+
+| File | What it has |
+| --- | --- |
+| [src/stations/jalanhanglekir.js](../../src/stations/jalanhanglekir.js) | the place: it puts the houses and the street together. No station, so `codes` is empty in `shared/stations.js` |
+| [jalanhanglekir/plan.js](../../src/stations/jalanhanglekir/plan.js) | the lines of the fronts, the grid of the tower, on which level the floors lie, and how far the bodies of the city stand back behind the fronts |
+| `jalanhanglekir/pair.js`, `tall.js`, `wisma.js`, `gable.js` | houses 1 and 2; houses 3 and 4; house 5; houses 6 and 7 |
+| `jalanhanglekir/tower.js`, `beyond.js` | the foot of the tower with the restaurant, and the building behind the south lane; the corner house beyond Jalan Tun H.S. Lee |
+| `jalanhanglekir/street.js` | pavements, the step and the tile floor below the tower, the crossing, paint on the road, posts, signs, lamps and lights |
+| `SITES`, entry `jalanhanglekir`, in [shared/stations.js](../../shared/stations.js) | what the map had wrong: heights, corners, the road, lamps, paved ground |
+| `KNOWN` in [shared/terrain.js](../../shared/terrain.js) | the ground of the quarter, see [The ground](#the-ground) |
+| [tests/jalanhanglekir.test.js](../../tests/jalanhanglekir.test.js), [tests/ground-known.test.js](../../tests/ground-known.test.js), [tests/shapes.js](../../tests/shapes.js) | what has to fit together; the ground; the helpers, also for the next street |
+
+**What it costs.** Counted on 31 December 2026 on the level "medium" at 960 × 720, all passes of one picture together, from the places in [To compare in the 3D city](#to-compare-in-the-3d-city) and two more. "Weakest level" is "lowest". Before is
+`main` of the same day (`409a644`).
+
+| Place | Triangles before | Triangles now | Calls before | Calls now | Weakest level before | Weakest level now |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1, the whole row from Jalan Hang Kasturi | 181,000 | 220,000 | 136 | 144 | 74,000 | 79,000 |
+| L2, along the street | 171,000 | 212,000 | 128 | 135 | 68,000 | 73,000 |
+| P2, before the restaurant | 209,000 | 247,000 | 152 | 159 | 70,000 | 75,000 |
+| L1, at the houses 1 and 2 | 282,000 | 319,000 | 149 | 156 | 79,000 | 82,000 |
+| from Jalan Tun H.S. Lee to the west, -1668, 1494 | 223,000 | 266,000 | 136 | 142 | 50,000 | 55,000 |
+| from Exit D of the LRT station, -1893, 1573 | 187,000 | 209,000 | 135 | 139 | 85,000 | 89,000 |
+
+The street itself has 11,000 triangles that one sees from far away and 11,000 more from close by. Weak devices get 5,100 and nothing more from close by. (A board counts as two triangles.) That is less than Jalan Sultan has.
+The heaviest street so far is the one before Lot 10, with 325,000 and 87,000 ([weigh.mjs](../../scripts/weigh.mjs)). On the weakest level one picture here is a little over that: from Exit D it is 89,000 now, and it was 85,000 before. How smooth it is was not measured: a cloud machine cannot do that.
 
 ## Sources
 
@@ -29,11 +61,11 @@ So the looks are those of about 2025. In P1 the boards of houses 2 and 3 are sti
   Each point is off by 0.7 to 1.7 dots at the end. From two different beginnings it comes to the same result.
 - **The scale was checked with things that had no part in it.** Air-con boxes are 0.48 to 0.56 m high (real ones 0.54), a man at house 2 is about 1.7 m tall, the boards of the shops are 1.20 to 1.24 m high (four feet), houses 1 to 3 are 6.1 to 6.2 m wide (twenty feet).
 - The photos of 2015, 2021 and 2025 agree in the heights to about 5 cm. **Good to about 5 %.**
-- Houses 1 to 5 come out about 1.5 m further south than in the map. That is not certain: keep the line of the map.
+- Houses 1 to 5 come out about 1.5 m further south than in the map. How that is settled stands in [Measured later than the drawing](#measured-later-than-the-drawing).
 
 ## The houses
 
-"Along" is counted from the west corner of house 1 at (-1754.9, 1486.4) towards the east, on the line of the fronts. "Map" is the height that the house has in our city today.
+"Along" is counted from the west corner of house 1 at (-1754.9, 1486.4) towards the east, on the line of the fronts. "Map" is the height that the house had in our city before.
 
 | | House | Along | Wide | Floors | High | Map | Middle in the map (x, z) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -46,22 +78,32 @@ So the looks are those of about 2025. In P1 the boards of houses 2 and 3 are sti
 | 6 | Green house with a gable, Weng Hoa | 48.4 | low part 5.7 m, high part 12.7 m | 2 and 4 | low part 8.3 to 10.35 m, gable 17.3 m | 12.1 m | -1695.8, 1484.8 |
 | 7 | Low orange house, its long side | 66.8 | 18.3 m | 2 | 8.2 to 8.6 m | 12.1 m | -1679.3, 1484.8 |
 
-**The finding** is the same as in the two streets before: low and high houses stand side by side, and our city gives them other heights. House 1, the first one that one sees, is twice as high as it should be.
+**The finding** is the same as in the two streets before: low and high houses stand side by side, and our city gave them other heights. House 1, the first one that one sees, was twice as high as it should be.
 
 The fronts in the map (x, z): houses 1 to 5 from (-1754.4, 1486.3) to (-1718.7, 1486.5), borders at x = -1748.5, -1742.8, -1737.3 and -1731.1; houses 6 and 7 from (-1703.6, 1487.2) to (-1670.8, 1487.4), border at -1687.9, only 5 m deep. In the photos the border between
 houses 6 and 7 is 1.2 m further west, house 6 begins 3 m further west, and the low part of house 6 is missing in the map as a part of its own. The road is 6.4 m wide, its middle runs from (-1754.5, 1493.2) to (-1669.0, 1494.3), one way to the east.
 
-## The ground: to be settled first
+## The ground
 
-**In reality this street is flat,** to about 0.3 m over its whole length: the feet of the houses and of the people in the photos show it. **In our city it rises by 3.9 m:** 39.5 m at house 1, 41.3 m at the end of house 5, 42.1 m at house 6, 43.4 m at Jalan Tun H.S. Lee. Built on that slope, doors
-and boards would not fit.
+**In reality this street is flat,** to about 0.3 m over its whole length: the feet of the houses and of the people in the photos show it. **In our city it rose by 3.9 m:** 39.5 m at house 1, 41.3 m at the end of house 5, 42.1 m at house 6, 43.4 m at Jalan Tun H.S. Lee. Built on that slope, doors
+and boards would not fit. It was a hump under the whole quarter, probably not a real one: from above, satellites see the roofs where houses stand close together.
 
-It goes on beyond this street. Our ground lies at 35.1 m at Exit D and at 42.8 m where Jalan Hang Lekir crosses Petaling Street; from there Petaling Street falls to 38.7 m and ends at 39.7 m at the gate at Jalan Sultan. This hump is probably not real: from above, satellites see the roofs where houses stand close together.
-How to take it away without writing the map files anew has to be found first. Petaling Street with its curved roof and its gates stands on this ground, too.
+**How it is mended:** the ground is a grid with one height every 62.5 m. Eleven of these points, from x = -1750 to -1562.5 and from z = 1437.5 to 1562.5, have a better height in `KNOWN` in `shared/terrain.js`. The map files stay as they are. The new heights are chosen so that this street is flat and
+that they lie smoothly between their neighbours. They are not measured one by one.
+
+| Place | Before | Now |
+| --- | --- | --- |
+| House 1 | 39.5 m | 37.5 m |
+| House 6 | 42.1 m | 37.7 m |
+| The end of house 7, at Jalan Tun H.S. Lee | 43.4 m | 37.8 m |
+| Jalan Hang Lekir at Petaling Street | 43.6 m | 39.0 m |
+| Exit D of the LRT station, and the gate at Jalan Sultan | 35.1 m, 39.7 m | the same |
+
+Petaling Street with its curved roof, its north gate and the temple stand on this ground, too. They follow it by themselves: pictures before and after were compared, and all tests passed.
 
 ## Each house in metres
 
-Heights over the pavement at the corner of house 1. "At" is counted along the street, as in the table, unless another edge is named.
+Heights over the pavement at the corner of house 1. "At" is counted along the street, as in the table, unless another edge is named. These are the numbers of the drawing. What was found out after it stands in [Measured later than the drawing](#measured-later-than-the-drawing).
 
 **1, lime green corner house.** Plaster in lime green (olive in 2021). A flat pilaster at each end, 0 to 0.6 and 5.8 to 6.2, with a capital 5.7 to 6.1. Gutter 6.1 to 6.3, sticks out 0.73. A roof of pale corrugated metal, on its ridge a raised roof for air from 1.5 to 5.1, up to 9.8. Three windows at 1.2 to 2.1, 2.75 to 3.7
 and 4.3 to 5.25, 4.12 to 5.56 high: brown, two wings, white bars with rings before them. Three air-con boxes, 0.8 wide, at 1.9, 3.2 and 4.5, their feet at 3.65 to 3.7. Board 0.4 to 5.9, 2.33 to 3.56 high, sticks out 0.25: "Pemborong Kristal & Aksesori", "GIFT ZONE" in red, "RESOURCES", Chinese letters, a blue strip at its foot
@@ -103,20 +145,46 @@ bakery with mint green pillars at the corner. Photos show this house only from f
 - Grey posts at the crossing, about 1 m high (in 2015 black ones with white rings). A yellow line along the kerb. A blue sign "JALAN SEHALA" (one way), boards with the names of the streets, a signal at Jalan Tun H.S. Lee. Our map has zebra crossings at x = -1754.5 and x = -1669.
 - **Beyond Jalan Tun H.S. Lee** one sees a white and red corner house with a cut corner (middle about -1638, 1483): four floors, in our city 8.2 m. And a tall pink one, "PUSAT TUISYEN KASTURI" (-1606.8, 1477.1).
 
+## Measured later than the drawing
+
+While it was built, more points of the photos were laid on the ground and on the fronts. Where this differs from the drawing, this is right. "At" is counted along the street, as above.
+
+- **Where the houses 1 to 5 stand.** In the photos their fronts are 1.54 m further south than in the map. Ours stand 1 m further south and the road stays where the map has it: so the pavement between them is as wide as in the photos, 2.9 to 3 m with its kerb. The lane mouth is 12.4 m wide, from x = -1718.9 to -1706.5.
+- **House 4, the fins.** The drawing shows them 0.75 m wide. That was wrong: the broad brown faces in the photos are the **sides** of thin, deep fins, not their fronts. There are seven, 0.15 m wide, one every 0.91 m, the first at 18.95. Their pale fronts stand 0.3 m before the house, and the almost black wall between them lies
+  0.6 m behind those fronts. They go from 6.12 to 15.55 high, with open joints at 9.28 and 12.48. The wall over them ends at 16.8.
+- **House 3, below.** The open eating place goes only from 12.9 to 15.9. Then comes a cream wall with a narrow dark doorway, 16.15 to 17.05, 1.9 high.
+- **House 5.** The red pillar at 24.4 reaches the ground. What one sees of its west side over the roof of house 4 is plain and pale grey.
+- **House 6.** At least 7.4 m deep in the photos; ours is 9.15 m, a guess. Its gable roof goes 4.75 m back, behind it stands the shed of metal, whose roof rises to the east. On its side to the lane, counted from the front: a window from 0.7 to 3.7 in the low part, two in the high part, from 0.4 to 4.8 and from 5.1 to 6.95. Below them a dark shop behind bars.
+- **House 7.** Orange ribs from 5.7 to 7.8 high, over them a slanting strip up to 8.25 and a flat top. White frames below them, two yellow boards, a long orange awning. At the corner the bakery of 2021: mint green, open to the street, a counter with cakes, white tiles, a string with small pictures.
+- **The tower across the street.** Its upper floors stand 0.45 to 1.25 m further out than in the map, up to z = 1500.25; three photos agree. Their underside lies at 8.2, the edge slants from there up to 9.56, and the first two bands of windows lie at 10.9 to 12.55 and 15 to 16.65, with round corners. It has only four pillars at the
+  street, 0.7 m wide, at 3.2, 16.4, 23.0 and 33.75. Two strips that the map has inside it are taken away.
+- **Its foot** at the restaurant: a low wall 0.7 high, 0.42 m before the glass, seven yellow posts, one every 1.95 m. On the glass a narrow green strip with "Welcome", "YIPINLAO HOTPOT" and Chinese letters. **The way in** lies between the pillars at 16.4 and 23.0: six pale steps, each 0.145 high and 0.31 deep, that lead into the building,
+  between two blocks of granite with a palm in a pot on each. At Jalan Hang Kasturi: a lower wall with a dark slot for air, two bays of glass, then four steps up to a door.
+- **The ground before it.** The pavement at the kerb is 2 m wide and dark, with rough strips where it was opened and closed again. A step of 0.19 m leads down to a floor of small tiles, 15.5 × 7.75 cm, 4.7 m wide, with a group of darker bands every 6.6 m, as far apart as the pillars of the tower. At the wall lie slabs of granite.
+- **The crossing at Jalan Hang Kasturi** is one smooth pale slab, 4.7 m wide, without stripes, at x = -1753.5. At its ends stand four round grey posts, 1 m high. In the map it was a zebra crossing 1 m further west. The one at the south lane has no stripes in photos either.
+- **On the road:** yellow lines at both kerbs. White dashes, 1.72 m long, one every 5.6 m; they do not lie in the middle, but nearer to the tower.
+- **Three brown lamps with two arms,** at 18.9, 51 and 76, about 2.5 to 3.2 m before the houses, and a tall pale grey one at the corner of Jalan Hang Kasturi (-1756.9, 1497.25). The three of the city that no photo shows are gone (`unlit`).
+- **The building behind the south lane** is 8 m high in the map. In 2021 a scaffold with a blue net stands on it, up to about 19 m, so ours is 19 m high. That is not certain. Below it is dark grey as at its corner in 2025, with a white shutter at the lane.
+- **The corner house beyond Jalan Tun H.S. Lee,** red and white, was 8.2 m high in our city. Two photos agree on its floors to 0.3 m or better: its wall ends at 14.8, the edge of its roof at 15.9.
+- **At Jalan Tun H.S. Lee** three square dark posts and a post with lights (-1666.35, 1482.9). Their places are read from L3 by eye.
+
 ## Not known, so it is a guess or left empty
 
-- **House 7:** its windows and everything on its ground floor. The drawing marks them.
+- **House 7:** which shops it has. So there are closed shutters. The bakery at its corner is that of 2021; whether it is still there is not known. What stands on the two yellow boards cannot be read, so they are empty.
 - Which shops are there today. The newest photo is about a year old.
-- **What stands across the street east of 17 m:** the rest of the tower's foot, and the front of the low building.
-- House 5: whether its pillars hide more shutters than the photo shows, and how far back the shop lies.
-- The roofs and the back sides of houses 3, 4 and 5. That the roof of house 3 is of metal is a guess.
-- The two paintings. They are works of art of others and are not copied: only soft colours, no figure.
-- Whether the walkway behind the pillars goes on into house 3.
+- **What stands across the street east of the restaurant's steps:** that part of the tower's foot was seen only in 2021 and from far, so there is plain glass. Of the building behind the lane only the corner was seen: its front to the street is a plain wall.
+- The red board over the steps: its letters cannot be read, so it has none. One post of the gate before the steps was seen; the second one is made like it.
+- The windows of the tower to the street. They are made like those on its west side.
+- How deep the shops are, and what they look like inside. The floor of house 6.
+- House 5: whether its pillars hide more shutters than the photo shows.
+- The roofs and the back sides of the houses 3 to 6. That the roof of house 3 is of metal is a guess.
+- The two paintings. They are works of art of others and are not copied: only soft fields of colour, no figure.
+- The shops of the corner house beyond Jalan Tun H.S. Lee. They stay as the city draws them. Only the first windows of its long side were seen; the others follow them.
 - Which windows have light at night.
 
 ## To compare in the 3D city
 
-From these places the photos were taken. Heights over the pavement at the corner of house 1, which lies at 39.5 m in our city today.
+From these places the photos were taken. Heights over the pavement at the corner of house 1, which lies at about y = 37.85 in our city.
 
 | Photo | At (x, height, z) | Looking at | Opening of the lens, up and down |
 | --- | --- | --- | --- |
@@ -127,10 +195,19 @@ From these places the photos were taken. Heights over the pavement at the corner
 | T1 | -1781.3, 1.9, 1513.3 | -1758.5, 0.6, 1503.3 | 49° |
 | T2 | -1754.9, 1.1, 1505.8 | -1742.1, 1.8, 1484.4 | 63° |
 
-## When it is built
+## What is still different
 
-1. **The ground first,** see above. Look at the whole quarter from Jalan Hang Kasturi to Petaling Street, not only at this street.
-2. `SITES` in [shared/stations.js](../../shared/stations.js), as for `jalansultan`: the real heights, the bodies of the city set back behind the fronts, the low part of house 6 as a body of its own, the made-up shops off.
-3. One file and a folder of its own, with [the kit](../../src/stations/kit/README.md): pillars, ledges, louvres, awnings, air-con boxes, lanterns and signs that stand out from the wall are there. New for it: fins of concrete, window bars with rings, curved rails, roofs of metal sheets. A brown lamp with two arms is in `jalansultan/street.js`; here both arms go out over the road.
-4. A street may have 10,000 triangles on weak devices.
-5. Compare with the photos from the places above, by day and at night. Then the yes of the owner for `main`.
+- The upper floors of the tower, from 19.6 m on, have the wall of the city: beige with bands of windows, but not its round corners.
+- The floor of tiles below the tower is about 0.4 m wider than in the photos, because the road and the pavement keep their real width.
+- Our kerbs are 0.13 m high. Before the tower the real one is almost level with the road, so in a photo one sees the yellow line behind it, and in ours not from everywhere.
+- Cars, scooters and people: the owner wants none here, to save work for the processor.
+- The houses around it, also those in the lane, and the rest of the street beyond Jalan Tun H.S. Lee: they are those of the city, with made-up shops.
+
+## What a next street can take from this one
+
+- **The kit** has grown: see [its README](../../src/stations/kit/README.md). Roofs of metal, bars with rings, ground in any shape, steps in the pavement and soft fields of colour for painted walls are there.
+- **Ground that satellites saw wrongly** is put right in `KNOWN` in `shared/terrain.js`, point by point, without writing the map files anew. Look at everything that stands on it, and let all tests run with the new ground alone before a house is built on it.
+- **A photo along the street shows the sides of whatever stands out,** and they look like fronts. The fins of house 4 were drawn five times too wide because of it. Measure such a thing in two photos from different angles.
+- **An entry of `tall` finds a house by the middle of its corners in the map.** House 5 was missed by 3 m, and its body stayed too low. The test of this street counts the houses now.
+- **`painted` in `tests/shapes.js` knows the walls of the city,** too. It found a window that a wall of the city hid by half; by day one did not see it, only by night.
+- **On the level "lowest" the first two pictures of a list are too dark in the shade.** How much sky a street sees is worked out in the background after arriving. The third picture is right.
