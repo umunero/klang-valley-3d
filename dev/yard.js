@@ -22,7 +22,7 @@ import { Trees } from './trees.js';
 
 const LATE = 4; // seconds that the engine still runs after the car has come to rest
 const SIGHT = 24, INSIDE = 68; // degrees, of the whole height of the picture. Narrow, as somebody photographs a car who stands ten metres away: from near by its nose gets big and its tail small
-const SHADE = 1.6; // how much brighter the picture is for somebody who sits in the car: the eye gets used to the shade there
+const SHADE = 2.1; // how much brighter the picture is for somebody who sits in the car: the eye gets used to the shade there
 const DAY = 10.7, NIGHT = 21; // hours
 const LEFT = 0.4; // where the one who looks at the car has the sun: so far to the left behind the back, in radians. On the photos of the first Saga it stood there too
 const GAP = 0.3; // metres: nearer than that nobody comes to the car
@@ -282,6 +282,8 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     light.update(world.x, 0, world.z, sky.dir, 1);
     sky.follow(world.x, 0, world.z);
     picture.exposure = eye.inside ? SHADE : 1;
+    wall.material.uniforms.uGain.value.setScalar(1);
+    if (eye.inside) wall.material.uniforms.uGain.value.set(5.2, 6.4, 4.6);
     picture.draw(scene, camera);
     // Only now: the programs of the graphics chip stay because the new car uses them already.
     old?.dispose();
@@ -442,6 +444,7 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     motion.steer = on('d') - on('a');
     motion.brake = on(' ');
     motion.go = go && motion.ready() ? go : 0;
+    if (motion.go) motion.flat = go > 0; // who holds the key down has the pedal on the floor
     motion.gas = motion.go && may() ? go : 0;
   }
   const TURNS = { arrowleft: [-0.12, 0], arrowright: [0.12, 0], arrowup: [0, 0.08], arrowdown: [0, -0.08] };
@@ -513,7 +516,9 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     round(on = true) { takeOff(''); tour = null; if (on) { round = circuit(); if (free && !eye.inside) look('corner'); } else round = null; }, // somebody who sits in the car stays there
     start(on = true) { rejoin(); key = on; if (!on) { motion.wish = late = 0; tour = round = null; } },
     // The car stays where it is, on rollers, and goes up or down to this gear: 1 to 5, -1 back, 0 for none
-    gear(n) { rejoin(); tour = round = null; key = true; motion.wish = n; },
+    gear(n) { rejoin(); tour = round = null; key = true; motion.flat = false; motion.wish = n; },
+    // Through all gears, each up to where the engine is strongest, and then as fast as the car can go
+    fast(on = true) { rejoin(); tour = round = null; key ||= on; motion.flat = on; motion.wish = on ? 5 : 0; },
     // The hand brake
     hold(on = true) { rejoin(); motion.want.hand = on ? 1 : 0; if (on) { motion.wish = 0; tour = round = null; } },
     // Takes the car apart, see apart.js. far(v): so far, 0 to 1

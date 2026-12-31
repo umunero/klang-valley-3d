@@ -114,6 +114,9 @@ function showFacts() {
       el('table', el('thead', el('tr', el('th', { scope: 'col' }, 'Without mirrors'), el('th', { scope: 'col' }, 'Model'), el('th', { scope: 'col' }, 'Real car'))),
         el('tbody', ...rows.map(([text, v], i) => el('tr', el('th', { scope: 'row' }, text), el('td', { id: `size-${i}` }, mm(v)), el('td', mm(c.size[i])))))),
       el('p.soft', `Tyres: ${c.tyres}.`)),
+    ...(c.real ? [el('section', { id: 'real' }, el('h3', 'About the real car'),
+      el('table', el('tbody', ...c.real.map(([what, says, ...pages]) => el('tr', el('th', { scope: 'row' }, what), el('td', says, el('p.soft', ...list(pages))))))),
+      el('p.soft', `Found on the web on ${c.found}. None of it is from Proton itself, and the lists differ a little.`))] : []),
     el('div', { id: 'parts' }),
     el('section', el('h3', 'Where it comes from'),
       el('p.soft', 'Sizes: ', ...list(c.from), '.'),
@@ -157,9 +160,9 @@ function showGears() {
   const { motion } = yard;
   const gear = ([text, n, title]) => { const b = button(text, () => yard.gear(n), { title }); b.setAttribute('aria-label', title); return keepDown(b, () => motion.engine && motion.hands.now === n); };
   return el('section', { id: 'gears' }, el('h3', 'Engine and gears'),
-    el('div.row', flag('Engine', () => motion.engine, yard.start), flag('Hand brake', () => motion.pose.hand > 0.5, yard.hold)),
+    el('div.row', flag('Engine', () => motion.engine, yard.start), flag('Hand brake', () => motion.pose.hand > 0.5, yard.hold), flag('Top speed', () => motion.flat && motion.wish > 0, yard.fast)),
     el('div.gears', ...GEARS.map(gear)),
-    el('p.soft', 'Tap a gear. The car stays where it is: its front wheels turn on rollers, as at an inspection.'),
+    el('p.soft', 'Tap a gear. The car stays where it is: its front wheels turn on rollers, as at an inspection. Each gear shows an easy speed for it. “Top speed” goes through all gears to 166 km/h. With the key W the car drives off and gets as fast.'),
     el('div.row', ...[['See the instruments', 'dials'], ['Gear stick', 'stick'], ['Pedals', 'pedals']].map(near)));
 }
 // What the gear stick and the needles say, in words: on a small screen nobody can read them in the picture.

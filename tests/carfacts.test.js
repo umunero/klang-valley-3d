@@ -4,8 +4,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALWAYS, CARS, MADE, allPhotos, guesses, paints, photoLink, sizeOf } from '../dev/carfacts.js';
 import { OPENS, PLACES, TILT, fit, outline, outside } from '../dev/places.js';
-import { canMove, movingShape } from '../src/life/carparts.js';
+import { PACE } from '../src/life/carhands.js';
+import { LIMITS } from '../src/life/carmotion.js';
+import { BONE, canMove, movingShape } from '../src/life/carparts.js';
 import { MODELS, MODEL_IDS } from '../src/life/carshapes.js';
+import { TYRE } from '../src/life/outsidepaint.js';
 
 const ids = Object.keys(CARS), shapes = new Map(ids.map((id) => [id, movingShape({ id })]));
 
@@ -40,6 +43,27 @@ test('every line leads to a place that this car has', () => {
     }
   }
   for (const [text, , ...not] of ALWAYS.guess) for (const id of not) assert.ok(CARS[id] && !guesses(id).some(([other]) => other === text), id);
+});
+
+test('what the web says about the real car has its source, and the model keeps to it', () => {
+  for (const id of ids) {
+    const { real, found, tyres } = CARS[id];
+    if (!real) continue;
+    assert.match(found, /^\d{1,2} [A-Z][a-z]+ \d{4}$/, id);
+    assert.equal(new Set(real.map(([what]) => what)).size, real.length, id);
+    for (const [what, says, ...pages] of real) {
+      assert.ok(what && says && !/[.]$/.test(says) && pages.length, `${id}: ${what}`);
+      for (const [name, to] of pages) assert.ok(name && /^https:\/\/[^ ]+$/.test(to) && new URL(to), `${id}: ${what}, ${to}`);
+    }
+    assert.ok(tyres, id);
+  }
+  // The Saga of the photos: 175 mm wide tyres, and as fast as the lists say
+  const { solid: s, joints } = shapes.get('saga'), far = [Infinity, -Infinity], says = (what) => CARS.saga.real.find(([name]) => name === what)[1];
+  for (let i = 0; i < s.pos.length / 3; i++) if (s.info[i * 4] === TYRE.kind && Math.floor(s.more[i * 4 + 3] + 5e-4) === BONE.wheel) { const z = s.pos[i * 3 + 2]; far[0] = Math.min(far[0], z); far[1] = Math.max(far[1], z); }
+  assert.ok(Math.abs(far[1] - far[0] - 0.175) < 0.004 && CARS.saga.tyres.startsWith('175/70 R13'), `the tyre is ${((far[1] - far[0]) * 1000).toFixed(0)} mm wide`);
+  assert.ok(joints.track[0] > joints.track[1], 'the wheels in front stand further apart than those behind');
+  assert.equal(parseInt(says('Top speed'), 10), Math.round(LIMITS.saga.top * 3.6));
+  assert.equal(PACE.length - 1, parseInt(says('Gearbox'), 10));
 });
 
 test('the links are links', () => {

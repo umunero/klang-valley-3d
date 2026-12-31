@@ -3,7 +3,7 @@
 #
 #   pad = Pad(outline, high, foot, roll, seams=[...], rows=[...])     where the cloth lies, as a fine grid
 #   cloth = fill(pad, frame)                                          the same grid, filled
-#   panels(...), piping(...), sheet(...)                              what is seen of it, with far fewer faces
+#   panels(...), cut(...), piping(...), sheet(...)                    what is seen of it, with far fewer faces
 #   simple(cloth, paint)                                              the same for weak devices, with very few
 
 import math
@@ -216,6 +216,27 @@ def sheet(name, p, n, paint, flip=False, flat=None):
     ob = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+def between(p, i, j):
+    """Places of a sheet, also between its rows and columns: i and j may be broken numbers."""
+    a, b = (np.clip(np.floor(k).astype(int), 0, n - 2) for k, n in zip((i, j), p.shape))
+    u, v = (i - a)[..., None], (j - b)[..., None]
+    return (p[a, b] * (1 - u) + p[a + 1, b] * u) * (1 - v) + (p[a, b + 1] * (1 - u) + p[a + 1, b + 1] * u) * v
+
+
+def cut(name, cloth, n, where, lift, u, v, paint, flip=False):
+    """A piece that is cut out of a filled cloth and lies on it. where: (along, across), 0 to 1 -> row and column of the cloth, broken numbers.
+    lift: how far it stands out there. u, v: which places of the piece are kept. It looks its own way at its edge: so there is a crease at a seam."""
+    def at(a, b):
+        i, j = where(a, b)
+        return between(cloth, i, j) + between(n, i, j) * lift(a, b)[..., None]
+    u, v, h = *np.meshgrid(u, v, indexing="ij"), 0.004
+    a0, a1, b0, b1 = np.maximum(0, u - h), np.minimum(1, u + h), np.maximum(0, v - h), np.minimum(1, v + h)
+    way = np.cross((at(u, b1) - at(u, b0)) / (b1 - b0)[..., None], (at(a1, v) - at(a0, v)) / (a1 - a0)[..., None])
+    p, look = at(u, v), unit(-way if flip else way)
+    sheet(name, p, look, paint, flip)
+    return p, look
 
 
 def panels(name, pad, p, rows, cols, list_, flip=False):

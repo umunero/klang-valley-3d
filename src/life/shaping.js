@@ -218,7 +218,9 @@ export function strap(pen, mat, line, wide, thick, right) {
     const [a, b] = [add(u.map((q) => q * Math.cos(t)), v, Math.sin(t)), add(v.map((q) => q * Math.cos(t)), u, -Math.sin(t))];
     return STRAP.map(([k, h]) => add(add(p, a, (k * wide) / 2), b, (h * thick) / 2));
   });
-  loft(pen, mat, rings, { across: (_, i) => (STRAP[i][0] * wide) / 2 });
+  const far = line.map(() => 0);
+  for (let i = 1; i < line.length; i++) far[i] = far[i - 1] + Math.hypot(...[0, 1, 2].map((k) => line[i][k] - line[i - 1][k]));
+  loft(pen, mat, rings, { laid: (r, i) => [(STRAP[i][0] * wide) / 2, far[r]] });
 }
 
 // A round bar along a line of places. closed: it goes back to its beginning. r: how thick, or a function that says it for each place. ends: it is closed with a round end.

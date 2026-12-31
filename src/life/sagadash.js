@@ -282,7 +282,7 @@ function lower(pen, wide) {
 
 // ---------- the steering wheel ----------
 
-const RIM_SKIN = hideOf(0x4c4847), SPOKES = hardOf(0x565150), FRAME = { hex: 0x9fa3a5, kind: K.cast }, PLATE = hardOf(0x0a1322); // it is browner than the dashboard
+const RIM_SKIN = hideOf(0x4c4947), SPOKES = hardOf(0x5f5b57), FRAME = { hex: 0x9fa3a5, kind: K.cast }, PLATE = hardOf(0x0a1322); // it is browner than the dashboard
 // The steering wheel, with a thick grained rim. In its middle an upright bar, higher than what lies beside it: two broad spokes that begin upright and sweep out to eight and four o'clock.
 // Places on it: to the right, up, and towards the driver.
 export function wheel(pen) {

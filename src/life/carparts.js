@@ -293,7 +293,7 @@ export function movingShape({ id, dressed = true }) {
   // From above also the windscreen and its black border, which have no name. In front only what is there, or one would find the tail of the car through an opening.
   const metal = notes.list.filter((f) => f.what === 'body'), skin = { front: skinOf(metal.filter((f) => f.pts.some((p) => p[0] > 0)), 0), fins: skinOf(notes.list.filter((f) => f.mat === FINS), 0), above: skinOf(notes.list.filter((f) => !f.what || f.what === 'body'), 1), right: skinOf(metal, 2) };
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)), skin }, ways = doorways(parts.spec, at0), { opens } = parts.spec, bonnet = cover(opens.bonnet, at0), lid = cover(opens.lid, at0);
-  const out = new Fine(), joints = { id, hatch: !!spec.opens.hatch, ...(own ? { levers: true } : null), ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track, stance: (dressed && own?.stance) || LEVEL };
+  const out = new Fine(), joints = { id, hatch: !!spec.opens.hatch, ...(own ? { levers: true } : null), ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: (dressed && own?.track) || spec.track, stance: (dressed && own?.stance) || LEVEL };
   out.keeps = true;
   out.bowls = (dressed && own?.shape.bowls) || spec.bowls; // so that the covers of the lamps find their reflectors, see Pen.face()
   // What can be taken out of the body, though it does not move on its own: the windows in front and behind, and the lamps

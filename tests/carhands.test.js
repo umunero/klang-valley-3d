@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PACE, SIGNS, atRest, gateOf, paceOf, pushOf } from '../src/life/carhands.js';
-import { CarMotion } from '../src/life/carmotion.js';
+import { CarMotion, LIMITS } from '../src/life/carmotion.js';
 import { BONE, movingShape } from '../src/life/carparts.js';
 import { AXES, LEVER, LEVERS, PIVOTS, STALK, WIPE, held, leversOf, revsAt, speedAt } from '../src/life/sagalevers.js';
 
@@ -78,6 +78,39 @@ test('asked for a gear, the driver goes up to it and the wheels turn as fast as 
     assert.ok(m.pose.clutch < 0.05 && m.pose.far > 1019, `gear ${gear}: the clutch is up again and the counter runs`);
   }
   assert.ok(PACE.every((v, i) => !i || v > PACE[i - 1]));
+});
+
+// What the lists say about the car of 1990: 166 km/h, and 100 km/h in about 13 seconds. The owner asked why it stopped at 50
+test('with the pedal on the floor it gets as fast as the real one, through all five gears', () => {
+  const top = LIMITS.saga.top * 3.6, m = car(), after = {}, seen = [];
+  assert.equal(Math.round(top), 166);
+  run(m, 120, (t) => {
+    m.go = m.gas = m.ready() ? 1 : 0;
+    m.flat = true;
+    for (const v of [50, 100]) if (m.speed * 3.6 > v) after[v] ??= t;
+    if (m.hands.now && m.hands.now !== seen.at(-1)) seen.push(m.hands.now);
+  });
+  near(after[50], 5.5, 1.5, 'seconds to 50 km/h');
+  near(after[100], 13, 1.5, 'seconds to 100 km/h');
+  near(m.speed * 3.6, top, 2, 'top speed on the road');
+  assert.deepEqual(seen, [1, 2, 3, 4, 5]);
+  // On the rollers: up to the same speed, and each gear by itself at a calm one
+  const r = car();
+  r.wish = 5;
+  r.flat = true;
+  run(r, 40);
+  near(r.pose.kmh, top, 1, 'top speed on the rollers');
+  r.flat = false;
+  run(r, 20);
+  near(r.pose.kmh, 82, 3, 'the fifth gear, calmly');
+  // The pedal let go it rolls out, and the other cars stay slow: they only go around the yard
+  m.go = m.gas = 0;
+  run(m, 5);
+  assert.ok(m.speed * 3.6 < top - 5 && m.speed > 0, `${m.speed * 3.6}`);
+  const other = new CarMotion('myvi');
+  other.gas = 1;
+  run(other, 20);
+  assert.ok(other.speed * 3.6 < 51);
 });
 
 test('out of gear the wheels stop, the stick is in the middle and the hand brake goes up', () => {

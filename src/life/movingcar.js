@@ -50,6 +50,7 @@ const SHOWN = `if (partOf() != ${BONE.body} && carries(int(aInfo.x + 0.5))) vM.x
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const AJAR = `(boneOf() >= ${BONE.door} && boneOf() <= ${BONE.door + 3} ? clamp((1.0 - uBones[boneOf()][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // how far the door is open that a point belongs to
 const OPEN = `max(uBare, clamp((4.0 - uBones[${BONE.door}][0].x - uBones[${BONE.door + 1}][0].x - uBones[${BONE.door + 2}][0].x - uBones[${BONE.door + 3}][0].x) * 1.8, 0.0, 1.0))`; // 1 when a door stands open: then the sun comes in there too
+const BESIDE = `(clamp((1.0 - uBones[${BONE.door} + (position.z > 0.0 ? 0 : 1) + (position.x > -0.17 ? 0 : 2)][0].x) * 1.8, 0.0, 1.0) * smoothstep(0.2, 0.62, abs(position.z)))`; // the light that comes in where the next door is open
 const LEAF = `(boneOf() >= ${BONE.door} && boneOf() <= ${BONE.door + 3})`;
 const NEXT = `(transformed.x < 0.0 && transformed.x > -0.3 ? clamp((1.0 - uBones[boneOf() < ${BONE.door + 2} ? boneOf() + 2 : boneOf() - 2][0].x) * 1.8, 0.0, 1.0) : 0.0)`; // the same for the other door on that side, which uncovers the edge that both share
 const TANK = `max(uBare, clamp((1.0 - uBones[${BONE.flap}][0].x) * 1.8, 0.0, 1.0))`; // and for the flap of the petrol: it, and the bowl behind it
@@ -99,14 +100,14 @@ export class MovingCar {
     for (let i = 3; i < this.apart.length; i += 4) this.apart[i] = 1;
     this.levers = new Float32Array(LEVERS * 4); // a quaternion for each, see sagalevers.js
     for (let i = 3; i < this.levers.length; i += 4) this.levers[i] = 1;
-    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uLevers: { value: this.levers }, uSigns: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 }, uWindows: { value: joints.windows.map((w) => new THREE.Vector4(...w)) }, uWide: { value: new THREE.Vector4(...joints.windows.flatMap((w) => w.slice(4))) } };
+    const uniforms = { uBones: { value: this.bones }, uApart: { value: this.apart }, uBare: { value: 0 }, uDoors: { value: new THREE.Vector4() }, uLevers: { value: this.levers }, uSigns: { value: 0 }, uCrank: { value: new THREE.Vector4(0, 0, ...(joints.crank?.axle ?? [0, 0])) }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uHood: { value: new THREE.Vector4(joints.bonnet.x, joints.bonnet.y, 1, 0) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius, joints.track[0]) }, uTrees: { value: trees ?? BARE }, uBack: { value: 0 }, uWindows: { value: joints.windows.map((w) => new THREE.Vector4(...w)) }, uWide: { value: new THREE.Vector4(...joints.windows.flatMap((w) => w.slice(4))) } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
       uniforms, vertexTop: `${TOP}${CARRIES}${CLOTH_TOP}${MORE} uniform vec4 uCar, uTint, uWheels;${UNDER}`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
       vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.xyz;
-        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; vUnder = 0.9 * (1.0 - uBare) * underCar(transformed); if (int(aInfo.x + 0.5) == ${K.vinyl} && vM.x > 1.9) { float ahead = step(3.9, vM.x); vM.x -= 2.0 + 2.0 * ahead; vUnder = mix(0.94, 0.5, ahead) * (1.0 - uBare); } if (inner(int(aInfo.x + 0.5))) vUnder = 0.72 * (1.0 - ${OPEN}) * fromOutside(); ${cabinVertex(AJAR, OPEN)} ${EDGES} ${SHOWN} ${PLACE} ${HIDDEN}`,
+        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; vUnder = 0.9 * (1.0 - uBare) * underCar(transformed); if (int(aInfo.x + 0.5) == ${K.vinyl} && vM.x > 1.9) { float ahead = step(3.9, vM.x); vM.x -= 2.0 + 2.0 * ahead; vUnder = mix(0.94, 0.5, ahead) * (1.0 - uBare); } if (inner(int(aInfo.x + 0.5))) vUnder = 0.72 * (1.0 - ${OPEN}) * fromOutside(); ${cabinVertex(AJAR, OPEN, BESIDE)} ${EDGES} ${SHOWN} ${PLACE} ${HIDDEN}`,
       top: `${MORE}\n${plain ? `vec3 skyLight(vec3 d);\nuniform vec4 uTint;\nbool underHood = false;\n${PLAIN_TOP}` : HOOD_TOP + CAR_TOP.replace(CAR_SKY, CAR_FIELD).replace('vec3 carSky(', 'vec3 openSky(').replace('vec3 lampInside(', 'vec3 otherLamp(') + LAMP_TOP + hoodSky('vSkin', 'vWay')}${CAR_GLSL}\n${OUTSIDE_TOP}${CABIN_TOP}${CABIN_VIEW}${CABIN_MIRROR}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz') + cabinPaint('vSkin.xyz', 'step(0.5, vSkin.w)') + `{ int k = int(vInfo.x + 0.5); ${outsidePaint('vSkin.xyz')} }`,
       light: (plain ? '' : 'sunIs = uSun;\n') + 'if (!cabin) skyLeft *= 1.0 - vUnder;\n' + cabinLight('vSkin.xyz', 'vWay', plain ? 'skyLight(vec3(r.x, max(r.y, 0.03), r.z)) * mix(0.3, 1.0, step(0.0, r.y))' : 'carSky(r, dull)') + 'if (cabin) { float left = 1.0 - vUnder * (1.0 - uNight); diffuseColor.rgb *= left; glow *= left; }\n' + (plain ? plainLight('vSkin.xyz', 'vBowl').replace('vM.x < 1.0 ?', 'vM.x < 1.0 || vM.x > 2.0 ?') : carLight('vSkin.xyz', 'vWay', 'vBowl', true)),
     });
@@ -145,6 +146,8 @@ export class MovingCar {
     bonesOf(this.joints, pose, this.bones);
     if (this.joints.levers) leversOf(pose, this.levers);
     this.uniforms.uSigns.value = signs;
+    const doors = this.uniforms.uDoors.value;
+    for (let i = 0; i < 4; i++) doors.setComponent(i, Math.min(1, (1 - this.bones[(BONE.door + i) * 16]) * 1.8));
     const hood = this.uniforms.uHood.value, open = Math.atan2(this.bones[BONE.bonnet * 16 + 1], this.bones[BONE.bonnet * 16]) - 0.187; // shut it slopes down to the front
     hood.z = Math.cos(open);
     hood.w = this.uniforms.uBare.value > 0.02 ? -1 : Math.sin(open); // taken apart there is no bonnet above the engine

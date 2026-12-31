@@ -6,6 +6,7 @@
 //   motion.gas = 1; motion.steer = 0.3;
 //   motion.engine = true; motion.go = 1;   the driver starts the engine and puts the first gear in; motion.set: may the car pull away?
 //   motion.wish = 3;   it stays where it is, on rollers, and its wheels turn in the third gear
+//   motion.flat = true;   the pedal is on the floor: every gear is used up, and with wish = 5 the wheels get as fast as the car can go
 //   motion.update(seconds);  then motion.pose, motion.state and motion.x, z, turn
 
 import { clamp } from '../core/math.js';
@@ -13,7 +14,11 @@ import { CarHands, paceOf } from './carhands.js';
 import { restPose } from './carmoves.js';
 import { MODELS } from './carshapes.js';
 
-const TOP = 14, PULL = 3.2, STOP = 7.5, LOCK = 0.58; // metres per second, and per second squared; radians
+const PULL = 3.2, STOP = 7.5, LOCK = 0.58; // metres per second squared; radians
+// What limits a car. top: metres per second. power: what comes to the road, kilowatts for a car of a ton with its driver. air, tyres: what holds it back, metres per second squared, the air with the square of its speed.
+// The Saga 1.5 of 1990 gets to 100 km/h in about 13 seconds and does 166 km/h, see docs/handover/saga.md. The others only drive around the yard
+export const LIMITS = { saga: { top: 166 / 3.6, power: 50, air: 0.00045, tyres: 0.13 } };
+const SLOW = { top: 14, power: 0, air: 0, tyres: 0 };
 const WIPE = 1.25; // seconds there and back
 const CRUISE = 2.45, SPIN = [0, 3.4, 3, 2.6, 2.2, 1.9]; // on rollers: 1,000 turns a minute that the engine keeps in the gear that was asked for, and how fast each gear gets the wheels going
 const swing = { stiff: 24, damp: 7.2 };
@@ -24,6 +29,7 @@ export class CarMotion {
     const m = MODELS[id];
     this.room = room;
     this.base = m.wheelbase;
+    this.limits = LIMITS[id] ?? SLOW;
     this.radius = m.radius;
     this.pose = restPose();
     // What it should be. The pose follows as fast as the real thing can.
@@ -34,6 +40,7 @@ export class CarMotion {
     this.wiping = false;
     this.engine = false;
     this.signal = 0; // -1, 0, 1: what the driver has set. While driving it also follows the wheel.
+    this.flat = false;
     this.go = this.wish = this.wheels = 0; // which way the driver wants to go, the gear that somebody has asked for, and how fast the front wheels turn on the rollers, metres per second
     this.x = this.z = this.turn = this.speed = this.gas = this.brake = this.steer = this.gone = this.over = this.time = this.wiped = 0;
   }
@@ -53,6 +60,7 @@ export class CarMotion {
     const w = this.want;
     w.doors.fill(0);
     w.bonnet = w.lid = w.flap = w.mirrors = this.wish = 0;
+    this.flat = false;
     return this.open < 0.001 && this.pose.mirrors < 0.02 && !this.wheels;
   }
 
@@ -117,14 +125,14 @@ export class CarMotion {
   // The car stands on rollers, as for an inspection: the driver goes up through the gears to the one that was asked for. What it gives back is how far the pedal is down.
   rollers(dt) {
     if (this.speed) return 0; // first it has to stand
-    const { hands, pose, wish } = this, to = wish ? (Math.sign(wish) * CRUISE * paceOf(wish)) / 3.6 : 0, left = to - this.wheels, pulls = Math.sign(to) === Math.sign(left) && wish !== 0;
-    const may = pulls ? hands.t >= 1 && hands.gear * wish > 0 && pose.hand < 0.05 && hands.since > 0.9 : true, rate = pulls ? SPIN[Math.max(1, hands.gear)] : wish ? 3 : 9;
+    const { hands, pose, wish } = this, to = !wish ? 0 : this.flat ? this.limits.top : (Math.sign(wish) * CRUISE * paceOf(wish)) / 3.6, left = to - this.wheels, pulls = Math.sign(to) === Math.sign(left) && wish !== 0;
+    const may = pulls ? hands.t >= 1 && hands.gear * wish > 0 && pose.hand < 0.05 && hands.since > 0.9 : true, rate = pulls ? SPIN[Math.max(1, hands.gear)] : wish ? 3 + Math.abs(left) * 0.25 : 9;
     if (may) this.wheels += Math.sign(left) * Math.min(Math.abs(left), rate * Math.min(1, 0.15 + Math.abs(left) * 0.5) * dt);
     if (!wish && Math.abs(this.wheels) < 0.01) this.wheels = 0;
     const by = (this.wheels * dt) / this.radius;
     pose.slip += by;
     this.over += by;
-    return !pulls || !may ? 0 : Math.min(1, 0.25 + Math.abs(left) * 0.4);
+    return this.flat ? (may ? 1 : 0) : !pulls || !may ? 0 : Math.min(1, 0.25 + Math.abs(left) * 0.4);
   }
 
   // Even speed, soft at both ends.
@@ -136,8 +144,9 @@ export class CarMotion {
 
   road(dt) {
     const { pose: p, fast: f, state: s } = this, before = this.speed, back = this.gas < 0 && this.speed <= 0.05;
-    let pull = this.gas > 0 ? this.gas * PULL * (1 - Math.max(0, this.speed) / TOP) : back ? this.gas * PULL * 0.6 * (1 + this.speed / 3) : 0;
-    const slow = this.brake * STOP + (this.gas < 0 && !back ? -this.gas * STOP : 0) + (this.gas ? 0 : 0.5);
+    const { top, power, air, tyres } = this.limits, ahead = Math.max(0, this.speed);
+    let pull = this.gas > 0 ? this.gas * (power ? Math.min(PULL, power / Math.max(1, ahead)) : PULL * (1 - ahead / top)) : back ? this.gas * PULL * 0.6 * (1 + this.speed / 3) : 0;
+    const slow = this.brake * STOP + (this.gas < 0 && !back ? -this.gas * STOP : 0) + (this.gas ? tyres : 0.5) + air * this.speed * this.speed;
     pull -= Math.sign(this.speed) * slow;
     this.speed += pull * dt;
     if (slow > 0 && before * this.speed < 0) this.speed = 0;

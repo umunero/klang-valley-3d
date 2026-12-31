@@ -6,11 +6,15 @@ import { SILVER, TYRE } from './outsidepaint.js';
 import { TURN, loft, turned } from './shaping.js';
 
 const cast = (hex) => ({ hex, kind: K.cast }), IRON = cast(0x5d5a57), DRUM = cast(0x3a3a3b), DARK = cast(0x3c3e41);
-const HALF = 0.0775; // half as wide is the tyre
+const HALF = 0.0885; // half as wide is the tyre: a 175/70 R 13, as two lists of data say. Its width is also that of the photos from behind and in front
+
+// How far the middle of each tyre is from the middle of the car, in front and behind, measured in the photos straight from behind and in front. The silver cover stands that much further out than the rim: as far as the rubber
+export const TRACK = [0.685, 0.65];
+const PROUD = 0.0205;
 
 // Places on a wheel: so far from its axle, at which angle, and so far out from the middle of its tyre
-const hubOf = ({ axles, track, r }, i) => { const s = i % 2 ? -1 : 1, rear = i > 1 ? 1 : 0, o = [axles[rear], r, s * track[rear]]; return { s, rear, o, way: [0, 0, s], on: (far, turn, d) => [o[0] + Math.cos(turn) * far, o[1] + Math.sin(turn) * far, o[2] + s * d] }; };
-const WALL = [[0.0655, 0.1775], [0.0712, 0.1868], [0.0757, 0.202], [0.0775, 0.221], [0.0766, 0.24], [0.0728, 0.2565], [0.066, 0.2702], [0.0565, 0.2803], [0.0455, 0.2862]];
+const hubOf = ({ axles, r }, i) => { const s = i % 2 ? -1 : 1, rear = i > 1 ? 1 : 0, o = [axles[rear], r, s * TRACK[rear]]; return { s, rear, o, way: [0, 0, s], on: (far, turn, d) => [o[0] + Math.cos(turn) * far, o[1] + Math.sin(turn) * far, o[2] + s * d] }; };
+const WALL = [[0.0655, 0.1775], [0.0745, 0.1875], [0.0835, 0.2035], [0.0885, 0.2215], [0.0877, 0.2395], [0.0832, 0.2563], [0.0755, 0.27], [0.0655, 0.2798], [0.0545, 0.2856]];
 const SLOTS = 33, BAND = 0.0172, TILT = [-13, 9, -26, 31]; // how far the band across each cover is turned, in degrees
 
 export function wheels(out, spec, BONE) {
@@ -18,8 +22,8 @@ export function wheels(out, spec, BONE) {
     const hub = hubOf(spec, i), { s, rear, o, way, on } = hub, pen = out.part(BONE.wheel + i);
     // The tyre, from its inner bead over the tread to the outer one. Each place carries how far across the tyre it lies: -1 at the wall inside, 1 at the one outside
     out.dim = ([, , z]) => (Math.abs(z) - Math.abs(o[2])) / HALF;
-    turned(pen, TYRE, o, way, [...WALL.filter((_, k) => k % 2 === 0).map(([d, r]) => [-d, r]), [-0.03, 0.2886], [-0.01, 0.289], [0.01, 0.289], [0.03, 0.2886], ...backwards(WALL)], 48, 0);
-    cover(pen, hub, (TILT[i] * Math.PI) / 180);
+    turned(pen, TYRE, o, way, [...WALL.filter((_, k) => k % 2 === 0).map(([d, r]) => [-d, r]), [-0.036, 0.2884], [-0.012, 0.289], [0.012, 0.289], [0.036, 0.2884], ...backwards(WALL)], 48, 0);
+    cover(pen, { ...hub, o: add(o, way, PROUD), on: (far, turn, d) => on(far, turn, d + PROUD) }, (TILT[i] * Math.PI) / 180);
     // Its inner side: the rim, and in it the brake
     out.dim = ([x, y, z]) => mix(0.35, 0.72, clamp01((0.078 - Math.abs(Math.abs(z) - Math.abs(o[2]))) / 0.09));
     turned(pen, DARK, o, way, [[0.031, 0.11], [0.03, 0.135], [0.02, 0.153], [-0.012, 0.1575], [-0.05, 0.1665], [-0.0665, 0.1725], [-0.0725, 0.181], [-0.0705, 0.1838], [-0.062, 0.1775]], 32, 0);
@@ -35,7 +39,7 @@ export function wheels(out, spec, BONE) {
 // The cover of silver plastic: a round ring 17 mm wide, 33 slots inside of it with thin ribs, and a smooth lid with a shallow band across it that ends in one dark notch
 function cover(pen, { s, o, way, on }, tilt) {
   const lathe = (mat, line, n = 66) => turned(pen, mat, o, way, line, n, 0), R = 0.1455, step = TURN / SLOTS;
-  lathe(SILVER, [[0.055, 0.1812], [0.0628, 0.1812], [0.0674, 0.1802], [0.0693, 0.178], [0.0697, 0.1748], [0.0692, 0.17], [0.0682, 0.1658], [0.0662, 0.1638], [0.061, 0.1629], [0.0465, 0.162]]);
+  lathe(SILVER, [[0.041, 0.1812], [0.0628, 0.1812], [0.0674, 0.1802], [0.0693, 0.178], [0.0697, 0.1748], [0.0692, 0.17], [0.0682, 0.1658], [0.0662, 0.1638], [0.061, 0.1629], [0.0465, 0.162]]);
   // The floor of the slots, and the edge of the lid that comes up from it
   const dark = { ...DEEP, hex: 0x141517 }, floor = 0.0455, turn = (k) => tilt * s + k * step;
   for (let k = 0; k < 66; k++) { const [a, b] = [k, k + 1].map((q) => (q * TURN) / 66); pen.look(dark, [on(0.163, a, floor), on(0.163, b, floor), on(R - 0.001, b, floor), on(R - 0.001, a, floor)], way, Array(4).fill([0.35, 0])); }

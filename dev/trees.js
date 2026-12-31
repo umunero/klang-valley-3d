@@ -89,14 +89,15 @@ export class Trees {
     this.scene = null;
     // The wall on which the yard shows the picture
     this.wall = new THREE.Mesh(new THREE.CylinderGeometry(away, away, top - low, 72, 1, true).translate(0, (top + low) / 2, 0), new THREE.ShaderMaterial({
-      uniforms: { uTrees: { value: this.sharp.texture }, uShown: { value: 0 } }, side: THREE.BackSide, transparent: true, depthWrite: false,
+      uniforms: { uTrees: { value: this.sharp.texture }, uShown: { value: 0 }, uGain: { value: new THREE.Vector3(1, 1, 1) } }, side: THREE.BackSide, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: 'varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D uTrees; uniform float uShown; varying vec3 vAt;
+      fragmentShader: `uniform sampler2D uTrees; uniform float uShown; uniform vec3 uGain; varying vec3 vAt;
         ${ROW}
         void main() {
           vec3 k = fwidth(vAt) * ${(HIGH / (top - low)).toFixed(2)};
           gl_FragColor = rowAt(uTrees, vec2(atan(vAt.z, vAt.x) / 6.2831853 + 0.5, (vAt.y - ${low.toFixed(1)}) / ${METRES}), max(0.0, log2(max(max(k.x, k.z), k.y)))) * uShown;
+          gl_FragColor.rgb *= uGain;
         }`,
     }));
     this.wall.renderOrder = -5; // behind the panes of the car

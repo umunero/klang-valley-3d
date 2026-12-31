@@ -14,7 +14,7 @@ from kit_flesh import ball, bend, cut, fewer, hits, join, limb, mix, onto, patch
 
 # Surfaces of src/life/cabinpaint.js
 FLESH, SHIRT, TROUSERS, SHOES = paint("54", 0xA07A63, "flesh"), paint("55", 0x262D3E, "shirt"), paint("55", 0x2B2D33, "trousers"), paint("45", 0x1C1917, "shoes")
-WEBBING = paint("44", 0x6B5955, "belt")
+WEBBING = paint("44", 0x5D4E47, "belt")
 
 HEAD = (-0.046, 1.108, 0.0)  # between his ears, at the height of his eyes
 NOD, TURN = radians(-3), radians(-4)  # he looks a little down at the road, and a little to its middle
@@ -359,7 +359,7 @@ def trousers(p):
 
 # ---------- the belt he wears ----------
 
-LOOP, BUCKLE, BOLT = np.array([-0.2125, 1.122, 0.18]), np.array([0.0925, 0.5335, -0.2395]), np.array([-0.1757, 0.358, 0.2905])  # see belts() in src/life/sagacabin.js and buckles() in sagaconsole.js
+LOOP, BUCKLE, BOLT = np.array([-0.2065, 1.086, 0.199]), np.array([0.0925, 0.5335, -0.2395]), np.array([-0.0635, 0.4, 0.3105])  # see belts() in src/life/sagacabin.js and buckles() in sagaconsole.js
 WAY = np.array([0.562, 0.827, 0])  # how the buckle stands
 WIDE, OVER = 0.047, 0.0028
 
@@ -371,7 +371,13 @@ def seat(p):
     x, y = p[:, 0] + 0.082, p[:, 1] - 0.432
     up, out = -0.3697 * x + 0.9291 * y, 0.9291 * x + 0.3697 * y
     q = np.stack([np.abs(up - 0.25) - 0.265, np.abs(out + 0.01) - 0.035, np.abs(p[:, 2]) - 0.215], 1)
-    return np.minimum(cushion, np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.025)
+    back = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.025
+    # The cover at its side, see src/life/sagacovers.js: a long one, and a round one over the hinge
+    q = np.abs(p - [0.14, 0.38, 0.24]) - [0.172, 0.048, 0.018]
+    long = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.012
+    q = np.stack([np.hypot(p[:, 0] + 0.0805, p[:, 1] - 0.4005) - 0.052, np.abs(p[:, 2] - 0.25) - 0.028], 1)
+    hinge = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.0145
+    return np.min([cushion, back, long, hinge], axis=0)
 
 
 def sunk(p):

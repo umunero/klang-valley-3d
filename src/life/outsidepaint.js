@@ -15,10 +15,10 @@ float treadOf(vec3 q, float a) {
   float s = abs(a), wa = fwidth(a) + 0.002, turn = atan(q.y, q.x) * 13.369, wt = (length(vec2(dFdx(q.x), dFdy(q.x))) + length(vec2(dFdx(q.y), dFdy(q.y)))) * 13.369 + 0.01;
   float groove = 1.0 - smoothstep(0.026, 0.026 + wa, min(s, abs(s - 0.29)));
   bool rib = s < 0.29;
-  float at_ = fract(rib ? turn * 1.5 + sign(a) * (0.25 + s * 2.6) : turn + 0.5 * step(0.0, a) + (s - 0.3) * (s - 0.3) * 1.7) - 0.5, wide = rib ? 0.05 : 0.07;
+  float at_ = fract(rib ? turn * 1.5 + sign(a) * (0.25 + s * 2.6) : turn + 0.5 * step(0.0, a) + (s - 0.3) * (s - 0.3) * 1.7) - 0.5, wide = rib ? 0.038 : 0.05;
   float cut = 1.0 - smoothstep(wide, wide + wt, abs(at_)), ends = rib ? smoothstep(0.06, 0.06 + wa, s) * smoothstep(0.235 + wa, 0.235, s) : smoothstep(0.345, 0.345 + wa, s);
   cut = mix(cut, wide * 2.0, smoothstep(0.35, 0.9, wt)) * ends * (rib ? 0.75 : 1.0);
-  return 1.0 - 0.82 * max(mix(groove, 0.12, smoothstep(0.1, 0.4, wa)), cut);
+  return 1.0 - 0.82 * max(mix(groove, 0.12, smoothstep(0.1, 0.4, wa)), cut * 0.8);
 }
 `;
 export const outsidePaint = (skin) => /* glsl */ `
@@ -26,7 +26,7 @@ if (k == ${TYRE.kind}) {
   // Rubber: black and a little dusty where it runs on the road, and its walls shine softly
   vec3 q = ${skin};
   float far = length(q.xy), run = smoothstep(0.945, 0.965, far);
-  diffuseColor.rgb = lin(vPaint.rgb) * mix(vec3(1.0), vec3(2.1, 1.85, 1.65), run) * (run > 0.5 ? treadOf(q, vM.x) : tyre(q));
+  diffuseColor.rgb = lin(vPaint.rgb) * mix(vec3(1.0), vec3(3.0, 2.8, 2.65), run) * (run > 0.5 ? treadOf(q, vM.x) : tyre(q));
   satin = 1.0 - 0.8 * run;
 } else if (k == ${SILVER.kind}) {
   // Silver paint on plastic under clear coat. Down at the slots less light gets in

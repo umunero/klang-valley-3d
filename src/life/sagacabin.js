@@ -4,10 +4,11 @@
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: there stands too what they do not show, and what the restorers changed.
 
 import { K, PART, add, mix, soft, unit } from './carshapes.js';
-import { feltOf, hardOf, hideOf } from './cabinpaint.js';
+import { feltOf, hardOf, hideOf, strapOf } from './cabinpaint.js';
 import { SHEET } from './sagaboot.js';
 import { WEBBING, hangers, rearBelts } from './sagabelts.js';
 import { buckles, middle } from './sagaconsole.js';
+import { pulls } from './sagacovers.js';
 import { cranks } from './sagacranks.js';
 import { dash, wheel } from './sagadash.js';
 import { LEVER, PIVOTS, TILT, moved } from './sagalevers.js';
@@ -22,43 +23,48 @@ import { wipers } from './sagawipers.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, edge, filled, flat, half, loft, panel, pebble, plane, rect, shrink, spline, strap, stroke, turned } from './shaping.js';
 
 const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827); // the shelf behind the seats, the pillars
-const CARPET = feltOf(0x33312e), MAT = feltOf(0x222122), HEM = hideOf(0x1c1b1b), SEAM = feltOf(0x6e2420), HEEL = feltOf(0x2d2d2f), HOLLOW = feltOf(0x121213), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517);
+const CARPET = feltOf(0x33312e), MAT = feltOf(0x222122), HEM = hideOf(0x1c1b1b), SEAM = feltOf(0x6e2420), HEEL = feltOf(0x2d2d2f), HOLLOW = feltOf(0x121213), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), SHEATH = strapOf(0x2b2321), STITCHED = strapOf(0x5a5048);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
 
 // ---------- the belts ----------
 
-// The belt comes from its reel at the foot of the pillar, goes over a bar at the top of it and hangs down again to a bolt at the sill. The driver wears his: then the part that hangs there is not shown, see WORN in movingcar.js.
-const LOOP = [-0.2125, 1.128, 0.524];
+// The belt comes from its reel at the foot of the pillar, goes through a ring at the top of it and hangs down again to the sill, where a dark sleeve holds it beside the hinge of the seat. Where the ring and the sleeve are was measured on three photos.
+// The ring turns around its bolt: with nobody in the seat it looks more to the front than to the side, and the belt with it, further down less and less. The driver wears his: then the ring looks to him, and what hangs there is not shown, see WORN in movingcar.js.
+const LOOP = [-0.2065, 1.088, 0.5435], SLEEVE = [[-0.05, 0.31, 0.6445], [-0.066, 0.418, 0.6515]], AWAY = 1;
 function belts(out, BONE, LOOSE) {
-  const twin = new Twin(out, BONE.body), hung = new Twin(out, LOOSE.strap, BONE.body), [lx, ly, lz] = LOOP, thick = 0.0046, off = thick + 0.0008, wide = 0.047;
-  const slot = [-0.1665, 0.4905, 0.64], from = [lx, ly, lz + off], tight = Array.from({ length: 8 }, (_, k) => [0, 1, 2].map((q) => mix(slot[q] - (q === 1 ? 0.004 : 0), from[q], k / 7)));
-  const over = Array.from({ length: 7 }, (_, k) => (k + 1) / 8).map((t) => [lx, ly + Math.sin(t * Math.PI) * off, lz + Math.cos(t * Math.PI) * off]);
-  const loose = spline([[lx, ly, lz - off, 0], [-0.2122, 1.1, 0.5188, 0.01], [-0.2104, 1.04, 0.5255, 0.05], [-0.207, 0.97, 0.54, 0.11], [-0.2025, 0.9, 0.5565, 0.16], [-0.1965, 0.8, 0.57, 0.17], [-0.1905, 0.7, 0.5825, 0.13], [-0.1835, 0.58, 0.5955, 0.06], [-0.1785, 0.47, 0.6045, 0.01], [-0.1765, 0.4, 0.614, 0], [-0.1757, 0.355, 0.6305, 0]], 2);
-  strap(twin, WEBBING, [...tight, ...over, loose[0]], wide, 0.0013, [1, 0, 0]);
-  strap(hung, WEBBING, loose, wide, 0.0013, [1, 0, 0]);
-
-  // The loop: a bar bent to a ring, its plate, and a round cap over the bolt
+  const twin = new Twin(out, BONE.body), hung = new Twin(out, LOOSE.strap, BONE.body), [lx, ly, lz] = LOOP, wide = 0.047, off = 0.0042, slot = [-0.172, 0.4905, 0.644];
+  // turn: how far the ring is turned away from the seat
+  const looped = (pen, turn) => {
+    const [c, s] = [Math.cos(turn), Math.sin(turn)], beside = (h, up = 0) => [lx + s * h, ly + up, lz + c * h], from = beside(0.0085, -0.034), many = turn ? 18 : 6; // finer where it twists, or its back would come through its front
+    const rising = [...Array.from({ length: many + 1 }, (_, k) => [0, 1, 2].map((q) => mix(slot[q] - (q === 1 ? 0.004 : 0), from[q], (k / many) ** 1.4))), beside(off, -0.006)], over = Array.from({ length: 5 }, (_, k) => ((k + 1) / 6) * Math.PI).map((t) => beside(Math.cos(t) * off, Math.sin(t) * off));
+    out.dim = light;
+    strap(pen, WEBBING, [...rising, ...over, beside(-off, -0.006), beside(-0.0085, -0.034)], wide, 0.0013, (i) => { const a = turn * Math.min(1, i / many); return [Math.cos(a), 0, -Math.sin(a)]; });
+    // The ring: a thick round rim, and within it a plate that goes up under the cap
+    out.dim = around([lx + 0.01, ly + 0.03, lz], 0.03);
+    const on = plane(LOOP, [-c, 0, s], UP), ring = arcs([[-0.041, -0.027, 0.013], [0.041, -0.027, 0.013], [0.029, 0.052, 0.014], [-0.029, 0.052, 0.014]], 4);
+    bar(pen, COATED, ring.map(([u, v]) => on(u, v)), 0.0054, { closed: true, n: 8 });
+    pebble(pen, COATED, on, arcs([[-0.036, 0.0055], [0.036, 0.0055], [0.028, 0.052, 0.01], [-0.028, 0.052, 0.01]], 3), [[0.0008, -0.0032], [0, -0.0016], [0, 0.0016], [0.0008, 0.0032]], { back: true });
+  };
+  looped(hung, AWAY);
+  looped(out.part(BONE.driver), 0);
+  const [foot, top] = SLEEVE, start = [lx - Math.sin(AWAY) * 0.0085, ly - 0.034, lz - Math.cos(AWAY) * 0.0085], falls = 18, end = [0, 1, 2].map((q) => mix(foot[q], top[q], 0.8));
+  out.dim = light;
+  strap(hung, WEBBING, Array.from({ length: falls + 1 }, (_, k) => { const t = (k / falls) ** 0.62; return [0, 1, 2].map((q) => mix(start[q], end[q], t) - (q === 2 ? 0.006 * Math.sin(t * Math.PI) : 0)); }), wide, 0.0013, (i) => { const a = AWAY * (1 - i / falls); return [Math.cos(a), 0, -Math.sin(a)]; });
+  // A thick cap over the bolt of the ring
   out.dim = around([lx + 0.01, ly + 0.03, lz], 0.03);
-  const hang = plane(LOOP, [-1, 0, 0], [0, 1, -0.146]), ring = arcs([[-0.0315, 0, 0.0085], [0.0315, 0, 0.0085], [0.026, 0.031, 0.012], [-0.026, 0.031, 0.012]], 4);
-  bar(twin, COATED, ring.map(([u, v]) => hang(u, v)), thick, { closed: true, n: 8 });
-  pebble(twin, COATED, hang, arcs([[-0.0205, 0.025], [0.0205, 0.025], [0.0155, 0.061, 0.015], [-0.0155, 0.061, 0.015]], 5), [[0.0008, -0.003], [0, -0.0015], [0, 0.0015], [0.0008, 0.003]], { back: true });
-  turned(twin, SOOT, hang(0, 0.0465, 0.0028), hang.out, [[0, 0.0165], [0.004, 0.0165], [0.0072, 0.015], [0.0094, 0.0108], [0.0103, 0.0055], [0.0105, 0]], 20, 0);
-  turned(twin, COATED, hang(0, 0.0465, -0.002), hang.out.map((v) => -v), [[0, 0.011], [0.016, 0.0125]], 12, 0);
+  pebble(twin, SOOT, plane([lx, ly + 0.0525, lz - 0.0105], [-1, 0, 0], [0, 1, -0.146]), panel(-0.0205, 0.0205, -0.03, 0.03, 0.02, { n: 5 }), [[0, -0.008], [0, 0.007], [0.0018, 0.0135], [0.006, 0.0195], [0.0115, 0.0225]]);
 
   // The reel under its cover, with the slot through which the belt comes out
-  const foot = plane([-0.163, 0.43, 0.664], [-1, 0, 0], UP);
   out.dim = light;
-  pebble(twin, SOOT, foot, panel(-0.039, 0.039, -0.062, 0.0605, 0.014), [[0, 0], ...edge(0.013, 0.046)]);
+  pebble(twin, SOOT, plane([-0.172, 0.43, 0.664], [-1, 0, 0], UP), panel(-0.031, 0.031, -0.062, 0.0605, 0.012), [[0, 0], ...edge(0.012, 0.04)]);
   flat(twin, { hex: 0x030303, kind: K.trim }, plane(slot, [1, 0, 0], [0, 0, -1]), 0.0004, panel(-0.0262, 0.0262, -0.003, 0.003, 0.0029, { n: 3 }));
-  // The lower end: a plate with its bolt
-  out.dim = around([-0.19, 0.342, 0.63]);
-  const end = plane([-0.1757, 0.342, 0.643], [-1, 0, 0], [0, 0.045, -0.03]);
-  pebble(twin, GREY, end, panel(-0.029, 0.029, -0.026, 0.016, 0.009), [[0, -0.0015], [0, 0.0008], [0.0008, 0.0016]]);
-  turned(twin, GREY, end(0, -0.012, 0.0014), end.out, [[0, 0.0145], [0.002, 0.014, 1], [0.002, 0.0098, 1], [0.0075, 0.0095], [0.009, 0.0078]], 12);
+  // The sleeve: it stands in a hole of the plate at the sill
+  strap(twin, SHEATH, Array.from({ length: 5 }, (_, k) => [0, 1, 2].map((q) => mix(foot[q], top[q], k / 4))), 0.0515, 0.0052, [1, 0, 0]);
+  strap(twin, STITCHED, [0.79, 0.81].map((t) => [0, 1, 2].map((q) => mix(foot[q], top[q], t))), 0.0519, 0.0058, [1, 0, 0]);
 
   // The tongue rests on a button that keeps it from sliding down
-  out.dim = around([-0.21, 0.79, 0.56]);
-  const turn = 0.17, grip = plane([-0.1965, 0.8, 0.57], [-Math.cos(turn), 0, -Math.sin(turn)], [-0.06, 1, -0.128]);
+  out.dim = around([-0.16, 0.79, 0.57]);
+  const turn = AWAY * 0.782, grip = plane([-0.1555, 0.8, 0.5762], [-Math.cos(turn), 0, Math.sin(turn)], [-0.23, 1, -0.169]);
   tongue(hung, grip);
   turned(hung, SOOT, grip(0, -0.066, 0.0005), grip.out, [[0, 0.0068], [0.0018, 0.0066], [0.0028, 0.005]], 12);
   buckles(out.part(BONE.body));
@@ -191,6 +197,7 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   for (const s of [-1, 1]) seat(out.part(s > 0 ? LOOSE.seatRight : LOOSE.seatLeft), s);
   bench(out.part(LOOSE.bench));
   sills(new Twin(out, BONE.body), wall);
+  pulls(out.part(BONE.body));
   driver(out.part(BONE.driver));
   belts(out, BONE, LOOSE);
   rearBelts(out.part(LOOSE.bench));

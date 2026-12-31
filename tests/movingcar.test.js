@@ -10,7 +10,7 @@ import { NOTHING, dotAt, photo } from './carlook.js';
 
 // Triangles. In the first Saga nothing is a box any more: see sagaengine.js for its engine, which can be taken apart into 25 things, and sagacabin.js for its seats, belts and linings. See sagaskin.js for its outside after photos.
 // That takes 25 times as many as the simple form, and more than a weak phone draws of the whole city (85,000, a common one 365,000, see docs/handover/road-vehicles.md). It is for the page to check the cars, one at a time. No car in the city may ever get it.
-const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 400000 }; // 6,000 of them are its driver, see sagadriver.test.js, and 55,000 what one sees only with a door open: its ends, the frames of the windows, the openings
+const IDS = MODEL_IDS.filter(canMove), MOST = 10000, OWN = { saga: 420000 }; // 6,000 of them are its driver, see sagadriver.test.js, and 55,000 what one sees only with a door open: its ends, the frames of the windows, the openings
 // What such a car has made anew also on its outside, a little rounder than the simple form and so a few millimetres away from it: the mirrors, the wipers, the handles and the locks. Where they are is checked in sagaparts.test.js.
 const FRESH = [BONE.wiper, BONE.wiper + 1, BONE.blade, BONE.blade + 1, BONE.mirror, BONE.mirror + 1]; // wipers and mirrors of such a car lie elsewhere, as on its photos: see sagawipers.test.js and sagamirrors.test.js
 const FOOT = [[0.64, 0.74], [0.84, 0.99], [0.7, 0.78]], atFoot = (...p) => p.every((v, k) => v === null || (Math.abs(v) > FOOT[k][0] && Math.abs(v) < FOOT[k][1])); // the foot of such a mirror stands on the door

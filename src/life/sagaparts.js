@@ -14,6 +14,7 @@ import { AXES, HOOKS } from './sagahinges.js';
 import { frames } from './sagaframe.js';
 import { light } from './sagalight.js';
 import { HOLE, SHAPE, STANCE, dress } from './sagaskin.js';
+import { TRACK } from './sagawheels.js';
 import { Twin } from './shaping.js';
 
 const under = ([x]) => mix(0.4, 0.72, soft(0.9, 1.7, x)); // how much light gets to the inner side of the bonnet: open it looks to the front and at the road, and less gets to its rear end
@@ -56,4 +57,4 @@ const arch = (p) => (p[0] < -0.4 && p[0] > -0.965 && p[1] > 0.3 && Math.abs(Math
 // Those of the front wheels lie behind the black sheet around each wheel, see housings() in sagaskin.js
 const well = (p) => { const [x, y] = [p[0] - 1.29, p[1] - 0.289], far = Math.max(1, Math.hypot(x, y) / 0.335); return [1.29 + x / far, 0.289 + y / far, Math.sign(p[2]) * Math.min(Math.abs(p[2]), 0.735)]; };
 
-export const SAGA_PARTS = { ...SAGA_CABIN, arch, well, dim: light, bay, metal: SHADED, ends, walls, engine, lids, hinge: HINGE, sheet: SHEET, boot: (all) => boot({ ...all, fawn: SAGA_CABIN.lining }), shape: SHAPE, stance: STANCE, bonnet: bonnetOf, wide: 1, dress, hole: HOLE, axes: AXES, cover: COVER, hooks: HOOKS.map(({ o }) => o), rim, frames, seal: (i) => (i > 4 ? SHADED : undefined) }; // around the bay only the bulkhead has a strip of rubber
+export const SAGA_PARTS = { ...SAGA_CABIN, arch, well, dim: light, bay, metal: SHADED, ends, walls, engine, lids, hinge: HINGE, sheet: SHEET, boot: (all) => boot({ ...all, fawn: SAGA_CABIN.lining }), shape: SHAPE, stance: STANCE, track: TRACK, bonnet: bonnetOf, wide: 1, dress, hole: HOLE, axes: AXES, cover: COVER, hooks: HOOKS.map(({ o }) => o), rim, frames, seal: (i) => (i > 4 ? SHADED : undefined) }; // around the bay only the bulkhead has a strip of rubber

@@ -9,8 +9,8 @@ import { APART, BEAD, LEAN, beadAt, boardOf, placesOf, taken } from './sagaedge.
 import { around, light } from './sagalight.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, calm, edge, flat, hoop, loft, panel, pebble, plane, shrink, spline, thin, turned } from './shaping.js';
 
-export const VINYL = hideOf(0x393634);
-const GRIP = hideOf(0x353230), TWEED = tweedOf(0x636361), CARPET = feltOf(0x33312e), BROWN = hardOf(0x302c2a), SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), WELT = hideOf(0x1a1b1e), PLATED = hardOf(0x2b2a29), THREAD = feltOf(0x9c968e);
+export const VINYL = hideOf(0x2d2d2e);
+const GRIP = hideOf(0x353230), TWEED = tweedOf(0x525252), CARPET = feltOf(0x242324), BROWN = hardOf(0x302c2a), SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), WELT = hideOf(0x1a1b1e), PLATED = hardOf(0x4c4946), THREAD = feltOf(0x5e5852);
 
 // Between the places of a list [x, y] in a straight line, before and after it as at its ends
 const along = (list) => (x) => {
@@ -182,13 +182,14 @@ export function tube({ out, inner, lower, BONE }) {
   for (const part of [[...rows.slice(0, high), point(rows[high - 1], rows[high])], [point(rows[again + 1], rows[again]), ...rows.slice(again + 1)]]) if (part.length > 2) loft(new Twin(out, BONE.body), SEAL, part, { closed: false });
   out.dim = was;
 }
-// The plate on the sill below each door, with three thin ribs along it. wall: how far the side is from the middle of the car
-const PLATE = [[-0.002, 0.302], [-0.002, 0.3185], [0.0045, 0.32], [0.0062, 0.3222], [0.0082, 0.3222], [0.01, 0.32], [0.0185, 0.3195], [0.0202, 0.3217], [0.0222, 0.3217], [0.024, 0.3195], [0.0325, 0.3185], [0.0342, 0.3207], [0.0362, 0.3207], [0.038, 0.3183], [0.0462, 0.3135], [0.0515, 0.306], [0.0525, 0.2995]]; // so far in from the wall, so high
+// The plate on the sill below each door: a round ridge beside the seal, a flat field, and a step up along its inner edge. The front one has a joint near the pillar. wall: how far the side is from the middle of the car
+const PLATE = [[-0.002, 0.302], [-0.002, 0.3165], [0.0002, 0.3205], [0.0045, 0.3224], [0.009, 0.3216], [0.0125, 0.3186], [0.015, 0.3174], [0.034, 0.3172], [0.0358, 0.3202], [0.0382, 0.321], [0.0455, 0.3197], [0.0498, 0.315], [0.0518, 0.308], [0.0525, 0.2995]]; // so far in from the wall, so high
 export function sills(twin, wall) {
   for (const [a, b] of [[-0.13, 0.795], [-0.7, -0.213]]) {
     const xs = [a, ...steps(a + 0.001, b - 0.001, 0.12), b];
     loft(twin, PLATED, xs.map((x, i) => PLATE.map(([far, y]) => [x, i && i < xs.length - 1 ? y : Math.min(y, 0.3), wall(x) - 0.0025 - far])), { closed: false, out: UP });
   }
+  loft(twin, BLACK, [-0.0106, -0.0094].map((x) => PLATE.slice(1, 8).map(([far, y]) => [x, y + 0.0004, wall(x) - 0.0025 - far])), { closed: false, out: UP });
 }
 
 // ---------- all of it ----------

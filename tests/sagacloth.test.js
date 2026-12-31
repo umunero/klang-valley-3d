@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { C, CABIN_TOP } from '../src/life/cabinpaint.js';
 import { BONE, LOOSE, movingShape } from '../src/life/carparts.js';
+import { RED, WEBBING as belt } from '../src/life/sagabelts.js';
 import { SIZE } from '../src/life/sagalevers.js';
 import { close, first, parts } from './carlook.js';
 
 const { triangles } = parts(movingShape({ id: 'saga' })), of = (wanted) => ({ triangles: triangles.filter(wanted) }), corners = (wanted) => triangles.filter(wanted).flatMap((t) => t.corners);
-const kind = (t) => t.corners[0].kind, hex = (t) => t.corners[0].hex, WEBBING = 0x7a6c6a, SHELL = 0x131314, BUTTON = 0x5e1516, VELOUR = 0x222122, SEAM = 0x6e2420, PLATE = 0x0a1322, FRAME = 0x9fa3a5;
+const kind = (t) => t.corners[0].kind, hex = (t) => t.corners[0].hex, WEBBING = belt.hex, SHELL = 0x131314, BUTTON = RED.hex, VELOUR = 0x222122, SEAM = 0x6e2420, PLATE = 0x0a1322, FRAME = 0x9fa3a5;
 const bench = of((t) => t.part === LOOSE.bench && [C.cloth, C.tweed, C.skin, C.hide, C.strap].includes(kind(t)) && hex(t) !== WEBBING), body = of((t) => t.part === BONE.body);
 
 test('the weave of both cloths fits into its check', () => {

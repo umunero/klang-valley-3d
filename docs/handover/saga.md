@@ -163,7 +163,7 @@ More photos of [the same article](https://paultan.org/2023/06/23/proton-saga-1-5
 | **The line behind the rear window**, which the second picture shows too, had hard corners and two steps | A round line: a black bead that goes around the corner of the window and up along the frame, beside it a hair of paint, then a dark channel, then the body, as on the photo of the petrol flap. The rubber around the window has round bends, and a grey bar above the strip is gone |
 | **From the seats** one saw the bare back of the paint in three places, since the ends of the doors are new: under the seal at the foot of the pillar, and through two slits in the board of the front door | The painted sheet goes on under the seal to the plate on the sill, and the pieces of the board overlap |
 | **The instruments** were a picture, the odometer stood still | Needles and drums are pieces of their own. The odometer has six drums, the trip meter four: each one takes the last step of the one behind it. They begin where they stand on the photo, 001019 and 145.1 km. The lamps for the hand brake, an open door, battery, oil and both indicators light up when they should |
-| **The gear stick did not move** | It goes through the gate into each of five gears and back, with its rubber bellows. The engine turns as fast as the gear asks for, and the needles show it. On the page: the row R, N, 1 to 5 under "Engine and gears", and in words in the picture, like "Gear 3 · 52 km/h · 2,450 r/min" |
+| **The gear stick did not move** | It goes through the gate into each of five gears and back, with its rubber bellows. The engine turns as fast as the gear asks for, and the needles show it. On the page: the row R, N, 1 to 5 under "Engine and gears", and in words in the picture, like "Gear 3 · 50 km/h · 2,450 r/min" |
 | **Hand brake, pedals and the levers at the wheel** did not move, the pedals were three boxes | The hand brake is up while the car is parked and goes down before it pulls away. The driver's feet push the clutch and the gas. The lever on the right turns with the indicators, and its end with the head lights; the one on the left goes with the wipers |
 | **Behind the wheel** stood a plain box with two sticks | The cover of the steering column after four photos: a round collar, a seam, a slot on each side for its lever, the small signs above the right one, a groove, a broad body on the right with the lock, the end cut off at a slant. The key hangs in the lock with ring, chain and a tag of brass. The padding of the dashboard has a gap for the column |
 | **The wheel** was 38 cm wide and too near | 40 cm from edge to edge, 2.7 cm lower and 6.5 cm further from the driver. The driver holds it at nine and three o'clock |
@@ -203,6 +203,38 @@ Beside the wheel the instruments are 7 to 12 % wider here than on the photos, an
 
 `tests/sagahinges.test.js` looks whether both hooks sit on the sheet, whether each loop goes into its lock without touching anything on the way, whether something of the hinges or from inside a door comes out through the paint, and whether one sees the rear hook when the door is open. `tests/sagaopen.test.js` looks whether something comes through the folded sheet, and `tests/carfacts.test.js` whether the three buttons lead to the hooks and the lock.
 
+### Checked a third time
+
+31 December 2026: "Check the Saga first". The whole car was laid beside the photos once more, and what one sees first was repaired.
+
+| What was wrong | What it is now |
+| --- | --- |
+| **It drove 50 km/h and not more:** a number that all 15 cars of the page share, made for driving around the yard | The Saga has a real engine now (`LIMITS` in `carmotion.js`): with the key W it gets to 100 km/h in 12.4 s and up to 166 km/h, through all five gears. "Top speed" does the same on the spot. The other 14 cars are as slow as before: their numbers are not looked up yet |
+| **The gears** had guessed ratios | [The real ones](#what-the-web-says-about-the-real-car). A tap on a gear shows an easy speed for it: 19, 33, 50, 68 and 83 km/h |
+| **The tyres** were 155 mm wide, as on the car of 1985 | 176 mm, as in the lists and on two photos. The rear ones stood 2 cm too far out on each side, the front ones 1 cm. The silver covers lay 2 cm too deep (`TRACK` and `PROUD` in `sagawheels.js`). The tread is finer |
+| **The cloth and the vinyl** were too light and too brown, the grain of the vinyl looked like worms | Every colour was measured again on six photos: two sorts of grey cloth, the darker one with its fine check of rust and blue, vinyl almost black, with a fine grain like leather. The shine follows the windows |
+| **The trees** seen from the seats were too dark | From inside one sees them as bright as on the photos |
+
+### What the web says about the real car
+
+31 December 2026. The owner asked "ask, top speed 50km/h?" and "check online source for this saga model, waht engine, what speed, what details, all find out". The two articles of paultan.org were read, of all other pages only what a search showed of them. Nothing here comes from Proton itself. The page shows the list under "About the real car" (`real` in `dev/carfacts.js`).
+
+| | What is written | Where | Here |
+| --- | --- | --- | --- |
+| Engine | 4G15 "Megavalve", 1,468 cc (75.5 × 82 mm), 4 cylinders, 12 valves, carburettor | [paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/), [workshop manual](https://www.manualslib.com/manual/598866/Mitsubishi-4g1-Series.html) | built like that |
+| Power and pull | 90 PS at 6,000 turns a minute, 126 Nm at 3,000. A British list says 87. The older engine with 8 valves: 75 PS | [auto-data.net](https://www.auto-data.net/en/proton-saga-i-1.5-i-90hp-8238), [Parkers](https://www.parkers.co.uk/proton/mpi/hatchback-1989/15-gl-emerald-5d/specs/), [Automobile Catalog](https://www.automobile-catalog.com/car/1990/2878520/proton_1_5_saloon.html) | `LIMITS` in `src/life/carmotion.js` |
+| Top speed | 166 km/h, automatic 143. The older engine: 156 | auto-data.net, Automobile Catalog | 166 km/h |
+| 0 to 100 km/h | 13.1 s with the older engine. For the newer one nothing was found | Automobile Catalog | 12.4 s |
+| Gears | 3.363, 1.947, 1.285, 0.939, 0.777, back 3.083 | [Mycarforum](https://www.mycarforum.com/forums/topic/713746-proton-technical-information/), [Engine Simulator](https://catalog.engine-sim.parts/parts/2252) | the same (`src/life/carhands.js`) |
+| Last pair of wheels in the gearbox | **not sure:** 4.02 for a Lancer, 4.03 for an Iswara of 1995, 4.322 in a forum | [Goo-net](https://www.goo-net-exchange.com/catalog/MITSUBISHI__LANCER/4005485), [VinDecoderz](https://www.vindecoderz.com/EN/Proton/Saga/1995/Iswara%201.5%20MT/specs-features/39626), [Lowyat](https://forum.lowyat.net/topic/1947262) | 4.02: with it the engine turns about 5,000 times at 166 km/h |
+| Tyres | 175/70 R13 on rims 5 inches wide | auto-data.net, [Tirewheelguide](https://tirewheelguide.com/sizes/proton/saga/1991/) | 176 mm wide, measured on two photos |
+| Weight | 925 to 990 kg, each list another number | Automobile Catalog, auto-data.net | not used |
+| Petrol tank | 45 litres | auto-data.net | not used |
+| New in 1990 | On 12 August: 12 valves, another grille, a black strip all around the bumpers, new colours, full wheel covers for the 1.5S | [Carlist](https://www.carlist.my/news/evolution-of-the-proton-saga-the-35-year-old-journey-79610/79610/), [Wikipedia](https://en.wikipedia.org/wiki/Proton_Saga_(first_generation)) | built like that |
+| Not found | what the S in 1.5S stands for, a road test of the 1.5S, the colours of its cloth by name | | |
+
+**Not as it left the factory** (paultan.org): doors, bonnet and boot lid are from the later Saga LMST, roof and glass are new, the mirrors come from a Mitsubishi Lancer Fiore, the belts on the rear bench and their panels from an Iswara. The steering got hydraulic help, the engine was bored out, the radio is a new one behind the old lid.
+
 ### Taken apart
 
 The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" for this one, in 25 parts. A slider says how far, a tap on a part or its number names it and paints it yellow. Which parts there are stands in `LOOSE` in `src/life/carparts.js`, where each one goes in `src/life/apart.js`.
@@ -225,7 +257,7 @@ The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" fo
 - **What the things below the front are for:** their places are measured, their names are not known for sure.
 - **Under the bonnet:** heights and undersides (there is one photo, from above), what lies behind the engine, the lower ends of the pipes, some colours of the leads.
 - **The cranks:** 3.5 turns, and which way round. Their place, their length and their knob are from a photo.
-- **The gears:** how fast the car goes in each at 1,000 turns a minute (8, 13.9, 21.1, 28.9 and 34.9 km/h, back 8.2), worked out from the ratios that such a gearbox mostly has. How long a change takes, and when the next gear comes.
+- **The gears:** their ratios are [known](#what-the-web-says-about-the-real-car), but not for sure the last pair of wheels behind them. With 4.02 the car goes 7.8, 13.4, 20.4, 27.9 and 33.7 km/h at 1,000 turns a minute, back 8.5. With 4.322 it would be 7 % less in each. How long a change takes, and when the next gear comes.
 - **How far things go:** the pedals, the gear stick, the hand brake and the levers at the wheel.
 - **What holds things:** the arms of the pedals behind the panel, and the shaft of the steering wheel with its joint and its rubber boot at the floor.
 - **The steering column:** its left side (it mirrors the right one, without the body of the lock), its underside, and how deep the lock sits.

@@ -5,6 +5,7 @@
 //   made     what the shape was measured on: 'photos', 'drawing' or 'picture', with the number of the drawing at Getoutlines
 //   guess    where to look first, and from which place, see PLACES in places.js
 //   meant    what is no mistake
+//   real     what the web says about the real car: [what, what it says, [name of the page, its address], ...]. found: on which day
 //   colors   the names of the colours, in the order of the model. more: colours that only this page has, [name, colour]. first: the one it starts with
 //   like     the page with photos of the one car that it follows
 //   photos   files on Wikimedia Commons: they are only linked. all: the category with the others
@@ -15,15 +16,28 @@ import { MODELS } from '../src/life/carshapes.js';
 export const CARS = {
   saga: {
     maker: 'Proton', name: 'Saga', kind: 'Saloon with 4 doors, the 1.5S of 1990',
-    size: [4.28, 1.635, 1.36, 2.38], tyres: '155/80 R13',
-    from: [['auto-data.net', 'https://www.auto-data.net/en/proton-saga-i-1.3-i-75hp-8237'], ['Wikipedia, which says 4.311 m for the length', 'https://en.wikipedia.org/wiki/Proton_Saga_(first_generation)']],
+    size: [4.28, 1.635, 1.36, 2.38], tyres: '175/70 R13, as wide as on the photos',
+    from: [['auto-data.net, which says 1.655 m for the width', 'https://www.auto-data.net/en/proton-saga-i-1.5-i-90hp-8238'], ['Wikipedia, which says 4.311 m for the length', 'https://en.wikipedia.org/wiki/Proton_Saga_(first_generation)']],
+    found: '31 December 2026',
+    real: [
+      ['Engine', '4G15 “Megavalve”: 1.5 litres (1,468 cc), 4 cylinders, 12 valves, a carburettor', ['paultan.org', 'https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/'], ['workshop manual of the 4G1 engines', 'https://www.manualslib.com/manual/598866/Mitsubishi-4g1-Series.html']],
+      ['Power', '90 horsepower at 6,000 turns a minute, 87 in a British list. The older engine with 8 valves had 75', ['Parkers', 'https://www.parkers.co.uk/proton/mpi/hatchback-1989/15-gl-emerald-5d/specs/'], ['Wikipedia', 'https://en.wikipedia.org/wiki/Proton_Saga_(first_generation)'], ['Automobile Catalog', 'https://www.automobile-catalog.com/car/1990/2878520/proton_1_5_saloon.html']],
+      ['Pull', '126 Nm at 3,000 turns a minute', ['auto-data.net', 'https://www.auto-data.net/en/proton-saga-i-1.5-i-90hp-8238']],
+      ['Top speed', '166 km/h. With the older engine 156', ['auto-data.net', 'https://www.auto-data.net/en/proton-saga-i-1.5-i-90hp-8238'], ['Automobile Catalog', 'https://www.automobile-catalog.com/car/1990/2878520/proton_1_5_saloon.html']],
+      ['0 to 100 km/h', 'about 13 seconds with the older engine. For this one no list says it', ['Automobile Catalog', 'https://www.automobile-catalog.com/car/1990/2878520/proton_1_5_saloon.html']],
+      ['Gearbox', '5 gears by hand: 3.363, 1.947, 1.285, 0.939 and 0.777, back 3.083', ['Mycarforum', 'https://www.mycarforum.com/forums/topic/713746-proton-technical-information/']],
+      ['Weight', '925 to 980 kg, each list says something else', ['Automobile Catalog', 'https://www.automobile-catalog.com/car/1990/2878520/proton_1_5_saloon.html']],
+      ['Petrol tank', '45 litres', ['auto-data.net', 'https://www.auto-data.net/en/proton-saga-i-1.5-i-90hp-8238']],
+      ['New in 1990', 'From 12 August: the engine with 12 valves, another grille, a black strip all around the bumpers, and full wheel covers for the 1.5S', ['Carlist', 'https://www.carlist.my/news/evolution-of-the-proton-saga-the-35-year-old-journey-79610/79610/'], ['Wikipedia', 'https://en.wikipedia.org/wiki/Proton_Saga_(first_generation)']],
+      ['Not as it left the factory', 'The car of the photos has doors of the later Saga LMST, a new bonnet, boot lid and roof, mirrors of a Mitsubishi Lancer Fiore, belts on the rear bench, and steering with hydraulic help', ['paultan.org', 'https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/']],
+    ],
     made: ['photos'],
     like: ['The restored car that it follows', 'https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/'],
     guess: [
       ['The boot: its floor, the lower part of its walls and the board behind the seats', 'boot'], ['The black felt in the boot and the mats in its lid: on the photos they are there, but maybe the workshop put them in', 'boot'],
       ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The cranks of the rear windows: how often and which way they turn', 'cabin'], ['The small fields and ribs in the head lamps', 'lamps'],
       ['The driver is made up: nobody of the photos', 'cabin'], ['The brakes behind the wheels, and the bottom of the car: no photo shows it from below, two show a little of its rear end', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
-      ['The gears: how fast the car goes in each, worked out from the ratios that such a gearbox mostly has', 'dials'], ['What holds the pedals above, the shaft of the steering wheel, and the left side of its cover', 'pedals'], ['The cap of the petrol tank and the bowl around it', 'flap'],
+      ['The gears: their ratios are known, but not for sure the last pair of wheels behind them. With the other one each gear would be 7 % slower', 'dials'], ['What holds the pedals above, the shaft of the steering wheel, and the left side of its cover', 'pedals'], ['The cap of the petrol tank and the bowl around it', 'flap'],
     ],
     meant: [
       'This is the car of 1990. The Saga that drives in the city is the one of 1985, and it stays simple.',

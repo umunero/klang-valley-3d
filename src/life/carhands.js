@@ -4,10 +4,11 @@
 // In the pose: kmh, revs (1,000 turns a minute), fuel and heat (how far their needles have come, 0 to 1), far and trip (km), gate and push (where the gear stick is: to the right, forward, -1 to 1),
 // hand (1: the hand brake holds the car), clutch, stop and gas (how far the pedals are down), stalk (the indicator: -1 left, 1 right), lamps (0 to 2: how far their switch is turned), sweep (the lever of the wipers), key.
 
-// How fast the car goes in each gear when the engine turns 1,000 times a minute, in km/h: a guess, worked out from the ratios that such a gearbox mostly has
-export const PACE = [0, 8, 13.9, 21.1, 28.9, 34.9], BACK = 8.2;
+// How fast the car goes in each gear when the engine turns 1,000 times a minute, in km/h: from the ratios of the gearbox F5M21 of the Saga 1.5, its last pair of wheels and how far a tyre 175/70 R 13 rolls in one turn. Where these numbers come from: docs/handover/saga.md
+const FINAL = 4.02, ROLLS = 1.755, paceWith = (ratio) => (60 * ROLLS) / (ratio * FINAL);
+export const PACE = [0, ...[3.363, 1.947, 1.285, 0.939, 0.777].map(paceWith)], BACK = paceWith(3.083);
 export const paceOf = (gear) => (gear < 0 ? BACK : PACE[gear]);
-const IDLE = 0.8, UP = 2.7, CHANGE = 0.6; // turns while the car stands, those at which the next gear is due, and how many seconds a change takes
+const IDLE = 0.8, UP = 2.7, HIGH = 5.6, CHANGE = 0.6; // turns while the car stands, those at which the next gear is due, those of a driver in a hurry (the engine is strongest at 6), and how many seconds a change takes
 const LEAST = [0, 0, 0.75, 1.35, 1.4, 1.45], MOST = 4; // below so many turns it is time for the gear before, and more than that the engine should not turn in a gear that somebody has asked for
 const STARTS = 0.6, RUNS = 0.85; // seconds: so long the starter turns the engine, and then it runs by itself
 const FULL = 0.68, WARM = 0.58; // where the needles for petrol and heat get to
@@ -34,13 +35,13 @@ export class CarHands {
   // May the car pull away? go: 1 forward, -1 back
   ready(go, pose) { return this.since > RUNS && this.t >= 1 && this.gear === go && pose.hand < 0.05; }
 
-  // Which gear it should be. kmh: how fast the wheels turn. go: where the driver wants to go, wish: a gear that somebody has asked for
-  due(kmh, go, wish, gas) {
+  // Which gear it should be. kmh: how fast the wheels turn. go: where the driver wants to go, wish: a gear that somebody has asked for, up: the turns at which the next one is due
+  due(kmh, go, wish, gas, up = UP) {
     const at = this.gear;
     if (go < 0) return -1;
     if (at < 1) return 1;
     if (wish > 0 && at > wish) return kmh < MOST * PACE[at - 1] ? at - 1 : at;
-    if (at < (wish > 0 ? wish : 5) && gas > 0 && kmh > UP * PACE[at]) return at + 1;
+    if (at < (wish > 0 ? wish : 5) && gas > 0 && kmh > up * PACE[at]) return at + 1;
     return kmh < LEAST[at] * PACE[at] && !(wish > 0 && at === wish) ? at - 1 : at;
   }
 
@@ -51,7 +52,7 @@ export class CarHands {
 
     // A change that has begun is finished first
     if (this.t >= 1) {
-      const to = !on || (!moves && !go) ? 0 : this.due(kmh, go, m.wish, gas);
+      const to = !on || (!moves && !go) ? 0 : this.due(kmh, go, m.wish, gas, m.flat ? HIGH : UP);
       if (to !== this.gear) { this.next = to; this.t = 0; }
     }
     if (this.t < 1) {
