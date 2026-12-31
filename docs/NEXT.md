@@ -112,7 +112,7 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [a picture that no longer stands still at a new place](devices.md#at-a-new-place) (161, with 164),
 and [stairs and footpaths that end at the edge of a raised road](handover/stairs-at-roads.md), with walls below them and paths around them (163, with 166).
 
-**Finished, and waiting for the owner:** nothing of the leader. [165](https://github.com/umunero/klang-valley-3d/pull/165) of another session, a small addition to 164, was closed on 31 December 2026, 10:29, without going into `main`: after a jump the surfaces that wait would come sooner. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** nothing of the leader. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
