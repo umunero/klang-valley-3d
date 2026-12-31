@@ -8,20 +8,18 @@
 //   - Between two raised roads a way goes straight from edge to edge if there is no room to come down. If they are too close even for that, the stairs end on the lower one.
 //   - Where a street, a house, the border of the tile or a station is in the way of that, it stays as it was. The rail still opens for some of these, see leads() in roads.js.
 //   - Walls below the stairs and footpaths around them: see landings.js.
-// No road for cars is changed. New parts of a way come behind all others: the streets of the jams are known by their number, see src/roads/pieces.js.
+// How a way gets other heights and parts: see chains.js.
 
-import { TILE } from '../../shared/geo.js';
-import { ROAD, STYLE, ZEBRA } from '../../shared/kinds.js';
+import { ROAD, ZEBRA } from '../../shared/kinds.js';
 import { MEETS } from '../../shared/links.js';
-import { around, follow, heightAt, holds } from './ends.js';
+import { LESS, SAME, STEP, back, chainsOf, long, outside } from './chains.js';
+import { around, heightAt } from './ends.js';
 import { CLOSED, HEAD, LEVEL, LOW, RAIL, closeSides, goAround } from './landings.js';
-import { key, lines, sorted, walked } from './nearby.js';
+import { lines, walked } from './nearby.js';
 
 const BELOW = 0.03; // metres: so much lower than the asphalt lies what goes on over the road. A crossing is so much higher: its stripes are seen
 const LEAST = 0.12; // metres: if a way is no more than this too low or too high at the edge, it stays as it is
 const UP = 0.3; // metres: a road that is lower than this is only a step up
-const STEP = 0.55; // metres: people get up a step like this. A way goes on from one road over another one beside it if that is no more than this higher or lower
-const SAME = 0.15; // metres: a way begins on a road if its point is so close to the middle line
 const EASY = 0.1, RAMP = 0.28; // so steep is a way that nobody notices, no new one is less, and one without steps, see also emit() in scripts/lib/roads.mjs
 const STAIRS = [0.62, 0.7, 0.8], MOST = STAIRS.at(-1); // and one with steps, the steeper ones only where there is no room for the others. See also tests/ramps.test.js
 const LANDINGS = 3; // there may be so many on the way down
@@ -33,13 +31,10 @@ const SHORT = 0.15; // metres: no new part of a way is shorter
 const NEXT = 5; // metres: to a point that is no further away the way goes straight, if it needs no steps for that
 const FOLD = 0.02; // metres: a way over a road gets one more point where it would be so much too high or too low
 const OUT = 0.2; // so steep it comes out of the asphalt if it begins below that
-const STREET = 0.2; // metres beside the asphalt of a street that stay free
-const LESS = 0.05; // metres: where there is less room than that a way takes away no more than this
 const BLIND = 15; // metres: a way that is no longer and leads nowhere is blind
 const BEHIND = [0, 1, 2, 3]; // metres behind the foot of stairs: there another way may begin
 
-const back = { next: 'prev', prev: 'next' }, long = (p, q) => Math.hypot(q.x - p.x, q.z - p.z);
-const outside = ({ x, z }) => Math.min(x, z) < 0.06 || Math.max(x, z) > TILE - 0.06, ending = (e, i, t) => (i === 1 && !t) || (i === e.n - 1 && t === 1);
+const ending = (e, i, t) => (i === 1 && !t) || (i === e.n - 1 && t === 1);
 const flush = (p, y) => y + (p.e.flags & ZEBRA ? BELOW : -BELOW); // so high a way lies on a road that is as high as y
 
 // terrain: the heights of the land, without it the land is flat
@@ -47,11 +42,7 @@ export function reachRoads(tile, terrain = null) {
   const { ox, oz, roads } = tile, ground = terrain ? (x, z) => terrain.at(ox + x, oz + z) : () => 0, raised = roads.filter((e) => e.lift && !walked(e));
   if (!raised.length || !roads.some((e) => walked(e) && e.lift)) return tile;
   const decks = lines(raised, RAIL + SAME);
-  // How high over the sea a way is at a place of its middle line, see around()
-  const floorOf = (e, i, t) => {
-    const k = i * 2, { pts } = e;
-    return ground(pts[k - 2] + (pts[k] - pts[k - 2]) * t, pts[k - 1] + (pts[k + 1] - pts[k - 1]) * t) + heightAt(e, i, t);
-  };
+  const { floorOf, log, chain, know, change, takeBack, settle, cut, meeting, armsOf, raise, above, onStreet, inHouse, crossed, write } = chainsOf(tile, ground);
 
   // The surface of a raised road at a place: [how high, how far from its middle line, the road, on which of its pieces, beyond its end]. Of several roads the one that is closest
   // to the height y, and none that is more than `most` away from that. Beyond the end of a road there is none, only the junction where it ends, or with `cut` the road itself, if it goes
@@ -98,72 +89,8 @@ export function reachRoads(tile, terrain = null) {
   }
   starts.sort((p, q) => q.y - p.y);
 
-  // All ways on foot as chains of points. About a point:
-  //   i            its number in the way e, -1 for a new one
-  //   y, was       how high over the sea, and the same before, as long as something is tried
-  //   road, low    it is at the edge of this road, and the way was so high there before, as long as it does not come down from there yet
-  //   whole        the end of a way that lies on a road with all its breadth. There it needs no rail: no `part`, see ends.js
-  // and about the way from there to the next one: cls: what it is, zebra: is it a crossing, sunk: it lies on a road, gone: it is not there any more.
-  // log: all that was changed, to take it back, settled: so much of that is no longer only tried
-  const chains = new Map(), places = new Map(), others = starts.length && lines(roads.filter((e) => e.lift || walked(e)), SAME), log = [];
-  let settled = 0;
-  // Most ways of a tile are never asked for, so the points of a way are made when it is first needed, and so are the lists of all points at a place
-  const chain = (e) => {
-    if (chains.has(e)) return chains.get(e);
-    const list = Array.from({ length: e.n }, (_, i) => ({
-      e, i, x: e.pts[i * 2], z: e.pts[i * 2 + 1], y: floorOf(e, i || 1, i ? 1 : 0), was: null, low: null, road: null, prev: null, next: null,
-      cls: e.cls, zebra: !!(e.flags & ZEBRA), sunk: !!e.sunk, gone: false, whole: false,
-    }));
-    for (let i = 1; i < e.n; i++) [list[i].prev, list[i - 1].next] = [list[i - 1], list[i]];
-    chains.set(e, list);
-    return list;
-  };
-  const pointsAt = (x, z) => {
-    const k = key(x, z);
-    if (places.has(k)) return places.get(k);
-    const list = [];
-    for (const { e, from, to } of others(x, z)) if (walked(e)) for (let i = from - 1; i < to; i++) if (key(e.pts[i * 2], e.pts[i * 2 + 1]) === k) list.push(chain(e)[i]);
-    places.set(k, list);
-    return list;
-  };
-  const know = (p) => {
-    const list = pointsAt(p.x, p.z);
-    if (list.includes(p)) return;
-    list.push(p);
-    log.push([p, null, list]);
-  };
-  const change = (p, values) => {
-    const old = {};
-    for (const k in values) old[k] = p[k];
-    log.push([p, old]);
-    Object.assign(p, values);
-  };
-  const takeBack = (n) => {
-    while (log.length > n) {
-      const [p, old, list] = log.pop();
-      if (old) Object.assign(p, old);
-      else list.pop();
-    }
-    settled = Math.min(settled, n);
-  };
-  const settle = () => { while (settled < log.length) log[settled++][0].was = null; };
-  // A new point of a way, so many metres from its point a in the direction dir
-  const cut = (a, dir, metres, y) => {
-    const b = a[dir], t = metres / long(a, b), [prev, next] = dir === 'next' ? [a, b] : [b, a];
-    const p = { ...prev, i: -1, was: null, low: null, road: null, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, y, prev, next };
-    change(prev, { next: p });
-    change(next, { prev: p });
-    return p;
-  };
-
-  // All points that meet at a place, and the ways on from there: [one of these points, 'next' or 'prev']. from: not back this way
-  const meeting = (p) => {
-    const k = key(p.x, p.z), list = pointsAt(p.x, p.z).filter((q) => Math.abs(q.y - p.y) < LEVEL && key(q.x, q.z) === k);
-    return list.includes(p) ? list : [p];
-  };
-  const armsOf = (p, from) => meeting(p).flatMap((q) => ['next', 'prev'].filter((dir) => q[dir] && (q !== p || dir !== from)).map((dir) => [q, dir]));
-  const raise = (p, y) => { for (const q of meeting(p)) change(q, { y, was: q.y }); };
-  const above = (p, y = p.y) => y - ground(p.x, p.z), foot = (p) => p.low ?? p.y; // foot: how high it is on the side that leads away from a road
+  // How high it is on the side that leads away from a road
+  const foot = (p) => p.low ?? p.y;
   // How high the way from a to b was so many metres from a, before a got another height. In between it goes up and down with the land
   const before = (a, b) => {
     const l = long(a, b), from = above(a, a.was ?? a.y), to = above(b, foot(b));
@@ -172,19 +99,6 @@ export function reachRoads(tile, terrain = null) {
   // Does it have to stay as high as it is? At the edge of another road, at the border of the tile, on a road, at a station and at a crossing on the ground
   const fixed = (p) => p.road || outside(p) || onRoad(p.x, p.z, p.y) > 0 || MEETS.some(([x, z]) => Math.hypot(ox + p.x - x, oz + p.z - z) < 0.2)
     || meeting(p).some(({ e }) => e.made || e.steel || (e.flags & ZEBRA && !e.lift));
-
-  // Is there a street on the ground or a house?
-  let streets = null, houses = null;
-  const onStreet = (x, z) => (streets ??= lines(roads.filter((e) => !walked(e)), STREET))(x, z)
-    .some(({ e, from, to }) => around(e, x, z, e.width / 2 + STREET, (_, i, t) => heightAt(e, i, t) <= LOW, from, to));
-  const inHouse = (x, z) => (houses ??= sorted(tile.buildings.filter((b) => b.style !== STYLE.canopy), (b) => b.rings[0], () => 0))(x, z).some(({ e }) => holds(e.rings, x, z));
-  // Or another way, higher or lower than y, but not so much that one passes below? It does not count if there was no more room before, when this one was as high as `old`.
-  // own: all ways that meet there
-  const narrow = (e, off) => Math.abs(off) > STEP && (off < 0 ? -off < HEAD[1] : off < HEAD[walked(e) ? 1 : 0]);
-  const crossed = (x, z, y, old, own) => others(x, z).some(({ e, from, to }) => !own.has(e) && around(e, x, z, e.width / 2, (_, i, t) => {
-    const high = floorOf(e, i, t), off = high - y, was = high - old;
-    return narrow(e, off) && (!narrow(e, was) || Math.abs(off) < Math.abs(was) - LESS);
-  }, from, to));
 
   // How a way comes down from the edge of a road is one job. What counts for all of it:
   //   slope     so steep
@@ -495,28 +409,7 @@ export function reachRoads(tile, terrain = null) {
     starts.splice(i, 1);
   }
 
-  for (const e of new Set(log.map(([p]) => p.e))) {
-    const points = [], old = { n: e.n, pts: e.pts, lift: e.lift ?? new Float32Array(e.n) }, first = { ...e };
-    for (let [p] = chain(e); p; p = p.next) points.push(p);
-    const marks = ['shut', 'stop', 'part', 'bare', 'meets'].filter((k) => e[k]).map((k) => [k, k === 'part' ? e[k] & ~((points[0].whole ? 1 : 0) | (points.at(-1).whole ? 2 : 0)) : e[k]]);
-    const heights = points.map((p) => Math.max(0, above(p))), way = (from, to) => ({
-      n: to - from + 1,
-      pts: Float32Array.from(points.slice(from, to + 1).flatMap(({ x, z }) => [x, z])),
-      lift: heights.slice(from, to + 1).some((h) => h > LOW) ? Float32Array.from(heights.slice(from, to + 1)) : null,
-    });
-    follow(tile, old, way(0, points.length - 1));
-    // It becomes several ways where it is another thing now
-    const same = (p, q) => p.cls === q.cls && p.zebra === q.zebra && p.sunk === q.sunk && !p.gone && !q.gone;
-    for (let from = 0, to, target = e; from < points.length - 1; from = to) {
-      for (to = from + 1; to < points.length - 1 && same(points[from], points[to]);) to++;
-      const { cls, zebra, sunk, gone } = points[from], bits = (from ? 0 : 1) | (to < points.length - 1 ? 0 : 2);
-      if (gone) continue;
-      if (!target) roads.push(target = { ...first });
-      Object.assign(target, way(from, to), { cls, flags: zebra ? first.flags : first.flags & ~ZEBRA }, sunk && { sunk }, Object.fromEntries(marks.map(([k, v]) => [k, v & bits])));
-      target = null;
-    }
-  }
-
+  write();
   closeSides(tile, floorOf, (x, z, y) => deckAt(x, z, y, LEVEL, RAIL + SHORT)?.[2]);
   goAround(tile, passed);
 

@@ -245,14 +245,13 @@ test('at Maluri the covered bridge has a rail 2 m behind its stairs, and those s
   assert.ok(up.up > 5.7 && Math.hypot(up.x - on[0], up.z - on[1]) < 0.1, `one does not get up, only to ${up.up.toFixed(2)} m`);
 });
 
-test('2 m of stairs that led down to nothing are gone, and the corner of the footbridge there is closed', async () => {
-  const it = await built('-18,2'), { ox, oz } = it.tile, at = (x, z) => [x - ox, z - oz], stub = [-17467.3, 2705.3];
-  assert.equal(endAt(it, stub).length, 0);
-  const ways = endAt(it, [-17469.4, 2706.1]);
-  assert.equal(ways.length, 2, 'the footbridge and the ramp meet there');
-  for (const from of [at(-17473, 2708.2), at(-17471, 2703.4)]) {
-    const end = it.go([from, at(-17469.4, 2706.1), at(...stub)], 5.8), out = Math.hypot(end.x + ox - stub[0], end.z + oz - stub[1]);
-    assert.ok(out > 1 && end.up > 5, `one gets off there, to ${end.up.toFixed(2)} m`);
+test('2 m of stairs that led down to nothing are gone, and those that end beside the street there now lead to the ground', async () => {
+  const it = await built('-18,2'), { ox, oz } = it.tile, way = [[-17473, 2708.2], [-17469.4, 2706.1], [-17468.4, 2705.4], [-17460.8, 2700]].map(([x, z]) => [x - ox, z - oz]);
+  assert.equal(endAt(it, [-17467.3, 2705.3]).length, 0);
+  assert.equal(endAt(it, [-17469.4, 2706.1]).length, 2, 'the footbridge and the way to the stairs meet there');
+  for (const [name, line, from, to] of [['down', way, 5.8, 0], ['up', [...way].reverse(), 0, 5.8]]) {
+    const end = it.go(line, from), out = Math.hypot(end.x - line.at(-1)[0], end.z - line.at(-1)[1]);
+    assert.ok(out < 0.3 && Math.abs(end.up - to) < 0.3, `one does not get ${name}, only to ${end.up.toFixed(2)} m, ${out.toFixed(1)} m away`);
   }
 });
 

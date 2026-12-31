@@ -6,6 +6,7 @@ import { settle } from '../../shared/grounds.js';
 import { mendLinks } from '../../shared/links.js';
 import { mend } from '../../shared/stations.js';
 import { closeEnds } from './ends.js';
+import { leaveStreets } from './feet.js';
 import { level } from './levels.js';
 import { reachRoads } from './stairs.js';
 
@@ -68,7 +69,7 @@ export function decode(t, tx, tz, terrain) {
   settle(tile); // before mend(): what somebody says there by hand has the last word
   r = reader(t.w);
   while (r.more()) tile.rivers.push({ width: r.next() / 10, pts: r.points(r.next()) });
-  return reachRoads(closeEnds(level(mendLinks(mend(tile))), terrain), terrain);
+  return leaveStreets(reachRoads(closeEnds(level(mendLinks(mend(tile))), terrain), terrain), terrain);
 }
 
 // Is this a sports field that gets white lines? Areas are cut 4 m outside of the tile: not a field then.

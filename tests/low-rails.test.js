@@ -97,7 +97,7 @@ test('the rail stays open where a way leads over the edge: short stairs from the
 // Tiles with stations where stairs or ramps come down beside a street: Bandaraya, Abdullah Hukum, KLCC, Hang Tuah, Plaza Rakyat, KL Sentral, Bangsar, Chan Sow Lin, Taman Midah,
 // Kelana Jaya, Kajang, Taipan
 const TILES = ['-2,0', '-5,4', '0,-1', '-1,2', '-2,1', '-3,3', '-4,3', '0,3', '2,5', '-12,4', '8,19', '-14,12'];
-const ON = [[-1922, 334], [-1465.4, 637.8], [8822.7, 19298.2]]; // there another way leads on over the edge, or a flight goes on below it
+const ON = [[-1922, 334], [-1465.4, 637.8], [8827, 19299.1]]; // there another way leads on over the edge, or a flight goes on below it
 
 async function lookAt(key) {
   const t = await cityTile(...key.split(',').map(Number)), { ox, oz } = t, { tile } = solidsOf(t, terrain, (walls) => buildBuildings({ ...t, all: t.buildings }, terrain, 2, walls));
