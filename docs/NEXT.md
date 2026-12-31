@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 19:07.
+Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 19:09.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -809,7 +809,7 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
    and the covered walkway at Entrance A. It is in `main` and online since 31 December 2026, 0:28 ([162](https://github.com/umunero/klang-valley-3d/pull/162)). What is a guess stands in [its notes](places/jalansultan.md#not-known-so-it-is-a-guess-or-left-empty).
    **The third street:** [Jalan Hang Lekir](places/jalanhanglekir.md), the way from the LRT station Pasar Seni to Petaling Street, its north side between Jalan Hang Kasturi and Jalan Tun H.S. Lee ("Build next street", 31 December 2026; the owner named no street). Measured from six photos and the map, and drawn.
    The owner looked at [the drawing](pictures/jalan-hang-lekir-plan-1.jpg) and said "Build plan 1". **Built on 31 December 2026:** seven houses, across from them the foot of the tall tower with a restaurant, the pavements, lamps and lights, and the corner house that closes the view. The ground of the quarter was a hump that is not there
-   in reality; it is flat now. It is in `main` since 31 December 2026 ([170](https://github.com/umunero/klang-valley-3d/pull/170)). What is a guess stands in [its notes](places/jalanhanglekir.md#not-known-so-it-is-a-guess-or-left-empty). For the street after it the owner has named none.
+   in reality; it is flat now. It is in `main` and online since 31 December 2026, 19:08 ([170](https://github.com/umunero/klang-valley-3d/pull/170)). What is a guess stands in [its notes](places/jalanhanglekir.md#not-known-so-it-is-a-guess-or-left-empty). For the street after it the owner has named none.
 
 **What stays as it is**
 
