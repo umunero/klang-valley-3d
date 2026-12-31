@@ -105,3 +105,15 @@ test('a crank meets nothing on its way round', () => {
   }
   assert.deepEqual([...wrong].slice(0, 6), []);
 });
+
+test('below the windows each door has a shelf, a groove and a cushion', () => {
+  for (const [part, x, side] of [[BONE.door, 0.1, 1], [BONE.door + 1, 0.1, -1], [BONE.door + 2, -0.6, 1], [BONE.door + 3, -0.6, -1]]) {
+    const vinyl = { triangles: triangles.filter((t) => t.part === part && t.corners[0].kind === C.hide && t.corners.some(({ at }) => at[1] > 0.7)) }, top = [];
+    for (let z = 0.63; z < 0.73; z += 0.001) { const hit = first(vinyl, [x, 1, side * z], [0, -1, 0]); if (hit) top.push([z, 1 - hit.away]); }
+    const shelf = Math.max(...top.map(([, y]) => y)), glass = top.find(([, y]) => y === shelf)[0], cushion = top.filter(([z]) => z < glass - 0.025), crown = Math.max(...cushion.map(([, y]) => y)), groove = Math.min(...top.filter(([z]) => z > cushion.at(-1)[0] - 0.012 && z < glass).map(([, y]) => y));
+    assert.ok(shelf - crown > 0.007 && shelf - crown < 0.015, `door ${part}: the cushion lies ${((shelf - crown) * 1000).toFixed(1)} mm below the shelf`);
+    assert.ok(groove < crown, `door ${part}: no groove between them`);
+    const out = [0.03, 0.05, 0.07, 0.09].map((deep) => 0.3 + first(vinyl, [x, shelf - deep, side * 0.3], [0, 0, side]).away); // how far from the middle of the car the cushion stands
+    assert.ok(out[0] > out[1] && out[1] > out[2] && glass - out[2] > 0.045, `door ${part}: ${out.map((v) => v.toFixed(3))} beside the glass at ${glass.toFixed(3)}`);
+  }
+});

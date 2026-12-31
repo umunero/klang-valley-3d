@@ -218,14 +218,15 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       // Soft vinyl has cushions of about a millimetre, and behind the seats, where it is stretched, long creases across. It shines, but wide and soft. Hard plastic has a grain like fine sand. Only what is black is smooth, and shines as if it were wet.
       bool hard = k == ${C.hard};
       float many = hard ? 900.0 : k == ${C.skin} ? 800.0 : 1200.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) * (vCloth.x > 2.5 ? 0.12 : 1.0) : k == ${C.hide} && abs(vCloth.x - 4.0) < 0.5 ? 0.0 : 1.0, near = sand * (1.0 - smoothstep(0.3, 0.95, dotSize * many));
-      vec4 wide = texture2D(uNoise, at2 * 2.3 + 0.13) - 0.5;
+      vec3 way3 = g * g / max(dot(g, g), 1e-20); vec4 wide = texture2D(uNoise, q.xy * 2.3 + 0.13) * way3.z + texture2D(uNoise, q.zy * 2.3 + 0.41) * way3.x + texture2D(uNoise, q.xz * 2.3 + 0.77) * way3.y - 0.5;
       vec3 h = near > 0.0 ? grainOf(k == ${C.skin} ? flat2 * vec2(0.7, 1.0) : flat2, many) : vec3(0.0, 0.0, 0.75);
-      vec2 lean = -(hard ? 0.07 : k == ${C.skin} ? 0.035 : 0.065) * near * h.xy + (hard ? 0.02 : k == ${C.skin} ? 0.05 : 0.04) * sand * wide.gb;
+      vec2 lean = -(hard ? 0.07 : k == ${C.skin} ? 0.035 : 0.065) * near * h.xy + (hard ? 0.02 : k == ${C.skin} ? 0.05 : 0.014) * sand * wide.gb;
       bump = g.y > max(g.x, g.z) ? vec3(lean.x, 0.0, lean.y) : g.x > g.z ? vec3(0.0, lean.y, lean.x) : vec3(lean, 0.0);
       base *= 1.0 + 0.09 * near * (h.z - 0.75);
       sheen = (hard ? 1.0 : k == ${C.skin} ? 0.9 : 1.5) * (1.0 + (k == ${C.skin} ? 0.1 : 0.24) * near * (h.z - 0.75));
       dull = hard ? mix(0.14, 0.45, sand) : k == ${C.skin} ? 0.36 : 0.46;
-      if (vCloth.x > 5.5) { dull = 0.6; sheen *= hard ? 0.4 : 0.22; } // the hems of the mats and the plates on the sills are rubbed dull
+      if (vCloth.x > 7.5) { dull = 0.32; sheen *= mix(0.42, 1.0, clamp(vCloth.y, 0.0, 1.0)); } // the rolls below the windows of the doors: the light on them has a clear edge
+      else if (vCloth.x > 5.5) { dull = 0.6; sheen *= hard ? 0.4 : 0.22; } // the hems of the mats and the plates on the sills are rubbed dull
       else if (vCloth.x > 4.5) {
         // The mat in the boot: thin vinyl with long wrinkles across the car. Their edges catch the light
         near = 1.0 - smoothstep(0.4, 1.2, dotSize * 260.0);
@@ -238,6 +239,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       } else if (vCloth.x > 3.5) { dull = hard ? 0.2 : 0.6; sheen *= hard ? 1.0 : 0.55; } // the rubber around the doors has no grain
       else if (vCloth.x > 2.5) dull = 0.55;
       else if (vCloth.x > 1.5) { dull = 0.62; sheen *= 1.4; } // as on the steering wheel: such a skin catches light from all sides
+      else if (!hard) sheen *= mix(1.0, 0.35, clamp(vCloth.y, 0.0, 1.0)); // on an open door the arm rest and the ledges are duller than the roll above them
       grit = 1.0;
       spot = hard ? mix(90.0, 22.0, sand) : 16.0;
     } else if (k == ${C.strap}) {
@@ -327,7 +329,7 @@ float beside(vec3 p, vec3 d, float hand, float wide) {
   float to = 0.438 * d.y + 0.899 * d.z * hand, t = clamp((1.0236 - 0.438 * p.y - 0.899 * p.z * hand) / max(to, 0.05), 0.0, 2.2), e = 0.015 + 1.7 * wide * t;
   vec3 h = p + d * t;
   float post = h.x + 0.172 + (h.y - 0.872) * 0.15, high = clamp(h.y, 0.8, 1.35);
-  return step2(to + 0.02, 0.12) * (step2(h.y - mix(0.89, 0.38, opened(h.x, hand)), e) - step2(h.y - 1.287, e))
+  return step2(to + 0.02, 0.12) * mix(1.0, 0.25, opened(h.x, hand)) * (step2(h.y - mix(0.872, 0.38, opened(h.x, hand)), e) - step2(h.y - 1.287, e))
     * max(0.0, step2(h.x + 1.05 - (high - 0.95) * 0.45, e) - step2(h.x - 0.67 + (high - 0.9) * 1.27, e) - step2(post + 0.036, e) + step2(post - 0.036, e));
 }
 float windows(vec3 p, vec3 d, float wide) {
@@ -341,7 +343,8 @@ float windows(vec3 p, vec3 d, float wide) {
   h = p.yz + d.yz * t;
   half_ = 0.57 - (clamp(h.x, 0.8, 1.35) - 1.0) * 0.3;
   float back = step2(to + 0.02, 0.12) * (step2(h.x - 0.99, e) - step2(h.x - 1.295, e)) * (step2(h.y + half_, e) - step2(h.y - half_, e));
-  return min(1.0, ahead + back + beside(p, d, 1.0, wide) + beside(p, d, -1.0, wide));
+  // Beside the car the trees stand closer, on its left a hedge, and behind there are the seats. The windows at the sides have no edge in the vinyl: they lie close, and it has a coarse grain
+  return min(1.0, (ahead + 0.5 * back + 0.6 * (beside(p, d, 1.0, 2.6 * wide) + beside(p, d, -1.0, 2.6 * wide))) * mix(1.0, smoothstep(0.15, 0.55, d.y), smoothstep(0.6, 0.85, -d.z)));
 }
 vec4 cabinSeen(vec3 p, vec3 d, float blur) {
   float behind = dot(vec2(-0.5737, 0.8193), d.xy), beside = 0.438 * d.y + 0.899 * abs(d.z), ahead = dot(vec2(0.58, 0.8146), d.xy);
@@ -452,10 +455,10 @@ if (cabin) {
     vec4 seen = rear > 0.0 ? vec4(vec3(0.03), hatch(${skin}, turned, 1.05 * dull * dull)) : soft ? vec4(vec3(0.03), windows(${skin}, turned, 1.05 * dull * dull)) : cabinSeen(${skin}, turned, dull);
     if (rear == 0.0) seen.a = mix(seen.a, 1.0, ajar);
     // Above the trees the sky is far brighter than a picture can show, and so all vinyl on the photos has a cool shine where it throws the look upwards. Level with it there are trees, and below the road: those hardly shine
-    float bright = soft ? 24.0 * (strap ? 0.1 : mix(0.04 + 0.12 * clamp(vM.y, 0.0, 1.0), 1.0, smoothstep(0.42, 0.8, turned.y))) : 2.0;
-    if (soft) r = normalize(vec3(r.x, mix(max(r.y, 0.4), r.y, ajar), r.z));
+    float bright = soft ? 24.0 * (strap ? 0.1 : mix(0.04 + 0.12 * clamp(vM.y, 0.0, 1.0), 0.72, smoothstep(0.02, 0.22, turned.y))) : 2.0;
+    if (soft) r = normalize(vec3(r.x, mix(max(r.y, 0.4), rear > 0.0 ? r.y : mix(r.y, max(r.y, 0.4), smoothstep(0.02, 0.2, r.y)), ajar), r.z));
     vec3 air = ${sky};
-    glow += mix(seen.rgb * inner, mix(air, dot(air, vec3(0.3, 0.6, 0.1)) * vec3(1.0, 1.0, 0.99), soft ? 0.92 : 0.7) * mix(bright, 1.25 + 9.0 * smoothstep(0.42, 0.85, turned.y), ajar), seen.a) * sheen * sqrt(room) * ((soft ? 0.034 : 0.04) + mix(max(0.75 - dull * 0.9, 0.25), 0.18, ajar) * brush * brush * brush * brush);
+    glow += mix(seen.rgb * inner, mix(air, dot(air, vec3(0.3, 0.6, 0.1)) * vec3(1.0, 1.0, 0.99), soft ? 0.83 : 0.7) * mix(bright, 1.25 + 9.0 * (rear > 0.0 ? smoothstep(0.42, 0.85, turned.y) : smoothstep(0.05, 0.32, turned.y) * mix(1.0, 0.25, smoothstep(0.32, 0.55, turned.y)) * mix(1.0, 0.2, smoothstep(0.42, 0.62, (${skin}).x))), ajar), seen.a) * sheen * sqrt(room) * ((soft ? 0.034 : 0.04) + mix(max(0.75 - dull * 0.9, 0.25), 0.18, ajar) * brush * brush * brush * brush);
   }
   // What looks down gets its light from the ground outside only by way of the seats and the floor, and so it is less coloured
   vec3 dust = uEarthPower / max(dot(uEarthPower, vec3(0.3333)), 1e-4);

@@ -34,8 +34,8 @@ export const CARS = {
     made: ['photos'],
     like: ['The restored car that it follows', 'https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/'],
     guess: [
-      ['The boot: its floor, the lower part of its walls and the board behind the seats', 'boot'], ['The black felt in the boot and the mats in its lid: on the photos they are there, but maybe the workshop put them in', 'boot'],
-      ['The front seats: the lower end of their backs, and the cover at the hinge', 'cabin'], ['The box between the front seats: its rear end', 'inside'], ['The cranks of the rear windows: how often and which way they turn', 'cabin'], ['The small fields and ribs in the head lamps', 'lamps'],
+      ['The boot: the wall behind the seats, and what lies below the mat', 'boot'], ['The black felt in the boot and the mats in its lid: on the photos they are there, but maybe the workshop put them in', 'boot'],
+      ['The front seats: the lower end of their backs', 'cabin'], ['The door mirrors: how strongly their glass is bent', 'mirror'], ['The rubber around the doors: along the roof, and in front of the rear door', 'reardoor'], ['The cranks of the rear windows: how often and which way they turn', 'cabin'], ['The small fields and ribs in the head lamps', 'lamps'],
       ['The driver is made up: nobody of the photos', 'cabin'], ['The brakes behind the wheels, and the bottom of the car: no photo shows it from below, two show a little of its rear end', 'wheel'], ['The pistons, the camshaft and the clutch, seen when the engine is taken apart', 'engine'],
       ['The gears: their ratios are known, but not for sure the last pair of wheels behind them. With the other one each gear would be 7 % slower', 'dials'], ['What holds the pedals above, the shaft of the steering wheel, and the left side of its cover', 'pedals'], ['The cap of the petrol tank and the bowl around it', 'flap'],
     ],

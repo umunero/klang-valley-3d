@@ -10,7 +10,7 @@ import { around, light } from './sagalight.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, calm, dots, edge, flat, hoop, loft, panel, pebble, plane, shrink, spline, thin, turned } from './shaping.js';
 
 export const VINYL = hideOf(0x3a3734);
-const GRIP = hideOf(0x393633), TWEED = tweedOf(0x69655f), CARPET = { ...feltOf(0x353333), satin: 7 }, BROWN = { ...hardOf(0x46413d), satin: 3 }, SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), WELT = hideOf(0x1a1b1e), THREAD = feltOf(0x9c968e), GAP = feltOf(0x0a0a0a), LIT = feltOf(0xa8a49e);
+const ROLL = { ...VINYL, satin: 8 }, GRIP = hideOf(0x393633), TWEED = tweedOf(0x69655f), CARPET = { ...feltOf(0x353333), satin: 7 }, BROWN = { ...hardOf(0x46413d), satin: 3 }, SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), WELT = hideOf(0x1a1b1e), THREAD = feltOf(0x9c968e), GAP = feltOf(0x0a0a0a), LIT = feltOf(0xa8a49e);
 
 // Between the places of a list [x, y] in a straight line, before and after it as at its ends
 const along = (list) => (x) => {
@@ -26,6 +26,7 @@ const sorted = (list) => [...new Set(list.map((v) => Math.round(v * 1e5) / 1e5))
 // band: the smooth band below the cloth, from where to where, how high it is and how far below its upper edge the thread runs. carpet: its lower edge. pocket: from where to where the carpet stands off the door.
 // frame: the middle of the handle, and how it slopes. plug: a round cap in the cloth. lock: where its button stands. caps: the round ones in the arm rest.
 // rest: the arm rest, from its nose to the top of its post: its upper edge x, y and how far it stands out, the crease in its face in the same way, its lower edge x, y; for the grip also how deep the hollow behind it is, and how much further forward it begins at the door
+const CUSHION = [[0.004, -0.0209], [0.0095, -0.0221], [0.0132, -0.0243], [0.0152, -0.0276], [0.0167, -0.0325], [0.0192, -0.045], [0.0212, -0.058], [0.0221, -0.072]]; // the cushion below the windows, from its top to where it stands out most: how far from the board, and how far below the belt line
 const post = (rows) => rows.map((r) => [...r, 0, 0]), beside = ([bx, by, wide = 0.033, x = 0.0036, y = 0.002]) => [bx + x, by + y, wide, bx, by]; // the rear edge of the post: a place on it, how far it stands out there, and which way the door lies from it
 const DOORS = [
   {
@@ -128,14 +129,15 @@ function board(pen, on, belt, door, line, own) {
   own((p, n) => 1 - (1 - light(p, n)) * 0.86);
   loft(pen, VINYL, thin(rim.map(([x, y], k) => { const n = inward(k), wide = beside(x, y); return [[-0.0003, -0.003], [0, 0.0012], [0.0011, 0.0032], [0.0032, 0.0043], [wide, 0.0042], [wide + 0.0035, 0.0024], [wide + 0.0075, 0.0012]].map(([d, w]) => on(x + n[0] * d, y + n[1] * d, w)); }), 0.0004, 0.08), { closed: false, out: LEFT });
 
-  // The roll: nearly upright towards the seats below its round back, thin beside the end of the dashboard. Its rear end leans like the edge of the door.
+  // The roll, measured in photos from both sides: a narrow shelf beside the glass, a groove, and a cushion that stands out furthest 7 cm below the glass. In front, beside the end of the dashboard, it is thin and the groove runs out. Its rear end leans like the edge of the door.
   own((p, n) => 1 - (1 - light(p, n)) * (1 - 0.35 * Math.exp((roll(p[0]) - p[1]) / 0.01)));
-  const far = (x) => mix(1, 0, soft(0.5, 0.582, x)), round = [[0, 0.02], [0.0008, 0.42], [0.0028, 0.7], [0.0065, 0.89], [0.013, 0.98]], long = [...round.map(([d, k]) => [x0 + d, k]), ...steps(x0 + 0.045, tip - 0.05, 0.05).map((x) => [x, 1]), ...round.map(([d, k]) => [tip - d, k]).reverse()];
-  loft(pen, VINYL, long.map(([x, k]) => {
-    const [b, l] = [belt(x), roll(x)], thick = far(x) * k, high = b - 0.046 - l, down = 0.004 * (1 - k), back = lean * (1 - soft(0, 0.17, x - x0)) + nose * soft(-0.17, 0, x - tip);
-    return [[-0.036, 0], [-0.022, 0.0032], [-0.008, 0.0036], [0.006, 0.0016], [0.0165, -0.0042], [0.0235, -0.0125], [0.0275, -0.0235], [0.0292, -0.036], [0.0296, -0.05 - high * 0.3], [0.0288, -0.046 - high * 0.72], [0.0262, l - b + 0.009], [0.0215, l - b + 0.0028], [0.0125, l - b + 0.0004], [0.002, l - b], [-0.003, l - b - 0.014]].map(([w, h]) => on(x - back * Math.min(1, 1 + h / (b - l)), b + h - (h > -0.01 ? down : 0), w > 0 ? w * thick - 0.0025 * (1 - far(x)) : w));
+  const far = (x) => mix(1, 0.6, soft(0.42, 0.64, x)), round = [[0, 0.02], [0.0008, 0.42], [0.0028, 0.7], [0.0065, 0.89], [0.013, 0.98]], long = [...round.map(([d, k]) => [x0 + d, k]), ...(tip > 0 ? [...steps(x0 + 0.045, 0.22, 0.11), ...steps(0.265, tip - 0.05, 0.053)] : steps(x0 + 0.045, tip - 0.05, 0.085)).map((x) => [x, 1]), ...round.map(([d, k]) => [tip - d, k]).reverse()];
+  loft(pen, ROLL, long.map(([x, k]) => {
+    const [b, l] = [belt(x), roll(x)], thick = far(x) * k, down = 0.004 * (1 - k), back = lean * (1 - soft(0, 0.17, x - x0)) + nose * soft(-0.17, 0, x - tip), groove = 1 - soft(0.26, 0.6, x), foot2 = l - b;
+    const rows = [[-0.034, -0.015], [-0.0312, -0.0106], [-0.0265, -0.0094], ...[[-0.0205, -0.0122, -0.0118], [-0.0163, -0.0176, -0.0136], [-0.0125, -0.0217, -0.0156], [-0.0088, -0.0205, -0.0174], [-0.003, -0.0203, -0.0196]].map(([w, h, flat2]) => [w, mix(flat2, h, groove)]), ...CUSHION, [0.0218, mix(CUSHION.at(-1)[1], foot2, 0.55)], [0.0204, foot2 + 0.009], [0.0172, foot2 + 0.0028], [0.0105, foot2 + 0.0004], [0.002, foot2], [-0.003, foot2 - 0.014]];
+    return rows.map(([w, h]) => on(x - back * Math.min(1, 1 + h / (b - l)), b + h - (h > -0.03 ? down : 0), w > 0 ? w * thick - 0.0025 * (1 - far(x)) : w));
   }), { closed: false, out: [0, 0.35, -1] });
-  bar(pen, SEAL, steps(x0 - lean + 0.01, tip - 0.01, 0.12).map((x) => on(x, belt(x) + 0.0015, -0.0335)), 0.0032, { n: 6, ends: true }); // the lip that wipes the glass
+  bar(pen, SEAL, steps(x0 - lean + 0.01, tip - 0.01, 0.12).map((x) => on(x, belt(x) - 0.0115, -0.0335)), 0.0032, { n: 6, ends: true }); // the lip that wipes the glass
 
   // Below the cloth a smooth band, sewn on along its lower edge
   const lower = (x) => low(x) - tall, wide = [b0, b0 + 0.0016, ...steps(b0 + 0.02, b1 - 0.02, 0.09), b1 - 0.0016, b1];
@@ -191,7 +193,7 @@ export function card({ out, bone, i, ring, belt, wall }) {
   own(light);
   if (door.plug) turned(twin, SOOT, on(...door.plug, 0.003), LEFT, [[0, 0.0225], [0.0034, 0.0225], [0.005, 0.0212], [0.0046, 0.0195], [0.0036, 0.0185], [0.0042, 0.0168], [0.0044, 0]], 28, 0);
   // The button of the lock on the upper edge: a flat bar in an oval plate, with a small picture in a hollow and an arrow below it
-  const { lock } = door, foot = [lock, belt(lock) + 0.003, wall(lock) + 0.012], bean = (a, b, r = b) => panel(-a, a, -b, b, r, { n: 3 }), broad = plane(add(foot, LEFT, 0.0052), [-1, 0, 0], [0, 1, 0.03]);
+  const { lock } = door, foot = [lock, belt(lock) - 0.0105, wall(lock) + 0.0215], bean = (a, b, r = b) => panel(-a, a, -b, b, r, { n: 3 }), broad = plane(add(foot, LEFT, 0.0052), [-1, 0, 0], [0, 1, 0.03]);
   pebble(twin, BROWN, plane(foot, RIGHT, AHEAD), bean(0.0086, 0.0138), [[0, -0.002], [0, 0.001], [0.0012, 0.0022], [0.0036, 0.0016]]);
   loft(twin, BROWN, [[0, 0.0076, 0.0052], [0.0235, 0.0069, 0.0045], [0.0258, 0.0064, 0.0041], [0.0269, 0.0052, 0.003], [0.0273, 0.0002, 0.0002]].map(([h, a, b]) => bean(a, b, Math.min(b * 0.6, 0.0022)).map(([u, v]) => add(foot, [u, h, v]))));
   hoop(twin, GAP, broad, 0.0003, 0, 0.0182, 0.0039, 0.0044, 18);

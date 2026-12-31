@@ -80,7 +80,7 @@ These are the places of the car in the city. The car of 1990 begins with the sam
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 449,268 triangles, about 6,700 of them are its driver. The limit is 450,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 449,940 triangles, about 6,700 of them are its driver. The limit is 450,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
@@ -222,6 +222,8 @@ Beside the wheel the instruments are 7 to 12 % wider here than on the photos, an
 | **The pillar between the doors** had a knee and a step | One painted sheet from the sill to the roof, bowed as on two photos |
 | **The dashboard** ended in a flat board, its middle leaned too far to the driver, the instruments were too wide | New from Blender (`models/saga-dash.py`), with its ends, its joints and the two thin fins; the wheel too (`models/saga-wheel.py`) |
 | **The boards of the doors:** arm rests like bars, flat strips of felt below | New arm rests, handles, pins of the locks, the lamp of the lock; the strip below has a long pile |
+| **Below the windows** lay one plain round roll | After four photos: a narrow ledge beside the glass, a groove, and a cushion that stands out most 7 cm further down. In front it runs on straight beside the dashboard |
+| **The light on the vinyl** began only high above the trees, and the side windows had sharp edges in it: cloudy patches on the lid of the glove box, white arm rests at an open door | The pad, the wheel and the doors shine as on the photos, the lid is even, arm rests and ledges have a soft sheen. Measured on the photo of the front: pad, lid, top of the wheel and door are within 10 %, the upper edge of the lid is 28 % lighter |
 | **Between the seats:** a plain box, a hand brake like a stick | The console with its tray, vents and switches, the boot of the gear lever with its folds, the hand brake with its cover, mats with a sewn edge |
 | **With a door open** it stayed as dark inside as with all shut | Light comes in there, most at the door that stands open |
 | **Vinyl and plastic** looked like cracked leather from near | A finer and softer grain. Plastic with a satin shine, rubber without any grain |
@@ -265,8 +267,8 @@ The button "Take it apart" on the page: "Whole car" for all 15 cars, "Engine" fo
 
 ### Guessed
 
-- **The front seats:** the lower end of their backs, with its seams, and the cover and handle at the hinge.
-- **The box between the seats:** its rear end. **The doors:** the rear end of the posts below the arm rests.
+- **The front seats:** the lower end of their backs, with its seams.
+- **The doors:** the rear end of the posts below the arm rests.
 - **The boot:** what lies below its mat, its back wall, and the pins around which the arms turn. How far the lid opens (64 degrees) and its arms were measured.
 - **The inside of the engine** (pistons, camshaft, clutch), the brakes, and what lies below the car further in than one sees from in front and from behind are how such a car is built, made without a photo.
 - **What the things below the front are for:** their places are measured, their names are not known for sure.
@@ -368,8 +370,8 @@ What helped most after that:
 - **Wipers and mirrors:** the tips of the blades are a few millimetres off, two black caps of the axles can be seen, a painted strip of about 3 cm beside the glass of the mirror is narrower on the photo.
 - **Lamps:** the dark cap in the front lamp has a clearer outline than on the photo, the fine grid in the indicators breaks into dashes from some distances.
 - **Engine room:** the gearbox is lighter than on the photo, battery and water tank are darker, both bottles on the right stand 1 to 3 cm further in. With the bonnet half open it was not looked at.
-- **Inside:** the sides and backs of the front seats have less gloss than on the photos. In the sun the pad of the dashboard has a slightly ragged lip at its slot: that is the edge of the shadow. The sign for the heated rear window is about 1 cm too far right. Not looked at: the gear lever in all its places, and the hand brake let down, from near.
-- **Doors:** the line behind the rear window has steps of less than 1 mm at its upper end, a slightly crumpled corner of the front door beside the mirror. The inner side of the rear door lies 2 to 3 cm too deep beside its lock. Not built: a pressed wedge at the foot of the pillar between the doors, beside the rubber stop.
+- **Inside:** the rings around the vents are lighter than on the photo, the right side of the wheel is darker. The sides and backs of the front seats have less gloss than on the photos. In the sun the pad of the dashboard has a slightly ragged lip at its slot: that is the edge of the shadow. The sign for the heated rear window is about 1 cm too far right. Not looked at: the gear lever in all its places, and the hand brake let down, from near.
+- **Doors:** on two photos the roll of the front door bends down 1 to 2 cm earlier at its front corner than on the one it was measured on. With the door open its ledge is darker than on the photos. The line behind the rear window has steps of less than 1 mm at its upper end, a slightly crumpled corner of the front door beside the mirror. The inner side of the rear door lies 2 to 3 cm too deep beside its lock. Not built: a pressed wedge at the foot of the pillar between the doors, beside the rubber stop.
 - **Driver:** his shoes have no sole and no laces.
 - **Boot:** no umbrella and no letters pressed into the sheet. A few light streaks on the painted corner beside the fold of the rubber.
 - **Mirrors:** how much time their three pictures take on a real phone is not measured.

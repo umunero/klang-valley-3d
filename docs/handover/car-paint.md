@@ -69,12 +69,13 @@ Also of 29 December 2026, for the [Saga of 1990](saga.md#the-car-of-1990-on-the-
 | `C.cloth`, `C.tweed` | the two cloths of the seats, one twill with a thread every 0.9 mm (`wool()`). Their threads follow the cloth around every edge: each corner has two more numbers, where it lay on the flat cloth |
 | `C.felt` | felt, carpet and matt rubber: a fine grain and no shine at all. With `satin: 7` a carpet with a long pile |
 | `C.hide`, `C.skin`, `C.hard` | padded vinyl, the creased vinyl behind the seats, hard plastic. They mirror the windows of the cabin, not the sun: vinyl as wide soft spots (`windows()`), only black plastic sharply (`cabinSeen()`) |
-| the same with `rough` or `satin` | what a surface feels like: `rough` as on the steering wheel, `satin` 3 smooth and matt, 4 polished plastic or bare rubber, 5 the mat in the boot with its wrinkles, 6 rubbed dull |
+| the same with `rough` or `satin` | what a surface feels like: `rough` as on the steering wheel, `satin` 3 smooth and matt, 4 polished plastic or bare rubber, 5 the mat in the boot with its wrinkles, 6 rubbed dull, 8 the rolls below the windows, glossy with a clear edge |
 | `C.lining` | the black lining under the roof |
 | `C.view` | the mirror inside: it shows what is behind the car, and the cabin around it |
 | `LACQUER`, `RAW` | paint with a shine that is dark where little light gets, and rough metal from a mould |
 
 - **The light inside** is worked out once, for every corner of the shape, from the windows and from what stands in the way: `src/life/sagalight.js`. Where the sun really shines in, the shade from the shadow map lies on top.
+- **Vinyl shines where it mirrors the sky,** from about 6 degrees above the ground on, as on the photos. The windows at the sides have no edges in it, or the flat parts look cloudy. An open door mirrors the bright air low over the yard, and little from straight above.
 - **The cloths** are drawn by the graphics chip from sums, there is no picture. From far away they fade into their middle colour, or they would flicker.
 
 ## On the page to check the cars
