@@ -1,6 +1,6 @@
 # Stairs and footpaths end at the edge of a raised road (30 December 2026)
 
-"Repair the stairs", pull request [163](https://github.com/umunero/klang-valley-3d/pull/163), joined by the leader on 31 December 2026 in [166](https://github.com/umunero/klang-valley-3d/pull/166) with [two additions](#walls-below-the-stairs-and-paths-around-them), not in `main` yet. On the map a footpath or stairs that lead on to a raised road for cars go on to the middle of that road, and come down from there. So at the edge of the road they were already up to 5 m too low. From the street one saw
+"Repair the stairs", pull request [163](https://github.com/umunero/klang-valley-3d/pull/163), joined by the leader on 31 December 2026 in [166](https://github.com/umunero/klang-valley-3d/pull/166) with [two additions](#walls-below-the-stairs-and-paths-around-them), in `main` and online since that day, 10:30. On the map a footpath or stairs that lead on to a raised road for cars go on to the middle of that road, and come down from there. So at the edge of the road they were already up to 5 m too low. From the street one saw
 stairs that end at the side of a road or below it, the avatar walked through the concrete, and at some places nobody got up. Now they are as high as the road at its edge, and come down from there. The map files are the same as before: it is
 done when a tile is unpacked.
 
