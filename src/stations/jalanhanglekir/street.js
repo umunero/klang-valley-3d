@@ -31,7 +31,7 @@ export function* far(t) {
     lay(o, 0, o.wide, inside, EDGE);
     lay(o, o.wide, to, wall, EDGE);
     sides(o, from, to, wall, EDGE);
-    if (plain) stones(o, from, to, EDGE);
+    if (plain) stones(o, from - 0.012, to + 0.012, EDGE);
     // The second level, also below the open shops. The floor of the eating place is a warm brown.
     for (const [x0, x1, color, kind] of [[6.2, 12.4, 0xa39c90, KIND.mosaic], [12.4, 18.55, 0x937d6d, KIND.mosaic], [18.55, o.wide, 0xa29f99, KIND.concrete]]) {
       b.use(color, kind, { night: 0.4 });
@@ -46,9 +46,13 @@ export function* far(t) {
     const [from, to] = ALONG.east;
     b.use(pale, KIND.concrete, { night: 0.36 });
     lay(o, from, to, is(0), EAST_EDGE);
-    lay(o, 0, o.wide, is(-BACK), is(0));
+    // Below the open shops of house 6, a guess, and the pink tiles of the bakery at the corner.
+    lay(o, 0, 31.6, is(-BACK), is(0));
+    b.use(0xb58f84, KIND.mosaic, { night: 0.42 });
+    lay(o, 31.6, o.wide, is(-BACK), is(0), UP, { scale: 0.5 });
+    b.use(pale, KIND.concrete, { night: 0.36 });
     sides(o, from, to, is(0), EAST_EDGE);
-    if (plain) stones(o, from, to, EAST_EDGE);
+    if (plain) stones(o, from - 0.012, to + 0.012, EAST_EDGE);
   }, y(EAST));
   yield;
   // The dark pavement across the street, with strips where it was opened and closed again.
@@ -80,7 +84,7 @@ export function* far(t) {
     tiled(o, from, 31.35, 1.15, STEP, PILLARS[8].map((x) => x + 0.1 - 1.24));
     b.use(0x8b8e93, KIND.stone, { night: 0.4 });
     lay(o, 0.2, 31.25, is(0), is(1.04), TILES, { scale: [1, 0.67] });
-    b.use(0x4c4c4f, KIND.tile, { night: 0.35 });
+    b.use(0x4c4c4f, KIND.concrete, { night: 0.35 });
     lay(o, 0.2, 31.35, is(1.04), is(1.15), TILES);
     // At the cut corner the tiles lie slanted.
     const s = Math.SQRT1_2;
@@ -98,8 +102,8 @@ export function* far(t) {
     const marks = PILLARS[9].map((x) => x - 0.25);
     tiled(o, -1, 0, 0.1, SIDE_STEP, marks);
     tiled(o, 0, to, 0.28, SIDE_STEP, marks);
-    b.use(0x857d78, KIND.tile, { night: 0.38 });
-    lay(o, 0, to, is(0), is(0.28), TILES, { scale: 2 });
+    b.use(0x857d78, KIND.stone, { night: 0.38 });
+    lay(o, 0, to, is(0), is(0.28), TILES);
   }, y(SIDE));
   yield;
   marks(t);

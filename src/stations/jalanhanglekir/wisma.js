@@ -4,10 +4,10 @@
 
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
-import { arched, beside, ledge, niche, opening, plate, soft, strip } from '../kit/shapes.js';
+import { beside, ledge, niche, opening, plate, soft, strip } from '../kit/shapes.js';
 import { HAN, across, aircon, dice, lantern, sign, wire } from '../kit/things.js';
 
-const PINK = 0xcdbdbb, SHADE = 0xb9a9a8, GREY = 0x86837f, DARK = 0x6a686a, RED = 0xb23c33, YELLOW = 0xd0ab42, RAIL = 0x7f95a8;
+const PINK = 0xd6c7c4, SHADE = 0xbfafac, GREY = 0x86837f, DARK = 0x6a686a, RED = 0xa5302a, RAIL = 0x7f95a8;
 const LONG = 34.9, SHOP = -2.4, GALLERY = -0.7, CEILING = 3.2, BEAM = [6.6, 7.4], TOP = 18.77; // metres: the side at the lane; how far back the shop and the gallery lie; the heights
 const FLOORS = [[7.44, 10.06], [10.74, 13.52], [14.2, 16.97]], BAYS = [[0.5, 2.1], [4.4, 6.1], [8.2, 9.8]], DEEP = -0.95; // the balconies
 const PIERS = [[3, 3.5], [7.1, 7.6], [10.6, 11.09]], SHUTTERS = [[0.35, 1.62], [1.7, 2.97], [5.9, 7.1], [9.25, 10.4]];
@@ -48,12 +48,12 @@ function gallery(o) {
   soft(b, [[0, BEAM[0] + 0.02, GALLERY], [w, BEAM[0] + 0.02, GALLERY], [w, BEAM[0] + 0.02, -0.4], [0, BEAM[0] + 0.02, -0.4]], [0.5, 0.5, 0.7, 0.7]);
   soft(b, [[0, CEILING, GALLERY], [0, BEAM[0], GALLERY], [0, BEAM[0], 0], [0, CEILING, 0]].reverse(), [0.7, 0.6, 0.6, 0.7]);
   for (const [i, [x0, x1]] of SHUTTERS.entries()) {
-    arched(o, { x0, x1, y0: 5.93 - 0.1, y1: 6.55, rise: 0.6, z: GALLERY + 0.045, side: 0.05, frame: 0x4a4d63, glass: 0x23263a, bars: [[0.5], []], bar: 0.04 });
-    b.use(YELLOW, KIND.louver, { night: 0.2, tint: i / 9 }).box(x0, x1, 4.2, 5.93, GALLERY + 0.02, GALLERY + 0.06, 'xXYZ');
-    if (plain) continue;
-    b.use(0xb48f30, KIND.paint, { night: 0.18 });
-    for (const x of [x0, (x0 + x1) / 2 - 0.03, x1 - 0.06]) strip(b, x, x + 0.06, 4.2, 5.93, GALLERY + 0.072);
-    strip(b, x0, x1, 5.05, 5.12, GALLERY + 0.074);
+    b.use(0x3d4055, 0, { night: 0.16 }); // no glass: it would mirror the blue sky
+    plate(b, opening(x0, x1, 5.93 - 0.1, 6.55, 0.6, plain ? 5 : 8), [], { z: GALLERY + 0.03 });
+    b.use(0x5a5d72, 0, { night: 0.16 });
+    if (!plain) for (const k of [-0.3, 0, 0.3]) strip(b, (x0 + x1) / 2 + k - 0.015, (x0 + x1) / 2 + k + 0.015, 5.9, 6.53 - Math.abs(k) * 0.4, GALLERY + 0.04);
+    b.use(0x9c8240, 0, { night: 0.18 }).box(x0, x1, 4.2, 5.93, GALLERY + 0.02, GALLERY + 0.06, 'xXY');
+    board(o, 'leaves', [[x0, 4.2, GALLERY + 0.06], [x1, 4.2, GALLERY + 0.06], [x1, 5.93, GALLERY + 0.06], [x0, 5.93, GALLERY + 0.06]], i % 2 > 0);
   }
   // Two signs that one reads from the west.
   across(o, 'silc', 0.2, 5.1, 7, 0.42, 1.36, { thick: 0.18, frame: 0xd3d2d0 });
@@ -62,7 +62,7 @@ function gallery(o) {
 
 // The shop: red pillars with golden letters, big lanterns, goods on shelves and tables. At the left a grey roller shutter.
 function shop(o) {
-  const { b, plain, wide: w } = o, x0 = PIERS[0][0], red = [RED, KIND.paint, { night: 0.3 }];
+  const { b, plain, wide: w } = o, x0 = PIERS[0][0], red = [RED, 0, { night: 0.3 }];
   sign(o, 'malaysia', -0.8, 10.7, CEILING, 4.62, { z: 0.3, thick: 0.5, frame: 0xbfbdba, rim: 0.05 });
   // The slab over the way in, and the ceiling of the shop.
   b.use(0x8e6a64, KIND.plaster, { night: 0.3, tint: 0.3 });
@@ -82,7 +82,7 @@ function shop(o) {
   soft(b, [[0, -0.9, -0.55], [0, -0.9, -0.9], [0, CEILING, -0.9], [0, CEILING, -0.55]], [0.9, 0.7, 0.6, 0.8]);
   b.use(0x8f9294, KIND.louver, { night: 0.28 });
   strip(b, 1.3, 2.75, -0.9, 2.5, -0.88, 1, 0.75);
-  b.use(0x5a2022, KIND.paint, { night: 0.35 }).box(0.9, 2.95, 2.5, 2.95, -0.88, -0.8, 'xyZ');
+  b.use(0x5a2022, 0, { night: 0.35 }).box(0.9, 2.95, 2.5, 2.95, -0.88, -0.8, 'xyZ');
   // The right part, deeper, and open to the lane.
   b.use(0x7d4a40, KIND.plaster, { night: 0.36, tint: 0.4 });
   strip(b, x0, w, -0.9, CEILING, SHOP, 0.9, 0.7);
@@ -148,6 +148,23 @@ const fill = (g, color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w
 const text = (g, words, x, y, size, color, { font = 'Arial, sans-serif', align = 'center', weight = 700, wide } = {}) => { g.fillStyle = color; g.font = `${weight} ${size}px ${font}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(words, x, y, wide); };
 const FRUITS = ['#8a5a30', '#6f3a26', '#b5843c', '#7c7a3c', '#a5552c', '#c2a25a', '#5d4430', '#93703f'];
 export const boards = {
+  // Two wings with thin slats, their paint a little uneven.
+  leaves: {
+    w: 128, h: 174,
+    paint(g, w, h) {
+      const chance = dice(23);
+      fill(g, '#b2964c', 0, 0, w, h);
+      for (const x of [0, w / 2]) {
+        fill(g, '#c1a457', x + 2, 2, w / 2 - 4, h - 4);
+        for (const [y0, y1] of [[9, 82], [92, 165]]) {
+          fill(g, '#8a7236', x + 9, y0, w / 2 - 18, y1 - y0);
+          for (let y = y0 + 1; y < y1 - 2; y += 5) { g.globalAlpha = chance(0.8, 1); fill(g, '#bd9f52', x + 9, y, w / 2 - 18, 3); }
+          g.globalAlpha = 1;
+        }
+        fill(g, '#6f5b2c', x, 0, 1.5, h);
+      }
+    },
+  },
   malaysia: {
     w: 900, h: 104,
     paint(g, w, h) {
