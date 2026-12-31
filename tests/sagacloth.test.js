@@ -11,7 +11,7 @@ import { SIZE } from '../src/life/sagalevers.js';
 import { close, first, parts } from './carlook.js';
 
 const { triangles } = parts(movingShape({ id: 'saga' })), of = (wanted) => ({ triangles: triangles.filter(wanted) }), corners = (wanted) => triangles.filter(wanted).flatMap((t) => t.corners);
-const kind = (t) => t.corners[0].kind, hex = (t) => t.corners[0].hex, WEBBING = belt.hex, SHELL = 0x131314, BUTTON = RED.hex, VELOUR = 0x222122, SEAM = 0x6e2420, PLATE = 0x0a1322, FRAME = 0x9fa3a5;
+const kind = (t) => t.corners[0].kind, hex = (t) => t.corners[0].hex, WEBBING = belt.hex, SHELL = 0x131314, BUTTON = RED.hex, VELOUR = 0x1f2023, SEAM = 0x6e2420, PLATE = 0x0a1322, FRAME = 0x9fa3a5;
 const bench = of((t) => t.part === LOOSE.bench && [C.cloth, C.tweed, C.skin, C.hide, C.strap].includes(kind(t)) && hex(t) !== WEBBING), body = of((t) => t.part === BONE.body);
 
 test('the weave of both cloths fits into its check', () => {
@@ -62,11 +62,12 @@ test('the belts hang at the pillars', () => {
 });
 
 test('four mats with a hem and a seam that does not flicker', () => {
+  const velour = of((t) => hex(t) === VELOUR);
   // In front they go up under the pedals
   for (const [x, z, long] of [[0.5, 0.4, 0.34], [0.5, -0.4, 0.34], [-0.46, 0.335, 0.2], [-0.46, -0.335, 0.2]]) {
     const here = (t) => Math.abs(t.a[0] - x) < long && Math.abs(t.a[2] - z) < 0.26, seam = corners((t) => hex(t) === SEAM && here(t));
     assert.ok(seam.length, `a seam at ${x}, ${z}`);
-    for (const { at } of seam) { const met = first(of((t) => hex(t) === VELOUR && here(t)), [at[0], at[1] + 0.01, at[2]], [0, -1, 0]); assert.ok(met && met.away - 0.01 > 0.0002, `the seam at ${at} lies on the velour`); }
+    for (const { at } of seam) { const met = first(velour, [at[0], at[1] + 0.01, at[2]], [0, -1, 0]); assert.ok(met && met.away - 0.01 > 0.0002, `the seam at ${at} lies on the velour`); }
   }
 });
 

@@ -12,7 +12,7 @@ import { AXES, HUB, RIM, SIZE, TILT } from './sagalevers.js';
 import { poured } from './sagaseats.js';
 import { LEFT, RIGHT, TURN, UP, arcs, bar, bezel, bolster, dots, filled, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, stroke, turned } from './shaping.js';
 
-const PAD = hideOf(0x464544), TRIM = hardOf(0x434241), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x524d47), COLUMN = hardOf(0x4a4541), LID = hideOf(0x4c4a48);
+const PAD = hideOf(0x464544), TRIM = hardOf(0x434241), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x524d47), COLUMN = hardOf(0x4a4541), LID = hideOf(0x4c4a48), SIDE = { ...COLUMN, satin: 3 };
 const HOLE = { hex: 0x030303, kind: K.trim }, FIN = { hex: 0x2b2e31, kind: K.trim }, GLASSY = hardOf(0x0b0c0d), STEEL = { hex: 0xaeb1b1, kind: K.cast }, MILK = hardOf(0xd9d7cc);
 const MARKS = { hex: 0xe8ecdf, kind: K.lit, tag: 1 }, NEEDLE = { hex: 0xe07a1c, kind: K.lit, tag: 1 }; // these shine at night while the lamps are on
 
@@ -23,7 +23,7 @@ const blend = (a, b, t) => a.map((p, i) => p.map((v, k) => mix(v, b[i][k], t)));
 
 // What is padded and rounded comes from Blender: one skin from door to door, and the black shell that stands in it around the instruments, see models/saga-dash.py. Both lines of the
 // slot for the air to the front are told there and here. Like the windscreen everything comes nearer at both ends.
-const bow = (z) => 1 - Math.abs(z / 0.64) ** 3, LOW_LIP = (z) => [0.692 + 0.052 * bow(z), 0.8655 + 0.002 * bow(z)], HIGH_LIP = (z) => [0.694 + 0.057 * bow(z), 0.887], ENDS = [-0.63, 0.63];
+const bow = (z) => 1 - Math.abs(z / 0.64) ** 3, LOW_LIP = (z) => [0.692 + 0.052 * bow(z), 0.8655 + 0.002 * bow(z)], HIGH_LIP = (z) => [0.694 + 0.057 * bow(z), 0.887], ENDS = [-0.6245, 0.6245];
 // The vents: the middle of each, which way is right and up there, half its size, its windows, where the slider stands, and how many slats a window has. The one on the left is bigger
 const VENTS = [
   { on: plane([0.6335, 0.8105, -0.5645], [0.06, 0, 1], [0.32, 1, 0]), half: [0.0625, 0.0362], windows: [[-0.0385, 0.057]], slide: -0.0502, slats: 4 },
@@ -34,11 +34,14 @@ function skin(pen, wide) {
   poured(pen, DASH, 0, 0);
   // In the slot it is dark. Two fins stand in it, with short uprights
   for (const [z0, z1] of [[ENDS[0], 0.104], [0.524, ENDS[1]]]) {
-    const list = across(z0, z1, 0.055), line = (t, far) => list.map((z) => { const [a, b] = LOW_LIP(z), [c, d] = HIGH_LIP(z); return [mix(a, c, t) + far, mix(b, d, t) - far * 0.14, z]; });
-    loft(pen, HOLE, [line(-0.2, 0.034), line(1.2, 0.034)], { closed: false, out: [-1, 0, 0] });
+    const list = across(z0, z1, 0.055), line = (t, far, at = list) => at.map((z) => { const [a, b] = LOW_LIP(z), [c, d] = HIGH_LIP(z); return [mix(a, c, t) + far, mix(b, d, t) - far * 0.14, z]; });
+    const back = list.map((z) => (Math.abs(z) > 0.62 ? z * 1.013 : z));
+    loft(pen, HOLE, [line(-0.2, 0.034, back), line(1.2, 0.034, back)], { closed: false, out: [-1, 0, 0] });
     for (const t of [0.36, 0.72]) for (const [mat, lines] of [[FIN, [line(t + 0.05, 0.0056), line(t - 0.05, 0.005)]], [HOLE, [line(t + 0.02, 0.028), line(t + 0.05, 0.0056)]]]) loft(pen, mat, lines, { closed: false, out: mat === FIN ? [-1, 0, 0] : UP });
     for (let z = z0 + 0.085; z < z1 - 0.03; z += 0.155) { const [a, b] = LOW_LIP(z), [c, d] = HIGH_LIP(z), at = (t, w) => [mix(a, c, t) + 0.0068, mix(b, d, t), z + w]; pen.look(FIN, [at(0, -0.0007), at(0, 0.0007), at(1, 0.0007), at(1, -0.0007)], [-1, 0, 0]); }
   }
+  // The gap between its two parts goes on around both ends, down to the front
+  for (const s of [-1, 1]) loft(pen, HOLE, [[0.6712, 0.872, 0.6535], [0.6745, 0.871, 0.6556], [0.7288, 0.8511, 0.6556], [0.788, 0.8296, 0.6556]].map(([x, y, z]) => [0.0005, -0.0005].map((d) => [x, y + d, z * s])), { closed: false, out: [0, 0, s] });
   // Its back, seen when the car is taken apart
   const deep = [[-wide + 0.02, 0.782], [-0.5, 0.806], [-0.3, 0.812], [0.3, 0.812], [0.5, 0.806], [wide - 0.02, 0.782]].map(([z, x]) => [[x, 0.752, z], [x, 0.905, z]]);
   for (const [a, b] of deep.slice(1).map((p, i) => [deep[i], p])) pen.look(SOOT, [a[0], b[0], b[1], a[1]], [1, 0, 0]);
@@ -233,8 +236,9 @@ function gloveBox(pen, wide) {
 // It begins at the right side of the steering column. On its left one looks into the dark, down to the carpet
 function lower(pen, wide) {
   // Below the vent a low upright band, whose lower edge stands out, then a broad one that falls away to the front
-  const line = arcs([[0.785, 0.7665], [0.6535, 0.7665], [0.6505, 0.7155, 0.002], [0.6478, 0.7125, 0.0022], [0.6492, 0.7075, 0.002], [0.6958, 0.5765, 0.009], [0.712, 0.574, 0.005], [0.785, 0.62]], 2, [1, 1, 1, 2, 2, 5, 1, 1]);
-  bolster(pen, COLUMN, line, across(0.389, wide - 0.014, 0.045), [0.0045, 0.0045]);
+  // Towards the door that one draws back in a curve, as one sees through the open door
+  const sides = [1, 1, 1, 2, 2, 5, 1, 1], line = arcs([[0.785, 0.7665], [0.6535, 0.7665], [0.6505, 0.7155, 0.002], [0.6478, 0.7125, 0.0022], [0.6492, 0.7075, 0.002], [0.6958, 0.5765, 0.009], [0.712, 0.574, 0.005], [0.785, 0.62]], 2, sides), end = arcs([[0.785, 0.7665], [0.6535, 0.7665], [0.6505, 0.7165, 0.002], [0.6485, 0.7135, 0.0022], [0.6525, 0.7095, 0.002], [0.683, 0.6535, 0.03], [0.736, 0.5995, 0.03], [0.785, 0.564]], 2, sides);
+  bolster(pen, SIDE, (z) => { const t = soft(0.592, 0.652, z); return t ? line.map((p, k) => [mix(p[0], end[k][0], t), mix(p[1], end[k][1], t)]) : line; }, [...across(0.389, 0.59, 0.05), ...across(0.602, wide - 0.014, 0.013)], [0.0045, 0.0045]);
   const mid = plane([0.6522, 0.7285, 0], RIGHT, [0.058, 1, 0]), low = plane([0.6695, 0.65, 0], RIGHT, [-0.356, 1, 0]);
   // A dark plate with a bright button at the door, a round black knob beside the lock
   bezel(pen, SOOT, mid, panel(0.584, 0.632, -0.0165, 0.0165, 0.003, { n: 2 }), 0.0022, 0.0028, 0.0008, SOOT);

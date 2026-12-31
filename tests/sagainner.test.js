@@ -10,7 +10,7 @@ import { first, parts } from './carlook.js';
 
 const shape = movingShape({ id: 'saga' }), { triangles, points } = parts(shape), GLASS = 9;
 const high = { triangles: triangles.filter((t) => t.part !== BONE.driver && t.part !== BONE.wiper && t.part !== BONE.wiper + 1 && t.corners.some(({ at: [x, y] }) => y > 0.86 && x > -1.7 && x < 1.2)) };
-const GRIP = 0x1c1c1e, VISOR = 0x303032; // the colours of the grips and of the sun visors
+const GRIP = 0x1c1c1e, VISOR = 0x303032, EDGED = 0x1b1c1e; // the colours of the grips, of the sun visors and of the padded edge around the doors, with which that cover begins
 const inside = high.triangles.filter((t) => t.part === BONE.body && [C.lining, C.hide, C.hard].includes(t.corners[0].kind)), near = (t, x, y, z, far) => t.corners.every(({ at }) => Math.hypot(at[0] - x, at[1] - y, Math.abs(at[2]) - z) < far);
 
 test('from the seats one sees neither paint nor sky beside the windows', () => {
@@ -60,9 +60,9 @@ test('the cover behind the rear door reaches up to the window of that door', () 
   for (const y of [1.08, 1.12, 1.16, 1.2]) {
     let [from, to] = [null, null];
     for (let x = -0.78; x > -1.1; x -= 0.0025) {
-      const hit = first(seen, eye, [x - eye[0], y - eye[1], -0.58 - eye[2]]), { kind } = hit.piece.corners[0];
+      const hit = first(seen, eye, [x - eye[0], y - eye[1], -0.58 - eye[2]]), { kind, hex } = hit.piece.corners[0];
       if (kind === GLASS) from = x;
-      if (kind === C.lining) { to = x; break; }
+      if (kind === C.lining || hex === EDGED) { to = x; break; }
     }
     frame.push(from - to);
   }

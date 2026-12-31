@@ -3,13 +3,37 @@
 // Only sagaparts.js loads this. Places are those of the car: x forward, y up, z to the right. All is drawn for the right side, and mirrored for the left one. The tables of the lines are in sagaedge.js.
 
 import { add, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
-import { feltOf, hideOf } from './cabinpaint.js';
+import { feltOf } from './cabinpaint.js';
 import { SHEET } from './sagaboot.js';
-import { APART, DEEP, LEAN, SEAL, SOOT, away, between, onto, placesOf, slitOf, spared, taken, to2 } from './sagaedge.js';
+import { APART, SOOT, away, between, onto, placesOf, slitOf, spared, taken, to2 } from './sagaedge.js';
 import { AXES, HOOKS, cable, hook, pillarHinge, stopStrap } from './sagahinges.js';
-import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, loft, pebble, plane, thin, turned } from './shaping.js';
+import { channel, loopOf, met, seals, upright } from './sagarubber.js';
+import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, loft, pebble, plane, shrink, thin, turned } from './shaping.js';
 
-const TRIM = hideOf(0x353230), VELOUR = feltOf(0x574c47);
+const VELOUR = feltOf(0x7c787a);
+
+// ---------- the felt over the wheel ----------
+
+// The cord at the edge of the rear bench beside the door, from the top to the bottom: side and wide in models/saga-bench.py. The last two are under its cushion
+const CORD = [
+  [-1.0938, 1.0208, 0.58], [-1.0757, 1.0055, 0.6069], [-1.057, 0.9882, 0.627], [-1.0349, 0.9658, 0.64], [-1.0168, 0.94, 0.65], [-0.998, 0.904, 0.6561], [-0.9775, 0.8685, 0.659], [-0.9542, 0.8339, 0.6607], [-0.9278, 0.8002, 0.661], [-0.8993, 0.7672, 0.661], [-0.8714, 0.734, 0.6609],
+  [-0.8412, 0.7015, 0.6609], [-0.8141, 0.6681, 0.6608], [-0.7895, 0.6338, 0.6607], [-0.7658, 0.5993, 0.6605], [-0.7395, 0.5656, 0.6603], [-0.7157, 0.5312, 0.6601], [-0.6987, 0.4946, 0.6594], [-0.6854, 0.4568, 0.6566], [-0.66, 0.425, 0.62], [-0.62, 0.4, 0.6],
+];
+const PILLAR = [[-1.073, 0.9866, 0.633], [-1.0655, 0.9632, 0.647], [-1.0565, 0.941, 0.6495]]; // above the brown cover it begins under the lining of the pillar: places on REAR in sagaroof.js
+const down = (p) => p[0] * 0.6 - p[1] * 0.8; // how far down one is along the cord
+const ACROSS = [[0, 0.55, 0.8], [0.03, 0.85, 0.78], [0.1, 1, 0.72], [0.24, 0.95, 0.6], [0.42, 0.72, 0.42], [0.62, 0.42, 0.2], [0.8, 0.16, 0.06], [0.94, 0.03, 0], [1, 0.1, 0.1]]; // from the cover to the cord: how much of the hollow, and how much of the light is missing there
+
+// It runs from the cover in to the bench, wide above and ending in a point below: beside the cover it is hollow
+function felt(twin, out, places, dim) {
+  const light = new Map(), from = places.filter((r) => !r.above && r.p[0] < -0.6 && r.b[1] > 0.3).map(({ p, seal: s }) => { const l = away(p, s); return [s[0] + (s[0] - p[0]) / l * 0.0225, s[1] + (s[1] - p[1]) / l * 0.0225, s[2] - 0.0125]; }); // it begins inside the padded edge
+  const rows = [...PILLAR, ...from].map((a) => {
+    const at = down(a), k = Math.max(1, CORD.findIndex((c, n) => n && (down(c) >= at || n === CORD.length - 1))), t = Math.max(0, Math.min(1, (at - down(CORD[k - 1])) / (down(CORD[k]) - down(CORD[k - 1])))), b = mix3(CORD[k - 1], CORD[k], t), hollow = Math.min(0.013, 0.22 * away(a, b));
+    return ACROSS.map(([u, deep, dark]) => { const [x, y, z] = mix3(a, b, u), o = [x, y, z - hollow * deep - 0.001]; light.set(o, dark); return o; });
+  });
+  out.dim = (o, way) => 1 - (1 - (typeof dim === 'function' ? dim(o, way) : dim ?? 0)) * (1 - (light.get(o) ?? 0));
+  loft(twin, VELOUR, thin(rows, 0.0006, 0.09), { closed: false, out: [0.45, 0.3, 0.85] });
+  out.dim = dim;
+}
 
 // ---------- the painted frame ----------
 
@@ -28,12 +52,16 @@ const CREST = [[-1.122, 0.965, 0], [-1.1, 0.913, 0], [-1.0835, 0.86, 0], [-1.070
 // Where that sheet ends inside, at the strip for the seal, behind the wheel. In front of it that is close to the wall of the door
 const CREASE = [[-1.085, 0.947, 0], [-1.078, 0.9195, 0], [-1.0735, 0.896, 0], [-1.0655, 0.858, 0], [-1.058, 0.834, 0], [-1.0495, 0.814, 0], [-1.037, 0.7935, 0], [-1.0235, 0.774, 0], [-1.0145, 0.763, 0], [-1, 0.7525, 0], [-0.984, 0.7485, 0]];
 const SHADES = {
-  sill: [0.4, 0.3, 0.26, 0.2, 0.17, 0.15, 0.13, 0.12, 0.12, 0.13, 0.15, 0.18, 0.22, 0.3], arch: [0.4, 0.34, 0.24, 0.3, 0.32, 0.2, 0.14, 0.2, 0.32, 0.28, 0.2, 0.26, 0.34, 0.44],
+  sill: [0.3, 0.2, 0.14, 0.1, 0.08, 0.08, 0.09, 0.12, 0.22, 0.4, 0.55, 0.75, 0.9, 0.9], corner: [0.4, 0.3, 0.26, 0.2, 0.17, 0.15, 0.13, 0.12, 0.12, 0.13, 0.15, 0.18, 0.4, 0.8], arch: [0.4, 0.34, 0.24, 0.3, 0.32, 0.2, 0.14, 0.2, 0.32, 0.28, 0.2, 0.26, 0.34, 0.44],
   ahead: [0.74, 0.62, 0.42, 0.12, 0.08, 0.3, 0.48, 0.52, 0.42, 0.2, 0.3, 0.38, 0.42, 0.5], behind: [0.5, 0.42, 0.28, 0.14, 0.2, 0.36, 0.44, 0.46, 0.46, 0.44, 0.42, 0.42, 0.44, 0.5], front: [0.4, 0.48, 0.8, 0.85, 0.55, 0.3, 0.2, 0.17, 0.17, 0.2, 0.22, 0.22, 0.24, 0.3], post: [0.4, 0.3, 0.26, 0.2, 0.17, 0.15, 0.14, 0.14, 0.15, 0.2, 0.22, 0.22, 0.24, 0.3],
 };
-const SHOULDER = [[0.3, 0.02], [0.5, 0.05], [0.68, 0.14], [0.8, 0.27], [0.92, 0.58], [1, 1]], LEDGE = [[0.42, 0.0135], [0.6, 0.0152], [0.72, 0.0185], [0.79, 0.0265], [0.85, 0.04], [0.9, 0.055]];
-// Beside the windows the pillar is a flat strip, see post() in sagacabin.js: there this one ends in it
+const SHOULDER = [[0.3, 0.02], [0.5, 0.05], [0.68, 0.14], [0.8, 0.27], [0.92, 0.58], [1, 1]];
+const SHELF = [[0, 0, 0], [0.07, 0, -0.002], [0.12, 0, -0.005], [0.17, 0, -0.011], [0.25, 0.3, 0], [0.34, 0.45, 0], [0.42, 0.6, 0], [0.49, 0.72, 0], [0.55, 1, 0.013], [0.58, 1, 0.0105], [0.61, 1, 0.008], [0.66, 1, 0.005], [0.74, 1, 0.002]]; // the sill: how much of the way up to the middle of the tube, how much of the way in, and so far before that
+// Beside the windows the pillar is a flat strip with round edges, and beside it runs the tube: so far from its middle, so deep
 const STRIP = [[0, 0.03], [0.006, 0.03], [0.013, 0.03], [0.02, 0.03], [0.026, 0.03], [0.031, 0.03], [0.0335, 0.03], [0.0352, 0.0302], [0.0365, 0.0315], [0.0367, 0.036], [0.0369, 0.0405], [0.0371, 0.043], [0.0372, 0.044]];
+// A row of it. S: the place of the tube. full: how much of its side is seen, for higher up the tube stands on the strip
+const stripe = (i, [x, y, z], S, full = 1) => { const wide = (Math.abs(S[0] - x) - 0.0106 * soft(0, 0.3, full)) / 0.0372; return STRIP.map(([a, d]) => [x + (i ? -a : a) * wide, y, z - 0.03 - (d - 0.03) * full]).concat([S]); };
+const HIGH = [0.895, 0.92, 0.945, 0.97, 1, 1.03, 1.07, 1.12, 1.19, 1.25, 1.3, 1.331]; // so high are its rows beside the windows
 
 // What a table from the top to the bottom says at a height
 const read = (table, y, k) => { const n = Math.max(1, table.findIndex((r, m) => m && (r[0] <= y || m === table.length - 1))), [a, b] = [table[n - 1], table[n]]; return mix(a[k], b[k], Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])))); };
@@ -56,12 +84,14 @@ const level = (row, from, till, { o, look: [a, b], out }) => row.map((p, k) => {
 
 // One row at a place of the edge
 function frameOf(place, i) {
-  const { p, q, w, seal } = place, [x, y, z] = p, L = away(p, q), D = z - w, clear = Math.max(0.005, L - 0.0075), S = [...seal, w + 0.002], on = (t, d) => [...to2(p, q, t), z - d], strip = (from, ...ts) => ts.map((t) => [...between(from, S, t), w + 0.002]);
-  // The usual one: a step behind the edge, and a slope in to the seal. On the sill that step is small, and the sheet behind it lies high
-  const sill = y > 0.312 ? 0 : i ? soft(-0.68, -0.56, x) * (1 - soft(-0.36, -0.25, x)) : soft(-0.09, 0.03, x) * (1 - soft(0.66, 0.78, x)), top = mix(y < 0.312 ? Math.min(0.046, D * 0.5) : Math.min(0.03, D * 0.5), 0.0115, sill), H = Math.max(0.004, Math.min(0.042, D - top - 0.02)), start = Math.min(clear * 0.4, 0.012);
-  const edge = [[0, 0], [0.0007, 0.0028], [Math.min(0.003, clear * 0.2), top - Math.min(0.012, top * 0.4)], [Math.max(0.0035, start * 0.6), top - 0.002]], last = on(clear, D - 0.016);
-  let row = [...[...edge, ...SHOULDER.map(([a, h], k) => [mix(a, LEDGE[k][0], sill) * clear, mix(top + h * H, LEDGE[k][1], sill)])].map(([t, d]) => on(t, d)), ...[[0.12, D - 0.015], [0.3, D - 0.0065], [0.6, D - 0.003]].map(([t, d]) => [...between(last, S, t), z - d]), S], tone = SHADES.sill;
+  const { p, q, w, seal } = place, [x, y, z] = p, L = away(p, q), D = z - w, clear = Math.max(0.001, L - 0.002), S = [seal[0], seal[1], w + 0.002], on = (t, d) => [...to2(p, q, t), z - d], strip = (from, ...ts) => ts.map((t) => [...between(from, S, t), w + 0.002]);
+  // The usual one: a step behind the edge, and a slope in to the tube. On the sill it is a flat shelf that rises a little and ends below the tube
+  const sill = y > 0.312 ? 0 : i ? soft(-0.68, -0.56, x) * (1 - soft(-0.36, -0.25, x)) : soft(-0.09, 0.03, x) * (1 - soft(0.66, 0.78, x)), top = y < 0.312 ? Math.min(0.046, D * 0.5) : Math.min(0.03, D * 0.5), H = Math.max(0.004, Math.min(0.042, D - top - 0.02)), start = Math.min(clear * 0.4, 0.012);
+  const edge = [[0, 0], [0.0007, 0.0028], [Math.min(0.003, clear * 0.2), top - Math.min(0.012, top * 0.4)], [Math.max(0.0035, start * 0.6), top - 0.002]], last = on(clear, D - 0.012);
+  let row = [...[...edge, ...SHOULDER.map(([a, h]) => [a * clear, top + h * H])].map(([t, d]) => on(t, d)), ...[[0.25, D - 0.006], [0.5, D - 0.002], [0.75, D - 0.001]].map(([t, d]) => [...between(last, S, t), z - d]), S], tone = SHADES.corner;
   const blend = (other, shades, by) => { if (by) { row = row.map((o, k) => mix3(o, other[k], by)); tone = tone.map((v, k) => mix(v, shades[k], by)); } };
+  const rise = away(p, S);
+  blend(SHELF.map(([t, part, less]) => [...to2(p, S, t * rise), z - D * part + less]).concat([S]), SHADES.sill, sill);
   if (i && x < -0.68) {
     // Over the rear wheel: a flat face, its crest, and a broad sheet in to the seal
     const deep = Math.min(0.024, D * 0.4), at = crossing(p, q, CREST), t = Math.min(at ? away(p, at) : Infinity, clear * 0.6), R = on(t, deep), bent = crossing(p, q, CREASE), K = on(bent ? away(p, bent) : Math.max(clear * 0.8, L - 0.0085), D - 0.003), A = on(0.012, deep);
@@ -77,7 +107,7 @@ function frameOf(place, i) {
       const over = [M, add(mix3(M, R, Math.min(0.5, 0.008 / away(M, R))), RIGHT, 0.0015), ...corner(M, R, K, 0.008, 4), add(mix3(R, K, 0.4), hollow), add(mix3(R, K, 0.64), hollow), ...corner(R, K, S, 0.008, 3), ...strip(K, 0.5, 0.8), S];
       blend(level(over, 5, 8, HOOKS[0]), SHADES.ahead, soft(0.312, 0.36, y));
     }
-    blend(STRIP.map(([a, d]) => [x + (i ? -1 : 1) * a, y, z - d]).concat([S]), SHADES.post, soft(0.8, 0.868, y));
+    blend(stripe(i, p, S), SHADES.post, soft(0.8, 0.868, y));
   } else if (!i && x > 0.6) {
     // The front pillar: from the edge of the wing in under that, and back along the face with the hinges to its corner
     const back = read(FACE, y - FAR.y, 1) + FAR.x, out = read(FACE, y - FAR.y, 2) + FAR.z, R = [back, y, out], K = [q[0] + 0.0025, y, w + 0.003];
@@ -86,62 +116,61 @@ function frameOf(place, i) {
   return { row, tone };
 }
 
-// ---------- the seal ----------
+// ---------- what is pressed into the front pillar ----------
 
-const BULB = [[-0.0052, -0.004], [-0.0066, 0.0015], [-0.0052, 0.0072], [-0.0006, 0.0108], [0.0052, 0.0112], [0.0102, 0.0082], [0.0124, 0.0028], [0.0118, -0.0035], [0.0086, -0.0082], [0.003, -0.0104], [-0.0022, -0.0092]]; // seen along it: so far into the opening, so far out of the car
-const BESIDE = 0.017, POST = 0.0405; // how far from the edge of the opening it runs beside the windows, and on the pillar between the doors
-// Where the line through a and b meets the one through c and d
-const meet = (a, b, c, d) => { const [p, q, r, s] = [b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]], t = ((c[0] - a[0]) * s - (c[1] - a[1]) * r) / (p * s - q * r); return [a[0] + p * t, a[1] + q * t]; };
-
-// Its middle line, once around the opening: below along those places, and above beside the edge of the door. The answer: at each place where it is, which way is in, and which way is out of the car
-export function wayOf(i, ring, places, belt, wall) {
-  const n = ring.length, area = ring.reduce((s, [x, y], k) => { const [a, b] = ring[(k + 1) % n]; return s + x * b - a * y; }, 0), sense = Math.sign(area), low = places.map((r) => r.seal);
-  const start = ring.findIndex((p, k) => !taken(i, p, belt) && taken(i, ring.at(k - 1), belt)), high = [];
-  for (let k = start; !taken(i, ring[k % n], belt); k++) high.push(ring[k % n]);
-  const lines = high.slice(1).flatMap((b, k) => {
-    const a = high[k], l = away(a, b), post = i ? a[0] > -0.24 && a[1] < 1.33 : a[0] < -0.18 && a[1] < 1.33, off = post ? POST : BESIDE, m = [(-(b[1] - a[1]) / l) * sense * off, ((b[0] - a[0]) / l) * sense * off];
-    return l < 0.02 ? [] : [[a, b].map(([x, y]) => [x + m[0], y + m[1]])];
-  });
-  const all = [low.slice(-2), ...lines, low.slice(0, 2)], corners = all.slice(1).flatMap(([c, d], k) => {
-    const [a, b] = all[k], turn = Math.abs(Math.atan2((b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]), (b[0] - a[0]) * (d[0] - c[0]) + (b[1] - a[1]) * (d[1] - c[1])));
-    return turn < 0.2 ? (k === 0 || k === all.length - 2 ? [k ? b : c] : [between(b, c, 0.5)]) : [[...meet(a, b, c, d), turn > 0.5 ? 0.03 : 0]];
-  });
-  const line = arcs([...low.map(([x, y]) => [x, y, 0]), ...corners], 6), m = line.length;
-  // It starts on the sill, where it is straight: there its end meets its beginning
-  const from = line.findIndex(([x], k) => k > 2 && k < low.length - 2 && (i ? x > -0.45 : x > 0.35)), turnedLine = Array.from({ length: m + 1 }, (_, k) => line[(from + k) % m]);
-  const depth = ([x, y]) => {
-    let best = [Infinity, 0];
-    for (let k = 0; k < high.length - 1; k++) { const [a, b] = [high[k], high[k + 1]], l = away(a, b) || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (l * l))), o = mix3(a, b, t), d = away(o, [x, y]); if (d < best[0]) best = [d, o[2] + LEAN * (o[1] - y) - DEEP]; }
-    return best[1];
-  };
-  return turnedLine.map(([x, y], k) => {
-    const [a, b] = [k ? turnedLine[k - 1] : line[(from + m - 1) % m], k < m ? turnedLine[k + 1] : line[(from + 1) % m]], l = away(a, b), up = soft(-0.005, 0.06, y - belt(x)), out = unit([0, 0.5 * up, 1]), far = [(-(b[1] - a[1]) / l) * sense, ((b[0] - a[0]) / l) * sense, 0];
-    return { o: [x, y, up ? mix(wall(x), depth([x, y]), up) : wall(x)], n: unit(sub(far, out.map((v) => v * dot(far, out)))), out, up };
-  });
+// A dent with sloping sides, a round mark beside it, and below both a step across the sheet. They are drawn a hair above it and look the way their sides would, as the marks over the rear wheel do
+const DENT = [[0.7715, 0.853, 0.004], [0.793, 0.81, 0.008], [0.798, 0.764, 0.009], [0.7835, 0.7315, 0.005], [0.7735, 0.765, 0.008], [0.7705, 0.81, 0.008]];
+function pressed(twin, out, at) {
+  const { dim } = out, way = ([x, y]) => { const d = 0.008, [a, b, c, e] = [at(x + d, y), at(x - d, y), at(x, y + d), at(x, y - d)]; return a && b && c && e ? unit([-(a[2] - b[2]) / (2 * d), -(c[2] - e[2]) / (2 * d), 1]) : RIGHT; }, on = ([x, y], far = 0.0005) => { const o = at(x, y); return o && [x, y, o[2] + far]; };
+  const all = arcs(DENT, 3), n = all.length, rings = [-0.0012, 0.0004, 0.0026, 0.005, 0.0068].map((d) => shrink(all, d));
+  // Which way the sheet looks there, and how much its side leans in
+  const ways = rings.map((ring, r) => ring.map((p, k) => { const [a, b] = [ring[(k + n - 1) % n], ring[(k + 1) % n]], l = away(a, b) || 1, m = way(p), lean = [0, 0.45, 1.25, 0.8, 0][r]; let q = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; if ((0.782 - p[0]) * q[0] + (0.785 - p[1]) * q[1] < 0) q = [-q[0], -q[1]]; return unit([m[0] + q[0] * lean, m[1] + q[1] * lean, m[2]]); }));
+  const spots = rings.map((ring) => ring.map((p) => on(p)));
+  if (spots.flat().some((p) => !p)) return;
+  const shade = [0.2, 0.2, 0.34, 0.5, 0.56], piece = (list) => twin.face(SHEET, list.map(([r, k]) => spots[r][k]), list.map(([r, k]) => ways[r][k]), list.map(([r]) => [shade[r], APART]));
+  for (let r = 1; r < rings.length; r++) for (let k = 0; k < n; k++) piece([[r - 1, k], [r - 1, (k + 1) % n], [r, (k + 1) % n], [r, k]]);
+  piece(all.map((_, k) => [rings.length - 1, k]));
+  out.dim = () => 0.2;
+  const mark = [0.7995, 0.8175], o = on(mark, 0);
+  if (o) turned(twin, SHEET, o, way(mark), [[-0.0002, 0.0062], [0.0009, 0.0054], [0.0011, 0.0046], [0.0002, 0.0036], [0.0002, 0]], 14, 0);
+  // The step: its edge catches the light, below it lies its shadow
+  const line = [0.7755, 0.785, 0.795, 0.805, 0.813].map((x) => [x, 0.7135]), across = [[0.0022, 0, 0.2], [0.0008, 0.55, 0.12], [-0.0002, -0.5, 0.6], [-0.0014, -0.7, 0.92], [-0.0028, 0, 0.25]];
+  for (let k = 1; k < line.length; k++) for (let r = 1; r < across.length; r++) {
+    const list = [[r - 1, k - 1], [r - 1, k], [r, k], [r, k - 1]], pts = list.map(([a, b]) => on([line[b][0], line[b][1] + across[a][0]]));
+    if (pts.every(Boolean)) twin.face(SHEET, pts, list.map(([a, b]) => { const m = way(line[b]); return unit([m[0], m[1] + across[a][1], m[2]]); }), list.map(([a]) => [across[a][2], APART]));
+  }
+  out.dim = dim;
 }
 
 // ---------- all of it ----------
 
-// rings: the edges of both doors. belt, wall: how high the windows begin, and how far from the middle the inner side is
-export function frames({ out, BONE, WIDE, rings, belt, wall }) {
-  const { dim } = out;
+// rings: the edges of both doors. belt, wall: how high the windows begin, and how far from the middle the inner side is. post: the middle of the pillar between the doors on the skin of the car, from the top to the bottom.
+// Gives back where the tubes run beside that pillar
+export function frames({ out, BONE, WIDE, rings, belt, wall, post }) {
+  const { dim } = out, tubes = [], mid = (y) => { let k = 1; while (k < post.length - 1 && post[k][1] > y) k++; const [a, b] = [post[k - 1], post[k]]; return mix3(a, b, (a[1] - y) / (a[1] - b[1])); };
   rings.forEach((ring, i) => {
-    const twin = new Twin(out, BONE.body), places = placesOf(ring, i, belt, wall).filter((r) => !r.high), rows = places.map((r) => frameOf(r, i)), light = new Map(rows.flatMap(({ row, tone }) => row.map((o, k) => [o, tone[k]])));
+    // Where the tube runs is measured on its own, see sagarubber.js. There each row ends, and its wall beside it
+    const twin = new Twin(out, BONE.body), line = loopOf(i, ring, belt, wall), places = placesOf(ring, i, belt, wall).filter((r) => !r.high).map((r) => { const s = met(line, r.p, r.seal), room = away(r.p, s) - 0.0096; return { ...r, seal: s, w: s[2] - 0.002, q: away(r.p, r.q) < room ? r.q : to2(r.p, s, Math.max(0.0012, room)) }; });
+    const rows = places.map((r) => frameOf(r, i)), light = new Map(rows.flatMap(({ row, tone }) => row.map((o, k) => [o, tone[k]])));
+    // At the front pillar the sheet runs on smoothly to that beside the windscreen, which lies deeper
+    if (!i) rows.forEach(({ row }, r) => { const [x, y] = places[r].p, by = x > 0.6 ? soft(0.775, 0.868, y) : 0; if (by) row.slice(3, -1).forEach((o) => { o[2] = mix(o[2], Math.min(o[2], 0.6732), by); }); });
     const kept = spared(rows.map((r) => r.row), places.map((r) => ({ ...r, slot: 0 })));
+    // Beside the windows the pillar goes on to the roof
+    const tube = tubes[i] = upright(line, i), high = HIGH.map((y) => { const p = mid(y), s = tube(y), full = Math.max(0, Math.min(1, (p[2] - 0.026 - s[2]) / 0.0334)), row = stripe(i, p, [s[0], y, Math.min(s[2], p[2] - 0.031)], full); row.forEach((o, k) => light.set(o, SHADES.post[k])); return row; });
+    if (i) kept.push(...high); else kept.unshift(...high.reverse());
     out.dim = (o) => light.get(o) ?? 0.14;
     loft(twin, SHEET, kept, { closed: false, out: RIGHT, across: () => APART });
-    // Below the seal the sheet goes on, flat, to under the plate on the sill, and down to the carpet. Beside the pillar the seal goes up: there one would look down past it to the bare back of the paint
+    // Below the tube the sheet goes on, flat, to under the plate on the sill, and down to the carpet
     out.dim = () => 0.4;
     loft(twin, SHEET, thin(places.filter(({ p }) => p[1] < 0.312).map(({ p: [x, y, z], w }) => [[x, y + 0.0004, z - 0.006], [x, y + 0.0015, w - 0.004], [x, 0.297, w - 0.005]]), 0.0005, 0.15), { closed: false, out: [0, 1, -0.3], across: () => APART });
-    const way = wayOf(i, ring, places, belt, wall);
-    out.dim = () => 0.55;
-    loft(twin, SEAL, thin(way.map(({ o, n, out: far }) => BULB.map(([u, v]) => add(add(o, n, u), far, v))), 0.0007, 0.07));
-    // Behind it the brown cover that one sees from the seats, below the windows
-    const cover = places.filter((r) => !r.above).map((r) => { const s = r.seal, z = r.w, l = away(r.p, s), n = [(s[0] - r.p[0]) / l, (s[1] - r.p[1]) / l], far = Math.min(0.045, l - 0.002), step = (d) => [s[0] + n[0] * d, s[1] + n[1] * d]; return [[...step(0.0035), z - 0.0085], [...step(-0.003), z - 0.0112], [...step(-far * 0.5), z - 0.0095], [...step(-far), z - 0.003]]; });
+    // Beside the windows, but not on the pillar between the doors
+    const n = ring.length, low = (k) => taken(i, ring[(k + n) % n], belt), first = ring.findIndex((_, k) => !low(k) && low(k - 1)), edge = [];
+    for (let k = first; !low(k); k++) edge.push(ring[k % n]);
+    channel(twin, out, line, edge.filter(([x, y]) => (i ? x < -0.241 : x > -0.241) && y > (i ? 0 : 0.9)).filter(([x, y]) => i || x > -0.18 || y > 1.33), i ? { after: kept[0] } : { before: kept.at(-1) });
     out.dim = dim;
-    loft(twin, TRIM, thin(cover, 0.0006, 0.09), { closed: false, out: LEFT });
-    // Behind the rear door brown velour runs from there in to the seat
-    if (i) loft(twin, VELOUR, thin(places.filter((r) => !r.above && r.p[0] < -0.7 && r.b[1] > 0.4).map((r) => { const s = r.seal, l = away(r.p, s), n = [(s[0] - r.p[0]) / l, (s[1] - r.p[1]) / l]; return [[0.0035, 0.0085], [0.0052, 0.02], [0.004, 0.05], [-0.006, 0.09], [-0.022, 0.13]].map(([u, d]) => [s[0] + n[0] * u, s[1] + n[1] * u, r.w - d]); }), 0.0006, 0.09), { closed: false, out: [1, 0.6, 0] });
+    seals(twin, out, i, line);
+    out.dim = dim;
+    if (i) felt(twin, out, places, dim);
     // Each opening has its hook in front of the lock, and on the pillar with the hinges their halves, the strap and the cable
     hook(twin, i, out);
     for (const k of [0, 1]) pillarHinge(twin, i, k, out);
@@ -149,6 +178,7 @@ export function frames({ out, BONE, WIDE, rings, belt, wall }) {
     const slit = slitOf(places, i), y = slit[0][1], closer = i ? 0 : FAR.z, back = [0.714, 0.7].map((z) => { const at = places.reduce((best, r) => ((i ? r.p[0] > -0.24 : r.p[0] > 0.7) && Math.abs(r.p[1] - y) < Math.abs(best.p[1] - y) ? r : best), places[0]), row = rows[places.indexOf(at)].row, k = row.findIndex((q, m) => m > 5 && q[2] < z + closer); return mix3(row[k - 1], row[k], (z + closer - row[k - 1][2]) / (row[k][2] - row[k - 1][2])); }), along = unit(sub(back[1], back[0]));
     const [dx, , dz] = sub(mix3(...slit, 0.5), [AXES[i].x, 0, AXES[i].z]), [c, s] = [Math.cos(WIDE[i]), Math.sin(WIDE[i])]; // the slit goes with the door, and so far that is when it is open
     stopStrap(twin, [back[0][0], y, back[0][2]], unit([along[2], 0, -along[0]]), [AXES[i].x + dx * c + dz * s, y, AXES[i].z - dx * s + dz * c], out);
+    if (!i) pressed(twin, out, onto(kept, SHADES.front, 0, 12));
     // At the foot of the pillar between the doors the front door shuts against a stop of black rubber, on a raised box of the sheet
     if (!i) {
       const on = plane([-0.1017, 0.3118, 0.7105], AHEAD, UP), square = (a, b, c) => arcs([[-a, -b, c], [a, -b, c], [a, b, c], [-a, b, c]], 3);
@@ -164,4 +194,5 @@ export function frames({ out, BONE, WIDE, rings, belt, wall }) {
     if (i) for (const [x, y2, r] of [[-0.954, 0.641, 0.0042], [-0.94, 0.661, 0.0042], [-1.017, 0.663, 0.0085]]) { const spot = at(x, y2); if (spot) turned(twin, SHEET, spot, wayAt(x, y2), r > 0.005 ? [[-0.0002, r], [0.0007, r * 0.9], [0.0002, r * 0.74], [0.0002, 0]] : [[-0.0002, r], [0.0009, r * 0.62], [0.0012, 0]], 12, 0); }
     out.dim = dim;
   });
+  return tubes;
 }

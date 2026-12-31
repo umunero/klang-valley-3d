@@ -15,12 +15,12 @@ export const SEAT_Z = 0.34, SEAT_X = -0.07; // how far the middle of a front sea
 const COLORS = { [C.skin]: 0x231f1d, [C.cloth]: 0x676a6c, [C.tweed]: 0x4e5051 }; // of what comes from Blender, measured again on the photos: the vinyl is a brownish black
 
 // The pieces of a shape from Blender, and how deep each of their places lies between its neighbours: 0 where the cloth bulges, more in a seam and beside the piping. Less light gets there.
-const known = new Map();
+const known = new Map(), CORD = 0x1f1d1c; // the piping of the bench has no grain
 function piecesOf(shape) {
   if (known.has(shape)) return known.get(shape);
   const list = [], at = new Map();
   let mat = null;
-  model({ b: { move: null, use: (hex, kind) => { mat = { hex: COLORS[kind] ?? hex, kind, shady: true }; }, face: (pts, ns, laid) => { const flat = ns ? null : unit(spread(pts)); list.push({ mat, pts, ns: ns ?? pts.map(() => flat), laid }); } } }, shape);
+  model({ b: { move: null, use: (hex, kind) => { mat = { hex: COLORS[kind] ?? hex, kind, shady: true, ...(kind === C.hide && hex === CORD ? { satin: 4 } : {}) }; }, face: (pts, ns, laid) => { const flat = ns ? null : unit(spread(pts)); list.push({ mat, pts, ns: ns ?? pts.map(() => flat), laid }); } } }, shape);
   for (const f of list) {
     f.at = f.pts.map((p, i) => {
       const key = p.map((v) => Math.round(v * 2000)).join(), one = at.get(key) ?? { way: [0, 0, 0], beside: [] };

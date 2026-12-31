@@ -49,7 +49,7 @@ A wish of the owner, 28 December 2026: "can had a standalone page for the vehicl
 ## Weak devices
 
 - It is a **fourth shape** of a car, only for a car that really moves. The three shapes for the traffic are the same as before, to the last triangle, so the city costs nothing more.
-- At most 10,000 triangles with the glass, only the Saga may have 400,000 (`OWN` in `tests/movingcar.test.js`): the page shows one car at a time. All parts move in the graphics chip, by one list of 25 places, one of 23 levers inside of the Saga, and one of 63 for a car that is taken apart: a car is one piece to draw, and one more for its glass.
+- At most 10,000 triangles with the glass, only the Saga may have 450,000 (`OWN` in `tests/movingcar.test.js`): the page shows one car at a time. All parts move in the graphics chip, by one list of 25 places, one of 23 levers inside of the Saga, and one of 63 for a car that is taken apart: a car is one piece to draw, and one more for its glass.
 - **Room for more levers is short:** the program of the car takes up to 221 of the 256 rooms for numbers that every graphics chip with WebGL 2 promises.
 - `plain: true` gives the simple shine for weak devices, as in the traffic.
 - **It is not in the city yet.** The cars in the jams ([roads.md](../roads.md#the-cars-in-the-3d-city)) have only the three simple shapes, and nothing of this is loaded there.

@@ -8,7 +8,7 @@ from kit import details, paint, weak
 from kit_cloth import unit
 from kit_flesh import fewer, mix, net, onto, patch, slope, smooth, without
 
-VINYL, PLASTIC = paint("45", 0x464544, "skin"), paint("48", 0x1F2226, "shell")
+VINYL, LOWER, SEAM, PLASTIC = paint("45", 0x464544, "skin"), paint("45", 0x47413B, "beam"), paint("30", 0x0A0B0C, "seam"), paint("48", 0x1F2226, "shell")  # the lower part and the sides at the doors are brown
 MIDDLE = 0.306  # the instruments and their hood are the same on both sides of this
 
 
@@ -51,8 +51,9 @@ def along(z, *stops):
 
 bow = lambda z: 1 - np.abs(z / 0.64) ** 3  # like the windscreen it comes nearer at both ends
 low_lip = lambda z: (0.692 + 0.052 * bow(z), 0.8655 + 0.002 * bow(z))  # the slot for the air to the front
-high_lip = lambda z: (0.694 + 0.057 * bow(z), 0.8915 + 0 * z)
-roll = lambda z: (0.7325 + 0.052 * bow(z), 0.9195 + 0.0125 * bow(z))  # the upper edge of the roll
+last = lambda z: smooth(0.56, 0.625, np.abs(z))  # beside the doors the padded part ends in a block that stands a little nearer
+high_lip = lambda z: (0.694 + 0.057 * bow(z) - 0.007 * last(z), 0.8915 + 0.003 * last(z))
+roll = lambda z: (0.7325 + 0.052 * bow(z) - 0.016 * last(z), 0.9235 + 0.0085 * bow(z))  # the upper edge of the roll
 beam_top = lambda z: (along(z, (-0.7, 0.6465), (-0.505, 0.6465), (-0.48, 0.6525), (-0.44, 0.667), (-0.41, 0.674), (-0.36, 0.678), (-0.15, 0.6845)), 0.8525 + 0.0147 * np.abs(z))
 beam_low = lambda z: (0.6145 + 0 * z, 0.7675 - 0.0175 * np.abs(z))
 box_top = lambda z: (along(z, (-0.16, 0.632), (0.51, 0.627), (0.64, 0.6195)), along(z, (-0.16, 0.8535), (0.51, 0.8635), (0.64, 0.8655)))
@@ -63,7 +64,7 @@ def slot(p):
     x, y, z = p.T
     low, high = low_lip(z), high_lip(z)
     floor, roof = side(x, y, low, (low[0] + 0.1, low[1] - 0.016)), side(x, y, (high[0] + 0.1, high[1] - 0.0165), (high[0], high[1] - 0.0045))
-    ends = np.abs(z) - 0.613 - (0.8885 - y) * 0.95
+    ends = np.abs(z) - 0.632 + (y - 0.87) * 0.5
     return within(0.003, floor, roof, ends)
 
 
@@ -123,7 +124,10 @@ def upper(p):
     step = within(0.004, side(x, y, (ridge[0] + 0.041, ridge[1] + 0.0145), (ridge[0] + 0.0185, ridge[1])), glass, np.abs(z) - 0.572)
     # It ends in the hollow of the slot, and beside that in the beam
     out = np.maximum(grown(0.004, np.maximum(out, glass), step), mix(0.877, 0.86, smooth(0.6, 0.622, np.abs(z))) - y)
-    return within(0.02, out, (np.abs(z) - 0.634 - 0.46 * (0.918 - y)) / 1.1)
+    # At the doors it ends in a wall that leans in a little, round above. Below the edge its face goes down steeply to the beam
+    nose = (0.6745 + 0.31 * (y - 0.8695) - x) / 1.047 - 0.06 * (1 - last(z))
+    end = (np.abs(z) - 0.6415 - 0.38 * (0.9 - y)) / 1.07
+    return np.maximum.reduce([within(0.005, out, nose), within(0.005, np.maximum(out, nose), end), within(0.014, y - ridge[1] + 0.02 * (x - ridge[0]), end)])
 
 
 def hood(p):
@@ -215,7 +219,7 @@ def looks(p, tri, field):
     return np.where(same > 0.4, unit(mix(out, true, smooth(0.95, 0.985, same))), true)
 
 
-def make(name, field, unseen, low, high, cell, much, little, stuff):
+def make(name, field, unseen, low, high, cell, much, little, stuff, others=()):
     p, quads = net(field, low, high, cell, True)
     p = onto(field, p, 3, cell)
     tri = np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]])
@@ -223,8 +227,22 @@ def make(name, field, unseen, low, high, cell, much, little, stuff):
     for number, home in ((much, details), (little, weak)):
         q, t = fewer(p, tri, number)
         q = onto(field, q, 3, cell)
-        home(patch(name, q, looks(q, t, field), t, stuff))
+        n = looks(q, t, field)
+        for i, (mine, own) in enumerate(others):
+            pick = mine(q[t].mean(1), unit(np.cross(q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]])))
+            home(patch(name + str(i + 2), q, n, t[pick], own))
+            t = t[~pick]
+        home(patch(name, q, n, t, stuff))
 
 
-make("skin", skin_field, unseen_skin, (0.585, 0.735, -0.665), (0.9, 0.99, 0.665), 0.0021, 7200, 1500, VINYL)
+make("skin", skin_field, unseen_skin, (0.585, 0.735, -0.665), (0.9, 0.99, 0.665), 0.0021, 7200, 1500, VINYL, ((lambda p, n: (beam(p) < upper(p)) | (np.abs(p[:, 2]) > 0.632) & (np.abs(n[:, 2]) > 0.7), LOWER),))
 make("shell", shell_field, unseen_shell, (0.575, 0.785, 0.085), (0.785, 0.955, 0.54), 0.0015, 2700, 700, PLASTIC)
+
+# A thin joint between the padded part and the block at its end, as the open door shows it
+for i, s in enumerate((-1, 1)):
+    way = np.linspace(0, 1, 9)[:, None]
+    line = mix(np.array([0.69, 0.899, 0.62 * s]), np.array([0.722, 0.929, 0.62 * s]), way)
+    p = onto(skin_field, np.concatenate([line + [0, 0, 0.0004], line - [0, 0, 0.0004]]), 6, 0.0021)
+    n = unit(slope(skin_field, p, 0.0008))
+    k = np.arange(8)
+    details(patch(f"seam{i}", p + n * 0.0005, n, np.concatenate([np.stack([k, k + 1, k + 10], 1), np.stack([k, k + 10, k + 9], 1)]), SEAM))

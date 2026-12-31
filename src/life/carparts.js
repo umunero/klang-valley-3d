@@ -602,11 +602,9 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
       if (!own) both(BONE.body, INSIDE, pts, [0, -0.3, -1]);
     }
   });
-  if (own) { own.frames({ out, BONE, WIDE, rings, belt, wall }); joints.hooks = own.hooks; }
-  own?.tube({ out, inner, lower: around.map(low), BONE });
   // The pillar between the doors, from the roof down to the sill
   const post = spec.coupe ? [] : [ways.top[1][0], ...backwards(ways.post), ...centre], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));
-  if (own) own.post({ out, line: post, BONE });
+  if (own) { own.post({ out, line: post, BONE, tubes: own.frames({ out, BONE, WIDE, rings, belt, wall, post }) }); joints.hooks = own.hooks; }
   else for (let k = 1; k < post.length; k++) {
     const back = (p) => (low(p) ? [p[0], p[1], Math.min(p[2] - 0.02, wall(p[0]) + 0.004)] : [p[0], p[1], p[2] - 0.03]), [a, b, c, d] = [rear[k - 1], fore[k - 1], fore[k], rear[k]];
     both(BONE.body, PAINT, [a, b, c, d], [0, 0, 1]);

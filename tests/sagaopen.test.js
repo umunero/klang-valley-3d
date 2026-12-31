@@ -9,7 +9,7 @@ import { bonesOf, restPose } from '../src/life/carmoves.js';
 import { BONE, movingShape } from '../src/life/carparts.js';
 import { K } from '../src/life/carshapes.js';
 import { STRIP } from '../src/life/outsidepaint.js';
-import { caster, close, dot, first, parts } from './carlook.js';
+import { NOTHING, caster, close, dot, first, parts, photo } from './carlook.js';
 
 const shape = movingShape({ id: 'saga' }), { triangles } = parts(shape), of = (wanted) => ({ triangles: triangles.filter(wanted) }), lengthOf = (v) => Math.hypot(...v);
 const PETROL = [-1.282, 0.816], AT = 0.0714; // the middle of the hole in the wing, and where its edge begins to roll in
@@ -86,12 +86,34 @@ function together(list) {
   return [...out.values()].sort((a, b) => b.length - a.length);
 }
 
-test('one thick seal goes around the opening of each door, in one piece', () => {
+// Each opening has a tube, and a thin lip that goes around with it. Both are of the same black rubber
+const RUBBER = 0x0c0d0e, rubber = (s) => triangles.filter((t) => t.part === BONE.body && t.corners[0].kind === C.hide && t.corners[0].hex === RUBBER && t.a[2] * s > 0.4 && t.a[0] > -1.2 && t.a[0] < 0.9);
+test('one tube of rubber goes around the opening of each door, in one piece', () => {
   for (const s of [1, -1]) {
-    const pieces = together(triangles.filter((t) => t.part === BONE.body && t.corners[0].kind === C.hide && t.corners[0].hex === 0x0c0d0e && t.a[2] * s > 0.4 && t.a[0] > -1.2 && t.a[0] < 0.9));
-    assert.equal(pieces.length, 2, s > 0 ? 'right' : 'left');
-    for (const piece of pieces) { const [xs, ys] = [0, 1].map((k) => piece.flatMap((t) => t.corners.map((c) => c.at[k]))), size = [xs, ys].map((v) => Math.max(...v) - Math.min(...v)); assert.ok(size[0] > 0.85 && size[1] > 0.9, `${size.map((v) => v.toFixed(2))} m`); }
+    const pieces = together(rubber(s)).map((piece) => [0, 1].map((k) => { const v = piece.flatMap((t) => t.corners.map((c) => c.at[k])); return [Math.min(...v), Math.max(...v)]; }));
+    for (const [name, from, to] of [['front', -0.2, 0.8], ['rear', -1.07, -0.22]]) assert.ok(pieces.some(([x, y]) => x[0] < from && x[1] > to && y[0] < 0.33 && y[1] > 1.31), `the ${name} opening, ${s > 0 ? 'right' : 'left'}`);
   }
+});
+
+test('beside the pillar between the doors the tube runs in one even curve, as two photos show it', () => {
+  // How far forward its middle lies at a height, and how far out. Measured on the photos, for the right side
+  const places = [[1.04, -0.1604, 0.6545], [0.96, -0.1502, 0.6794], [0.88, -0.1407, 0.6894], [0.8, -0.1241, 0.6942], [0.72, -0.1068, 0.6959], [0.64, -0.0944, 0.6947], [0.56, -0.0857, 0.6921]], tube = { triangles: rubber(1) };
+  const seen = places.map(([y, x, z]) => { const hit = first(tube, [x, y, 1], [0, 0, -1]); return { y, x, out: 1 - hit.away, z }; });
+  for (const { y, out, z } of seen) close(out, z + 0.0094, 0.0025, `the front of the tube at the height ${y}`);
+});
+
+test('while the doors are shut nobody sees that rubber from outside', () => {
+  const { solid, glass } = shape, all = () => true, found = [];
+  for (const [degrees, up] of [[15, 0.12], [45, 0.35], [80, 0.12], [90, 0], [100, 0.3], [135, 0.35], [165, 0.12], [-30, 0.12], [-100, 0.12], [-150, 0.12]]) {
+    const [turn, high] = [(degrees * Math.PI) / 180, up], { near, who } = photo(solid, all, turn, high), pane = photo(glass, all, turn, high).near; let dots = 0;
+    for (let i = 0; i < near.length; i++) {
+      if (near[i] === NOTHING || pane[i] > near[i]) continue;
+      const v = solid.idx[who[i]], hex = [0, 1, 2].reduce((sum, k) => sum * 256 + Math.round(solid.paint[v * 4 + k]), 0);
+      if (Math.floor(solid.more[v * 4 + 3] + 0.0005) === BONE.body && solid.info[v * 4] === C.hide && hex === RUBBER) dots++;
+    }
+    if (dots > 4) found.push(`${degrees} degrees: ${dots} dots`); // of 5 mm each
+  }
+  assert.deepEqual(found, []);
 });
 
 test('the end of an open door is a pressed sheet with bends, no flat wall', () => {

@@ -175,27 +175,6 @@ function frame(pen, ring, i, belt, places) {
   const [head, tail] = ends.map((r) => beadAt(r.p, r.high)), rows = run.map((k) => k % n).filter((k) => kept.includes(k) && clear(ring[k])).map((k) => BEAD.map(([, deep], q) => { const [x, y] = sheets[q][k]; return [x, y, ring[k][2] + LEAN * (ring[k][1] - y) - deep]; }));
   loft(pen, SHEET, [head, ...rows, tail], { closed: false, out: LEFT, across: () => APART });
 }
-// On the edge of the body, around the windows of both doors: the soft foot of the seal on which they press, see sagaframe.js. inner: the inner edge of the frame. lower: which of its places lie below the windows.
-const TUBE = [[-0.0016, -0.036], [-0.001, 0.0035], [0.004, 0.0058], [0.0105, 0.004], [0.0145, -0.001], [0.0145, -0.007], [0.0115, -0.0115], [0.0055, -0.0135], [0.0018, -0.0165], [0.0014, -0.0235], [-0.001, -0.024]]; // so far towards the door, so much nearer to the middle of the car. Its foot runs on along the frame, or one would see paint in the gap from the seat of the driver, and beside the windows a lip runs along the back of it to the lining
-export function tube({ out, inner, lower, BONE }) {
-  const kept = calm(inner, 0.0145), some = kept.map((k) => inner[k]), sheets = TUBE.map(([far]) => shrink(some, far)), was = out.dim;
-  out.dim = (p, way) => (way[2] * p[2] > 0 ? 0.96 : light(p, way)); // its back is in the gap behind the door: no sky is mirrored there
-  const list = [...kept.keys(), 0], rows = list.map((i) => { const k = kept[i]; return TUBE.map(([, far], q) => { const [x, y] = sheets[q][i]; return [x, y, inner[k][2] - far + 0.54 * (inner[k][1] - y)]; }); }), covered = (i) => lower[kept[i]] || taken(1, inner[kept[i]], () => -1), high = list.findIndex(covered), again = list.findLastIndex(covered);
-  // Where the sheet of the opening begins it runs out into a point, below the round seal that goes on there
-  const point = (from, to) => { const [a, b] = [from, to].map((ring) => mix3(ring[2], ring[6], 0.5)), p = mix3(a, b, Math.min(1, 0.045 / Math.hypot(...sub(b, a)))); return from.map(() => p); };
-  for (const part of [[...rows.slice(0, high), point(rows[high - 1], rows[high])], [point(rows[again + 1], rows[again]), ...rows.slice(again + 1)]]) if (part.length > 2) loft(new Twin(out, BONE.body), SEAL, part, { closed: false });
-  out.dim = was;
-}
-// The plate on the sill below each door: a round ridge beside the seal, a flat field, and a step up along its inner edge. The front one has a joint near the pillar. wall: how far the side is from the middle of the car
-const PLATE = [[-0.002, 0.302], [-0.002, 0.3165], [0.0002, 0.3205], [0.0045, 0.3224], [0.009, 0.3216], [0.0125, 0.3186], [0.015, 0.3174], [0.034, 0.3172], [0.0358, 0.3202], [0.0382, 0.321], [0.0455, 0.3197], [0.0498, 0.315], [0.0518, 0.308], [0.0525, 0.2995]]; // so far in from the wall, so high
-export function sills(twin, wall) {
-  for (const [a, b] of [[-0.13, 0.795], [-0.7, -0.213]]) {
-    const xs = [a, ...steps(a + 0.001, b - 0.001, 0.12), b];
-    loft(twin, PLATED, xs.map((x, i) => PLATE.map(([far, y]) => [x, i && i < xs.length - 1 ? y : Math.min(y, 0.3), wall(x) - 0.0025 - far])), { closed: false, out: UP });
-  }
-  loft(twin, BLACK, [-0.0106, -0.0094].map((x) => PLATE.slice(1, 8).map(([far, y]) => [x, y + 0.0004, wall(x) - 0.0025 - far])), { closed: false, out: UP });
-}
-
 // ---------- all of it ----------
 
 // ring: the edge of the door. Everything here is drawn for the right door, and mirrored for the left one.

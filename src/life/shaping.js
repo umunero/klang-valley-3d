@@ -212,13 +212,13 @@ export function bezel(pen, mat, on, outline, wide, high, deep, ground, { foot = 
 
 // A strap along places [x, y, z, how far it is turned around its own line], with round edges. right: where its width lies.
 const STRAP = [[-1, 0], [-0.965, 0.85], [-0.86, 1], [0.86, 1], [0.965, 0.85], [1, 0], [0.965, -0.85], [0.86, -1], [-0.86, -1], [-0.965, -0.85]];
-export function strap(pen, mat, line, wide, thick, right) {
+export function strap(pen, mat, line, wide, thick, right, begin = 0) {
   const rings = line.map((p, i) => {
     const w = unit(sub(line[Math.min(i + 1, line.length - 1)], line[Math.max(i - 1, 0)]).slice(0, 3)), side = right instanceof Function ? right(i) : right, u = unit(add(side, w, -dot(side, w))), v = cross(w, u), t = p[3] ?? 0;
     const [a, b] = [add(u.map((q) => q * Math.cos(t)), v, Math.sin(t)), add(v.map((q) => q * Math.cos(t)), u, -Math.sin(t))];
     return STRAP.map(([k, h]) => add(add(p, a, (k * wide) / 2), b, (h * thick) / 2));
   });
-  const far = line.map(() => 0);
+  const far = line.map(() => begin);
   for (let i = 1; i < line.length; i++) far[i] = far[i - 1] + Math.hypot(...[0, 1, 2].map((k) => line[i][k] - line[i - 1][k]));
   loft(pen, mat, rings, { laid: (r, i) => [(STRAP[i][0] * wide) / 2, far[r]] });
 }

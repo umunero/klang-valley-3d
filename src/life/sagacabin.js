@@ -12,7 +12,7 @@ import { pulls } from './sagacovers.js';
 import { cranks } from './sagacranks.js';
 import { dash, wheel } from './sagadash.js';
 import { LEVER, PIVOTS, TILT, moved } from './sagalevers.js';
-import { VINYL, card, sills, tube } from './sagadoors.js';
+import { VINYL, card } from './sagadoors.js';
 import { driver } from './sagadriver.js';
 import { APART } from './sagaedge.js';
 import { around, light } from './sagalight.js';
@@ -24,7 +24,7 @@ import { LEFT, RIGHT, Twin, UP, arcs, bar, edge, filled, flat, half, loft, panel
 
 const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827); // the shelf behind the seats, the pillars
 const GLOSS = hardOf(0x0c0c0d), MESH = { ...hardOf(0x2b2d30), satin: 3 }; // the loudspeakers on it
-const CARPET = feltOf(0x3d3a36), MAT = feltOf(0x1f2023), HEM = hideOf(0x1c1b1b), SEAM = feltOf(0x6e2420), HEEL = feltOf(0x2d2d2f), HOLLOW = feltOf(0x121213), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), SHEATH = strapOf(0x2b2321), STITCHED = strapOf(0x5a5048);
+const CARPET = feltOf(0x3d3a36), MAT = feltOf(0x1f2023), HEM = { ...hideOf(0x1c1b1b), satin: 6 }, SEAM = feltOf(0x6e2420), HEEL = feltOf(0x2d2d2f), HOLLOW = feltOf(0x121213), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), SHEATH = strapOf(0x2b2321), STITCHED = strapOf(0x5a5048);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
 
 // ---------- the belts ----------
@@ -88,23 +88,18 @@ function tongue(pen, grip) {
 
 // ---------- the pillar between the doors ----------
 
-// Painted outside, and inside a smooth cover that goes around to the seals on both edges. line: its middle on the skin of the car, from the roof down to the sill.
-function post({ out, line, BONE }) {
+// Outside it is painted, see frames() in sagaframe.js. Inside a smooth cover goes around to behind the padded edges on both sides. line: its middle on the skin of the car, from the roof down to the sill. tubes: where the rubbers beside it run
+function post({ out, line, BONE, tubes }) {
   out.dim = light;
-  const twin = new Twin(out, BONE.body), rows = [1.331, 1.3, 1.25, 1.19, 1.12, 1.05, 0.99, 0.94, 0.9, 0.872, 0.83, 0.77, 0.68, 0.58, 0.48, 0.39, 0.33, line.at(-1)[1]];
-  const at = (y) => { let i = 1; while (i < line.length - 1 && line[i][1] > y) i++; const [a, b] = [line[i - 1], line[i]], t = (a[1] - y) / (a[1] - b[1]); return [mix(a[0], b[0], t), y, mix(a[2], b[2], t) - 0.03]; };
-  // Places on it at each height: so far forward, and so deep from its painted face
-  const sheet = (mat, list, way, all = rows) => { out.dim = mat === SHEET ? () => 0.16 : light; loft(twin, mat, all.map((y) => { const [x, , z] = at(y); return list(y, z).map(([dx, deep]) => [x + dx, y, z - deep]); }), { closed: false, out: way, across: mat === SHEET ? () => APART : null }); };
-  // Below the windows sagaframe.js draws its painted part, and the seals on both sides of it
-  const high = rows.filter((y) => y > 0.871);
-  sheet(SHEET, () => [[-0.034, 0], [0.036, 0]], RIGHT, high);
-  for (const s of [-1, 1]) { const e = s < 0 ? -0.034 : 0.036; sheet(SHEET, () => [[e, 0], [e, 0.013]], [s, 0, 0], high); }
-  const round = Array.from({ length: 5 }, (_, k) => (k / 4) * (Math.PI / 2)), r = 0.0135;
-  sheet(DARK, (y, z) => {
-    // Beside the windows its edges go out to the paint, below them only as far as the seals
-    const low = 1 - soft(0.86, 0.94, y), deep = z - Math.min(z - 0.036, 0.6605 + 0.02 * soft(0.86, 0.98, y)), wide = mix(0.043, 0.036, low), half = [[wide, mix(0.017, deep - r, low)], ...round.map((t) => [wide - r * (1 - Math.cos(t)), deep - r + r * Math.sin(t)]), [wide * 0.35, deep + 0.0009], [0, deep + 0.0011]];
-    return [...half, ...half.slice(0, -1).reverse().map(([a, b]) => [-a, b])].map(([a, b]) => [a + 0.001, b]);
-  }, LEFT);
+  const rows = [1.331, 1.3, 1.25, 1.19, 1.12, 1.05, 0.99, 0.94, 0.9, 0.86, 0.81, 0.75, 0.68, 0.58, 0.48, 0.42, line.at(-1)[1]], r = 0.0135, round = Array.from({ length: 5 }, (_, k) => (k / 4) * (Math.PI / 2));
+  const deepAt = (y) => { let i = 1; while (i < line.length - 1 && line[i][1] > y) i++; const [a, b] = [line[i - 1], line[i]]; return mix(a[2], b[2], (a[1] - y) / (a[1] - b[1])) - 0.03; };
+  const cover = rows.map((y) => {
+    const z = deepAt(y), at = tubes.map((tube) => tube(Math.max(0.44, y))), [fore, back] = at.map(([x], i) => x + (i ? 1 : -1) * mix(0.012, -0.008, soft(1.24, 1.3, y))), inner = Math.min(z - 0.036, 0.6605 + 0.02 * soft(0.86, 0.98, y));
+    const half = (x, s, i) => [[x, Math.max(inner + r + 0.001, Math.min(z - 0.002, at[i][2] - 0.013))], ...round.map((t) => [x - s * r * (1 - Math.cos(t)), inner + r - r * Math.sin(t)]), [mix(x, (fore + back) / 2, 0.6), inner - 0.0009]];
+    return [...half(fore, 1, 0), [(fore + back) / 2, inner - 0.0011], ...half(back, -1, 1).reverse()].map(([x, d]) => [x, y, d]);
+  });
+  cover.unshift(cover[0].map(([x, , z]) => [x, 1.3365, Math.min(z, 0.402)])); // at its top it ends above the lining of the roof
+  loft(new Twin(out, BONE.body), DARK, cover, { closed: false, out: LEFT });
 }
 
 // ---------- floor, gear lever, pedals ----------
@@ -129,15 +124,18 @@ function spread(pen, mat, ring, far) {
   }
 }
 
+const BESIDE = 0.6515;
 function floor(pen, { wall, belt, sill }) {
   // Carpet over the hump of the tunnel, up the slope where the feet stand, and on to the wall behind the dashboard, which comes nearer towards the doors. Its rear end is narrow, between the houses of the rear wheels
   const hump = (z, x) => 0.044 * (1 - soft(0.07, 0.145, z)) * (0.15 + 0.85 * soft(-0.05, 0.15, x) + 0.5 * soft(0.15, 0.7, x)), near = (z, x) => 0.04 * soft(0.5, 0.68, z) * soft(0.74, 0.86, x), apart = [0, 0.045, 0.075, 0.092, 0.108, 0.122, 0.14, 0.18, 0.3, 0.44, 0.52, 0.58, 0.625, 0.672], all = [...apart.slice(1).reverse().map((z) => -z), ...apart];
   // Under the dashboard it is darker than elsewhere on the floor
-  const { dim } = pen, below = (p, way) => 1 - (1 - dim(p, way)) * (1 - 0.55 * soft(0.45, 0.72, p[0]));
+  const { dim } = pen, below = (p, way) => 1 - (1 - dim(p, way)) * (1 - 0.8 * soft(0.3, 0.66, p[0]));
   pen.dim = below;
   // Beside the box between the seats the mats in front go up on the tunnel
   const covered = (r, i) => CARPETS[r][0] > 0.1 && CARPETS[r][0] < 0.7 && [i, i + 1].every((k) => Math.abs(all[k]) > 0.05 && Math.abs(all[k]) < 0.15);
-  loft(pen, CARPET, CARPETS.map(([x, y]) => all.map((z) => { const s = Math.abs(z), up = hump(s, x); return [x - (x > 0.64 ? up * 0.8 : 0) - near(s, x), y + up * (1 - soft(0.745, 0.845, x)), x < -0.755 ? Math.max(-0.56, Math.min(0.56, z)) : z]; })), { closed: false, out: UP, of: (r, i) => (covered(r, i) ? MAT : CARPET) });
+  loft(pen, CARPET, CARPETS.map(([x, y]) => all.map((z) => { const s = Math.abs(z), up = hump(s, x); const end = x < -0.755 ? 0.56 : x > 0.64 ? BESIDE : 1; return [x - (x > 0.64 ? up * 0.8 : 0) - near(s, x), y + up * (1 - soft(0.745, 0.845, x)), Math.max(-end, Math.min(end, z))]; })), { closed: false, out: UP, of: (r, i) => (covered(r, i) ? MAT : CARPET) });
+  // Where it goes up in front it ends beside the trim of the door's opening, and hangs down behind that
+  for (const s of [-1, 1]) loft(pen, CARPET, [0, 0.03, 0.12].map((down) => CARPETS.slice(10, 15).map(([x, y]) => [x - near(0.672, x), y - down, s * BESIDE])), { closed: false, out: [0, 0, s] });
   // The mats are of black velour, with a flat hem of grained vinyl and beside that a thin red seam. on: what they lie on, line: the edge, with the velour on its left
   const hem = (line, on, closed = true) => {
     const at = (i) => line[closed ? (i + line.length) % line.length : Math.max(0, Math.min(line.length - 1, i))];
@@ -234,7 +232,6 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   middle(out.part(LOOSE.console));
   for (const s of [-1, 1]) seat(out.part(s > 0 ? LOOSE.seatRight : LOOSE.seatLeft), s);
   bench(out.part(LOOSE.bench));
-  sills(new Twin(out, BONE.body), wall);
   pulls(out.part(BONE.body));
   driver(out.part(BONE.driver));
   belts(out, BONE, LOOSE);
@@ -253,4 +250,4 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
 // The side windows are cut from the body and have its small folds, which would show as stripes in what they mirror. So they look like one smooth curve that was laid through all their places
 const pane = ([x, y, z], way) => unit(Math.abs(way[0]) < 0.25 ? [0.014 - 0.0404 * (y - 1.08) + 0.046 * x, 0.507 + 0.615 * (y - 1.08) - 0.0404 * x, Math.sign(z)] : way[0] > 0 ? [0.578, 0.816, 0.2 * z] : [-0.552, 0.834, 0.16 * z]);
 
-export const SAGA_CABIN = { pane, inside, cabin, tilt: TILT, post, card, tube, border, lining: VINYL };
+export const SAGA_CABIN = { pane, inside, cabin, tilt: TILT, post, card, border, lining: VINYL };
