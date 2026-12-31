@@ -1,12 +1,12 @@
 // The houses 3 and 4 of Jalan Hang Lekir, five floors high. House 3 is cream below and green above, with a band of windows in every floor and an open eating place at its foot; its bare side stands high
-// over the houses 1 and 2. House 4 has seven upright fins of brown concrete before three floors, over a dark way in. x is counted from the left edge of each house.
+// over the houses 1 and 2. House 4 has seven thin upright fins of brown concrete before three dark floors, over a dark way in. x is counted from the left edge of each house.
 
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
 import { beside, ledge, niche, opening, pane, plate, soft, strip, tin } from '../kit/shapes.js';
 import { across, aircon, dice, pipe, sign, wire } from '../kit/things.js';
 
-const CREAM = 0xd2c08c, GREEN = 0x7cad50, INSIDE = 0x55292a, FRAME = 0x3a352f, BROWN = 0xb39a80, PALE = 0xc6c3bd, RED = 0x5d3638, GREY = 0x86837f, DARK = 0x222124;
+const CREAM = 0xd2c08c, GREEN = 0x7cad50, INSIDE = 0x55292a, FRAME = 0x3a352f, BROWN = 0x997d64, PALE = 0xc6c3bd, RED = 0x5d3638, GREY = 0x86837f, DARK = 0x222124;
 const plaster = (b, color, tint = 0.6, night = 0.2) => b.use(color, KIND.plaster, { night, tint });
 
 export const far = (o, n) => (n === 3 ? cream : fins)(o);
@@ -113,23 +113,34 @@ function creamNear(o) {
 
 // ---------- house 4 ----------
 
-const FIN = [-0.15, 0.93, 0.75, 7], JOINTS = [6.08, 9.24, 12.4, 15.58], DEEP = -0.5, BACK = -0.35, WALL = [2.5, 4.2], BAND = [0.75, 5.55, 4.25, 5.45], PIER = 5.75; // the first fin, from one to the next, how wide, how many
+// The fins are thin and deep: where the first one stands, from one to the next, how wide, how many; so far they stand out before the house, and so far back lies the dark wall between them.
+const FIN = [0.4, 0.907, 0.15, 7], PROUD = 0.3, DEEP = -0.3, JOINTS = [6.12, 9.28, 12.48, 15.55], CREST = 16.8;
+const BACK = -0.35, WALL = [2.5, 4.2], BAND = [0.75, 5.55, 4.25, 5.45], PIER = 5.75;
 
 function fins(o) {
   const { b, plain, wide: w } = o, [x0, step, wide, n] = FIN;
-  plaster(b, 0x5d5147, 0.5, 0.14);
-  strip(b, 0, w, 6, JOINTS[3], DEEP, 0.75, 0.9);
+  b.use(0x352c27, 0, { night: 0.07 });
+  strip(b, 0, w, JOINTS[0] + 0.45, JOINTS[3], DEEP, 0.7, 0.9);
   for (let i = 0; i < n; i++) for (let k = 1; k < (plain ? 2 : 4); k++) {
-    const [y0, y1] = plain ? [JOINTS[0], JOINTS[3]] : [JOINTS[k - 1] + (k > 1 ? 0.02 : 0), JOINTS[k] - (k < 3 ? 0.02 : 0)], x = x0 + step * i;
-    b.use([BROWN, 0xab9278, 0xb8a087][(i * 2 + k) % 3], KIND.concrete, { night: 0.18 }).box(x, x + wide, y0, y1, DEEP, 0.03, plain ? 'xXyZ' : 'xXyYZ');
+    const [y0, y1] = plain ? [JOINTS[0], JOINTS[3]] : [JOINTS[k - 1] + (k > 1 ? 0.03 : 0), JOINTS[k] - (k < 3 ? 0.03 : 0)], x = x0 + step * i, side = [[x, y0, DEEP], [x, y0, PROUD], [x, y1, PROUD], [x, y1, DEEP]];
+    // Their sides are brown and get dark towards the wall. The narrow front is worn and pale.
+    b.use([BROWN, 0x94785f, 0x9e8268][(i * 2 + k) % 3], KIND.concrete, { night: 0.16 });
+    soft(b, side, [0.35, 1, 1, 0.35]);
+    soft(b, side.map(([, y, z]) => [x + wide, y, z]).reverse(), [0.35, 1, 1, 0.35]);
+    b.box(x, x + wide, y0, y1, DEEP, PROUD, plain ? 'y' : 'yY');
+    b.use(0xc9baab, KIND.concrete, { night: 0.24 });
+    strip(b, x, x + wide, y0, y1, PROUD);
   }
+  // On every floor a thin pale ledge in the wall between them.
+  if (!plain) { b.use(0xa39c94, 0, { night: 0.1 }); for (const y of JOINTS.slice(0, 3)) b.box(0, w, y + 1.12, y + 1.19, DEEP, DEEP + 0.1, 'yYZ'); }
   // The wall over the fins with the flat roof behind it.
   plaster(b, PALE, 0.8, 0.16);
-  b.box(0, w, JOINTS[3], 16.7, DEEP - 0.02, 0.05, 'xXyYzZ');
+  b.box(0, w, JOINTS[3], CREST, DEEP - 0.02, 0.05, 'xXyYzZ');
   b.use(0x8f8b84, KIND.concrete, { night: 0.08 }).face([[0, 16.2, -0.4], [w, 16.2, -0.4], [w, 16.2, -3.1], [0, 16.2, -3.1]]);
-  // Below the fins the concrete slopes in to a band of glass. Under it the wall with the name.
-  b.use(0x8f7b67, KIND.concrete, { night: 0.2 });
-  soft(b, [[0, BAND[3], BACK], [w, BAND[3], BACK], [w, JOINTS[0], 0.03], [0, JOINTS[0], 0.03]], [0.7, 0.7, 1, 1]);
+  // Below the fins the concrete slopes in to a band of glass, and between them it goes up into the dark. Under the glass the wall with the name.
+  b.use(0x8f7356, KIND.concrete, { night: 0.2 });
+  soft(b, [[0, BAND[3], BACK], [w, BAND[3], BACK], [w, JOINTS[0], -0.13], [0, JOINTS[0], -0.13]], [0.75, 0.75, 1, 1]);
+  soft(b, [[0, JOINTS[0], -0.13], [w, JOINTS[0], -0.13], [w, JOINTS[0] + 0.45, DEEP], [0, JOINTS[0] + 0.45, DEEP]], [1, 1, 0.3, 0.3]);
   plaster(b, GREY, 0.6);
   strip(b, 0, BAND[0], WALL[1], BAND[3], BACK, 1, 0.75);
   strip(b, BAND[1], w, WALL[1], BAND[3], BACK, 1, 0.75);
@@ -145,7 +156,7 @@ function fins(o) {
   soft(b, [[0, WALL[0], -0.02], [PIER, WALL[0], -0.02], [PIER, WALL[0], 0], [0, WALL[0], 0]], [0.8, 0.8, 0.8, 0.8]);
   b.use(RED, KIND.plaster, { night: 0.2, tint: 0.5 });
   strip(b, 0, 0.16, -0.9, WALL[0], 0.004, 0.85, 1);
-  b.use(GREY, KIND.concrete, { night: 0.2 }).box(PIER, w, 3.2, JOINTS[0], BACK, 0.06, 'xyZ');
+  b.use(GREY, KIND.concrete, { night: 0.2 }).box(PIER, w, 3.2, JOINTS[0], BACK, 0.06, 'xyYZ');
   b.use(0xb23c33, KIND.paint, { night: 0.28 }).box(PIER, w, -0.9, 3.2, -0.55, 0.06, 'xXzZ');
   for (const [p, q, r, s] of [[0, 0, 0.16, 0], [0, 0, 0, -2.5], [0, -2.5, PIER, -2.5], [PIER, -2.5, PIER, 0.06], [PIER, 0.06, w, 0.06]]) o.wall(p, q, r, s, -1, 4);
 }

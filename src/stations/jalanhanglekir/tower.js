@@ -132,8 +132,8 @@ function restaurant(o, x0, x1) {
   plaster(b, 0x9b938c, 0.4, 0.36);
   soft(b, [[x0, WALL, FRONT], [x1, WALL, FRONT], [x1, WALL, 0], [x0, WALL, 0]], [1.05, 1.05, 0.85, 0.85]);
   b.use(0xaa7c36, KIND.paint, { night: 0.34 }).box(x0, x1, WALL, WALL + 0.04, z, 0.2, 'YZ');
-  b.use(GLASS, KIND.room, { night: 0.12, tint: 0.75 });
-  strip(b, x0, x1, WALL, BEAM[1], z, 1, 0.8);
+  // The glass. By night the room is darker below the strip with the name, where the tables stand. On such wide panes more light would outshine the whole street.
+  for (const [y0, y1, tint] of [[WALL, 1.6, 0.1], [1.6, BEAM[1], 0.24]]) { b.use(GLASS, KIND.room, { night: 0.12, tint }); strip(b, x0, x1, y0, y1, z, 1, 0.9); }
   // On every pane the same narrow strip with the name.
   for (const [i, x] of STICKS.entries()) if (i) board(o, 'yipin', [[STICKS[i - 1] + 0.05, 1.49, z + 0.012], [x - 0.05, 1.49, z + 0.012], [x - 0.05, 1.71, z + 0.012], [STICKS[i - 1] + 0.05, 1.71, z + 0.012]]);
   for (const x of STICKS) {
@@ -179,7 +179,7 @@ function block(o, x0, x1) {
 // The way into the restaurant: six pale steps, dark glass doors, before them the gate: red posts on white feet with a small black roof. An upright dark red board hangs over it: what stands on it
 // cannot be read.
 function entrance(o, x0, x1) {
-  const { b, plain } = o, foot = o.low((x0 + x1) / 2, BLOCK) + TILES, z = -0.3, floor = foot + 6 * HIGH, head = 3.35;
+  const { b, plain } = o, foot = o.low((x0 + x1) / 2, BLOCK) + TILES, z = -0.26, floor = foot + 6 * HIGH, head = 3.35; // the wall of the city stands 32 cm behind the front
   for (let i = 0; i < 6; i++) {
     const front = BLOCK - i * STEP, y = foot + (i + 1) * HIGH;
     b.use(0xb5b0a5, KIND.stone, { night: 0.38 });
@@ -187,7 +187,7 @@ function entrance(o, x0, x1) {
     soft(b, [[x0, y, front], [x1, y, front], [x1, y, i < 5 ? front - STEP : z], [x0, y, i < 5 ? front - STEP : z]], [1.05, 1.05, 0.95, 0.95]);
   }
   o.wall(x0, BLOCK - STEP, x1, BLOCK - STEP, -1, 4);
-  pane(o, { x0, x1, y0: floor, y1: head, z, side: 0.08, frame: 0x54433a, glass: GLASS, bars: [[0.25, 0.5, 0.75], [0.84]], bar: 0.07, room: 0.75 });
+  pane(o, { x0, x1, y0: floor, y1: head, z, side: 0.08, frame: 0x54433a, glass: GLASS, bars: [[0.25, 0.5, 0.75], [0.84]], bar: 0.07, room: 0.26 });
   b.use(0x5c2420, 0, { night: 0.28 });
   strip(b, x0, x1, head, BAND[1], z + 0.01, 0.9, 0.8);
   pane(o, { x0, x1, y0: BAND[1], y1: TOP, z, side: 0.07, frame: WHITE, glass: GLASS, bars: [[1 / 3, 2 / 3], [0.8]], bar: 0.06 });

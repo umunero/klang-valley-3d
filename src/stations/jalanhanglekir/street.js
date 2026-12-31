@@ -213,7 +213,7 @@ function squarePost(o) {
 // Red-brown lamps with a ball on top and two arms, one straight over the road and one slanted to the west. Which front they stand at, how far along it, how far from it.
 export const LAMPS = [[WEST, 18.9, 2.56], [EAST, 2.7, 3.16], [EAST, 27.5, 3.24]];
 function lamp(o, x, z) {
-  const { b, plain } = o, y = o.low(x, z) + UP, n = plain ? 5 : 8, paint = () => b.use(0x5b4340, KIND.paint, { night: 0.24 });
+  const { b, plain } = o, y = o.low(x, z) + UP, n = plain ? 5 : 8, paint = () => b.use(0x6b4d47, 0, { night: 0.24 }); // no shiny paint: in the shade it would mirror the blue sky
   paint().tube([x, y - 0.1, z], [x, y + 3.7, z], 0.092, 0.09, n, false).tube([x, y + 3.7, z], [x, y + 7.7, z], 0.066, 0.064, n, false).tube([x, y + 7.7, z], [x, y + 9.82, z], 0.042, 0.04, n, false);
   if (!plain) {
     b.tube([x, y - 0.1, z], [x, y + 0.06, z], 0.17, 0.15, 10, true).tube([x, y + 3.66, z], [x, y + 3.76, z], 0.1, 0.1, n, true).tube([x, y + 7.66, z], [x, y + 7.75, z], 0.078, 0.078, n, true);
@@ -230,7 +230,7 @@ function lamp(o, x, z) {
       const [a, A, e, E, f, F, g, G] = c;
       b.face([A, F, G, E].reverse()).face([a, e, g, f].reverse()).face([a, f, F, A].reverse()).face([e, E, G, g].reverse()).face([a, A, E, e].reverse()).face([f, g, G, F].reverse());
     };
-    b.use(0x6f7276, KIND.steel, { night: 0.3 });
+    b.use(0x6a6a6b, 0, { night: 0.3 });
     box(1.42, 2.05, 0.1, 0.13, 9.27, 9.38, 9.33);
     b.use(0xfff2d8, 0, { glow: 0.5 }).face([at(1.62, 9.262, 0.09), at(1.99, 9.262, 0.1), at(1.99, 9.262, -0.1), at(1.62, 9.262, -0.09)]);
   }

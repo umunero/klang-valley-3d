@@ -25,7 +25,8 @@ export function far(o) {
     b.use([0x2c2a2b, 0x31353a][(i + k) % 2], KIND.room, { night: 0.12, tint: (i * 3 + k * 5) % 4 === 1 ? 0.7 : 0 });
     strip(b, x0 + 1.12, x1 - 0.08, y0 + 0.95, y0 + 2.1, DEEP + 0.03, 1, 0.8);
   }
-  b.face([[0, 14, -3.05], [0, 14, 0], [0, TOP - 0.02, 0], [0, TOP - 0.02, -3.05]]); // its side over the roof of house 4
+  // Its side over the roof of house 4 is pale and grey.
+  plaster(b, 0xc3c8cb, 0.9, 0.14).face([[0, 14, -3.05], [0, 14, 0], [0, TOP - 0.02, 0], [0, TOP - 0.02, -3.05]]);
   // Two thin ledges along each floor, the letters under the roof, and a slab on the roof itself.
   plaster(b, SHADE, 0.8, 0.18);
   for (const y of [7.4, 10.06, 10.66, 13.52, 14.12, 16.97, 17.58]) ledge(b, [[0, 0], [w, 0], [w, -0.3]], [[0, y, 0.5], [0.09, y, 0.75], [0.09, y + 0.08, 1.05], [0, y + 0.08, 1]], true);
@@ -172,7 +173,7 @@ export const boards = {
   malaysia: {
     w: 900, h: 104,
     paint(g, w, h) {
-      fill(g, '#b22e2c', 0, 0, w, h);
+      fill(g, '#b4453c', 0, 0, w, h);
       text(g, 'MALAYSIA', 26, 35, 62, '#e3b64e', { align: 'left', wide: 438 });
       text(g, 'NATIVE PRODUCTS & DRY FRUITS', 26, 80, 31, '#e3b64e', { align: 'left', wide: 446 });
       text(g, '马来西亚唐人街土产店', 484, 54, 54, '#e3b64e', { align: 'left', font: HAN, wide: 400 });

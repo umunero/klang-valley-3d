@@ -100,18 +100,20 @@ export function cutBoards(file) {
   return { found, boards: boards.length };
 }
 
-// The windows and boards that nobody sees, because a wall lies less than 6 cm before them. city: as bodies() gives it. Gives their names and places.
+// The windows and boards that nobody sees, because a wall lies less than 6 cm before them, and those that a house of the city hides, if only in part. city: as bodies() gives it. Gives their names and places.
 export function painted(file, { city, plain }) {
-  const all = faces(file, plain), meets = raysOf([...city, ...all.filter((t) => !(t.board in LEAVES))]), found = new Set();
+  const all = faces(file, plain), meets = raysOf([...city, ...all.filter((t) => !(t.board in LEAVES))]), town = raysOf(city), found = new Set();
   let seen = 0;
   for (const t of all) {
     if (t.board in LEAVES || (!t.board && t.kind !== KIND.room)) continue;
-    // Seven places on it: can one of them be seen from 6 cm before it?
-    const free = [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [5, 5, 1], [5, 1, 5], [1, 5, 5]].some((w) => {
-      const sum = w[0] + w[1] + w[2], p = [0, 1, 2].map((k) => t.pts.reduce((v, q, i) => v + (q[k] * w[i]) / sum, 0) + t.n[k] * 0.06), [first] = meets(p, t.n.map((v) => -v));
+    // Seven places on it: can one of them be seen from 6 cm before it? And does one lie inside a house, so that one looks at the back of its wall from there?
+    const places = [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [5, 5, 1], [5, 1, 5], [1, 5, 5]].map((w) => [0, 1, 2].map((k) => t.pts.reduce((v, q, i) => v + (q[k] * w[i]) / (w[0] + w[1] + w[2]), 0)));
+    const free = places.some((p) => {
+      const [first] = meets(p.map((v, k) => v + t.n[k] * 0.06), t.n.map((v) => -v));
       return !first || first[0] > 0.0595 || first[1].kind === KIND.room; // or the pane of a wing before it
     });
-    if (free) seen++;
+    const inside = places.some((p) => { const [first] = town(p, t.n); return first && !first[2]; });
+    if (free && !inside) seen++;
     else found.add(`${t.board ?? 'a window'} at ${(t.pts[0][0] + file.x).toFixed(1)}, ${(t.pts[0][2] + file.z).toFixed(1)}, ${(t.pts[0][1] - land(t.pts[0][0] + file.x, t.pts[0][2] + file.z)).toFixed(1)} m high`);
   }
   return { found: [...found], seen };
