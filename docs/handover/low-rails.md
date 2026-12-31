@@ -1,6 +1,6 @@
 # Low rails: stairs and ramps beside a street have rails down to the ground (31 December 2026)
 
-"Add low rails", the owner said. Beside a street, stairs, ramps and footbridges had no rail where they were lower than 1.6 m. That was an old rule, and it held on the whole map. One could walk off them at the side and drop on to the asphalt,
+"Add low rails", the owner said, pull request [168](https://github.com/umunero/klang-valley-3d/pull/168). Beside a street, stairs, ramps and footbridges had no rail where they were lower than 1.6 m. That was an old rule, and it held on the whole map. One could walk off them at the side and drop on to the asphalt,
 up to 1.6 m deep. Now the rail begins at the foot of the stairs and rises with them, on both sides, as it did away from streets already. It builds on [corners.md](corners.md), [road-rails.md](road-rails.md) and [stairs-at-roads.md](stairs-at-roads.md).
 
 ## What it brought
