@@ -80,7 +80,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   // road, and every raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own.
   // flyovers: the raised roads once more, for places high above the ground. trails: the footpaths on the ground. landings: how many raised footpaths
   // come down at a place. flights: all pieces of the raised footpaths.
-  const grid = new Map(), flyovers = new Map(), decks = new Map(), roofs = new Map(), trails = new Map(), landings = new Map(), footways = [decks, roofs], raisedWays = [decks, roofs, flyovers], flights = [];
+  const grid = new Map(), flyovers = new Map(), decks = new Map(), roofs = new Map(), trails = new Map(), landings = new Map(), footways = [decks, roofs], raisedWays = [decks, roofs, flyovers], flatWays = [trails], flights = [];
   const cell = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30);
   const cells = (ax, az, bx, bz, pad) => { // all that a line touches, with some metres around it
     const list = [];
@@ -121,8 +121,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   // Where they meet it is no other road.
   // rail: for a rail, how high the road is that it belongs to. Another road lies in its way only if it is no step lower and not higher than the rail. More than a metre inside of
   // the other road it may be a whole step: a rail there would stand in the middle of the road. Just beyond the end of a road there is none: half a metre, because the next one
-  // may begin at a slant, or none at all where a rail stands across the end. low: only one that lies on the ground there
-  const blocked = (x, z, h, own, pad, next = null, rail = null, low = false) => {
+  // may begin at a slant, or none at all where a rail stands across the end
+  const blocked = (x, z, h, own, pad, next = null, rail = null) => {
     const list = (h < TOUCH ? grid : flyovers).get(cell(x, z));
     if (!list) return null;
     for (let i = 0; i < list.length; i++) { // it is asked very often
@@ -130,7 +130,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const l2 = dx * dx + dz * dz, along = px * dx + pz * dz, t = along <= 0 ? 0 : along >= l2 ? 1 : along / l2;
       if (along < 0 ? s[8] : along > l2 && s[9]) continue;
       const ex = dx * t - px, ez = dz * t - pz, up = s[5] + (s[6] - s[5]) * t;
-      if (ex * ex + ez * ez >= reach * reach || s[7] === own || s[7] === next || Math.abs(up - h) >= TOUCH || (low && up > OVER) || own.has?.(s[7])) continue;
+      if (ex * ex + ez * ez >= reach * reach || s[7] === own || s[7] === next || Math.abs(up - h) >= TOUCH || own.has?.(s[7])) continue;
       if (rail !== null) {
         const past = along < 0 ? -along : Math.max(0, along - l2), k = along < 0 ? 0 : 2, last = past > 0 && endsAt(s[7], s[k], s[k + 1]);
         const u = past > 0 && !last ? along / l2 : t, y = ground(s[0] + dx * u, s[1] + dz * u) + s[5] + (s[6] - s[5]) * u; // beyond a piece it goes on, about as steep: a wide road is 2 m higher 11 m further on
@@ -178,14 +178,15 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     return s[7].steel && Math.hypot(s[0] + dx * t - x, s[1] + dz * t - z) < 2.6;
   });
 
-  // Does a footpath on the ground lead over this edge of a raised road, where it is only a step high? Not one that runs along it. ex, ez, y: the edge,
-  // x, z: a little further out
-  const walked = (x, z, ex, ez, y) => {
-    if (y - ground(x, z) > STEP) return false;
-    const nx = x - ex, nz = z - ez, least = Math.hypot(nx, nz) * 0.35;
-    for (const s of trails.get(cell(x, z)) ?? []) {
-      const dx = s[2] - s[0], dz = s[3] - s[1], l = Math.hypot(dx, dz), along = (x - s[0]) * dx + (z - s[1]) * dz;
-      if (along > 0 && along < l * l && Math.abs((x - s[0]) * dz - (z - s[1]) * dx) < s[4] * l && Math.abs(dx * nx + dz * nz) > least * l) return true;
+  // Does a footpath that lies on the ground lead over this edge of a raised road, where it is only a step high? Not one that runs along it. ex, ez, y: the edge, x, z: a little
+  // further out. own: for the edge of this raised footpath the foot of another one is meant, as far up as people still get down, and a little behind the foot, too
+  const walked = (x, z, ex, ez, y, own = null) => {
+    if (y - ground(x, z) > (own ? DOWN : STEP)) return false;
+    const nx = x - ex, nz = z - ez, least = Math.hypot(nx, nz) * 0.35, past = own ? 0.35 : 0, here = cell(x, z);
+    for (const map of own ? footways : flatWays) for (const s of map.get(here) ?? []) {
+      const dx = s[2] - s[0], dz = s[3] - s[1], l = s[11], along = ((x - s[0]) * dx + (z - s[1]) * dz) / l;
+      if (l < 0.05 || s[7] === own || along <= -past || along >= l + past || Math.abs((x - s[0]) * dz - (z - s[1]) * dx) >= s[4] * l || Math.abs(dx * nx + dz * nz) <= least * l) continue;
+      if (s[5] + (s[6] - s[5]) * Math.max(0, Math.min(1, along / l)) < OVER) return true;
     }
     return false;
   };
@@ -204,8 +205,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   };
 
   // The floor of another raised way at a place, or of another flight of the same one: so many metres higher than y, the floor of a raised footpath. If there are several,
-  // the highest one that one gets on to from there, else the lowest one above that. null: there is none, or it is far below. from, to: of the footpath `own` the flights
-  // with these numbers do not count. lid: only one that is more than a step higher. ways: only those in these lists
+  // the highest one that one gets on to from there, else the lowest one above that. null: there is none, or it is far below. Where another footpath lies on the ground beside
+  // the footpath `own`, more than a step lower counts as far below: a rail stands there, see walked(). from, to: of `own` the flights with these numbers do not count. lid: only
+  // one that is more than a step higher. ways: only those in these lists
   const floorAt = (x, z, y, own, from, to, lid = false, ways = raisedWays) => {
     let best = null;
     for (const map of ways) for (const s of map.get(cell(x, z)) ?? []) {
@@ -215,7 +217,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       if (path ? ax * s[12] + az * s[13] < -0.05 || (x - s[2]) * s[14] + (z - s[3]) * s[15] > 0.05 : along < -0.05 || along > l + 0.05) continue;
       const t = Math.max(0, Math.min(1, along / l)), h = s[5] + (s[6] - s[5]) * t, crossing = path ? null : along < s[12] - 0.05 ? s[7].a : along > s[13] + 0.05 ? s[7].b : null;
       const up = (crossing === null ? ground(s[0] + dx * t, s[1] + dz * t) + h : plateAt(crossing, x, z) ?? -Infinity) - y;
-      if (lid ? up <= UP : path ? up < (s[7] === own ? -UP : -DOWN) : h < OVER || up < -UP) continue;
+      if (lid ? up <= UP : path ? up < (s[7] === own || (h < OVER && own?.cls > ROAD.service) ? -UP : -DOWN) : h < OVER || up < -UP) continue;
       if (best === null || (up > UP ? up < best : best > UP || up > best)) best = up;
     }
     return best;
@@ -271,17 +273,18 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     return best;
   };
 
-  // Is there an opening in the rail at this place of a raised road? 0: no, 1: a footpath leads through it, or for a footpath any other way, 2: the road is one for cars, and
+  // Is there an opening in the rail at this place of a raised road? 0: no, 1: a footpath leads through it, or for a footpath any other raised way, 2: the road is one for cars, and
   // another one lies in the way of the rail, 3: there is a floor, but more than a step higher. Who walked on below it would fall. A whole rail would come up through it, so it
   // is only as high as that floor. A footpath leads through only where its floor goes on right at the edge and still does at the outside of the rail, or people would fall through
   // the slit between the two. A road does not ask for the outside where the footpath is no more than a step lower: its own rail is high enough there. Between two roads for cars
-  // there is no room for a rail in the slit, see ledge(). px, pz: the outside of the rail, ph: metres above the ground, ex, ez, y: the edge of the floor. e: the road, or at the rim
-  // of a junction all of its roads, a set. flight: the number of the piece of e that has this edge. next: see blocked()
+  // there is no room for a rail in the slit, see ledge(). A street on the ground opens none: the rail of stairs and ramps begins at their foot. px, pz: the outside of the rail,
+  // ph: metres above the ground, ex, ez, y: the edge of the floor. e: the road, or at the rim of a junction all of its roads, a set. flight: the number of the piece of e that has
+  // this edge. next: see blocked()
   const gate = (px, pz, ph, e, ex, ez, y, flight = 0, next = null) => {
     const walk = e.cls > ROAD.service, ways = walk ? raisedWays : footways, from = flight - 1, to = flight + 1;
     const here = floorAt(ex, ez, y, e, from, to, false, ways) ?? (walk ? null : leads(ex, ez, px - ex, pz - ez, y, DROP)), reached = here !== null && here <= UP, on = reached && (walk || here < -UP) ? floorAt(px, pz, y + here, e, from, to, false, ways) : here;
     if ((on !== null && on <= UP) || walked(px, pz, ex, ez, y)) return 1;
-    if (walk && (blocked(px, pz, ph, e, 0.2, null, null, true) || shared(px, pz, e))) return 1;
+    if (walk && (walked(px, pz, ex, ez, y, e) || shared(px, pz, e))) return 1;
     if (!walk && (blocked(px, pz, ph, e, -0.05, next, y) || blocked(ex, ez, ph, e, -0.05, next, y))) return 2;
     const lid = (reached ? floorAt(ex, ez, y, e, from, to, true, ways) : here) ?? floorAt(px, pz, y, e, from, to, true, ways);
     return lid !== null && lid < RAIL[walk ? 1 : 0] + 0.1 ? 3 : 0;

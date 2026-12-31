@@ -110,9 +110,11 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [whole tunnels, with trains that stay on their rails](handover/tunnels.md#the-six-faults-of-30-december) (157), [no road, stair, lamp or tree in the way of a train any more](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train) (158),
 [Jalan Sultan, the second street with real shapes](places/jalansultan.md), with a new gate of Petaling Street (162; its drawing came with 159),
 [a picture that no longer stands still at a new place](devices.md#at-a-new-place) (161, with 164),
-and [stairs and footpaths that end at the edge of a raised road](handover/stairs-at-roads.md), with walls below them and paths around them (163, with 166).
+[stairs and footpaths that end at the edge of a raised road](handover/stairs-at-roads.md), with walls below them and paths around them (163, with 166),
+and [stairs and ramps beside a street with rails down to the ground](handover/low-rails.md) (168).
 
-**Finished, and waiting for the owner:** [the drawing of Jalan Hang Lekir](places/jalanhanglekir.md), the third street. Nothing in 3D before their yes. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**In work:** [Jalan Hang Lekir](places/jalanhanglekir.md), the third street, in 3D. On 31 December 2026 the owner said "Build plan 1".
+**Finished, and waiting for the owner:** nothing at the moment.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -937,9 +939,19 @@ since 30 December 2026, 12:44 ([151](https://github.com/umunero/klang-valley-3d/
 **Still open,** each with its place in [handover/ends.md](handover/ends.md#what-is-left):
 
 - **The footbridge to the Blue Mosque in Shah Alam** ends at a rail. How one gets in there is not known: ask the owner for a photo.
-- **Beside a street on the ground** the rail of every ramp and footbridge is open where it is lower than 1.6 m. The owner has to say if rails shall stand there, too.
 
-**Done when** the owner has looked at the pictures, and has said what shall happen beside streets.
+**Done when** the owner has looked at the pictures.
+
+### Low rails beside streets: done
+
+**Beside a street, stairs, ramps and footbridges had no rail where they were lower than 1.6 m,** on the whole map. "Add low rails", the owner said on 31 December 2026. Now the rail begins at the foot and rises with the stairs, on both sides. At 587 places one dropped more than
+a step on to the ground, up to 1.6 m deep; 16 are left, none deeper than 1.13 m, where another way leads on. All ways on to the stairs are still open: [handover/low-rails.md](handover/low-rails.md). In `main`
+since 31 December 2026 ([168](https://github.com/umunero/klang-valley-3d/pull/168)).
+
+**Seen on the way, a possible next job:** many of these stairs come down in the middle of the street, because the map draws them so: 227 of 360 feet stand in the asphalt, 41 of them less than 300 m from a station. They could end at the pavement. Nothing has begun, and the owner has not
+asked for it.
+
+**Done when** the owner has looked at the pictures.
 
 ### Rails of raised roads for cars: done
 
