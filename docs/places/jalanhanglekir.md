@@ -41,7 +41,8 @@ The drawing that the owner said yes to. Where the 3D city differs from it, see [
 | from Exit D of the LRT station, -1893, 1573 | 187,000 | 209,000 | 135 | 139 | 85,000 | 89,000 |
 
 The street itself has 11,000 triangles that one sees from far away and 11,000 more from close by. Weak devices get 5,100 and nothing more from close by. (A board counts as two triangles.) That is less than Jalan Sultan has.
-The heaviest street so far is the one before Lot 10, with 325,000 and 87,000 ([weigh.mjs](../../scripts/weigh.mjs)). On the weakest level one picture here is a little over that: from Exit D it is 89,000 now, and it was 85,000 before. How smooth it is was not measured: a cloud machine cannot do that.
+The heaviest street so far is the one before Lot 10, with 325,000 and 87,000 ([weigh.mjs](../../scripts/weigh.mjs)). On the weakest level one picture here is a little over that: from Exit D it is 89,000 now, and it was 85,000 before. The longest piece of work while it is made takes 4.4 ms on the cloud
+machine, as long as in the two streets before. How smooth it is was not measured: a cloud machine cannot do that.
 
 ## Sources
 
