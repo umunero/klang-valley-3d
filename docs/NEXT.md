@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 10:32.
+Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 10:36.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -109,10 +109,10 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [rails of raised roads for cars that are closed where a footpath comes on to them](handover/road-rails.md) (155), [a check that tells how long the picture stands still on arriving](devices.md#at-a-new-place) (156),
 [whole tunnels, with trains that stay on their rails](handover/tunnels.md#the-six-faults-of-30-december) (157), [no road, stair, lamp or tree in the way of a train any more](handover/tunnels.md#roads-and-stairs-in-the-way-of-a-train) (158),
 [Jalan Sultan, the second street with real shapes](places/jalansultan.md), with a new gate of Petaling Street (162; its drawing came with 159),
-and [a picture that no longer stands still at a new place](devices.md#at-a-new-place) (161, with 164).
+[a picture that no longer stands still at a new place](devices.md#at-a-new-place) (161, with 164),
+and [stairs and footpaths that end at the edge of a raised road](handover/stairs-at-roads.md), with walls below them and paths around them (163, with 166).
 
-**Finished, and waiting for the owner:** [163](https://github.com/umunero/klang-valley-3d/pull/163) of another session, [stairs and footpaths that end at the edge of a raised road](handover/stairs-at-roads.md). The leader joined it on 31 December 2026 on the branch `main-q0kjph`,
-tested it together with today's `main`, and added walls below the stairs and paths around them: [166](https://github.com/umunero/klang-valley-3d/pull/166). Nobody has joined [165](https://github.com/umunero/klang-valley-3d/pull/165) of another session yet, a small addition to 164: after a jump the surfaces that wait come sooner. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
+**Finished, and waiting for the owner:** nothing of the leader. [165](https://github.com/umunero/klang-valley-3d/pull/165) of another session, a small addition to 164, was closed on 31 December 2026, 10:29, without going into `main`: after a jump the surfaces that wait would come sooner. One question of 151 is open: shall ramps and footbridges beside a street on the ground have rails where they are lower than 1.6 m, too?
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -949,7 +949,7 @@ since 30 December 2026, 14:30 ([155](https://github.com/umunero/klang-valley-3d/
 1,139 raised junctions one saw a strip of sky from the street: it is gone. The rails stayed as they are. In `main` and online since 19:09 that day ([160](https://github.com/umunero/klang-valley-3d/pull/160)): [what was done](handover/road-rails.md#open-ways-and-no-sky-below-the-rails), and
 [what is left](handover/road-rails.md#what-is-left).
 
-**The stairs end at the road now** ("Repair the stairs", 30 December 2026; [163](https://github.com/umunero/klang-valley-3d/pull/163), joined by the leader in [166](https://github.com/umunero/klang-valley-3d/pull/166), not in `main` yet). On the map stairs and footpaths on to a raised road begin in its middle, so at its edge they were up to 5 m
+**The stairs end at the road now** ("Repair the stairs", 30 December 2026; [163](https://github.com/umunero/klang-valley-3d/pull/163), joined by the leader in [166](https://github.com/umunero/klang-valley-3d/pull/166), in `main` and online since 31 December, 10:30). On the map stairs and footpaths on to a raised road begin in its middle, so at its edge they were up to 5 m
 too low. From the street they ended at the side of the road, the avatar walked through the concrete, and at some nobody got up. At 128 places less than 500 m from a station they were more than 30 cm too low, now at 6, and none of these is within
 3 km of the Petronas Towers: [what was done](handover/stairs-at-roads.md), and [what is left](handover/stairs-at-roads.md#what-is-left). Where such stairs stand in the way of a pavement now, [a path on the ground leads around them](handover/stairs-at-roads.md#walls-below-the-stairs-and-paths-around-them).
 How these stairs really look is not known. The owner may know some of them.
