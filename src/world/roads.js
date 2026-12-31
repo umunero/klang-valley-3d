@@ -24,6 +24,7 @@ const UP = 0.5, DOWN = 1.2; // metres: from a raised footpath one gets on to a f
 const DROP = 1.3; // metres: the same from a raised road for cars. On the map stairs begin in its middle, so at its edge they are lower
 const KNEE = 0.42; // metres: a wall that begins so high above a floor still holds those who stand there, see LEG in solids.js. Who is more than DROP lower passes below it, see stop()
 const TALL = 1.8; // metres: who walks below something that is so much higher does not touch it
+const LAMP = 8.2; // metres: so high is a street lamp, see lamps.js
 const TOUCH = 1.6; // metres: two roads whose heights differ by more are not in each other's way
 const STEP = 0.4; // metres: beside a road that lies so much lower there is a rail
 const AGREE = 0.3; // metres: two ends of ways at the same place of the map meet there if one is no more than this higher
@@ -172,11 +173,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     return road && { wide, road };
   };
 
-  // Is a place below a steel footbridge? A street lamp would go through its floor.
-  const under = (x, z) => (decks.get(cell(x, z)) ?? []).some((s) => {
+  // Is a place below a footbridge, or on stairs? A street lamp would go through the floor. h: how high the foot of the lamp is
+  const under = (x, z, h) => footways.some((map) => (map.get(cell(x, z)) ?? []).some((s) => {
     const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1)));
-    return s[7].steel && Math.hypot(s[0] + dx * t - x, s[1] + dz * t - z) < 2.6;
-  });
+    const far = Math.hypot(s[0] + dx * t - x, s[1] + dz * t - z), up = s[5] + (s[6] - s[5]) * t - h;
+    return far < (s[7].steel ? 2.6 : s[4] + 0.3) && up > 0.06 && up < LAMP;
+  }));
 
   // Does a footpath that lies on the ground lead over this edge of a raised road, where it is only a step high? Not one that runs along it. ex, ez, y: the edge, x, z: a little
   // further out. own: for the edge of this raised footpath the foot of another one is meant, as far up as people still get down, and a little behind the foot, too
@@ -550,7 +552,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const lift = h[i - 1] + (h[i] - h[i - 1]) * t;
         const o = half + (lift > 0.5 ? 0.25 : 0.9);
         const lx = px + nx * o, lz = pz + nz * o;
-        if (blocked(lx, lz, lift, e, 0.3) || under(lx, lz) || (lift < 0.5 && measured.some((site) => onCrossing(site, ox + lx, oz + lz)))) continue;
+        if (blocked(lx, lz, lift, e, 0.3) || under(lx, lz, lift) || (lift < 0.5 && measured.some((site) => onCrossing(site, ox + lx, oz + lz)))) continue;
         if (tile.unlit?.some(([x, z, r]) => Math.hypot(lx - x, lz - z) < r)) continue; // it does not stand there in reality
         lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-nz, -nx));
       }

@@ -283,3 +283,14 @@ export function follow(tile, old, e) {
   }
   if (list.length !== c.length || list.some((v, i) => v !== c[i])) tile.columns = list;
 }
+
+// Columns of footbridges that carry nothing. To keep a road below the bridge free they were put further along it, and some of them past its end.
+export function clearColumns(tile) {
+  const c = tile.columns, ways = tile.roads.filter((e) => e.lift), list = [];
+  for (let i = 0; i < c.length; i += 6) {
+    const x = c[i] / 10, z = c[i + 1] / 10, idle = c[i + 4] > 20 && c[i + 4] < 40 // so wide are ways on foot. Those of the monorail are narrower, and all others wider
+      && !ways.some((e) => around(e, x, z, e.width / 2 + 0.6, (_, k, t) => heightAt(e, k, t) > c[i + 2] / 10));
+    if (!idle) list.push(...c.slice(i, i + 6));
+  }
+  if (list.length < c.length) tile.columns = list;
+}
