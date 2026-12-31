@@ -328,9 +328,13 @@ export function write(pen, mat, on, far, u, v, size, text, wide = size * 0.14, {
 
 // Something that runs along the car: at each place its middle, the way up and the way out. form: its outline [up, out] from below to above, or a function of the number of the place.
 //   look(i): where place i of the outline looks, [up, out], if that is not simply between its two neighbours. of: the surface of the piece that begins at a place of that outline. ends: so far on it goes flat into the wall. lean: how much further its upper edge reaches at the first and at the last place, on one metre.
-export function moulding(pen, mat, places, form, { of = null, ends = [0.002, 0.002], lean = [0, 0], look = null } = {}) {
+//   skin(x, y): the paint it lies on. With it the first and the last place reach only just into the paint: at the edge of an open door one would see their feet from behind.
+export function moulding(pen, mat, places, form, { of = null, ends = [0.002, 0.002], lean = [0, 0], look = null, skin = null } = {}) {
   const many = places.length, along = (i) => unit(sub(places[Math.min(many - 1, i + 1)].o, places[Math.max(0, i - 1)].o)), shape = (i) => (form instanceof Function ? form(i) : form);
-  const ring = (i, on = 0, foot = false) => { const { o, up, out } = places[i], w = along(i), tilt = i === 0 ? lean[0] : i === many - 1 ? lean[1] : 0, list = shape(i), low = Math.min(...list.map(([, h]) => h)); return list.map(([v, h]) => add(add(add(o, up, v), out, foot ? low : h), w, on + v * tilt)); };
+  const ring = (i, on = 0, foot = false) => { const { o, up, out } = places[i], w = along(i), tilt = i === 0 ? lean[0] : i === many - 1 ? lean[1] : 0, list = shape(i), low = Math.min(...list.map(([, h]) => h));
+    const floor = (v) => { if (!skin || (i && i < many - 1)) return low; const p = add(o, up, v); return dot(sub(skin(p[0], p[1]), p), out) - 0.001; };
+    return list.map(([v, h]) => add(add(add(o, up, v), out, foot ? floor(v) : Math.max(h, floor(v))), w, on + v * tilt));
+  };
   const rings = places.map((_, i) => ring(i));
   if (ends[0]) rings.unshift(ring(0, -ends[0], true));
   if (ends[1]) rings.push(ring(many - 1, ends[1], true));

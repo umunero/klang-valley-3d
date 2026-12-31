@@ -6,7 +6,13 @@ import { BONE, BONES } from '../src/life/carparts.js';
 // turn: around the car, 0 from the front, to its right side and on. up: how steeply from above. Both in radians.
 // at: the place one looks at (forward, up, to the right), see: how many metres of it fill the picture. Without them one sees the whole car.
 // inside: from inside the car, from the place of the driver or from another one (forward, up, to the right). sees: how many degrees of it are in the picture, from top to bottom.
-// open: what has to be open for it. m: the car in MODELS, j: its joints from movingShape().
+// open: what has to be open for it, a lid by its name or a door by its number. near: how close the eye goes, in metres. m: the car in MODELS, j: its joints from movingShape().
+
+// Where a place of the shape is when the car stands on its wheels. door: it belongs to this door, wide open.
+function seen(joints, p, door = -1) {
+  const bones = bonesOf(joints, { ...restPose(), doors: [1, 1, 1, 1] }), o = (door < 0 ? BONE.body : BONE.door + door) * 16;
+  return [0, 1, 2].map((i) => bones[o + i] * p[0] + bones[o + 4 + i] * p[1] + bones[o + 8 + i] * p[2] + bones[o + 12 + i]);
+}
 
 export const PLACES = {
   corner: () => ({ turn: 0.62, up: 0.07 }),
@@ -29,6 +35,9 @@ export const PLACES = {
   reardoor: (m) => ({ turn: Math.PI / 2 + 0.25, up: 0.1, at: [m.rear + 0.45, m.height * 0.6, m.width / 2], see: 1.6 }),
   mirror: (m, j) => ({ turn: 0.85, up: 0.12, at: j.mirror, see: 1.2 }),
   flap: (m, { flap }) => ({ turn: (Math.PI / 2 + 0.2) * flap.side, up: 0.1, at: [flap.x, m.height * 0.6, (m.width / 2) * flap.side], see: 1.3, open: 'flap' }),
+  hook: (m, j) => ({ turn: 0.75, up: 0.35, at: seen(j, j.hooks[0]), see: 0.44, near: 0.5, open: 0 }), // the hooks that hold the shut doors
+  rearhook: (m, j) => ({ turn: 0.95, up: 0.45, at: seen(j, j.hooks[1]), see: 0.44, near: 0.5, open: 2 }),
+  lock: (m, j) => ({ turn: 3.2, up: 0.12, at: seen(j, j.hooks[0], 0), see: 0.44, near: 0.5, open: 0 }), // the lock in the front door that goes over its hook
   spoiler: (m) => ({ turn: Math.PI - 0.6, up: -0.02, at: [-m.length / 2 + 0.35, m.height * 0.86, 0], see: m.width }),
   fin: (m) => ({ turn: Math.PI - 0.9, up: 0.25, at: [m.rear + 0.25, m.height, 0], see: 1.3 }),
   cabin: (m) => ({ turn: Math.PI - 0.35, up: 0.3, at: [-0.35, m.height * 0.75, 0], see: 1.9 }),
@@ -98,8 +107,10 @@ export function slide(eye, across, upward) {
 }
 
 // How far it is from the place one looks at (along, aim, out) to the outside of the car, on the way to the eye. gap: metres more.
-export function outside({ length, width, height }, { turn, up, along, aim, out }, gap = 0) {
-  const way = (d, at, half) => (Math.abs(d) < 1e-6 ? Infinity : (half - Math.sign(d) * at) / Math.abs(d));
-  const high = Math.sin(up) > 1e-6 ? (height + gap - aim) / Math.sin(up) : Infinity;
-  return Math.max(0, Math.min(way(Math.cos(turn) * Math.cos(up), along, length / 2 + gap), way(Math.sin(turn) * Math.cos(up), out, width / 2 + gap), high));
+// The place may also be beside the car, at an open door: then the car is in the way only when the eye, so far away (far), has gone into it.
+export function outside({ length, width, height }, { turn, up, along, aim, out, far = Infinity }, gap = 0) {
+  const way = (d, at, half) => (Math.abs(d) < 1e-6 ? Infinity : (half - Math.sign(d) * at) / Math.abs(d)), into = (d, at, half) => (Math.abs(at) <= half ? 0 : d * at < 0 ? (Math.abs(at) - half) / Math.abs(d) : Infinity);
+  const x = Math.cos(turn) * Math.cos(up), z = Math.sin(turn) * Math.cos(up), l = length / 2 + gap, w = width / 2 + gap, high = Math.sin(up) > 1e-6 ? (height + gap - aim) / Math.sin(up) : Infinity;
+  const most = Math.max(0, Math.min(way(x, along, l), way(z, out, w), high));
+  return Math.max(into(x, along, l), into(z, out, w)) < Math.min(far, most) ? most : 0;
 }

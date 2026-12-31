@@ -94,3 +94,29 @@ test('the eye never gets into the car', () => {
     }
   }
 });
+
+test('one can look at an open door from near, and does not get into the car there either', () => {
+  const m = MODELS.saga, [along, aim, out] = [0.45, 0.6, 1.6];
+  let stayed = 0;
+  for (let turn = 0; turn < 6.3; turn += 0.15) for (const up of [TILT[0], 0, 0.3, 1]) for (const wish of [0.3, 0.5, 1.2, 3, 8]) {
+    const far = Math.max(wish, outside(m, { turn, up, along, aim, out, far: wish }, 0.29)), x = along + Math.cos(turn) * Math.cos(up) * far, y = aim + Math.sin(up) * far, z = out + Math.sin(turn) * Math.cos(up) * far;
+    assert.ok(Math.abs(x) > m.length / 2 + 0.28 || Math.abs(z) > m.width / 2 + 0.28 || y > m.height + 0.28, `${turn} ${up} ${wish}`);
+    if (Math.sin(turn) > 0 || wish < 0.4) { assert.equal(far, wish, `${turn} ${up} ${wish}`); stayed++; }
+  }
+  assert.ok(stayed > 400);
+});
+
+test('the buttons for the hooks of the doors lead to them', () => {
+  assert.deepEqual(ids.filter((id) => shapes.get(id).joints.hooks), ['saga']);
+  const { joints } = shapes.get('saga'), m = MODELS.saga;
+  const views = ['hook', 'rearhook', 'lock'].map((name) => PLACES[name](m, joints));
+  assert.deepEqual(views.map((v) => v.open), [0, 2, 0]); // the door that has to be open for it
+  for (const { turn, up, at: [x, y, z], near } of views) {
+    const eye = [x + Math.cos(turn) * Math.cos(up) * near, y + Math.sin(up) * near, z + Math.sin(turn) * Math.cos(up) * near];
+    assert.ok(near <= 0.5 && eye[2] > m.width / 2 + 0.1, `the eye at ${eye}`);
+  }
+  // The hooks stand a little lower than in the shape, as the whole car does. The lock is as high as its hook, and as far from the hinge
+  const [hook, rear, lock] = views.map((v) => v.at), { x, z } = joints.doors[0], from = (p) => Math.hypot(p[0] - x, p[2] - z);
+  for (const [i, p] of [hook, rear].entries()) assert.ok(Math.hypot(...p.map((v, k) => v - joints.hooks[i][k])) < 0.06, `${p}`);
+  assert.ok(lock[2] > hook[2] + 0.7 && Math.abs(from(lock) - from(hook)) < 0.02 && Math.abs(lock[1] - hook[1]) < 0.02, `${lock}`);
+});

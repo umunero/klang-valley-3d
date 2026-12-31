@@ -164,7 +164,7 @@ function belt({ out, on, BONE }) {
   for (const [door, from, to] of [[0, -0.1695, 0.66], [2, -1.1402, -0.182]]) {
     const xs = [from, ...BELT.map((r) => r[0]).filter((x) => x > from + 0.03 && x < to - 0.03), to], pen = new Twin(out, BONE.door + door, BONE.door + 1 + door);
     const places = xs.map((x) => { const o = on(x, LOW(x)), up = unit(sub(on(x, HIGH(x)), o)), n = unit(sub(on(x, (LOW(x) + HIGH(x)) / 2, 0.01), on(x, (LOW(x) + HIGH(x)) / 2))); return { o, up, out: n }; });
-    moulding(pen, WORN, places, (i) => STRIP.map(([v, h]) => [v * (HIGH(xs[i]) - LOW(xs[i])), h]), { of: (_, i) => (i > 4 && i < 8 ? SKY : i > 7 ? BLACK : WORN), ends: door ? [0.0015, 0.0015] : [0.0015, 0] });
+    moulding(pen, WORN, places, (i) => STRIP.map(([v, h]) => [v * (HIGH(xs[i]) - LOW(xs[i])), h]), { of: (_, i) => (i > 4 && i < 8 ? SKY : i > 7 ? BLACK : WORN), ends: door ? [0.0015, 0.0015] : [0.0015, 0], skin: on });
   }
 }
 // A crease in the paint: a flat line on it, darker than the paint. wide: at each share of its way. The paint is made of flat pieces: the line gets a place wherever it goes over the edge of one.

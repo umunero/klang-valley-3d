@@ -434,7 +434,8 @@ export function movingShape({ id, dressed = true }) {
       const piece = { ...f, pts: three(pts), n: Array.isArray(f.n?.[0]) ? three(f.n) : f.n, uv: f.uv && three(f.uv) };
       if (!own) { put(piece, bone); continue; }
       const mat = own.border(middle(piece.pts), bone, BONE);
-      if (mat) linings.push([{ ...piece, mat, uv: null }, bone]); // without one it has a sheet of its own there, see sagaroof.js
+      // Without one it has a sheet of its own there, see sagaroof.js. And it stops where the folded sheet of a door lies in front of it: it would come through that
+      if (mat) for (const left of (own.cover[(bone - BONE.door) >> 1] ?? []).reduce((list, hole) => list.flatMap((q) => bitten(q, hole)), [{ ...piece, mat, uv: null }])) linings.push([left, bone]);
     }
   }
   out.dim = own?.dim ?? null;
@@ -486,7 +487,17 @@ export function movingShape({ id, dressed = true }) {
   if (!own || !dressed) flapOf({ spec, out, joints, on });
 
   // The directions get 16 bits instead of 8: this car is looked at from near by, and with 8 its panes and doors would mirror sky and trees in small steps
-  const packed = (build) => ({ ...build.data(), dir: Int16Array.from(build.dir, (v) => Math.max(-32767, Math.min(32767, Math.round(v * 258)))) });
+  // A triangle whose corners lie on one line shows nothing: it is left out
+  const lean = (build) => {
+    const { idx, pos } = build, kept = [];
+    for (let t = 0; t < idx.length; t += 3) {
+      const [a, b, c] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3], ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-9) kept.push(idx[t], idx[t + 1], idx[t + 2]);
+    }
+    build.idx = kept;
+    return build;
+  };
+  const packed = (build) => ({ ...lean(build).data(), dir: Int16Array.from(build.dir, (v) => Math.max(-32767, Math.min(32767, Math.round(v * 258)))) });
   return { solid: packed(out.b), glass: packed(out.g), joints };
 }
 
@@ -588,7 +599,7 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
       if (!own) both(BONE.body, INSIDE, pts, [0, -0.3, -1]);
     }
   });
-  own?.frames({ out, BONE, WIDE, rings, belt, wall });
+  if (own) { own.frames({ out, BONE, WIDE, rings, belt, wall }); joints.hooks = own.hooks; }
   own?.tube({ out, inner, lower: around.map(low), BONE });
   // The pillar between the doors, from the roof down to the sill
   const post = spec.coupe ? [] : [ways.top[1][0], ...backwards(ways.post), ...centre], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));

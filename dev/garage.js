@@ -142,15 +142,19 @@ function showParts(shape) {
     el('section', el('h3', 'Open and move'), el('div.row', flag('Show everything', () => yard.touring, yard.tour), flag('Drive a round', () => yard.driving && !yard.touring, yard.round), flag('Night', () => yard.dark, yard.night)),
     el('div.row', all('Doors', w.doors, sides.length), all('Windows', w.windows, panes.length), flip(joints.small ? 'Front lid' : 'Bonnet', w, 'bonnet'), flip(joints.hatch || joints.bed ? 'Tailgate' : 'Boot', w, 'lid'), flip('Petrol flap', w, 'flap'), flip('Fold mirrors', w, 'mirrors')),
     el('div.row', flip('Head lights', s, 'lights'), flag('Wipers', () => motion.wiping, (on) => { motion.wiping = on; }), flag('Left indicator', () => motion.signal === -1, (on) => { motion.signal = on ? -1 : 0; }), flag('Right indicator', () => motion.signal === 1, (on) => { motion.signal = on ? 1 : 0; }), flip('Driver', motion.pose, 'driver')),
+    ...(joints.hooks ? [el('div.row', ...[['See the door hook', 'hook'], ['Rear door hook', 'rearhook'], ['Door lock', 'lock']].map(near))] : []),
     el('details', el('summary', 'Doors and windows one by one'), el('div.row', ...sides.map((side, i) => flip(`${side} door`, w.doors, i)), ...panes.map((side, i) => flip(`${side} window`, w.windows, i)))),
     el('p.soft.keyboard', 'Keys: W A S D drive the car. After a click on it, the arrow keys turn it.')),
   );
 }
 
+// A button that goes to look at something from near
+const near = ([text, place]) => { const b = button(text, () => look(place, b)); return keepDown(b, () => yard.name === place && spot === b); };
+
 // The engine, the gears and the hand brake of a car whose levers move, and from where one sees them. A gear stays down while it is in: on the way to the fifth one sees each of them.
 const GEARS = [['R', -1, 'Reverse'], ['N', 0, 'Neutral'], ...[1, 2, 3, 4, 5].map((n) => [String(n), n, `Gear ${n}`])];
 function showGears() {
-  const { motion } = yard, near = ([text, place]) => { const b = button(text, () => look(place, b)); return keepDown(b, () => yard.name === place && spot === b); };
+  const { motion } = yard;
   const gear = ([text, n, title]) => { const b = button(text, () => yard.gear(n), { title }); b.setAttribute('aria-label', title); return keepDown(b, () => motion.engine && motion.hands.now === n); };
   return el('section', { id: 'gears' }, el('h3', 'Engine and gears'),
     el('div.row', flag('Engine', () => motion.engine, yard.start), flag('Hand brake', () => motion.pose.hand > 0.5, yard.hold)),

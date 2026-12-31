@@ -63,14 +63,14 @@ const lip = (high, out) => [[0, -0.004], [0, 0.6], [0.06, 0.88], [0.16, 1], [0.3
 const FLANGE = { hex: 0x4b4b4d, kind: K.trim };
 const LINE = [[-1.38, 0.5622], [-0.763, 0.5505], [-0.142, 0.54], [0.408, 0.5288], [0.857, 0.5232], [0.98, 0.5216], [1.61, 0.508]], HIGH = [[-1.38, 0.035], [-0.76, 0.037], [0.857, 0.041]];
 function strips({ out, side, BONE, paint }) {
-  const D = 0.012, frame = (x, y) => { const o = side([x, y]), up = unit(sub(side([x, y + D]), side([x, y - D]))); return { o, up, out: unit(cross(unit(sub(side([x + D, y]), side([x - D, y]))), up)) }; };
+  const D = 0.012, skin = (x, y) => side([x, y]), frame = (x, y) => { const o = side([x, y]), up = unit(sub(side([x, y + D]), side([x, y - D]))); return { o, up, out: unit(cross(unit(sub(side([x + D, y]), side([x - D, y]))), up)) }; };
   const line = (x0, x1, y, step = 0.12) => { const n = Math.max(1, Math.round((x1 - x0) / step)); return Array.from({ length: n + 1 }, (_, i) => { const x = mix(x0, x1, i / n); return frame(x, y(x)); }); };
   for (const [bone, x0, x1, lean, b0, b1] of [[BONE.door + 2, -0.756, -0.1795, [-0.55, 0.05], -0.784, -0.164], [BONE.door, -0.141, 0.848, [0, 0.16], -0.149, 0.8535], [BONE.body, 0.8705, 0.971, [0, 0.33], 0.8655, 0.982]]) {
     const pen = new Twin(out, bone, bone === BONE.body ? bone : bone + 1), places = line(x0, x1, (x) => at(LINE, x)), xs = places.map(({ o }) => o[0]);
     out.dim = () => 0;
-    moulding(pen, STRIP, places, (i) => strip(at(HIGH, xs[i])), { of: edged, lean });
+    moulding(pen, STRIP, places, (i) => strip(at(HIGH, xs[i])), { of: edged, lean, skin });
     out.dim = paint;
-    moulding(pen, PAINT, line(b0, b1, (x) => at(LINE, x) + at(HIGH, x) / 2 + 0.0009), BROW, { ends: [0.0008, 0.0008], of: (_, i) => (i < 3 ? MATT : PAINT), look: (i) => (i === 3 ? [0.26, 1] : null) });
+    moulding(pen, PAINT, line(b0, b1, (x) => at(LINE, x) + at(HIGH, x) / 2 + 0.0009), BROW, { ends: [0.0008, 0.0008], skin, of: (_, i) => (i < 3 ? MATT : PAINT), look: (i) => (i === 3 ? [0.26, 1] : null) });
   }
   // The same edge right below the doors, on the sill, and on in front of them
   const low = (x) => at([[-0.716, 0.2895], [-0.163, 0.2815], [0.41, 0.2738], [0.9, 0.2735]], x), sill = new Twin(out, BONE.body);

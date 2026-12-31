@@ -2,7 +2,7 @@
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: both boards were measured in photos of its open doors, taken straight from in front of them.
 // Only sagacabin.js loads this. Places are those of the car: x forward, y up, z to the right. `on(x, y, far)` is a place on the inner side of the right door, so far in from its board.
 
-import { add, mix, soft, unit } from './carshapes.js';
+import { add, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, tweedOf } from './cabinpaint.js';
 import { SHEET } from './sagaboot.js';
 import { APART, BEAD, LEAN, beadAt, boardOf, placesOf, taken } from './sagaedge.js';
@@ -176,8 +176,10 @@ const TUBE = [[-0.0016, -0.036], [-0.001, 0.0035], [0.004, 0.0058], [0.0105, 0.0
 export function tube({ out, inner, lower, BONE }) {
   const kept = calm(inner, 0.0145), some = kept.map((k) => inner[k]), sheets = TUBE.map(([far]) => shrink(some, far)), was = out.dim;
   out.dim = (p, way) => (way[2] * p[2] > 0 ? 0.96 : light(p, way)); // its back is in the gap behind the door: no sky is mirrored there
-  const list = [...kept.keys(), 0], rows = list.map((i) => { const k = kept[i]; return TUBE.map(([, far], q) => { const [x, y] = sheets[q][i]; return [x, y, inner[k][2] - far + 0.54 * (inner[k][1] - y)]; }); }), high = list.findIndex((i) => lower[kept[i]]), again = list.findLastIndex((i) => lower[kept[i]]);
-  for (const part of [rows.slice(0, high), rows.slice(again + 1)]) if (part.length > 1) loft(new Twin(out, BONE.body), SEAL, part, { closed: false });
+  const list = [...kept.keys(), 0], rows = list.map((i) => { const k = kept[i]; return TUBE.map(([, far], q) => { const [x, y] = sheets[q][i]; return [x, y, inner[k][2] - far + 0.54 * (inner[k][1] - y)]; }); }), covered = (i) => lower[kept[i]] || taken(1, inner[kept[i]], () => -1), high = list.findIndex(covered), again = list.findLastIndex(covered);
+  // Where the sheet of the opening begins it runs out into a point, below the round seal that goes on there
+  const point = (from, to) => { const [a, b] = [from, to].map((ring) => mix3(ring[2], ring[6], 0.5)), p = mix3(a, b, Math.min(1, 0.045 / Math.hypot(...sub(b, a)))); return from.map(() => p); };
+  for (const part of [[...rows.slice(0, high), point(rows[high - 1], rows[high])], [point(rows[again + 1], rows[again]), ...rows.slice(again + 1)]]) if (part.length > 2) loft(new Twin(out, BONE.body), SEAL, part, { closed: false });
   out.dim = was;
 }
 // The plate on the sill below each door, with three thin ribs along it. wall: how far the side is from the middle of the car

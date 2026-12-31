@@ -122,22 +122,28 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
     return car.open !== was;
   }
 
-  function aimAt({ turn, up, at, see }) {
+  function aimAt({ turn, up, at, see, near = 1.3 }) {
     goal.turn = turn;
     goal.up = up;
     if (!at) return void whole(goal);
     [goal.along, goal.aim, goal.out] = at;
-    goal.far = Math.max(1.3, see / 2 / broad(), (see * 0.62) / 2 / tall);
+    goal.far = Math.max(near, see / 2 / broad(), (see * 0.62) / 2 / tall);
+  }
+  // How far one of OPENS or a door (by its number) is to be open. v: from now on so far
+  function part(what, v = null) {
+    const { want } = motion, list = typeof what === 'number' ? want.doors : want;
+    if (v !== null) list[what] = v;
+    return list[what];
   }
   // where: a name of PLACES. now: at once, without a way there.
   function look(where, now = calm || still) {
     if (!car) return;
     if (!AROUND.includes(where)) takeOff('');
-    const { want } = motion, next = PLACES[where](car.model, car.joints);
+    const next = PLACES[where](car.model, car.joints), need = next.open ?? null;
     tour = null;
-    if (opened && opened !== next.open) want[opened] = 0;
-    opened = next.open && want[next.open] < 0.5 ? next.open : opened === next.open ? opened : null;
-    if (next.open) want[next.open] = 1;
+    if (opened !== null && opened !== need) part(opened, 0);
+    if (opened !== need) opened = need !== null && part(need) < 0.5 ? need : null;
+    if (need !== null) part(need, 1);
     name = where;
     place = next;
     there = false;
@@ -201,11 +207,11 @@ export function openYard(holder, { still = false, calm = false, each = () => {},
   }
   // What one looks at stays on the car.
   function move(across, upward) {
-    const m = car.model, more = apart.mode ? 1.6 : 0, most = (v, half) => Math.max(-half - more, Math.min(half + more, v));
+    const m = car.model, more = apart.mode ? 1.6 : 0, door = motion.want.doors.some(Boolean) ? 1 : 0, most = (v, half) => Math.max(-half - more, Math.min(half + more, v)); // an open door is beside the car
     slide(eye, across, upward);
     eye.along = most(eye.along, m.length / 2);
     eye.aim = Math.max(0, Math.min(m.height + more, eye.aim));
-    eye.out = most(eye.out, m.width / 2);
+    eye.out = most(eye.out, m.width / 2 + door);
     clear();
   }
 

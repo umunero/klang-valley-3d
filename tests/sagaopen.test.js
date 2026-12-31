@@ -8,6 +8,7 @@ import { C, LACQUER } from '../src/life/cabinpaint.js';
 import { bonesOf, restPose } from '../src/life/carmoves.js';
 import { BONE, movingShape } from '../src/life/carparts.js';
 import { K } from '../src/life/carshapes.js';
+import { STRIP } from '../src/life/outsidepaint.js';
 import { caster, close, dot, first, parts } from './carlook.js';
 
 const shape = movingShape({ id: 'saga' }), { triangles } = parts(shape), of = (wanted) => ({ triangles: triangles.filter(wanted) }), lengthOf = (v) => Math.hypot(...v);
@@ -128,5 +129,22 @@ test('the sheet that is folded in at the edge of a door meets its paint', () => 
     assert.ok(gaps.length > 60, `${gaps.length} places`);
     const [most, at] = gaps.reduce((a, b) => (b[0] > a[0] ? b : a));
     assert.ok(most < 0.0005, `part ${part}: ${(most * 1000).toFixed(2)} mm at ${at.map((v) => v.toFixed(3))}`);
+  }
+});
+
+test('nothing comes through that sheet: neither the feet of the strips outside nor the lining of the window', () => {
+  for (const [part, name] of [[BONE.door, 'front'], [BONE.door + 2, 'rear']]) {
+    const door = triangles.filter((t) => t.part === part), sheet = caster(door.filter((t) => t.corners[0].kind === LACQUER)), hidden = caster(door.filter((t) => [STRIP.kind, K.vinyl, C.lining].includes(Math.round(t.corners[0].kind)))), found = [];
+    // Straight through the door from the seats, all over both of its ends: whatever lies less than 12 mm before the sheet has come through it
+    let met = 0;
+    for (const [from, to] of [[-1.17, -0.68], [-0.27, -0.06], [0.76, 0.875]]) for (let x = from; x < to; x += 0.0015) for (let y = 0.315; y < 1.07; y += 0.003) {
+      const wall = sheet([x, y, 0.4], [0, 0, 1], 0.5);
+      if (!wall) continue;
+      met++;
+      const before = hidden([x, y, 0.4], [0, 0, 1], 0.5);
+      if (before && before.away < wall.away - 0.0005 && before.away > wall.away - 0.012) found.push(`${x.toFixed(4)} ${y.toFixed(3)}: ${((wall.away - before.away) * 1000).toFixed(1)} mm`);
+    }
+    assert.ok(met > 9000, `${met} rays met the sheet`);
+    assert.equal(found.length, 0, `${name} door, ${found.length} places, first ${found.slice(0, 4).join(', ')}`);
   }
 });

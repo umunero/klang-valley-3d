@@ -2,7 +2,7 @@
 // It follows photos of a restored one from 1990, in which all lines were measured, see docs/handover/saga.md.
 // Only sagaparts.js and sagadoors.js load this. Places are those of the car: x forward, y up, z to the right. All is drawn for the right side, and mirrored for the left one.
 
-import { add, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { add, cross, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { hideOf } from './cabinpaint.js';
 import { SHEET } from './sagaboot.js';
 import { APART, AXES, BLACK, SOOT, cableEnd, doorHinge, latch } from './sagahinges.js';
@@ -37,6 +37,12 @@ const DOORS = [
   },
 ];
 
+// Where this sheet lies in front of the dark lining of the window frames, for each door: areas without a dent, their corners x, y, around to the left
+export const COVER = [
+  [[[-0.3, 0.84], [-0.127, 0.84], [-0.1728, 0.9401], [-0.3, 0.9401]]],
+  [[[-1.25, 0.8], [-1.0099, 0.8], [-1.0785, 0.9987], [-1.25, 0.9987]], [[-1.25, 0.9987], [-1.0785, 0.9987], [-1.043, 1.0715], [-1.25, 1.0715]], [[-0.2085, 0.84], [-0.1, 0.84], [-0.1, 0.9401], [-0.2008, 0.9401]]],
+];
+
 export const DEEP = 0.045, LEAN = 0.54; // how deep below the paint the strip for the seal lies beside the windows, and how much further out the side of the car is for each metre further down
 export const BEAD = [[0.0012, 0.0072], [0.0012, 0.017], [0.004, 0.0245], [0.0095, 0.0275], [0.015, 0.025], [0.0185, 0.0175], [0.019, 0.0072]]; // the frame of a window of a door from inside, seen along it: so far in from the edge, so deep behind the paint
 export const away = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), to2 = (a, b, far) => { const l = away(a, b) || 1; return [a[0] + ((b[0] - a[0]) * far) / l, a[1] + ((b[1] - a[1]) * far) / l]; };
@@ -51,7 +57,7 @@ const deeper = (r, i) => {
   return by ? { ...r, by, q: between(q, to2(b, p, wall), by), e: between(e, to2(b, p, strip), by), seal: between(seal, to2(b, p, CLOSE), by) } : { ...r, seal };
 };
 // Those rows as many places close to each other, each of them exactly on the edge of the door: p. q, e, b: the other three places of a row, seal: where the seal of the body lies, s: how far along the edge, w: how far from the middle of the car the flat strip is there.
-// above: beside the window. The first and the last one lie on the narrow frame of the window, where there is neither inner side nor board. high: which way is in there.
+// above: beside the window. up: there the strip ends in a wall up to the lining of the window, not under the board. The first and the last one lie on the narrow frame of the window, where there is neither inner side nor board. high: which way is in there.
 export function placesOf(ring, i, belt, wall) {
   const { rows, slot } = DOORS[i], n = ring.length, low = (k) => taken(i, ring[(k + n) % n], belt), first = ring.findIndex((_, k) => low(k) && !low(k - 1)), own = [ring[(first + n - 1) % n]];
   for (let k = first; low(k); k++) own.push(ring[k % n]);
@@ -76,8 +82,8 @@ export function placesOf(ring, i, belt, wall) {
     const [a, b] = [inward(...(step < 0 ? [p, path[1]] : [path.at(-2), p])), inward(...(step < 0 ? [ring[(m + n) % n], p] : [p, ring[m % n]]))], c = 1 + a[0] * b[0] + a[1] * b[1];
     return { s, p, q: p, e: p, b: p, seal: p, slot: 0, w: p[2] - DEEP, high: [(a[0] + b[0]) / c, (a[1] + b[1]) / c] };
   };
-  // Beside the window the strip leans in with the glass
-  const deep = (r) => { const h = r.p[1] - belt(r.p[0]); return { ...r, above: h > 0.002, w: mix(wall(r.q[0]), r.p[2] + LEAN * (r.p[1] - r.e[1]) - DEEP, soft(0, 0.06, h)) }; };
+  // Beside the window the strip leans in with the glass, and further up it comes nearer to the paint, where the frame is flatter
+  const deep = (r) => { const h = r.p[1] - belt(r.p[0]); return { ...r, above: h > 0.002, up: h > -0.03, w: mix(wall(r.q[0]), r.p[2] + LEAN * (r.p[1] - r.e[1]) - DEEP + 0.014 * soft(0.055, 0.135, h), soft(0, 0.06, h)) }; };
   return Object.assign([end(0, first - 1, -1), ...all.map((r) => deep(deeper({ ...r, p: at(r.s) }, i))), end(far.at(-1), first + path.length - 2, 1)], { pieces: new Set(own.slice(1).map((_, k) => (first + n - 1 + k) % n)) });
 }
 // The edge of a board, all around: along that line, and straight on just below the belt
@@ -99,14 +105,15 @@ export const beadAt = (p, way) => BEAD.map(([far, deep]) => [p[0] + way[0] * far
 
 // The sheet from the edge to under the board, each place as x, y, z: the hem of the outer skin, the flat rim, a soft bend, the wall, another bend, the sheet around the latch, and the strip on which the seal lies.
 const TONE = [0.42, 0.3, 0.2, 0.12, 0.62, 0.16, 0.24, 0.26, 0.2, 0.14, 0.08, 0.06, 0.06, 0.1, 0.05, 0.05, 0.3], GAP = [0.42, 0.3, 0.24, 0.3, 0.7, 0.45, 0.6, 0.66, 0.66, 0.5];
-function section({ p, q, e, b, w, above, high }, i) {
-  if (high) { const bead = beadAt(p, high); return TONE.map((_, k) => (k ? [...bead[Math.min(6, ((k - 1) * 7) >> 4)]] : p)); }
+const TO_BEAD = [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 5, 6]; // which place of the bead each of them becomes, where that begins
+function section({ p, q, e, b, w, up, high }, i) {
+  if (high) { const bead = beadAt(p, high); return TONE.map((_, k) => (k ? [...bead[TO_BEAD[k]]] : p)); }
   const [x, y, z] = p, L = away(p, q), M = away(q, e), W = away(e, b), D = z - w, hem = Math.min(0.0105, L * 0.5), sunk = (t) => z - 0.0042 - Math.min(0.13 * t, 0.22 * D), bend = Math.min(0.009, (L - hem) * 0.45), foot = L - Math.min(0.008, (L - hem) * 0.3), top = Math.min(0.0065, M * 0.9), F = w + 0.0006, low = F + STEP * soft(0.01, 0.02, M);
   const on = (t, h) => [...to2(p, q, t), h], over = (t) => to2(q, e, t), near = Math.max(top, M - 0.0034);
   return [
     p, on(0.0007, z - 0.0012), on(0.0024, z - 0.002), on(hem - 0.0006, z - 0.0021), on(hem + 0.0004, z - 0.0042), on(foot - bend, sunk(foot - bend)), on(foot - bend * 0.3, sunk(foot) - bend * 0.3), on(foot, sunk(foot) - bend),
     on(mix(foot, L, 0.6), Math.min(F + LATCH[i], sunk(foot) - bend * 1.6)), [...q, low + top], [...over(top * 0.3), low + top * 0.3], [...over(top), low], [...over(mix(top, near, soft(0.012, 0.022, M) * ((M - REACH[i] - top) / Math.max(1e-6, near - top)))), low], [...over(near), mix(low, F, 0.05)], [...e, mix(low, F, 0.8)],
-    ...(above ? [[...b, F], [...b, F + 0.024]] : [[...to2(e, b, Math.min(0.0028, W * 0.3)), F], [...to2(e, b, W + 0.006), F]]), // under the board, or to the frame of the window
+    ...(up ? [[...b, F], [...b, z - LEAN * (b[1] - y) - 0.005]] : [[...to2(e, b, Math.min(0.0028, W * 0.3)), F], [...to2(e, b, W + 0.006), F]]), // under the board, or beside the window up through its dark lining: between them one would see the back of the paint
   ];
 }
 
@@ -118,6 +125,13 @@ export const onto = (rings, tones, from, till) => (x, y) => {
   }
   return null;
 };
+
+// All sheets, one behind the other, and how far each of them has the light of the wide ones. From the narrow frame of a window it goes over into them softly, on a way that begins and ends flat: so one sees one band from the roof down to the sill.
+function sheets(places, i) {
+  const rows = places.map((r) => ({ ring: section(r, i), slot: r.slot, by: r.by ?? 0, share: r.high ? 0 : 1 }));
+  const between = (a, b, n) => Array.from({ length: n }, (_, k) => { const t = (k + 1) / (n + 1), s = soft(0, 1, t), p = mix3(a.ring[0], b.ring[0], t); return { ring: a.ring.map((v, k) => (k ? add(p, mix3(sub(v, a.ring[0]), sub(b.ring[k], b.ring[0]), s)) : p)), slot: 0, by: b.by * s, share: s }; });
+  return [rows[0], ...between(rows[0], rows[1], i ? 4 : 7), ...rows.slice(1, -1), ...between(rows.at(-1), rows.at(-2), 2).reverse(), rows.at(-1)]; // on the side of the hinges nobody sees it from near
+}
 
 // Where the wall of a door is on the side of its hinges, at a height and so far out
 const sideOf = (places, i) => {
@@ -134,12 +148,19 @@ export const slitOf = (places, i) => { const side = sideOf(places, i); return [-
 // The answer: which pieces of the ring it has taken the place of
 export function rim({ out, bone, i, ring, belt, wall }) {
   const places = placesOf(ring, i, belt, wall);
-  const twin = new Twin(out, bone, bone + 1), door = DOORS[i], rings = places.map((r) => section(r, i)), mark = new Map(rings.map((ring, k) => [ring, places[k].slot])), hinged = new Map(rings.map((ring, k) => [ring, places[k].by ?? 0])), kept = spared(rings, places), { dim } = out;
+  const twin = new Twin(out, bone, bone + 1), door = DOORS[i], all = sheets(places, i), of = new Map(all.map((r) => [r.ring, r])), kept = spared(all.map((r) => r.ring), all), { dim } = out;
   // The wall on the side of the hinges lies in the narrow gap beside the pillar, where it is darker
-  const at = new Map(kept.flatMap((ring, r) => ring.map((p, k) => [p, k && (r === 0 || r === kept.length - 1) ? 0.2 : mix(TONE[k], GAP[k] ?? TONE[k], hinged.get(ring) ?? 0)])));
+  const at = new Map(kept.flatMap((ring) => ring.map((p, k) => { const { by, share } = of.get(ring); return [p, mix(k ? 0.2 : TONE[0], mix(TONE[k], GAP[k] ?? TONE[k], by), share)]; })));
   out.dim = (p) => at.get(p) ?? 0.12;
-  const [first, last] = [1, 2].map((s) => kept.findIndex((ring) => mark.get(ring) === s));
-  loft(twin, SHEET, kept, { closed: false, out: LEFT, across: shaded, of: (r, k) => (r >= first && r < last && k >= 8 && k < 12 ? null : SHEET) }); // the hole of the latch
+  const [first, last] = [1, 2].map((s) => kept.findIndex((ring) => of.get(ring).slot === s));
+  // Where it begins it looks where the frame of the window looks, which ends there
+  const joint = (r, k) => {
+    if (!k || (r && r < kept.length - 1)) return null;
+    const ring = kept[r], along = sub(kept[Math.min(r + 1, kept.length - 1)][0], kept[Math.max(r - 1, 0)][0]), way = (from, to) => cross(sub(ring[TO_BEAD.indexOf(to, 1)], ring[TO_BEAD.indexOf(from, 1)]), along);
+    const j = TO_BEAD[k], s = way(2, 4)[2] > 0 ? -1 : 1; // its crest looks into the car
+    return unit(way(Math.max(0, j - 1), Math.min(6, j + 1)).map((v) => v * s));
+  };
+  loft(twin, SHEET, kept, { closed: false, out: LEFT, across: shaded, seen: joint, of: (r, k) => (r >= first && r < last && k >= 8 && k < 12 ? null : SHEET) }); // the hole of the latch
   latch(twin, kept[first], kept[last], out, i);
   const on = onto(kept, TONE, 2, 9);
   // Its foot looks where the sheet looks there, and has the same light: so one sees no edge

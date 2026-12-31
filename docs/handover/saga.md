@@ -80,7 +80,7 @@ These are the places of the car in the city. The car of 1990 begins with the sam
 The link is [an article of paultan.org](https://paultan.org/2023/06/28/1990-proton-saga-1-5s-by-dream-street-restoration-a-year-and-a-half-long-project-for-the-og-national-car/) of 28 June 2023 with many photos: a **Saga 1.5S of 1990, taken apart and built anew by Dream Street Restoration**. The Saga on the page follows these photos now, piece by piece. They were
 only looked at and measured. None is in the repository, and nothing on the car is a picture.
 
-**Heavy, but only there:** 399,782 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
+**Heavy, but only there:** 399,594 triangles, about 6,700 of them are its driver. The limit is 400,000 for this car only (`OWN` in `tests/movingcar.test.js`). The city never loads it.
 
 | What | What it is now |
 | --- | --- |
@@ -194,10 +194,14 @@ Beside the wheel the instruments are 7 to 12 % wider here than on the photos, an
 | **The strap** that stops an open door ended in the air | A bracket with an upright pin holds it, and it goes through a slit into the wall of the door |
 | **The pillar** was almost flat | Its pressed shape: a ridge, a hollow beside it, the bend over the wheel, and at its foot a raised box with a black rubber stop |
 | **At the edge of the doors** a crack of up to 1.4 mm was open between the paint and the sheet that is folded in, as a row of light dots | The sheet takes over the corners of the paint: `ring.corners` in `carparts.js` |
+| **From very near at the edge of an open door**: the ends of three strips came through the folded sheet as light dots, the dark lining of the window as black patches | The strips end just in the paint (`skin` in `moulding()`, `shaping.js`), and the lining stops where the sheet lies before it (`COVER` in `sagaedge.js`). There the sheet goes up through the lining: without that one sees the back of the paint from the seats |
+| **The foot of the window frame** was made of hard flat triangles, and behind the rear door the seal ended as a black wedge | The sheet goes over into the frame in one smooth band, as on the photos (`sheets()` in `sagaedge.js`). The seal runs out below the round one (`tube()` in `sagadoors.js`) |
+
+**Where to see it.** A hook of 6 cm is hard to find on a phone. So the page has three buttons under "Open and move": "See the door hook", "Rear door hook" and "Door lock". Each one opens its door and goes close (`dev/places.js`). With a door open one can look at a place beside the car, that is why `dev/yard.js` lets the eye go there.
 
 **How it was measured.** Two photos show the pillar between the doors from two sides. So a place that one sees on both has a depth, and hook, hinges, cable and the lines of the sheet could be measured in all three directions. The hook behind the rear door is on one photo only, there its distance follows from the sheet.
 
-`tests/sagahinges.test.js` looks whether both hooks sit on the sheet, whether each loop goes into its lock without touching anything on the way, whether something of the hinges or from inside a door comes out through the paint, and whether one sees the rear hook when the door is open.
+`tests/sagahinges.test.js` looks whether both hooks sit on the sheet, whether each loop goes into its lock without touching anything on the way, whether something of the hinges or from inside a door comes out through the paint, and whether one sees the rear hook when the door is open. `tests/sagaopen.test.js` looks whether something comes through the folded sheet, and `tests/carfacts.test.js` whether the three buttons lead to the hooks and the lock.
 
 ### Taken apart
 
