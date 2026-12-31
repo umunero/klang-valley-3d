@@ -5,7 +5,6 @@
 
 import { K, PART, add, mix, soft, sub, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, strapOf } from './cabinpaint.js';
-import { SHEET } from './sagaboot.js';
 import { WEBBING, hangers, rearBelts } from './sagabelts.js';
 import { BUCKLE, buckles, middle } from './sagaconsole.js';
 import { pulls } from './sagacovers.js';
@@ -14,7 +13,6 @@ import { dash, wheel } from './sagadash.js';
 import { LEVER, PIVOTS, TILT, moved } from './sagalevers.js';
 import { VINYL, card } from './sagadoors.js';
 import { driver } from './sagadriver.js';
-import { APART } from './sagaedge.js';
 import { around, light } from './sagalight.js';
 import { doorMirrors, mirror } from './sagamirrors.js';
 import { border, roof } from './sagaroof.js';
@@ -25,7 +23,7 @@ import { LEFT, RIGHT, Twin, UP, arcs, bar, edge, filled, flat, half, loft, panel
 const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827); // the shelf behind the seats, the pillars
 const GLOSS = hardOf(0x0c0c0d), MESH = { ...hardOf(0x2b2d30), satin: 3 }; // the loudspeakers on it
 const CARPET = feltOf(0x3d3a36), MAT = feltOf(0x1f2023), HEM = { ...hideOf(0x1c1b1b), satin: 6 }, SEAM = feltOf(0x6e2420), HEEL = feltOf(0x2d2d2f), HOLLOW = feltOf(0x121213), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), SHEATH = strapOf(0x2b2321), STITCHED = strapOf(0x5a5048);
-const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
+const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1);
 
 // ---------- the belts ----------
 

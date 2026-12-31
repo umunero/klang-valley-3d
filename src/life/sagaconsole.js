@@ -10,7 +10,7 @@ import { RIGHT, UP, arcs, bar, flat, half, loft, panel, pebble, pierced, plane, 
 
 const satin = (hex, how = 3) => ({ ...hardOf(hex), satin: how }); // see vCloth in cabinpaint.js
 const PLASTIC = satin(0x3a3938), GRAIN = hideOf(0x393735), PANEL = satin(0x37332f), SMOOTH = satin(0x241f1c, 4), RUBBER = hardOf(0x2b2d2f), SOOT = hardOf(0x1b1d20), SHELL = satin(0x403a36), GRIP = satin(0x46403c), BALL = satin(0x4a4643, 4), WHITE = hardOf(0xd9d7cc), RED = hardOf(0x561b13);
-const HOLE = { hex: 0x030303, kind: K.trim }, STEEL = { hex: 0xaeb1b1, kind: K.cast };
+const HOLE = { hex: 0x030303, kind: K.trim };
 
 // How high the flat top lies: level as far as the switches, then it rises to the box behind them. And half its width: it gets narrower to the back
 const topAt = (x) => 0.405 + 0.118 * (x > 0.225 ? 0 : x > 0.185 ? (0.225 - x) ** 2 / 0.08 : 0.205 - x), wideAt = (x) => 0.0625 + 0.0515 * (x + 0.007), BEND = 0.205;

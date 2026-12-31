@@ -75,6 +75,8 @@ skin. `ball`, `limb` and `tube` are the parts, `join` lets them grow into each o
 A cloth with a pattern needs to know where each of its places lay before it was sewn: that is the uv layer called `cloth`, in metres. `b.face()` gets it
 as its third argument. So far only the surfaces of the cars whose parts move use it, see `src/life/cabinpaint.js`.
 
+**A skin**, a shape on which every face is round, keeps one fine direction for each point (`ways`), not a coarse one for each corner (`dirs`). On what shines one would see the steps. The tool sees by itself which of the two a shape needs.
+
 ## When something goes wrong
 
 - **Blender was not found:** set `BLENDER` to the path of the program.

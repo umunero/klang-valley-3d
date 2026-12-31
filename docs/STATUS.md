@@ -78,6 +78,9 @@ The paint of all 15 cars on that page has more light and dark. The cars in the c
 all lamps, glass and cloth, the engine room at its real places, and what one sees below the car. Trees stand around the yard now, and all 15 cars mirror them. The Saga there has 314,945 triangles. The cars in the city are the same as before, to the last triangle.
 Not tried on a real phone. What is still beside the photos: [handover/saga.md](handover/saga.md#checked-a-second-time)
 
+**New, on the same branch, not in `main` yet: that Saga checked a third time** (31 December 2026; "Check the Saga first", "ask, top speed 50km/h?", "check online source for this saga model", "mirror reflect had issue"). It drives up to 166 km/h through five real gears now, and the page says what is known about the real car, with its sources. Its three mirrors show what is really behind them. New after the photos: boot, rear bench and belts,
+the sides of the front seats, dashboard and steering wheel, boards of the doors, the box between the seats, and the rubber around all doors. It has about 449,000 triangles. The cars in the city are the same as before. Not tried on a real phone: [handover/saga.md](handover/saga.md#checked-a-third-time)
+
 **New, on the same branch, not in `main` yet: the hooks that hold the doors** (31 December 2026; "the door hook?"). The loop on each pillar sits flat on the sheet and looks ahead as on the photos, and goes into a real lock in the edge of the door. Hinges, the strap that stops an open door, the cable
 and the pillar with its rubber stop are new too, and the open rear door no longer hides its hook. Three buttons on the page go straight there. The edges of the open doors are clean from very near, too. The Saga there has 399,594 triangles. The cars in the city are the same as before. Guessed: the hinges of the front door, no photo shows them. Not tried on a real phone: [handover/saga.md](handover/saga.md#the-hooks-that-hold-the-doors)
 

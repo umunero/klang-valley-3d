@@ -60,23 +60,32 @@ const EDGES = `if (int(aInfo.x + 0.5) == ${LACQUER} && vM.y < -5.0) vM.x = mix(0
 // So does this: x and y of `f` are what two faces of glass throw back of the light that swings across the way it takes, and of the rest
 const clear = (share) => ({
   top: `${CAR_FIELD}
+// On the photos one looks at the big windows at flat angles, and there the sky stands in them. steep: how much one looks down through a pane instead. overhead: the same for the sky right above
+float across, steep, overhead;
+float lookAt(vec3 d, vec3 n) {
+  float c = abs(dot(d, n)), leans = smoothstep(0.55, 0.7, abs(n.y)); // only the windscreen and the rear window lean like that
+  across = abs(dot(normalize(cross(d, n) + 1e-5), vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])));
+  steep = leans * smoothstep(0.57, 0.75, c) * smoothstep(0.15, 0.4, across);
+  overhead = leans * smoothstep(0.62, 0.84, c);
+  return c;
+}
 float glare(vec3 d, vec3 n) {
-  float c = abs(dot(d, n)), t = sqrt(1.0 - (1.0 - c * c) / 2.31), across = dot(normalize(cross(d, n) + 1e-5), vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]));
+  float c = abs(dot(d, n)), t = sqrt(1.0 - (1.0 - c * c) / 2.31);
   vec2 f = vec2((c - 1.52 * t) / (c + 1.52 * t), (t - 1.52 * c) / (t + 1.52 * c));
   f *= f;
   f = 2.0 * f / (1.0 + f);
-  return mix(f.y, f.x, mix(0.5, across * across, 0.95));
+  return mix(f.y, mix(f.x, 0.06, steep), mix(0.5, across * across, 0.95));
 }
 // The sun in flat glass is a small bright disc with a faint light around it
 vec3 glint(float hit) { return uSunPower * sunLeft * (pow(max(hit, 0.0), 9000.0) * 120.0 + pow(max(hit, 0.0), 500.0) * 1.5); }
 // The sky as the real windows show it: over the trees hazy, higher up a deep blue, close to the sun and right overhead less so. Measured in eight photos. near: 1 close to the sun
 vec3 tone;
 vec3 blue(vec3 r, float near) {
-  vec3 high = mix(vec3(7.5, 4.95, 3.1), vec3(0.5, 1.3, 1.6), near);
-  return mix(vec3(0.85, 0.8, 0.55), mix(high, vec3(2.0, 1.5, 1.2), smoothstep(0.84, 0.93, r.y)), smoothstep(0.42, 0.72, r.y));
+  vec3 high = mix(vec3(7.5, 4.95, 3.1), vec3(0.5, 1.3, 1.6), near) * mix(vec3(1.0), vec3(0.42, 0.34, 0.27), steep);
+  return mix(vec3(0.85, 0.8, 0.55), mix(high, vec3(2.0, 1.5, 1.2) * mix(vec3(1.0), vec3(0.45, 0.4, 0.32), overhead), smoothstep(0.84, 0.93, r.y)), smoothstep(0.42, 0.72, r.y));
 }`,
   // The bright light around the sun keeps its own colour, or the windows would be pink where the sky changes from the one blue to the other
-  seen: `(sunIs = uSun, tone = blue(r, smoothstep(0.93, 0.985, dot(r, uSun))), halo = vec3(1.7, 1.4, 1.4) * blue(r, 1.0) / tone, ${share.toFixed(2)} * (carSky(r, 0.0) * tone + glint(dot(r, uSun))))`,
+  seen: `(lookAt(dir, wn), sunIs = uSun, tone = blue(r, smoothstep(0.93, 0.985, dot(r, uSun))), halo = vec3(1.7, 1.4, 1.4) * blue(r, 1.0) / tone, ${share.toFixed(2)} * (carSky(r, 0.0) * tone + glint(dot(r, uSun))))`,
   mirror: 'glare(dir, wn) / min(1.0, diffuseColor.a + fres * 0.6 * dull)', // what it throws back is not made weaker by how clear it is
   tint: 'vec4(0.0, 0.004, 0.003, 0.28)',
 });

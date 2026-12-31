@@ -12,12 +12,11 @@ import { AXES, HUB, RIM, SIZE, TILT } from './sagalevers.js';
 import { poured } from './sagaseats.js';
 import { LEFT, RIGHT, TURN, UP, arcs, bar, bezel, bolster, dots, filled, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, stroke, turned } from './shaping.js';
 
-const PAD = hideOf(0x464544), TRIM = hardOf(0x434241), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x524d47), COLUMN = hardOf(0x4a4541), LID = hideOf(0x4c4a48), SIDE = { ...COLUMN, satin: 3 };
+const TRIM = hardOf(0x434241), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x524d47), COLUMN = hardOf(0x4a4541), LID = hideOf(0x4c4a48), SIDE = { ...COLUMN, satin: 3 };
 const HOLE = { hex: 0x030303, kind: K.trim }, FIN = { hex: 0x2b2e31, kind: K.trim }, GLASSY = hardOf(0x0b0c0d), STEEL = { hex: 0xaeb1b1, kind: K.cast }, MILK = hardOf(0xd9d7cc);
 const MARKS = { hex: 0xe8ecdf, kind: K.lit, tag: 1 }, NEEDLE = { hex: 0xe07a1c, kind: K.lit, tag: 1 }; // these shine at night while the lamps are on
 
 const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)); };
-const blend = (a, b, t) => a.map((p, i) => p.map((v, k) => mix(v, b[i][k], t)));
 
 // ---------- its skin ----------
 

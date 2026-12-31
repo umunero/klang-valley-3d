@@ -67,8 +67,9 @@ Also of 29 December 2026, for the [Saga of 1990](saga.md#the-car-of-1990-on-the-
 |---|---|
 | `C.strap` | the webbing of a belt, with its two hems |
 | `C.cloth`, `C.tweed` | the two cloths of the seats, one twill with a thread every 0.9 mm (`wool()`). Their threads follow the cloth around every edge: each corner has two more numbers, where it lay on the flat cloth |
-| `C.felt` | felt, carpet and matt rubber: a fine grain and no shine at all |
+| `C.felt` | felt, carpet and matt rubber: a fine grain and no shine at all. With `satin: 7` a carpet with a long pile |
 | `C.hide`, `C.skin`, `C.hard` | padded vinyl, the creased vinyl behind the seats, hard plastic. They mirror the windows of the cabin, not the sun: vinyl as wide soft spots (`windows()`), only black plastic sharply (`cabinSeen()`) |
+| the same with `rough` or `satin` | what a surface feels like: `rough` as on the steering wheel, `satin` 3 smooth and matt, 4 polished plastic or bare rubber, 5 the mat in the boot with its wrinkles, 6 rubbed dull |
 | `C.lining` | the black lining under the roof |
 | `C.view` | the mirror inside: it shows what is behind the car, and the cabin around it |
 | `LACQUER`, `RAW` | paint with a shine that is dark where little light gets, and rough metal from a mould |
@@ -85,6 +86,7 @@ New on 30 December 2026, for all 15 cars there, not in the city (`fine` in `carL
 - **No houses in the mirror,** but the trees around the yard, the sky and the ground. The trees are drawn once into one long picture (`dev/trees.js`), and paint, glass and chrome read it (`CAR_FIELD` in `src/life/carshine.js`).
 - **The bonnet mirrors the windscreen** behind it, the boot lid the rear window, not the sky behind them (`hoodSky` in `src/life/cabinpaint.js`). `joints.windows` of a car says where they are.
 - **The glass is as on photos of cars.** Those are taken through a filter that takes the glare off the windscreen and leaves the side windows their blue (`clear()` in `src/life/movingcar.js`). The far panes are drawn before the near ones, or there are stripes.
+- **From high above one looks through the glass.** All photos were taken at eye level, and with their numbers alone the windscreen and the rear window were bright blue and violet from there (`lookAt()` in `src/life/movingcar.js`). Whoever changes this compares the views of the photos dot by dot: they have to stay the same.
 - **The light around the sun has a colour of its own in the glass** (`halo`). With the one of the deep blue sky far away from it the side windows had pink patches.
 - **From outside the cabin is darker** than for somebody who sits in it (`fromOutside()`), but not with an open door and not at night. Below the car it is dark (`underCar()`).
 - **The sun stands on the side from which one looks,** 0.4 radians to the left behind the back. The yard turns with the car on it.

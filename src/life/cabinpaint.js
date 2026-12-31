@@ -63,7 +63,7 @@ bool cabin = false, looksBack = false;
 float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and how blurred they are in it
 float grit = 0.2, spot = 0.0; // how much its grain disturbs what it mirrors, and how sharp the sun shines on it, 0: not at all
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
-varying vec2 vCloth;    // the place on a cloth, across and along; on all others the first number is 2 where the skin is rough, 3 on plastic that is as smooth as satin and 4 where that is polished, and the second is how far the door is open to which they belong
+varying vec2 vCloth;    // the place on a cloth, across and along; on webbing more than 50 along it means that it lies on the bench. On all others the first number says what they feel like: 2 rough, 3 plastic as smooth as satin, 4 polished plastic or bare rubber, 5 the mat in the boot, 6 rubbed dull, 7 a carpet with a long pile; and the second is how far the door is open to which they belong
 bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${ROAD}; }
 ${FACE}// Both cloths are the same twill, measured on a photo of the bench that was laid flat: pale wool along, a thread every 0.87 mm, dark wool across, one every 0.9 mm. Each goes over two of the others and under two,
 // and one further in every row, so its rows slant, 2.5 mm from one to the next. In the light cloth they all slant to the same side. In the dark one the side changes every 16 threads: a fishbone. There pale lines go up
@@ -278,6 +278,15 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       bump = vec3(a, d, c) * 0.16 * fine;
       sheen = 0.35;
       dull = 0.55;
+    } else if (k == ${C.felt} && vCloth.x > 6.5) {
+      // The carpet below on the doors has a long pile: threads lie across each other like a net, light and brown at their tips, with dark holes between them
+      vec4 comb = texture2D(uNoise, flat2 * 2.6 + 0.19) - 0.5; // how it was brushed: some places lie flat and dark, in others the threads stand up
+      vec2 at = flat2 + (texture2D(uNoise, flat2 * 7.0).gb - 0.5) * 0.022;
+      float seen = 1.0 - smoothstep(0.3, 1.1, dotSize * 130.0);
+      vec3 net = grainOf(at * vec2(0.75, 1.0), 135.0), hair = grainOf(at.yx * vec2(1.0, 0.6) + 0.37, 300.0);
+      float tips = mix(0.27, 0.62 * pow(1.0 - net.z, 1.5) + 0.38 * pow(1.0 - hair.z, 1.5), seen) * clamp(1.0 + 1.7 * comb.g + 0.35 * b, 0.4, 2.0);
+      base *= mix(vec3(0.42, 0.44, 0.47), vec3(2.05, 1.83, 1.67), tips);
+      bump = (vec3(net.xy, 0.0) * 0.3 + vec3(hair.yx, 0.0) * 0.2) * seen;
     } else if (k == ${C.felt}) {
       base *= (1.0 + 1.1 * a * coarse) * (1.0 + 0.5 * b);
       bump = vec3(a, b, c) * 0.5 * fine;
@@ -446,7 +455,7 @@ if (cabin) {
     float bright = soft ? 24.0 * (strap ? 0.1 : mix(0.04 + 0.12 * clamp(vM.y, 0.0, 1.0), 1.0, smoothstep(0.42, 0.8, turned.y))) : 2.0;
     if (soft) r = normalize(vec3(r.x, mix(max(r.y, 0.4), r.y, ajar), r.z));
     vec3 air = ${sky};
-    glow += mix(seen.rgb * inner, mix(air, dot(air, vec3(0.3, 0.6, 0.1)) * vec3(1.0, 1.0, 0.99), soft ? 0.92 : 0.7) * mix(bright, 1.25 + (vCloth.x > 4.5 && vCloth.x < 5.5 ? 9.0 : 4.0) * smoothstep(0.42, 0.85, turned.y), ajar), seen.a) * sheen * sqrt(room) * ((soft ? 0.034 : 0.04) + mix(max(0.75 - dull * 0.9, 0.25), 0.18, ajar) * brush * brush * brush * brush);
+    glow += mix(seen.rgb * inner, mix(air, dot(air, vec3(0.3, 0.6, 0.1)) * vec3(1.0, 1.0, 0.99), soft ? 0.92 : 0.7) * mix(bright, 1.25 + 9.0 * smoothstep(0.42, 0.85, turned.y), ajar), seen.a) * sheen * sqrt(room) * ((soft ? 0.034 : 0.04) + mix(max(0.75 - dull * 0.9, 0.25), 0.18, ajar) * brush * brush * brush * brush);
   }
   // What looks down gets its light from the ground outside only by way of the seats and the floor, and so it is less coloured
   vec3 dust = uEarthPower / max(dot(uEarthPower, vec3(0.3333)), 1e-4);

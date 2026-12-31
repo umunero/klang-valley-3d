@@ -2,13 +2,13 @@
 // It follows photos of a restored one from 1990, see docs/handover/saga.md. Two of them show the pillar between the doors from two sides, so its lines are measured. Without photos: the pillar in front behind the hinges of the front door. It is made like the other one.
 // Only sagaparts.js loads this. Places are those of the car: x forward, y up, z to the right. All is drawn for the right side, and mirrored for the left one. The tables of the lines are in sagaedge.js.
 
-import { add, dot, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { add, mix, mix3, soft, sub, unit } from './carshapes.js';
 import { feltOf } from './cabinpaint.js';
 import { SHEET } from './sagaboot.js';
 import { APART, SOOT, away, between, onto, placesOf, slitOf, spared, taken, to2 } from './sagaedge.js';
 import { AXES, HOOKS, cable, hook, pillarHinge, stopStrap } from './sagahinges.js';
 import { channel, loopOf, met, seals, upright } from './sagarubber.js';
-import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, loft, pebble, plane, shrink, thin, turned } from './shaping.js';
+import { AHEAD, RIGHT, Twin, UP, arcs, loft, pebble, plane, shrink, thin, turned } from './shaping.js';
 
 const VELOUR = feltOf(0x7c787a);
 

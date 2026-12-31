@@ -103,6 +103,19 @@ test('a cloth says for each of its places where that lay before it was sewn', ()
   assert.ok(without.length === 3 && without.every((laid) => laid === null));
 });
 
+test('on a skin all faces that meet in a point look the same way there, in fine steps', () => {
+  // Two round faces that share two of their points. Each point has one direction, in steps of an eight thousandth: with those of a corner (1/127) a shiny cushion shows its facets
+  const slant = [0.6, 0.8, 0], fine = (v) => v.map((x) => Math.round(x * 8191) * 4);
+  const skin = { full: { ...roof.full, dirs: undefined, parts: [[0, 2, 0]], counts: text(Uint8Array, [4 | 128, 3 | 128]), corners: text(Uint16Array, [0, 1, 2, 3, 1, 4, 2]), ways: text(Int16Array, [[0, 1, 0], slant, slant, [0, 1, 0], [1, 0, 0]].flatMap(fine)) } }, looks = [];
+  model({ b: { use() {}, move: null, face: (pts, ways) => looks.push(ways) }, g: null }, skin);
+  assert.deepEqual([looks[0][1], looks[0][2]], [looks[1][0], looks[1][2]]);
+  near(looks[1][0], slant, 1 / 8000);
+  near(looks[1][1], [1, 0, 0], 1 / 8000);
+  // What is round everywhere is such a skin, and no form says it twice
+  const skins = shapes.filter(({ shape }) => shape.full.ways);
+  assert.ok(skins.length > 0 && skins.every(({ shape }) => !shape.full.dirs), skins.map(({ name }) => name).join());
+});
+
 test('weak devices get the light form, and large shapes are put up in pieces', () => {
   assert.equal(made(roof).triangles, 4);
   assert.equal(made(roof, { plain: true }).triangles, 1);

@@ -11,13 +11,13 @@ import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, block, bolster, bolt, do
 
 const DOWN = [0, -1, 0], cast = (hex) => ({ hex, kind: K.cast }), soot = (hex) => ({ hex, kind: K.vinyl });
 export const SHEET = { hex: 0xffffff, kind: LACQUER, tint: 1, shady: true }; // in the colour of the car, and in the shade
-const FOAM = feltOf(0x5e6064), FELT = feltOf(0x676664), SPONGE = feltOf(0x1b1a1a), RUBBER = soot(0x1b1a1a), CABLE = soot(0x959590), WHITE = soot(0xd9d8d2), RED = soot(0x9a3a26), BRASS = cast(0x82704c), STEEL = cast(0x8f9293), COIL = cast(0x7a7671);
+const FOAM = feltOf(0x5e6064), FELT = feltOf(0x676664), RUBBER = soot(0x1b1a1a), CABLE = soot(0x959590), WHITE = soot(0xd9d8d2), RED = soot(0x9a3a26), BRASS = cast(0x82704c), STEEL = cast(0x8f9293), COIL = cast(0x7a7671);
 
 // ---------- the lid ----------
 
 // It turns around this place, far enough in front of its edge that it goes up over the foot of the rear window
 export const HINGE = { x: -1.356, y: 0.9245, max: 1.146 };
-const ARM = 0.5755, THICK = 0.028; // how far from the middle its two arms are, and how deep below the skin the frame lies
+const THICK = 0.028; // how deep below the skin the frame lies
 
 // Places on the lid as they were measured: [across, how far behind the corners of its hinge edge]. In the middle that edge reaches further back on the photo than here.
 const CORNER = -1.447;

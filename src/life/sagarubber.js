@@ -8,7 +8,7 @@ import { hardOf, hideOf } from './cabinpaint.js';
 import { SHEET } from './sagaboot.js';
 import { APART, SEAL, away, taken } from './sagaedge.js';
 import { light } from './sagalight.js';
-import { Twin, loft, thin } from './shaping.js';
+import { loft, thin } from './shaping.js';
 
 const TUBE = { ...SEAL, satin: 4 }, BROWN = { ...hardOf(0x46413d), satin: 3 }, PADDED = hideOf(0x1b1c1e), WORN = { ...BROWN, satin: 6 };
 

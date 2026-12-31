@@ -2,7 +2,7 @@
 // It follows photos of a restored one from 1990, see docs/handover/saga.md: both boards were measured in photos of its open doors, taken straight from in front of them.
 // Only sagacabin.js loads this. Places are those of the car: x forward, y up, z to the right. `on(x, y, far)` is a place on the inner side of the right door, so far in from its board.
 
-import { add, mix, mix3, soft, sub, unit } from './carshapes.js';
+import { add, mix, soft, unit } from './carshapes.js';
 import { feltOf, hardOf, hideOf, tweedOf } from './cabinpaint.js';
 import { SHEET } from './sagaboot.js';
 import { APART, BEAD, LEAN, beadAt, boardOf, placesOf, taken } from './sagaedge.js';
@@ -10,7 +10,7 @@ import { around, light } from './sagalight.js';
 import { AHEAD, LEFT, RIGHT, Twin, UP, arcs, bar, calm, dots, edge, flat, hoop, loft, panel, pebble, plane, shrink, spline, thin, turned } from './shaping.js';
 
 export const VINYL = hideOf(0x3a3734);
-const GRIP = hideOf(0x393633), TWEED = tweedOf(0x69655f), CARPET = feltOf(0x393736), BROWN = { ...hardOf(0x46413d), satin: 3 }, SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), WELT = hideOf(0x1a1b1e), PLATED = hardOf(0x4c4946), THREAD = feltOf(0x9c968e), GAP = feltOf(0x0a0a0a), LIT = feltOf(0xa8a49e);
+const GRIP = hideOf(0x393633), TWEED = tweedOf(0x69655f), CARPET = { ...feltOf(0x353333), satin: 7 }, BROWN = { ...hardOf(0x46413d), satin: 3 }, SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), WELT = hideOf(0x1a1b1e), THREAD = feltOf(0x9c968e), GAP = feltOf(0x0a0a0a), LIT = feltOf(0xa8a49e);
 
 // Between the places of a list [x, y] in a straight line, before and after it as at its ends
 const along = (list) => (x) => {
