@@ -1,4 +1,4 @@
-// What the tests of the streets with real shapes share, Jalan Panggong and Jalan Sultan: the map around them, and what the file of a street draws there, as triangles. The numbers of
+// What the tests of the streets with real shapes share, Jalan Panggong, Jalan Sultan and Jalan Hang Lekir: the map around them, and what the file of a street draws there, as triangles. The numbers of
 // these streets were measured in photos, see docs/places.
 
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.
 const heights = zlib.gunzipSync(data('ground.bin'));
 export const terrain = new Terrain(grid, unpackHeights(new Int16Array(heights.buffer, heights.byteOffset, heights.length / 2), grid.cols));
 export const land = (x, z) => terrain.at(x, z);
-// Both streets lie in this square kilometre.
+// All these streets lie in this square kilometre.
 export const tile = decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(-2, 1, packs)}.bin`), -2, 1))), -2, 1);
 
 // How far a place is behind the front of a house (less than 0: before it), and how far along it.
@@ -117,21 +117,22 @@ export function painted(file, { city, plain }) {
   return { found: [...found], seen };
 }
 
-// The walls and the flat tops of the houses that the city draws behind the fronts, as faces() gives them: those whose height is in SITES. Their floor lies half way between their lowest
-// and their highest corner, see buildings.js.
-export function bodies(file, site) {
+// The walls and the flat tops of the houses that the city draws behind the fronts, as faces() gives them: those whose height is in SITES, and more: [x, z, radius]. Their floor lies half way
+// between their lowest and their highest corner, see buildings.js. Of a house that a way leads through there are pieces, some only up to a height or from a height on.
+export function bodies(file, site, more = []) {
   const all = [], { x: ox, z: oz } = file, corners = (ring) => Array.from({ length: ring.length / 2 }, (_, i) => [ring[i * 2] + tile.ox, ring[i * 2 + 1] + tile.oz]), add = (...pts) => { const t = face(pts); if (t) all.push(t); };
-  let houses = 0;
+  const houses = new Set();
   for (const b of tile.buildings) {
     const outline = corners(b.whole ?? b.rings[0]), [x, z] = [0, 1].map((k) => outline.reduce((v, p) => v + p[k] / outline.length, 0));
-    if (!site.tall.some(([a, c, r]) => Math.hypot(a - x, c - z) < r)) continue;
-    houses++;
-    const low = outline.map(([a, c]) => land(a, c)), top = (Math.min(...low) + Math.max(...low)) / 2 + b.h, foot = Math.min(...low) - 0.5, ring = corners(b.rings[0]).map(([a, c]) => [a - ox, c - oz]);
+    if (![...site.tall, ...more].some(([a, c, r]) => Math.hypot(a - x, c - z) < r)) continue;
+    houses.add(`${x}, ${z}`);
+    const low = outline.map(([a, c]) => land(a, c)), top = b.to ?? (Math.min(...low) + Math.max(...low)) / 2 + b.h, foot = b.from ?? Math.min(...low) - 0.5, ring = corners(b.rings[0]).map(([a, c]) => [a - ox, c - oz]);
+    if (top <= foot) continue;
     if (ring.reduce((v, [a, c], i) => { const [d, e] = ring[(i + 1) % ring.length]; return v + a * e - d * c; }, 0) > 0) ring.reverse(); // so that the walls look outwards
     ring.forEach(([a, c], i) => { const [d, e] = ring[(i + 1) % ring.length]; add([a, foot, c], [d, foot, e], [d, top, e]); add([a, foot, c], [d, top, e], [a, top, c]); });
     for (let i = 2; i < ring.length; i++) add([ring[0][0], top, ring[0][1]], [ring[i - 1][0], top, ring[i - 1][1]], [ring[i][0], top, ring[i][1]]);
   }
-  return { all, houses };
+  return { all, houses: houses.size };
 }
 
 // Looks around from places in the street. What one meets first has to be the front of something: backs are not drawn, there one sees through the house. Leaves have holes anyway. fronts: by the name of the house,

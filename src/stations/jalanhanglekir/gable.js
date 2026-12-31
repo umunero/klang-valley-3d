@@ -54,7 +54,8 @@ function green(o) {
   west(o);
   // Its other sides, which no photo shows: plain.
   plaster(b, 0x87a94a, 0.8, 0.14);
-  b.face([[w, 5.5, 0], [w, 5.5, -DEEP], [w, BAND[0], -DEEP], [w, BAND[0], 0]]);
+  b.box(w - 1, w + 0.02, 5.5, BAND[0], -DEEP, 0, 'X'); // 2 cm before the wall that the city draws
+  strip(b, w, w + 0.02, 5.5, BAND[0], 0);
   beside(o, [w, -DEEP], [0, -DEEP], ({ b: s }) => { plaster(s, 0x87a94a, 0.8, 0.14); plate(s, [[0, 11.5], [w - LOW, 11.5], [w - LOW, -0.9], [w, -0.9], [w, EAVE], [w - LOW, MEET - 0.03], [w - LOW, BAND[1]], [0, BAND[1]]]); });
   roofs(o);
   shed(o);
@@ -127,15 +128,15 @@ function shed(o) {
 
 // The shop below the lilac board: open under a red awning, dark, with shelves at its back.
 function florist(o) {
-  const { b, plain, wide: w } = o;
+  const { b, plain, wide: w } = o, left = 0.78; // the shop at the lane reaches so far behind the first post
   sign(o, 'weng', -0.65, 18.1, 3.63, 4.86, { z: 0.06, thick: 0.22, frame: 0x8d7b8a, rim: 0.03 });
   across(o, 'wengSide', 0.12, 6.6, 8.05, 0.4, 1.4, { thick: 0.12, frame: 0xa597a3 });
   const red = [0x99464a, 0x8c3d43];
   awning(b, 0.7, 18.7, 2.3, BEAM, 2.55, red[0], { hem: 0.14, wavy: false, every: 3.6, stripe: red[1], plain, night: 0.24 });
   b.use(0x47423d, KIND.plaster, { night: 0.3, tint: 0.4 });
-  strip(b, 0, w, -0.9, BEAM, SHOP, 0.9, 0.6);
-  soft(b, [[0, BEAM - 0.01, SHOP], [w, BEAM - 0.01, SHOP], [w, BEAM - 0.01, 0], [0, BEAM - 0.01, 0]], [0.8, 0.8, 1, 1]);
-  soft(b, [[0, -0.9, 0], [0, -0.9, SHOP], [0, BEAM, SHOP], [0, BEAM, 0]], [1, 0.7, 0.6, 0.8]);
+  strip(b, left, w, -0.9, BEAM, SHOP, 0.9, 0.6);
+  soft(b, [[left, BEAM - 0.01, SHOP], [w, BEAM - 0.01, SHOP], [w, BEAM - 0.01, 0], [left, BEAM - 0.01, 0]], [0.8, 0.8, 1, 1]);
+  soft(b, [[left, -0.9, 0], [left, -0.9, SHOP], [left, BEAM, SHOP], [left, BEAM, 0]], [1, 0.7, 0.6, 0.8]);
   soft(b, [[w, -0.9, SHOP], [w, -0.9, 0], [w, BEAM, 0], [w, BEAM, SHOP]], [0.7, 1, 0.8, 0.6]);
   for (let i = 1; i < POSTS.length; i++) {
     const l = POSTS[i - 1][1] + 0.1, r = POSTS[i][0] - 0.1, mid = (l + r) / 2;
@@ -152,7 +153,7 @@ function florist(o) {
     b.use(0xb9b5aa, KIND.plaster, { night: 0.28, tint: 1 }).box(p, q, -0.9, BEAM, -0.45, i ? -0.02 : 0.012, i ? 'xXzZ' : 'XzZ');
     for (const [a, c, d, e] of [[p, -0.02, q, -0.02], [p, -0.45, q, -0.45], [p, -0.45, p, 0], [q, -0.45, q, 0]]) o.wall(a, c, d, e, -1, 4);
   }
-  for (const [a, c, d, e] of [[0, SHOP, w, SHOP], [0, SHOP, 0, 0], [w, SHOP, w, 0]]) o.wall(a, c, d, e, -1, 4);
+  for (const [a, c, d, e] of [[left, SHOP, w, SHOP], [left, SHOP, left, 0], [w, SHOP, w, 0]]) o.wall(a, c, d, e, -1, 4);
 }
 
 function greenNear(o) {
@@ -234,10 +235,10 @@ function orange(o) {
   o.wall(w, -0.55, w, -SIDE, -1, 4);
   // Two round golden signs that one reads from the west.
   for (const [y, r, name, c] of [[7.63, 0.65, 'ring', 0x9a7a33], [5.95, 0.52, 'disc', 0xb27a30]]) {
-    const x = 1.18, h = 0.07, zz = 0.35 + r;
+    const x = 1.18, h = 0.07, zz = 0.46 + r;
     b.use(c, KIND.gold, { night: 0.4 }).tube([x - h, y, zz], [x + h, y, zz], r, r, plain ? 8 : 16, true);
     for (const k of [-1, 1]) board(o, name, [[x + k * (h + 0.01), y - r, zz + k * r], [x + k * (h + 0.01), y - r, zz - k * r], [x + k * (h + 0.01), y + r, zz - k * r], [x + k * (h + 0.01), y + r, zz + k * r]].map(([a, c2, d]) => [a, c2, d]));
-    b.use(0x3b3a38, 0, { night: 0.12 }).box(x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 0.4, 'xXyY');
+    b.use(0x3b3a38, 0, { night: 0.12 }).box(x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 0.5, 'xXyY');
   }
 }
 
@@ -259,8 +260,8 @@ function bakery(o) {
   const foot = o.low(c1, -1.4) + 0.12, y = foot + 0.72, top = foot + 1.28;
   b.use(0xd3c2ba, KIND.paint, { night: 0.4 }).box(c0, c1, foot - 0.1, y, INSIDE + 0.6, -0.35, 'xXzZ');
   b.use(0x9aa3a2, KIND.steel, { night: 0.4 }).box(c0, c1, y, top, INSIDE + 0.6, -0.35, 'xXYzZ');
-  board(o, 'cakes', [[c1 + 0.012, foot, -0.36], [c1 + 0.012, foot, INSIDE + 0.61], [c1 + 0.012, top - 0.03, INSIDE + 0.61], [c1 + 0.012, top - 0.03, -0.36]]);
-  board(o, 'cakes', [[c0 + 0.01, foot, -0.338], [c1 - 0.01, foot, -0.338], [c1 - 0.01, top - 0.03, -0.338], [c0 + 0.01, top - 0.03, -0.338]]);
+  board(o, 'cakes', [[c1 + 0.012, foot + 0.04, -0.36], [c1 + 0.012, foot + 0.04, INSIDE + 0.61], [c1 + 0.012, top - 0.03, INSIDE + 0.61], [c1 + 0.012, top - 0.03, -0.36]]);
+  board(o, 'cakes', [[c0 + 0.01, foot + 0.04, -0.338], [c1 - 0.01, foot + 0.04, -0.338], [c1 - 0.01, top - 0.03, -0.338], [c0 + 0.01, top - 0.03, -0.338]]);
   for (const [p, q, r, s] of [[x0, INSIDE, w, INSIDE], [x0, INSIDE, x0, 0], [w, INSIDE, w, -0.55], [x1, 0, w, 0], [x1, -0.55, w, -0.55], [x1, -0.55, x1, 0], [w, -0.55, w, 0]]) o.wall(p, q, r, s, -1, 4);
   for (const [p, q, r, s] of [[c0, -0.35, c1, -0.35], [c1, -0.35, c1, INSIDE + 0.6], [c0, -0.35, c0, INSIDE + 0.6], [c0, INSIDE + 0.6, c1, INSIDE + 0.6]]) o.wall(p, q, r, s, -1, 1.5);
 }
@@ -268,7 +269,9 @@ function bakery(o) {
 function orangeNear(o) {
   const { b, wide: w } = o, chance = dice(9);
   // Small pictures on a string over the counter.
-  board(o, 'bunting', [[15.75, 1.98, -0.3], [15.75, 1.98, INSIDE + 0.3], [15.75, 2.4, INSIDE + 0.3], [15.75, 2.4, -0.3]]);
+  const string = [[15.75, 1.98, -0.3], [15.75, 1.98, INSIDE + 0.3], [15.75, 2.4, INSIDE + 0.3], [15.75, 2.4, -0.3]];
+  board(o, 'bunting', string);
+  board(o, 'bunting', [1, 0, 3, 2].map((i) => string[i])); // and from behind
   b.use(0x2b2a28, 0, { night: 0.14 });
   for (let i = 0; i < 4; i++) wire(b, [0.05, 5.5 - i * 0.06, 0.16], [w, 5.46 - i * 0.05, 0.16], chance(0.05, 0.2), 0.01, 9);
   // Round the corner: air-con boxes in black frames below the sheets, a climbing plant and a palm in orange pots.

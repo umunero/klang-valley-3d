@@ -25,6 +25,7 @@ export function far(o) {
     b.use([0x2c2a2b, 0x31353a][(i + k) % 2], KIND.room, { night: 0.12, tint: (i * 3 + k * 5) % 4 === 1 ? 0.7 : 0 });
     strip(b, x0 + 1.12, x1 - 0.08, y0 + 0.95, y0 + 2.1, DEEP + 0.03, 1, 0.8);
   }
+  b.face([[0, 14, -3.05], [0, 14, 0], [0, TOP - 0.02, 0], [0, TOP - 0.02, -3.05]]); // its side over the roof of house 4
   // Two thin ledges along each floor, the letters under the roof, and a slab on the roof itself.
   plaster(b, SHADE, 0.8, 0.18);
   for (const y of [7.4, 10.06, 10.66, 13.52, 14.12, 16.97, 17.58]) ledge(b, [[0, 0], [w, 0], [w, -0.3]], [[0, y, 0.5], [0.09, y, 0.75], [0.09, y + 0.08, 1.05], [0, y + 0.08, 1]], true);
@@ -68,6 +69,8 @@ function shop(o) {
   b.use(0x8e6a64, KIND.plaster, { night: 0.3, tint: 0.3 });
   soft(b, [[-0.55, CEILING - 0.01, 0], [w, CEILING - 0.01, 0], [w, CEILING - 0.01, 0.5], [-0.55, CEILING - 0.01, 0.5]], [0.7, 0.7, 1, 1]);
   b.use(GREY, KIND.concrete, { night: 0.16 }).face([[0, 4.6, 0.32], [w, 4.6, 0.32], [w, 4.6, 0], [0, 4.6, 0]]);
+  strip(b, 10.6, w, CEILING, 4.6, 0.32);
+  for (const [x, k] of [[0, 1], [w, -1]]) { const end = [[x, CEILING, 0], [x, CEILING, 0.32], [x, 4.6, 0.32], [x, 4.6, 0]]; b.face(k > 0 ? end : end.reverse()); }
   b.use(0xb7b0a8, KIND.plaster, { night: 0.36, tint: 0.3 });
   soft(b, [[0, CEILING - 0.02, SHOP], [w, CEILING - 0.02, SHOP], [w, CEILING - 0.02, 0], [0, CEILING - 0.02, 0]], [0.65, 0.65, 0.9, 0.9]);
   b.use(0xfff3dc, 0, { glow: 0.75 });
@@ -80,6 +83,7 @@ function shop(o) {
   b.use(0x8c8781, KIND.plaster, { night: 0.3, tint: 0.5 });
   strip(b, 0, x0, -0.9, CEILING, -0.9, 0.9, 0.7);
   soft(b, [[0, -0.9, -0.55], [0, -0.9, -0.9], [0, CEILING, -0.9], [0, CEILING, -0.55]], [0.9, 0.7, 0.6, 0.8]);
+  soft(b, [[x0, -0.9, -0.9], [x0, -0.9, -0.55], [x0, CEILING, -0.55], [x0, CEILING, -0.9]], [0.7, 0.9, 0.8, 0.6]);
   b.use(0x8f9294, KIND.louver, { night: 0.28 });
   strip(b, 1.3, 2.75, -0.9, 2.5, -0.88, 1, 0.75);
   b.use(0x5a2022, 0, { night: 0.35 }).box(0.9, 2.95, 2.5, 2.95, -0.88, -0.8, 'xyZ');

@@ -238,6 +238,7 @@ export function slats(o, { x0, x1, y0, bar, fields, paint, z = -0.05 }) {
 
 // A straight window: a frame, glass behind it, bars. bars: [upright ones, level ones] as parts of the opening from 0 to 1. room: how bright a room behind it is after dark.
 // deep: how far the glass lies behind the frame. On weak devices walls have no holes and windows lie 1.4 cm before them, so there it is 1 cm, or the wall would hide the glass.
+// glass: null leaves it out, where a picture lies in its place.
 export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass = 0x2b3a44, bars = [[], []], bar = 0.035, light = 0.12, deep = o.plain ? 0.01 : 0.03, room = 0 }) {
   const { b, plain } = o, a0 = x0 + side, a1 = x1 - side, l = y0 + side, h = y1 - side, rail = Math.min(0.012, deep * 0.4); // the bars lie before the glass
   b.use(frame, 0, { night: 0.18 });
@@ -245,6 +246,7 @@ export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass =
   if (side && z > 0.02 && !plain) b.box(x0, x1, y0, y1, 0, z, 'xXyY'); // a frame that stands out from the wall
   for (const f of bars[0]) strip(b, a0 + (a1 - a0) * f - bar / 2, a0 + (a1 - a0) * f + bar / 2, l, h, z - rail);
   for (const f of bars[1]) strip(b, a0, a1, l + (h - l) * f - bar / 2, l + (h - l) * f + bar / 2, z - rail * 0.8);
+  if (glass === null) return;
   b.use(glass, KIND.room, { night: light, tint: room }); // it mirrors less of the blue sky than KIND.glass
   strip(b, a0, a1, l, h, z - deep, 1, 0.8);
 }

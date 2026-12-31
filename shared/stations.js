@@ -582,7 +582,7 @@ export const SITES = [
     id: 'jalanhanglekir', codes: [],
     // The seven houses from left to right, the building behind the south lane, and the corner house beyond Jalan Tun H.S. Lee, which closes the view.
     tall: [
-      [-1751.2, 1479.3, 2, 6], [-1745.4, 1477.4, 2, 6], [-1739.9, 1475.5, 2, 18.2], [-1734, 1473.5, 2, 16.4], [-1724.5, 1470.5, 2, 18.6], [-1695.8, 1484.8, 2, 13], [-1679.3, 1484.8, 2, 8.1],
+      [-1751.2, 1479.3, 2, 6], [-1745.4, 1477.4, 2, 6], [-1739.9, 1475.5, 2, 18.2], [-1734, 1473.5, 2, 16.4], [-1724.2, 1467.3, 2, 18.6], [-1695.8, 1484.8, 2, 13], [-1679.3, 1484.8, 2, 8.1],
       [-1691.8, 1510.6, 2, 19], [-1638.2, 1483.4, 2, 15.8],
     ],
     // The bodies stand 3 m behind the fronts of the file, which has walls, windows and open shops there. The fronts of houses 1 to 5 are 1 m farther out than the map has them: in the
@@ -594,12 +594,16 @@ export const SITES = [
       [[-1670.8, 1487.4], [-1670.8, 1484.4]],
       // The wall of the tower across the street stands farther out, as measured in three photos.
       [[-1751.7, 1500.7], [-1751.7, 1500.25]], [[-1720.4, 1501.5], [-1720.4, 1500.25]],
+      // Its south end, so that it does not lie in the wall of the next house.
+      [[-1754.7, 1521], [-1754.7, 1520.88]],
     ],
+    // Two strips of the map lie inside the tower, with their walls in the same place as its own.
+    hide: [[-1753.2, 1512.1, 1.5], [-1736.1, 1502.4, 1.5]],
     // Pale concrete with a band of windows on every floor. The building behind the south lane gets no made-up shops.
     style: [[-1742.3, 1508.6, 2, STYLE.office, 0.69], [-1691.8, 1510.6, 2, STYLE.civic]],
     // The upper floors of the tower across the street stand out over the pavement on both sides. The lowest 9.6 m of them have a slanting edge and are drawn by the file.
     // And the low part of house 6 ends at 7.5 m, also that of the house behind it: in photos both are one house, at least 7.4 m deep.
-    through: [[-1757, 1501.55, -1719.5, 1502.05, 2, 30, 47.4], [-1753, 1502.5, -1753.5, 1521.05, 1.7, 30, 47.4], [-1702.2, 1478, -1702.2, 1488, 1.5, 45.3, 99]],
+    through: [[-1757, 1501.55, -1719.5, 1502.05, 2, 30, 47.4], [-1753, 1502.5, -1753.5, 1520.93, 1.7, 30, 47.4], [-1702.2, 1478, -1702.2, 1488, 1.75, 45.3, 99]],
     // The road is as wide as in the photos, from kerb to kerb.
     broad: [[-1762.2, 1493, -1754.5, 1493.2, 6], [-1718, 1493.7, -1710.3, 1493.8, 6], [-1710.3, 1493.8, -1687.4, 1493.8, 6], [-1687.4, 1493.8, -1669, 1494.3, 6]],
     stones: [-1754.4, 1487.8, 1, 4.6], // the crossing at Jalan Hang Kasturi: one smooth pale slab, no stripes

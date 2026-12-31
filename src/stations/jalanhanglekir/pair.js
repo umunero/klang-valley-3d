@@ -70,7 +70,7 @@ const arch = (from, to, plain) => opening(from, to, -0.5, ARCH[2], (to - from) /
 function gable(o) {
   const { b: all, plain } = o;
   beside(o, [0, -LONG], [0, 0], (s) => {
-    const { b } = s, x = (d) => LONG - d, z = plain ? 0.014 : -0.12, top = [[x(0), 6.2], [x(5.8), RIDGE[1] - 0.02], [0, REAR - 0.05]], holes = [[2.4, 3.4], [8.2, 9]].map(([p, q]) => opening(x(q), x(p), 3.9, 5.1));
+    const { b } = s, x = (d) => LONG - d, z = plain ? 0.014 : -0.12, top = [[x(0), slope(EAVE[1])(0) - 0.02], [x(5.8), RIDGE[1] - 0.02], [0, REAR - 0.05]], holes = [[2.4, 3.4], [8.2, 9]].map(([p, q]) => opening(x(q), x(p), 3.9, 5.1));
     plaster(b, 0xded3bd, 0.6);
     plate(b, [[0, -0.9], [LONG, -0.9], ...top], [arch(x(1.8), x(0.45), plain), ...(plain ? [] : holes)], { deep: 0.25 });
     for (const [i, [p, q]] of [[2.4, 3.4], [8.2, 9]].entries()) pane(s, { x0: x(q), x1: x(p), y0: 3.9, y1: 5.1, z, side: 0.06, frame: 0x8b8a86, glass: 0x3a4044, bars: [[0.5], []], bar: 0.05, room: i ? 0.4 : 0 });
@@ -155,8 +155,8 @@ function orange(o) {
   side(6, true, arch(-back + ARCH[0], -back + ARCH[1], plain), 0.15); // it is not known where this one leads
   beside(o, [6.15, back], [6.15, 0], (s) => { s.b.use(0x2a2420, KIND.room, { night: 0.12, tint: 0.2 }); strip(s.b, -back + ARCH[0] - 0.05, -back + ARCH[1] + 0.05, -0.5, ARCH[2] + 0.05, 0, 1, 0.6); });
   ceiling(o, 0.05, 6, back, 0xd9d5cc);
-  board(o, 'store', [[0.05, 0.02, back], [6, 0.02, back], [6, CEILING, back], [0.05, CEILING, back]]);
-  rack(o, 'gas', 0.25, 1.35, 1.7, -0.62, -0.14, 0x2f9d76);
+  board(o, 'store', [[0.05, 0.14, back], [6, 0.14, back], [6, CEILING, back], [0.05, CEILING, back]]);
+  rack(o, 'gas', 0.34, 1.42, 1.7, -0.62, -0.14, 0x2f9d76);
   rack(o, 'snacks', 3.75, 5.35, 1.62, -1.35, -0.75, 0x9b2c25);
   rack(o, 'snacks', 1.75, 2.75, 1.5, -2.3, -1.75, 0xb9b4aa);
   b.use(0xfff6e4, 0, { glow: 0.75 });
@@ -178,7 +178,7 @@ function orange(o) {
 function rack(o, name, x0, x1, high, z0, z1, frame) {
   const { b } = o, y = o.low((x0 + x1) / 2, z1) + 0.19;
   b.use(frame, KIND.paint, { night: 0.4 }).box(x0, x1, y - 0.1, y + high, z0, z1, 'xXYz');
-  board(o, name, [[x0, y, z1], [x1, y, z1], [x1, y + high, z1], [x0, y + high, z1]], true);
+  board(o, name, [[x0, y + 0.03, z1], [x1, y + 0.03, z1], [x1, y + high, z1], [x0, y + high, z1]], true);
   for (const [p, q, r, s] of [[x0, z1, x1, z1], [x0, z0, x1, z0], [x0, z0, x0, z1], [x1, z0, x1, z1]]) o.wall(p, q, r, s, -1, 1.5);
 }
 

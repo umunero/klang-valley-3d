@@ -77,6 +77,7 @@ function over(o, left, right, low = 0) {
 function pillar(b, x0, x1, back, front, low, sides) {
   const [p, q] = [low + 2.3, 5.1], tone = (y0, y1, l0, l1) => {
     if (sides.includes('Z')) soft(b, [[x0, y0, front], [x1, y0, front], [x1, y1, front], [x0, y1, front]], [l0, l0, l1, l1]);
+    if (sides.includes('z')) soft(b, [[x1, y0, back], [x0, y0, back], [x0, y1, back], [x1, y1, back]], [l0, l0, l1, l1].map((l) => l * 0.8));
     if (sides.includes('x')) soft(b, [[x0, y0, back], [x0, y0, front], [x0, y1, front], [x0, y1, back]], [l0, l0, l1, l1].map((l) => l * 0.94));
     if (sides.includes('X')) soft(b, [[x1, y0, front], [x1, y0, back], [x1, y1, back], [x1, y1, front]], [l0, l0, l1, l1].map((l) => l * 0.94));
   };
@@ -104,7 +105,7 @@ function street(o) {
   const { b, plain } = o;
   for (const [i, x] of POSTS.entries()) {
     const [x0, x1] = [x - THICK, x], back = -0.42;
-    pillar(b, x0, x1, back, OUT, o.low((x0 + x1) / 2, OUT) + TILES, 'xXZ');
+    pillar(b, x0, x1, back, OUT, o.low((x0 + x1) / 2, OUT) + TILES, i === 3 ? 'xXzZ' : 'xXZ'); // behind the one at the corner lies the glass of the other side
     for (const [p, r, q, s] of [[x0, OUT, x1, OUT], [x0, back, x0, OUT], [x1, back, x1, OUT]]) o.wall(p, r, q, s, -1, 4);
     if (i % 3) block(o, x0, x1);
   }
@@ -277,7 +278,7 @@ function grey(o, n) {
     b.use(0xc2c0b8, KIND.louver, { night: 0.26 }).box(0.5, 1.6, 0.87, 2.15, 0, 0.07, 'xXyYZ');
     plaster(b, 0xb0aea6, 0.7, 0.22);
     strip(b, 0, w, top + 0.1, 10.2, z, 0.95, 1);
-    pane(o, { x0: 0.7, x1: 1.9, y0: 5.75, y1: 7.2, z: z + 0.02, side: 0.07, frame: WHITE, glass: GLASS, bars: [[0.5], []] });
+    pane(o, { x0: 0.7, x1: 1.9, y0: 5.75, y1: 7.2, z: z + 0.05, side: 0.07, frame: WHITE, glass: GLASS, bars: [[0.5], []] });
   } else {
     plaster(b, 0x4e565f, 0.5, 0.2);
     const k = 8;

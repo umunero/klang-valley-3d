@@ -8,6 +8,7 @@ import * as pair from './jalanhanglekir/pair.js';
 import * as tall from './jalanhanglekir/tall.js';
 import * as wisma from './jalanhanglekir/wisma.js';
 import * as gable from './jalanhanglekir/gable.js';
+import * as beyond from './jalanhanglekir/beyond.js';
 import * as tower from './jalanhanglekir/tower.js';
 import * as street from './jalanhanglekir/street.js';
 
@@ -30,6 +31,7 @@ export default {
       yield;
     }
     yield* tower.far(t);
+    yield* beyond.far(t);
     yield* street.far(t);
   },
   *near(t) {

@@ -26,7 +26,7 @@ function cream(o) {
     plate(b, opening(0, w, y0, y1), plain ? [] : list.map(([p, q]) => opening(LEFT, RIGHT, p, q)), { deep: 0.22 });
   }
   for (const [i, [y0, y1]] of BANDS.entries()) {
-    if (i > 1 || !plain) pane(o, { x0: LEFT, x1: RIGHT, y0, y1, z, side: 0.05, frame: FRAME, glass: [0x33403a, 0x33403a, 0x2f3a3d, 0x2b3538][i], bars: [[1, 2, 3, 4, 5, 6, 7].map((k) => k / 8), [0.5]], bar: 0.06, room: [0.45, 0.6, 0, 0.35][i] });
+    if (i > 1 || !plain) pane(o, { x0: LEFT, x1: RIGHT, y0, y1, z, side: 0.05, frame: FRAME, glass: [null, null, 0x2f3a3d, 0x2b3538][i], bars: [[1, 2, 3, 4, 5, 6, 7].map((k) => k / 8), [0.5]], bar: 0.06, room: [0.45, 0.6, 0, 0.35][i] });
     // Pictures of dishes stick on the panes of the two lower floors.
     const rim = plain ? 0 : 0.06, h = plain ? z : z - 0.02, half = (RIGHT - LEFT) / 2;
     if (i < 2) for (const l of [LEFT, LEFT + half]) board(o, i ? 'panesHigh' : 'panesLow', [[l + rim, y0 + rim, h], [l + half - rim, y0 + rim, h], [l + half - rim, y1 - rim, h], [l + rim, y1 - rim, h]], true);
@@ -37,6 +37,7 @@ function cream(o) {
   side(o);
   // The strip of roof over the way in, with the board on it.
   b.use(0x96513a, KIND.paint, { night: 0.24 }).box(-0.12, w + 0.02, 3.94, 4.21, 0.5, 0.6, 'xXYzZ');
+  for (const [x, k] of [[-0.12, 1], [w + 0.02, -1]]) { const end = [[x, SHOP, 0], [x, 3.95, 0.5], [x, 4.2, 0.5], [x, 4.2, 0]]; b.face(k > 0 ? end : end.reverse()); }
   b.use(0x8a5040, KIND.concrete, { night: 0.2 }).face([[-0.12, 4.2, 0.5], [w + 0.02, 4.2, 0.5], [w + 0.02, 4.2, 0], [-0.12, 4.2, 0]]);
   b.use(INSIDE, KIND.plaster, { night: 0.24, tint: 0.4 });
   soft(b, [[-0.12, SHOP, 0], [w + 0.02, SHOP, 0], [w + 0.02, 3.95, 0.5], [-0.12, 3.95, 0.5]], [0.7, 0.7, 1, 1]);
@@ -44,7 +45,7 @@ function cream(o) {
   // The eating place, and beside it a wall with a dark door.
   b.use(INSIDE, KIND.plaster, { night: 0.36, tint: 0.4 });
   niche(b, OPEN[0], OPEN[1], -0.9, SHOP - 0.02, -2.6, 0, 0.75, false);
-  board(o, 'eatery', [[OPEN[0], -0.02, -2.58], [OPEN[1], -0.02, -2.58], [OPEN[1], SHOP - 0.05, -2.58], [OPEN[0], SHOP - 0.05, -2.58]]);
+  board(o, 'eatery', [[OPEN[0], 0.14, -2.58], [OPEN[1], 0.14, -2.58], [OPEN[1], SHOP - 0.05, -2.58], [OPEN[0], SHOP - 0.05, -2.58]]);
   plaster(b, CREAM, 0.7, 0.24);
   strip(b, 0, OPEN[0], -0.9, SHOP, 0, 0.85, 1);
   plate(b, opening(OPEN[1], w, -0.9, SHOP), plain ? [] : [opening(DOOR[0], DOOR[1], -0.6, DOOR[2])], { deep: 0.3 });
@@ -140,7 +141,7 @@ function fins(o) {
   // The dark way in, and the grey pillar where the next house begins.
   b.use(DARK, KIND.plaster, { night: 0.2, tint: 0.3 });
   niche(b, 0, PIER, -0.9, WALL[0], -2.6, -0.02, 0.8, false);
-  board(o, 'entry', [[0, -0.02, -2.58], [PIER, -0.02, -2.58], [PIER, WALL[0] - 0.02, -2.58], [0, WALL[0] - 0.02, -2.58]]);
+  board(o, 'entry', [[0, 0.13, -2.58], [PIER, 0.13, -2.58], [PIER, WALL[0] - 0.02, -2.58], [0, WALL[0] - 0.02, -2.58]]);
   soft(b, [[0, WALL[0], -0.02], [PIER, WALL[0], -0.02], [PIER, WALL[0], 0], [0, WALL[0], 0]], [0.8, 0.8, 0.8, 0.8]);
   b.use(RED, KIND.plaster, { night: 0.2, tint: 0.5 });
   strip(b, 0, 0.16, -0.9, WALL[0], 0.004, 0.85, 1);
