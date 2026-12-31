@@ -82,7 +82,7 @@ def throat(p):
     q[:, 2] = np.abs(p[:, 2])
     neck = tube(p, [(-0.119, 0.93, 0), (-0.1, 0.985, 0), (-0.074, 1.04, 0), (-0.054, 1.09, 0)], [(0.062, 0.062, 0.066), (0.0565, 0.06, 0.0595), (0.0545, 0.06, 0.057), (0.05, 0.06, 0.056)])
     neck = join(0.016, neck, limb(q, [(-0.04, 0.934, 0.014), (-0.046, 0.985, 0.035), (-0.058, 1.03, 0.048), (-0.066, 1.075, 0.05)], [0.007, 0.008, 0.007, 0.002]))  # the muscles from the breastbone to the ears
-    neck = join(0.012, neck, ball(p, (-0.0315, 1.0, 0), (0.0085, 0.012, 0.0075)))
+    neck = join(0.012, neck, ball(p, (-0.0195, 1.0, 0), (0.0085, 0.012, 0.0075)))
     chest = tube(p, [(-0.044, 0.82, 0), (-0.077, 0.91, 0), (-0.102, 0.95, 0)], [(0.098, 0.05, 0.12), (0.072, 0.05, 0.13), (0.055, 0.05, 0.09)])
     return join(0.03, neck, chest)
 
@@ -152,7 +152,7 @@ def face_net():
 SPINE = [(0.066, 0.476, 0), (0.036, 0.55, 0), (0.004, 0.637, 0), (-0.03, 0.735, 0), (-0.056, 0.83, 0), (-0.088, 0.905, 0), (-0.108, 0.948, 0)]
 TRUNK = [(0.085, 0.09, 0.158), (0.1, 0.102, 0.165), (0.106, 0.092, 0.152), (0.106, 0.092, 0.156), (0.106, 0.095, 0.165), (0.078, 0.082, 0.15), (0.056, 0.062, 0.085)]
 SHOULDER, UPPER, FORE = np.array([-0.071, 0.897, 0.168]), 0.292, 0.246  # his shoulders come forward a little, because he holds the wheel
-HUB, LEAN, RIM = np.array([0.45, 0.826, -0.022]), 0.445, 0.184  # the steering wheel, see src/life/sagalevers.js: RIM is RIM * SIZE there
+HUB, LEAN, RIM = np.array([0.396, 0.852, -0.024]), 0.489, 0.1773  # the steering wheel, see src/life/sagalevers.js: RIM is RIM * SIZE there
 
 
 class Arm:
@@ -191,7 +191,7 @@ class Arm:
         out = join(0.007, out, palm)
         out = join(0.012, out, limb(p, [self.wrist + self.along * 0.012, self.on(0.017, 0.043, -0.002), self.on(0.012, 0.029, 0.022)], [0.0102, 0.0165, 0.0135]))  # the ball of the thumb
         out = join(0.008, out, limb(p, [self.wrist, self.on(0.019, 0.034, -0.008), self.on(0.021, 0.013, 0)], [0.0125, 0.0135, 0.0105]))  # nothing is hollow inside
-        thumb = limb(p, [self.on(0.013, 0.031, 0.016), self.on(0.005, 0.0275, 0.037), self.on(-0.0045, 0.0245, 0.054), self.on(-0.013, 0.0195, 0.066)], [0.0118, 0.0104, 0.0098, 0.0084])
+        thumb = limb(p, [self.on(0.013, 0.031, 0.016), self.on(0.005, 0.0275, 0.037), self.on(-0.0045, 0.0262, 0.054), self.on(-0.015, 0.0235, 0.066)], [0.0118, 0.0104, 0.0098, 0.0084])
         return join(0.006, out, thumb)
 
     def bare(self, p):
@@ -224,7 +224,7 @@ class Arm:
         return limb(p, [r, mix(r, e, 0.3), mix(r, e, 0.7)], [0.0655, 0.063, 0.062])
 
 
-right, left = Arm(1, 8, 0.42), Arm(-1, 5, 0.36)
+right, left = Arm(1, 4, 0.42), Arm(-1, 3, 0.36)
 
 
 def folds(p):

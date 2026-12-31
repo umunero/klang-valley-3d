@@ -63,7 +63,7 @@ bool cabin = false, looksBack = false;
 float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and how blurred they are in it
 float grit = 0.2, spot = 0.0; // how much its grain disturbs what it mirrors, and how sharp the sun shines on it, 0: not at all
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
-varying vec2 vCloth;    // the place on a cloth, across and along; on all others the second number is how far the door is open to which they belong
+varying vec2 vCloth;    // the place on a cloth, across and along; on all others the first number is 2 where the skin is rough, and the second is how far the door is open to which they belong
 bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${ROAD}; }
 ${FACE}// Both cloths are the same twill, measured on a photo of the bench that was laid flat: pale wool along, a thread every 0.87 mm, dark wool across, one every 0.9 mm. Each goes over two of the others and under two,
 // and one further in every row, so its rows slant, 2.5 mm from one to the next. In the light cloth they all slant to the same side. In the dark one the side changes every 16 threads: a fishbone. There pale lines go up
@@ -149,7 +149,7 @@ vec3 carSky(vec3 r, float rough) {
 
 // In the vertex shader: an open door stands in the light. ajar: GLSL for how far the door is open that a point belongs to, 0 to 1. open: the same for all four doors together, which goes on to the light in the second number of the uv. beside: how much light comes to it through the door that is open next to it.
 export const CLOTH_TOP = `varying vec2 vCloth;\nbool woven(int k) { return k == ${C.cloth} || k == ${C.tweed} || k == ${C.strap}; }\nbool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${ROAD}; }\n`;
-export const cabinVertex = (ajar, open, beside) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM.x = aMore.x; else vCloth.y = ${ajar}; if (inner(int(aInfo.x + 0.5))) { vM.x *= 1.0 - max(0.8 * ${ajar}, 0.5 * ${beside}); vM.y = ${open}; }`;
+export const cabinVertex = (ajar, open, beside) => `vCloth = vM; if (woven(int(aInfo.x + 0.5))) vM.x = aMore.x; else vCloth = vec2(vM.y, ${ajar}); if (inner(int(aInfo.x + 0.5))) { vM.x *= 1.0 - max(0.8 * ${ajar}, 0.75 * ${beside}); vM.y = ${open}; }`;
 
 // The colour. skin: GLSL for the place on the car in metres. metallic: GLSL, 1 when the car has a metallic paint.
 export const cabinPaint = (skin, metallic) => /* glsl */ `
@@ -222,6 +222,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       base *= 1.0 + (k == ${C.skin} ? 0.12 : 0.24) * near * (h.z - 0.75);
       sheen = (hard ? 1.0 : k == ${C.skin} ? 0.9 : 1.5) * (1.0 + (k == ${C.skin} ? 0.3 : 0.7) * near * (h.z - 0.75));
       dull = hard ? mix(0.14, 0.45, sand) : k == ${C.skin} ? 0.36 : 0.46;
+      if (vCloth.x > 1.5) { dull = 0.62; sheen *= 1.4; } // as on the steering wheel: such a skin catches light from all sides
       grit = 1.0;
       spot = hard ? mix(90.0, 22.0, sand) : 16.0;
     } else if (k == ${C.strap}) {
@@ -275,39 +276,44 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
 // Places and directions are those of the car. The planes are those of the Saga, see sagacabin.js: its roof, the windows at the sides, the one behind and the windscreen.
 export const CABIN_VIEW = /* glsl */ `
 uniform vec4 uDoors; // the right one in front, the left one, and those behind: 0 shut to 1 open
+// How far a place is behind the windscreen, whose middle bulges forward
+float glassAhead(vec3 p) { return 1.2577 - 0.13 * p.z * p.z - dot(vec2(0.58, 0.8146), p.xy); }
 // 1 in the cabin, 0 for what is outside of its windows, in front of the dashboard or below the shelf behind the rear bench
 float within(vec3 p) {
-  return p.x < 0.87 && (p.x > -1.2 || p.y > 0.86) && p.y < 1.4 && dot(vec2(-0.5737, 0.8193), p.xy) < 1.66 && dot(vec2(0.618, 0.786), p.xy) < 1.215 && 0.438 * p.y + 0.899 * abs(p.z) < 1.04 ? 1.0 : 0.0;
+  return p.x < (p.y > 0.88 ? 0.91 : 0.87) && (p.x > -1.2 || p.y > 0.86) && p.y < 1.4 && dot(vec2(-0.5737, 0.8193), p.xy) < 1.66 && glassAhead(p) > -0.014 && 0.438 * p.y + 0.899 * abs(p.z) < 1.04 ? 1.0 : 0.0;
 }
 // How far the door is open beside a place in the cabin. hand: 1 on the right, -1 on the left
 float opened(float x, float hand) {
   vec2 two = hand > 0.0 ? uDoors.xz : uDoors.yw;
   return x > -0.17 ? two.x : two.y;
 }
-// How much of the windows a surface mirrors that is not polished. Where a door is open there is light down to the sill. It does not look along one line but into a wide cone around it. For each window that is measured at the place which is nearest to the line, so nothing has a border. sharp: how narrow the cone is.
-// How near the line comes to the windows on one side
-float beside(vec3 p, vec3 d, float hand) {
-  vec3 a = p + d * clamp((1.0236 - 0.438 * p.y - 0.899 * p.z * hand) / max(0.438 * d.y + 0.899 * d.z * hand, 0.05), 0.0, 2.2);
-  a.x = clamp(a.x, -0.98, 0.42);
-  a.y = clamp(a.y, mix(0.91, 0.38, opened(a.x, hand)), 1.28);
-  a.z = hand * min((1.0236 - 0.438 * a.y) / 0.899, 0.695);
-  return max(dot(d, normalize(a - p + d * 0.02)), 0.0);
+// How much of the windows a surface mirrors that is not polished. It does not look along one line but into a cone around it, wide: half its angle. So the edges of a window are as soft as the cone is broad where the line meets its plane.
+float step2(float far, float soft2) { return smoothstep(-soft2, soft2, far); }
+// How much of it goes through the windows on one side. Where a door is open there is light down to the sill
+float beside(vec3 p, vec3 d, float hand, float wide) {
+  float to = 0.438 * d.y + 0.899 * d.z * hand, t = clamp((1.0236 - 0.438 * p.y - 0.899 * p.z * hand) / max(to, 0.05), 0.0, 2.2), e = 0.015 + 1.7 * wide * t;
+  vec3 h = p + d * t;
+  float post = h.x + 0.172 + (h.y - 0.872) * 0.15, high = clamp(h.y, 0.8, 1.35);
+  return step2(to + 0.02, 0.12) * (step2(h.y - mix(0.89, 0.38, opened(h.x, hand)), e) - step2(h.y - 1.287, e))
+    * max(0.0, step2(h.x + 1.05 - (high - 0.95) * 0.45, e) - step2(h.x - 0.67 + (high - 0.9) * 1.27, e) - step2(post + 0.036, e) + step2(post - 0.036, e));
 }
-float windows(vec3 p, vec3 d, float sharp) {
-  // How far away the glass is along the line, behind and ahead
-  vec2 t = clamp(vec2((1.6523 + 0.5737 * p.x - 0.8193 * p.y) / max(0.8193 * d.y - 0.5737 * d.x, 0.05), (1.2018 - 0.618 * p.x - 0.786 * p.y) / max(0.618 * d.x + 0.786 * d.y, 0.05)), 0.0, 2.2);
-  vec3 b = p + d * t.x, c = p + d * t.y;
-  b.yz = vec2(clamp(b.y, 0.99, 1.28), clamp(b.z, -0.5, 0.5));
-  b.x = (0.8193 * b.y - 1.6523) / 0.5737;
-  c.yz = vec2(clamp(c.y, 0.915, 1.28), clamp(c.z, -0.55, 0.55));
-  c.x = (1.2018 - 0.786 * c.y) / 0.618;
-  vec4 near = vec4(beside(p, d, 1.0), beside(p, d, -1.0), max(vec2(dot(d, normalize(b - p + d * 0.02)), dot(d, normalize(c - p + d * 0.02))), 0.0));
-  return min(1.0, dot(pow(near, vec4(sharp)), vec4(1.0, 1.0, 0.7, 0.8)));
+float windows(vec3 p, vec3 d, float wide) {
+  // The windscreen, and the window behind
+  float to = dot(vec2(0.58, 0.8146), d.xy), t = clamp(max(glassAhead(p), 0.004) / max(to, 0.05), 0.0, 2.2), e = 0.015 + 1.7 * wide * t;
+  vec2 h = p.yz + d.yz * t;
+  float half_ = 0.66 - (clamp(h.x, 0.8, 1.35) - 0.9) * 0.42, ahead = step2(to + 0.02, 0.12) * (step2(h.x - 0.915, e) - step2(h.x - 1.29, e)) * (step2(h.y + half_, e) - step2(h.y - half_, e));
+  to = 0.8193 * d.y - 0.5737 * d.x;
+  t = clamp((1.6523 + 0.5737 * p.x - 0.8193 * p.y) / max(to, 0.05), 0.0, 2.2);
+  e = 0.015 + 1.7 * wide * t;
+  h = p.yz + d.yz * t;
+  half_ = 0.57 - (clamp(h.x, 0.8, 1.35) - 1.0) * 0.3;
+  float back = step2(to + 0.02, 0.12) * (step2(h.x - 0.99, e) - step2(h.x - 1.295, e)) * (step2(h.y + half_, e) - step2(h.y - half_, e));
+  return min(1.0, ahead + back + beside(p, d, 1.0, wide) + beside(p, d, -1.0, wide));
 }
 vec4 cabinSeen(vec3 p, vec3 d, float blur) {
-  float behind = dot(vec2(-0.5737, 0.8193), d.xy), beside = 0.438 * d.y + 0.899 * abs(d.z), ahead = dot(vec2(0.618, 0.786), d.xy);
+  float behind = dot(vec2(-0.5737, 0.8193), d.xy), beside = 0.438 * d.y + 0.899 * abs(d.z), ahead = dot(vec2(0.58, 0.8146), d.xy);
   float back = behind > 0.001 ? (1.6523 - dot(vec2(-0.5737, 0.8193), p.xy)) / behind : 99.0, side = beside > 0.001 ? (1.0236 - 0.438 * p.y - 0.899 * p.z * sign(d.z)) / beside : 99.0;
-  float fore = ahead > 0.001 ? (1.2018 - dot(vec2(0.618, 0.786), p.xy)) / ahead : 99.0, up = d.y > 0.001 ? (1.345 - p.y) / d.y : 99.0, t = max(0.0, min(min(back, fore), min(side, up)));
+  float fore = ahead > 0.001 ? glassAhead(p) / ahead : 99.0, up = d.y > 0.001 ? (1.345 - p.y) / d.y : 99.0, t = max(0.0, min(min(back, fore), min(side, up)));
   vec3 h = p + d * t;
   float e = 0.006 + blur * 0.25, open = 0.0, low, high = 1.295, half_ = 0.0;
   if (t == up || t == 0.0) low = 9.0;
@@ -397,10 +403,10 @@ if (cabin) {
     vec3 turned = vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y);
     bool soft = dull > 0.3 && inside > 0.0;
     float ajar = int(vInfo.x + 0.5) == ${C.strap} ? 0.0 : clamp(vCloth.y, 0.0, 1.0); // an open door does not mirror the windows of the cabin, but what is around the car
-    vec4 seen = soft ? vec4(vec3(0.03), windows(${skin}, turned, 5.0 / (dull * dull))) : cabinSeen(${skin}, turned, dull);
+    vec4 seen = soft ? vec4(vec3(0.03), windows(${skin}, turned, 1.05 * dull * dull)) : cabinSeen(${skin}, turned, dull);
     seen.a = mix(seen.a, 1.0, ajar);
     // Above the trees the sky is far brighter than a picture can show, and so all vinyl on the photos has a cool shine where it throws the look upwards. Level with it there are trees, and below the road: those hardly shine
-    float bright = soft ? 7.0 * mix(0.08, 1.0, smoothstep(-0.15, 0.6, turned.y)) : 2.0;
+    float bright = soft ? 24.0 * mix(0.04 + 0.12 * clamp(vM.y, 0.0, 1.0), 1.0, smoothstep(0.42, 0.8, turned.y)) : 2.0;
     if (soft) r = normalize(vec3(r.x, mix(max(r.y, 0.4), r.y, ajar), r.z));
     vec3 air = ${sky};
     glow += mix(seen.rgb * inner, mix(air, dot(air, vec3(0.3, 0.6, 0.1)) * vec3(1.0, 1.0, 0.99), soft ? 0.92 : 0.7) * mix(bright, 1.25, ajar), seen.a) * sheen * sqrt(room) * ((soft ? 0.034 : 0.04) + mix(max(0.75 - dull * 0.9, 0.25), 0.18, ajar) * brush * brush * brush * brush);

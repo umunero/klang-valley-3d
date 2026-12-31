@@ -51,7 +51,7 @@ function plate(pen, on, outline) {
 
 // White numbers on black drums that turn, the tenths of a kilometre in orange. Only the front of the drums is drawn, the numbers go all around.
 function counter(pen, on, first, { window: [u0, u1, v0, v1], middle: [mu, mv], step, drums }, tenths) {
-  const ROUND = 0.008, IN = 0.0012, up = on.up, axle = on(mu, mv, -IN - ROUND), at = (u, t, far = 0) => add(add(add(axle, RIGHT, u - mu), on.out, Math.cos(t) * (ROUND + far)), up, Math.sin(t) * (ROUND + far));
+  const ROUND = 0.008, IN = 0.0012, up = on.up, axle = on(mu, mv, -IN - ROUND), at = (u, t, far = 0) => add(add(add(axle, RIGHT, (u - mu) * on.size), on.out, Math.cos(t) * (ROUND + far)), up, Math.sin(t) * (ROUND + far));
   for (const [p, q, way] of [[[u0, v0], [u1, v0], up], [[u0, v1], [u1, v1], up.map((v) => -v)], [[u0, v0], [u0, v1], RIGHT], [[u1, v0], [u1, v1], LEFT]]) pen.look(HOLE, [on(...p, 0), on(...q, 0), on(...q, -IN - 0.001), on(...p, -IN - 0.001)], way);
   loft(pen, DRUM, Array.from({ length: 11 }, (_, i) => [u0 - 0.002, u1 + 0.002].map((u) => at(u, (i / 5 - 1) * 1.1))), { closed: false, out: on.out });
   for (let k = 0; k <= drums; k++) { const u = mu + (k - drums / 2) * step; loft(pen, HOLE, Array.from({ length: 11 }, (_, i) => [u - 0.00035, u + 0.00035].map((w) => at(w, (i / 5 - 1) * 1.1, 0.00012))), { closed: false, out: on.out }); }
@@ -196,9 +196,9 @@ function pictures(pen, on) {
 
 // ---------- all of it ----------
 
-// o: where the line between both big needles crosses the middle of the car. outline: the edge of the plate, [u, v]
-export function dials(pen, o, outline) {
-  const up = [AXES.dial[1], -AXES.dial[0], 0], on = Object.assign(plane(o, RIGHT, up), { up });
+// o: where the line between both big needles would begin, at 0. outline: the edge of the plate, [u, v]. size: how big one metre of all these numbers is in the car
+export function dials(pen, o, outline, size) {
+  const up = [AXES.dial[1], -AXES.dial[0], 0], flat0 = plane([o[0], o[1], 0], RIGHT, up), on = Object.assign((u, v, c = 0) => flat0(o[2] + u * size, v * size, c), { up, size, out: flat0.out });
   plate(pen, on, outline);
   levels(pen, on, [Math.min(...outline.map(([u]) => u)), Math.max(...outline.map(([u]) => u))]);
   scales(pen, on);

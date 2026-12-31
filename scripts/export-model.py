@@ -54,6 +54,9 @@ def in_one_piece(places, normal, round_):
     middle = sum(places, Vector()) / len(places)
     if not round_ and max(abs((p - middle).dot(normal)) for p in places) > 0.002:
         return False
+    cakes = [(places[i - 1] - places[0]).cross(places[i] - places[0]) for i in range(2, len(places))]
+    if any(c.dot(normal) < 0.5 * c.length for c in cakes):  # folded: no soft direction would suit both sides of the fold
+        return False
     return all((places[i - 1] - places[i - 2]).cross(places[i] - places[i - 1]).dot(normal) > -1e-7 for i in range(len(places)))
 
 
@@ -76,7 +79,7 @@ def faces_of(ob, matrix):
     slots = [s.material for s in ob.material_slots] or [None]
     for p in mesh.polygons:
         loops, normal = tuple(p.loop_indices), p.normal.copy()
-        round_ = any(looks[i].vector.dot(normal) < 0.9995 for i in loops)
+        round_ = mesh.has_custom_normals or any(looks[i].vector.dot(normal) < 0.9995 for i in loops)
         place = {i: mesh.vertices[mesh.loops[i].vertex_index].co.copy() for i in loops}
         whole = in_one_piece([place[i] for i in loops], normal, round_)
         for part in [loops] if whole else cut.get(p.index, []):
@@ -125,6 +128,8 @@ def pack(groups):
     size = [max(p[k] for p in spots) - low[k] for k in range(3)]
     step = max(0.0005, math.ceil(max(size) / 65535 * 1e6) / 1e6)
     known, points, flat, counts, corners, dirs, paints, parts = {}, [], [], [], [], [], [], []
+    # A skin, where every face is round, tells for each point which way it looks, 250 times as fine as a corner does: on what shines one would see the steps
+    skin, ways = all(looks for faces in groups.values() for _, looks, _ in faces), []
     triangles = 0
     for (_, pane, paint), faces in sorted(groups.items()):  # cloth comes first: "flat" is only as long as it has points
         if paint not in paints:
@@ -133,18 +138,21 @@ def pack(groups):
         for places, looks, laid in faces:
             at = [tuple(round((p[k] - low[k]) / step) for k in range(3)) for p in places]
             keep = [i for i in range(len(at)) if at[i] != at[i - 1]]
-            at = [(p, tuple(round(v * 4 / step) for v in laid[i]) if laid else None) for i, p in enumerate(at)]
+            at = [(p, tuple(round(v * 4 / step) for v in laid[i]) if laid else None, None) for i, p in enumerate(at)]
             if len(keep) < 3 or area([places[i] for i in keep]) < 1e-7:
                 continue
             if looks:
                 looks = in_front([at[i][0] for i in keep], {i: tuple(Vector(looks[i]).normalized()) for i in keep})  # where faces were joined, some are too short
             for i in keep:
+                if skin:
+                    at[i] = (*at[i][:2], tuple(round(v * 8191) * 4 for v in looks[i]))
                 if at[i] not in known:
                     known[at[i]] = len(known)
                     points.extend(at[i][0])
                     flat.extend(at[i][1] or ())
+                    ways.extend(at[i][2] or ())
                 corners.append(known[at[i]])
-                if looks:
+                if looks and not skin:
                     dirs.extend(max(-127, min(127, round(v * 127))) for v in looks[i])
             counts.append(len(keep) | (128 if looks else 0))
             number += 1
@@ -157,7 +165,7 @@ def pack(groups):
     return {
         "size": [round(v, 2) for v in size], "triangles": triangles, "low": [round(v, 5) for v in low], "step": step,
         "paints": [[color, kind, json.loads(light)] for color, kind, light in paints], "parts": parts,
-        "points": text("H", points), "counts": text("B", counts), "corners": text("H", corners), "dirs": text("b", dirs), **({"flat": text("h", flat)} if flat else {}),
+        "points": text("H", points), "counts": text("B", counts), "corners": text("H", corners), "dirs": text("b", dirs), **({"ways": text("h", ways)} if ways else {}), **({"flat": text("h", flat)} if flat else {}),
     }
 
 

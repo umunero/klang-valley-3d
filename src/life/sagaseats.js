@@ -39,11 +39,12 @@ function piecesOf(shape) {
 }
 // How dark it is in the gap of a front seat where its back stands on the cushion
 const gap = ([x, y]) => 0.92 * soft(0.07, 0.03, x) * soft(0.475, 0.445, y);
-// Draws such a shape with a pen. x: how far ahead it is, z: where its middle is
-export function poured(pen, shape, x0, z, around = (draw) => draw()) {
+// Draws such a shape with a pen. x: how far ahead it is, z: where its middle is. put: what turns a place and a way of it, for a shape that does not stand like the car; flip: that mirrors it
+export function poured(pen, shape, x0, z, around = (draw) => draw(), put = null) {
   const seen = new Map(), shade = (p, n) => { const key = `${p.map((v) => Math.round(v * 2000))}/${n.map((v) => Math.round(v * 12))}`; if (!seen.has(key)) seen.set(key, pen.dim(p, n)); return seen.get(key); };
-  for (const { mat, pts, ns, laid, at } of piecesOf(shape)) {
-    const places = pts.map(([x, y, q]) => [x + x0, y, q + z]);
+  for (const piece of piecesOf(shape)) {
+    const { mat, pts, laid, at } = put?.flip ? { ...piece, pts: piece.pts.toReversed(), at: piece.at.toReversed() } : piece;
+    const ns = put ? (put.flip ? piece.ns.toReversed() : piece.ns).map(put.way) : piece.ns, places = put ? pts.map(put.at) : pts.map(([x, y, q]) => [x + x0, y, q + z]);
     const most = mat.kind === C.flesh ? 0.22 : 0.6, dim = places.map((p, i) => { const less = 1 - (1 - shade(p, ns[i])) * (shape === FRONT ? 1 - gap(pts[i]) : 1); return less + (1 - less) * Math.min(most, Math.max(0, at[i].deep - 0.05) * 1.7); });
     around(() => pen.face(mat, places, ns, dim.map((v, i) => (laid ? [v, ...laid[i]] : [v, pts[i][1]]))), mat, places);
   }

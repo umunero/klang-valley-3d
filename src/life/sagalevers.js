@@ -17,18 +17,20 @@ export function moved(pen, lever, at, draw, share = null) {
   pen.now = now;
 }
 
-export const TILT = 0.445, HUB = [0.45, 0.826, 0.318]; // how far the steering wheel leans back, and the middle of its rim
+export const TILT = 0.489, HUB = [0.396, 0.852, 0.316]; // how far the steering wheel leans back, and the middle of its rim
 const unit = (v) => v.map((q) => q / Math.hypot(...v));
-// All numbers on the wheel and its column count for a rim with a radius of 17.48 cm, as it was measured first. More photos say that it is 18.4: so all of it is that much bigger.
-export const RIM = 0.1748, SIZE = 0.184 / RIM;
+// All numbers on the wheel and its column count for a rim with a radius of 17.48 cm, as it was measured first. Seven photos together say that it is 17.73: so all of it is that much bigger.
+export const RIM = 0.1748, SIZE = 0.1773 / RIM;
 // A place on the column: how far behind the rim, to the right and up; and a way there. It goes along if the wheel gets another place.
-export const behind = (far, u, v) => [HUB[0] + (Math.cos(TILT) * far + Math.sin(TILT) * v) * SIZE, HUB[1] + (Math.cos(TILT) * v - Math.sin(TILT) * far) * SIZE, HUB[2] + u * SIZE];
+// The column stands 17 mm further away from the wheel than its numbers say.
+const AWAY = 0.017, OVER = 0.005;
+export const behind = (far, u, v) => [HUB[0] + (Math.cos(TILT) * (far + AWAY) + Math.sin(TILT) * (v + OVER)) * SIZE, HUB[1] + (Math.cos(TILT) * (v + OVER) - Math.sin(TILT) * (far + AWAY)) * SIZE, HUB[2] + u * SIZE];
 const way = (far, u, v) => unit([Math.cos(TILT) * far + Math.sin(TILT) * v, Math.cos(TILT) * v - Math.sin(TILT) * far, u]);
 // The lines of both levers, from the slot in the cover to their ends, and the lock
 export const STALK = [[0.098, 0.04, -0.0085], [0.0965, 0.066, -0.005], [0.091, 0.1, 0.0037], [0.084, 0.134, 0.0131], [0.0803, 0.151, 0.0174]].map((p) => behind(...p));
 export const WIPE = [[0.098, -0.04, -0.0085], [0.095, -0.072, -0.0065], [0.0885, -0.107, 0.0055], [0.0815, -0.146, 0.027], [0.0782, -0.1715, 0.0383], [0.0775, -0.1795, 0.0417], [0.0775, -0.1803, 0.0421]].map((p) => behind(...p));
 export const LOCK = behind(0.1625, 0.0897, -0.0316);
-const SLOPE = 0.421; // how far the plate with the dials leans back on one metre
+const SLOPE = 0.328; // how far the plate with the dials leans back on one metre
 // Around what each turns, and where
 export const AXES = { dial: unit([-1, SLOPE, 0]), across: [0, 0, 1], column: [Math.cos(TILT), -Math.sin(TILT), 0], lamps: unit(STALK[4].map((v, i) => v - STALK[3][i])), key: way(-0.893, 0.421, -0.158) };
 // The right lever turns around a place on the line of its own end. So the switch there turns on the spot, wherever the lever stands.

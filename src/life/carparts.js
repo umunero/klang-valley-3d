@@ -58,6 +58,7 @@ class Fine extends Pen {
   face(mat, pts, n = null, uv = null) {
     const { bends, share } = this;
     if (mat.tag !== undefined) uv = pts.map(() => [mat.tag, 0]); // one number for all of a surface, see SIGNAL and K.lit in cabinpaint.js
+    if (mat.rough) uv = this.shaded(mat, pts, n, uv).map(([shade]) => [shade, 2]); // see vCloth there
     if (bends && this.now[3] === BONE.bonnet) {
       this.bends = null;
       for (const f of bends({ mat, pts, n, uv: this.shaded(mat, pts, n, uv) })) this.face(f.mat, f.pts, f.n, f.uv);

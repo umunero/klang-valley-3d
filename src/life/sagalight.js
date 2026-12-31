@@ -15,10 +15,10 @@ const beside = (x, y) => {
   return within(y, 0.89, 1.287) * Math.max(within(x, post + 0.038, 0.67 - (y - 0.9) * 1.27), within(x, -1.05 + (y - 0.95) * 0.45, post - 0.038));
 };
 const ahead = (_, y, z) => within(y, 0.915, 1.295) * within(Math.abs(z), -1, 0.66 - (y - 0.9) * 0.42), behind = (_, y, z) => within(y, 1.01, 1.295) * within(Math.abs(z), -1, 0.57 - (y - 1) * 0.3);
-// The cabin as planes: which way each looks, how far out it is, how much light its lining throws back, and its windows
+// The cabin as planes: which way each looks, how far out it is, how much light its lining throws back, and its windows. The windscreen is bent: the last number says how much nearer it is beside the middle
 const WALLS = [
   [0, -1, 0, -0.3, 0.05], [0, 1, 0, 1.345, 0.05], [1, 0, 0, 0.86, 0.05], [-1, 0, 0, 1.45, 0.05], [0, 0, 1, 0.68, 0.1], [0, 0, -1, 0.68, 0.1],
-  [0, 0.438, 0.899, 1.0236, 0.16, beside], [0, 0.438, -0.899, 1.0236, 0.16, beside], [0.618, 0.786, 0, 1.2018, 0.2, ahead], [-0.5737, 0.8193, 0, 1.6523, 0.2, behind],
+  [0, 0.438, 0.899, 1.0236, 0.16, beside], [0, 0.438, -0.899, 1.0236, 0.16, beside], [0.58, 0.8146, 0, 1.2577, 0.2, ahead, 0.13], [-0.5737, 0.8193, 0, 1.6523, 0.2, behind],
 ];
 // What stands in there, as boxes a little smaller than the real things, and how much light each throws back
 // The last number: in which frame the box stands. 0 is straight, in 1 and 2 it leans back like the front seats and the back seat: x is then how far a place is in front of that, y how far up along it.
@@ -29,9 +29,9 @@ const THINGS = [
   ...pair([0.053 + SEAT_X * 0.9659, 0.125 + SEAT_X * 0.9659, 0.43 - SEAT_X * 0.2588, 0.92 - SEAT_X * 0.2588, -0.205, 0.205, 0.1, 1]), ...pair([SEAT_X - 0.2, SEAT_X - 0.115, 0.985, 1.125, -0.105, 0.105, 0.1]),
   [-0.86, -0.375, 0.33, 0.455, -0.62, 0.62, 0.12], [-0.57, -0.38, 0.455, 0.5, -0.55, 0.55, 0.12], [-0.765, -0.7, 0.68, 1.27, -0.59, 0.59, 0.12, 2], [-0.765, -0.57, 0.7, 0.8, 0.575, 0.6, 0.12, 2], [-0.765, -0.57, 0.7, 0.8, -0.6, -0.575, 0.12, 2], [-1.45, -1.1, 0.88, 0.918, -0.66, 0.66, 0.07],
   // The dashboard: its upper pad, the beam below it, the box with the vents, the glove box, heater and radio, the panel below the wheel, and the hood over the instruments
-  [0.8, 0.9, 0.872, 0.9, -0.655, 0.655, 0.05], [0.65, 0.86, 0.75, 0.843, -0.66, 0.09, 0.05], [0.65, 0.86, 0.75, 0.843, 0.55, 0.66, 0.05], [0.66, 0.86, 0.745, 0.778, 0.09, 0.55, 0.05], [0.592, 0.7, 0.782, 0.85, -0.112, 0.112, 0.05],
-  [0.725, 0.86, 0.57, 0.735, -0.64, -0.16, 0.05], [0.645, 0.86, 0.597, 0.74, -0.12, 0.12, 0.05], [0.735, 0.785, 0.545, 0.735, 0.395, 0.65, 0.05],
-  [0.7, 0.86, 0.938, 0.952, 0.14, 0.51, 0.05], [0.67, 0.83, 0.82, 0.93, 0.106, 0.122, 0.05], [0.67, 0.83, 0.82, 0.93, 0.52, 0.536, 0.05], [0.66, 0.82, 0.794, 0.81, 0.11, 0.53, 0.05], [0.835, 0.86, 0.79, 0.93, 0.11, 0.53, 0.05],
+  [0.762, 0.9, 0.887, 0.928, -0.61, 0.61, 0.05], [0.69, 0.86, 0.765, 0.845, -0.64, -0.155, 0.05], [0.645, 0.86, 0.775, 0.845, -0.15, 0.09, 0.05], [0.645, 0.86, 0.775, 0.852, 0.53, 0.645, 0.05], [0.645, 0.86, 0.775, 0.795, 0.09, 0.53, 0.05],
+  [0.735, 0.86, 0.57, 0.75, -0.64, -0.155, 0.05], [0.647, 0.86, 0.605, 0.77, -0.13, 0.115, 0.05], [0.665, 0.8, 0.715, 0.765, 0.395, 0.65, 0.05], [0.71, 0.79, 0.585, 0.71, 0.395, 0.65, 0.05],
+  [0.625, 0.7, 0.948, 0.957, 0.13, 0.482, 0.05], [0.7, 0.82, 0.925, 0.942, 0.13, 0.482, 0.05], [0.65, 0.8, 0.8, 0.935, 0.107, 0.143, 0.05], [0.65, 0.8, 0.8, 0.935, 0.469, 0.505, 0.05], [0.755, 0.86, 0.79, 0.905, 0.11, 0.5, 0.05],
   // Between the seats: the tray, the flat top, the box behind it, and the tunnel
   [0.57, 0.655, 0.3, 0.415, -0.09, 0.09, 0.05], [-0.01, 0.53, 0.3, 0.366, -0.083, 0.083, 0.05], [-0.245, -0.045, 0.3, 0.34, -0.083, 0.083, 0.05], [-0.68, -0.25, 0.3, 0.33, -0.075, 0.075, 0.05],
 ];
@@ -51,7 +51,7 @@ export function light([x, y, z], [nx, ny, nz]) {
     all += share * out;
     let far = Infinity, wall = null, own = -1;
     for (let i = 0; i < walls.length; i++) {
-      const w = walls[i][0], t = Math.max(0, (w[3] - w[0] * ox - w[1] * oy - w[2] * oz) / walls[i][1]);
+      const w = walls[i][0], t = Math.max(0, (w[3] - (w[6] ?? 0) * oz * oz - w[0] * ox - w[1] * oy - w[2] * oz) / walls[i][1]);
       if (t < far) { far = t; wall = w; }
     }
     for (let i = 0; i < LAST; i += EACH) {
@@ -70,7 +70,7 @@ export function light([x, y, z], [nx, ny, nz]) {
     if (own >= 0) got += share * own;
     else { const open = wall[5] ? wall[5](ox + d[0] * far, oy + d[1] * far, oz + d[2] * far) : 0; got += share * (wall[4] + (out - wall[4]) * open); }
   }
-  return 1 - Math.min(1, 0.06 + 1.5 * (got / all) ** 0.87); // light that is thrown back more than once helps the dark places most
+  return 1 - Math.min(1, 0.07 + 1.5 * (got / all) ** 0.7); // light that is thrown back more than once helps the dark places most
 }
 
 // The light around a small thing: looked up once for each of the six directions, and mixed for all of its places.

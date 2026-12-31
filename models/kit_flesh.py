@@ -98,15 +98,34 @@ def cut(a, b, k=0.0):
 
 # ---------- from a field to a skin ----------
 
-def net(field, low, high, cell):
-    """The places and the corners of the faces of a net where the field is 0."""
+def swift(field, low, n, cell, block=10):
+    """The field at all places of a grid. Far from the skin only the middle of each block is looked at: that saves nine tenths of the work, but the field has to be a true distance, or at most half as much again."""
+    out = np.empty(tuple(n), np.float32)
+    starts = np.stack(np.meshgrid(*[np.arange(0, k, block) for k in n], indexing="ij"), -1).reshape(-1, 3)
+    size = np.minimum(starts + block, n) - starts
+    middle = field(low + (starts + (size - 1) / 2) * cell)
+    near = np.abs(middle) < np.linalg.norm(size, axis=1) / 2 * cell * 1.6
+    for (i, j, k), (a, b, c), much in zip(starts[~near], size[~near], middle[~near]):
+        out[i:i + a, j:j + b, k:k + c] = much
+    for part in np.array_split(np.flatnonzero(near), max(1, near.sum() // 300)):
+        inside = [np.stack(np.meshgrid(*[np.arange(s, s + d) for s, d in zip(starts[q], size[q])], indexing="ij"), -1).reshape(-1, 3) for q in part]
+        at = np.concatenate(inside)
+        out[tuple(at.T)] = field(low + at * cell)
+    return out
+
+
+def net(field, low, high, cell, quick=False):
+    """The places and the corners of the faces of a net where the field is 0. quick: see swift()."""
     low, high = np.asarray(low, float), np.asarray(high, float)
     n = np.ceil((high - low) / cell).astype(int) + 1
-    axes = [low[k] + np.arange(n[k]) * cell for k in range(3)]
-    grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
-    f = np.concatenate([field(part) for part in np.array_split(grid, max(1, len(grid) // 400000))]).reshape(n)
+    if quick:
+        f = swift(field, low, n, cell)
+    else:
+        axes = [low[k] + np.arange(n[k]) * cell for k in range(3)]
+        grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
+        f = np.concatenate([field(part) for part in np.array_split(grid, max(1, len(grid) // 400000))]).reshape(n)
     inside = f < 0
-    total, count = np.zeros((*(n - 1), 3)), np.zeros(n - 1)
+    total, count = np.zeros((*(n - 1), 3), np.float32 if quick else float), np.zeros(n - 1, np.float32 if quick else float)
     crossed = []
     for k in range(3):
         a, b = [slice(None)] * 3, [slice(None)] * 3
