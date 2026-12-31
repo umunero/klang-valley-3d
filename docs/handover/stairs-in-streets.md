@@ -69,7 +69,8 @@ The price: a tile takes 0.7 ms more to unpack, in the background, all 2,835 toge
 ## Checked
 
 - `tests/out-of-streets.test.js`: seven made-up places, drawn from both ends, where stairs or a ramp have to leave a street; a bridge that stays up; four places where nothing may change; 22 places near stations, down and up; all ways less than 300 m from
-  any station; lamps, columns, crash barriers and a stump of a rail. With the code of before seven of the eight tests fail; the eighth looks at what may not change. All 3,167 tests pass.
+  any station; lamps, columns, crash barriers and a stump of a rail. With the code of before seven of the eight tests fail; the eighth looks at what may not change. All 3,187 tests pass, also together with Jalan Hang Lekir
+  ([170](https://github.com/umunero/klang-valley-3d/pull/170)), which made the ground flat there.
 - **Walks at all 401 places that changed.** 11,844 between points that both versions have: none that worked before stops now, and nobody falls at a new place. By the points of each version 94 % arrive, before 91 %.
 - **The roads for cars:** all 573,550 pieces have the same place, height and number as before, so the jams drive as before. At the borders between tiles nobody falls at a new place.
 - `npm run build`, and `npm run check:stations`: nothing new.

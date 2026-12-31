@@ -122,7 +122,7 @@ map 253 of 266. Where they stand in the way of a pavement a path on the ground l
 the asphalt. That was so at 587 places of the whole map, now at 16, where another way leads on. The ways on to the stairs are still open. How the real rails look is not known.
 Not checked: a real phone, and how smooth it is. [handover/low-rails.md](handover/low-rails.md)
 
-**New: stairs end beside the street** ("End stairs at pavement", 31 December 2026; on the branch `claude/laughing-hopper-424ok7`, not in `main` yet). The map joins all ways on the middle line of a street, so the stairs and ramps of many footbridges came down in its lanes, and the cars of the
+**New: stairs end beside the street** ("End stairs at pavement", 31 December 2026; it comes into `main` with [169](https://github.com/umunero/klang-valley-3d/pull/169)). The map joins all ways on the middle line of a street, so the stairs and ramps of many footbridges came down in its lanes, and the cars of the
 jams drove through them. Now they end beside the asphalt: 344 places of the whole map had more than 60 cm of that in a street, 52 are left, 10 of them less than 300 m from a station. No road for cars changed, and the guide knows all ways as before. Street lamps no longer go through footbridges, and crash barriers are open where a path leads through. How the real stairs stand is not known.
 Not checked: a real phone, and how smooth it is. [handover/stairs-in-streets.md](handover/stairs-in-streets.md)
 

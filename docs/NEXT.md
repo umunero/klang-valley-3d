@@ -956,7 +956,7 @@ since 31 December 2026 ([168](https://github.com/umunero/klang-valley-3d/pull/16
 
 **The stairs and ramps of many footbridges came down in the lanes of a street,** because the map joins all ways on its middle line. "End stairs at pavement", the owner said on 31 December 2026. Now they end beside the asphalt, and where there is room the pavement stays free, too. At 344 places
 of the whole map something more than 60 cm high stood in a street, 75 of them less than 300 m from a station; 52 and 10 are left, where a house, another way or the border of a tile leaves no room. The guide knows all ways as before: [handover/stairs-in-streets.md](handover/stairs-in-streets.md).
-On the branch `claude/laughing-hopper-424ok7`, not in `main` yet.
+It comes into `main` with [169](https://github.com/umunero/klang-valley-3d/pull/169).
 
 **Done when** the owner has looked at the pictures.
 
