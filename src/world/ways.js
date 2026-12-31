@@ -3,7 +3,7 @@
 
 import { AREA, COVERED, ONEWAY, ROAD } from '../../shared/kinds.js';
 import { clamp } from '../core/math.js';
-import { OVER, SOLID, columnSpots } from './roads.js';
+import { OVER, columnSpots, solidOf } from './roads.js';
 import { shoresOf } from './shores.js';
 
 const STEP = 16; // longest piece between two points of the net
@@ -13,6 +13,7 @@ const STOP = 250; // the same for a motorway or a river without a bridge
 const FIELD = 10; // side of the squares open ground is divided into
 const OPEN = 1.9; // how long a metre feels there
 const APART = 20; // metres between two points of the finished way
+const CLIMB = 1.5; // every metre up or down feels as long as so many metres more: nobody goes up stairs and down again to save a few steps
 const CELL = 14;
 const LOW = OVER; // a path this much above the ground can only be left at its ends
 const STEP_UP = 0.55; // people get up a step as high as this, see walk() in src/life/player.js
@@ -89,7 +90,7 @@ class Net {
     const { x, z } = this;
     // Only a bridge leads over a wall.
     if ((this.lift[a] < 2 || this.lift[b] < 2) && this.walls.crossed(x[a], z[a], x[b], z[b])) return;
-    const cost = Math.hypot(x[a] - x[b], z[a] - z[b]) * factor;
+    const cost = Math.hypot(x[a] - x[b], z[a] - z[b]) * factor + Math.abs(this.lift[a] - this.lift[b]) * CLIMB;
     this.links[a].push(b, cost, road);
     this.links[b].push(a, cost, back);
   }
@@ -350,7 +351,7 @@ export function* findWay(tiles, want, terrain) {
   // The solid part of a raised road: rails on both sides and a wall at the high end. The same where it stops in the air, see ends.js: a bit further out, or the
   // point of the net at that end would lie on the line.
   const outline = (tile, e) => {
-    const top = SOLID[e.cls > ROAD.service ? 1 : 0], w = e.width / 2 + 0.3;
+    const top = solidOf(e), w = e.width / 2 + 0.3;
     for (let i = 1; i < e.n; i++) {
       const [ax, az, bx, bz] = e.pts.subarray(i * 2 - 2, i * 2 + 2), h0 = e.lift[i - 1], h1 = e.lift[i], l = Math.hypot(bx - ax, bz - az);
       if (l < 0.05 || Math.max(h0, h1) <= LOW || Math.min(h0, h1) >= top) continue;

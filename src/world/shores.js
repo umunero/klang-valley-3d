@@ -3,8 +3,8 @@
 // areas lie on top of earlier ones, streets on top of all, with the pavement or the grass beside them.
 
 import { TILE } from '../../shared/geo.js';
-import { AREA, ROAD } from '../../shared/kinds.js';
-import { SOLID, pavementWidth, vergeWidth } from './roads.js';
+import { AREA } from '../../shared/kinds.js';
+import { pavementWidth, solidOf, vergeWidth } from './roads.js';
 import { HOLE } from './tile.js';
 import { SHORT } from './walls.js';
 
@@ -140,7 +140,7 @@ export function shoresOf(tile) {
     const near = water.filter((w) => touches(w, box));
     if (!near.length) continue;
     const wide = (i, side) => e.width / 2 + (e.lift?.[i] > 0.1 ? RAIL : Math.max(pavementWidth(e, side), verge));
-    for (const piece of strip(e.pts, wide, e.lift, SOLID[e.cls > ROAD.service ? 1 : 0])) {
+    for (const piece of strip(e.pts, wide, e.lift, solidOf(e))) {
       const place = shape([piece]);
       if (!near.some((w) => touches(w, place))) continue;
       streets.push(place);

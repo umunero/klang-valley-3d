@@ -50,7 +50,7 @@ All of it is in `src/world/roads.js`, if nothing else is said.
 
 ## Open ways, and no sky below the rails
 
-"Ways and sky strips", 30 December 2026. It is pull request [160](https://github.com/umunero/klang-valley-3d/pull/160), not in `main` yet, and joined with `main` as it was with [158](https://github.com/umunero/klang-valley-3d/pull/158).
+"Ways and sky strips", 30 December 2026. In `main` and online since 19:09 that day ([160](https://github.com/umunero/klang-valley-3d/pull/160)). It was joined with `main` as it was with [158](https://github.com/umunero/klang-valley-3d/pull/158).
 
 | Whole map | Before | Now |
 | --- | ---: | ---: |
@@ -95,11 +95,10 @@ The price: 10 % more walls to bump into, because on slopes they are short pieces
   roads meet at different heights. Mostly there is a step of 40 cm to 1 m beside a lower rail, and who runs down it flies over that rail: 3504.4, 2075; 4523.3, -639; -516.1, 10366.3; -10165, 3943.3; -10601.6, -868.5; -10667.5, -264.1;
   -14816, 18010.7; -20880.9, 8017.3; and -10460.6, 11252, the only one with a raised footpath near. With 24 directions one more was found, 2842.4, -6587.2, and with another program one at -7574.4, 3229.1, 1.6 m deep. A first step: let the wall
   behind a rail reach higher as long as a higher floor lies beside it.
-- **Stairs that begin in the middle of a road** still seem to end at its side when one looks from below, and the avatar goes through the concrete there. About 100 stairs and footpaths of the map are more than half a metre lower at the edge of the
-  road, 17 of them within 3 km: -996, 165; -1174, 1009; 789, 1718; -1261, 1689. It would look right if they ended at the edge, but then they get steeper, or need more room at their foot.
-- **12 stairs and footpaths are open only up on to the road,** most of them because they are 1.4 to 1.6 m lower at its edge: -1261, 1689; -2097.6, 2149.2; -3279.9, 3682.8; -4377.1, 4537.9; -2558.1, 12091.8; -16146.7, 8801.2; -4359.3, 18579.6;
-  -10865.1, 16236.7; -1482.2, 22503.7; -21852.7, -6723.6; -28031.5, -7282.2; -30944.6, 8450.5. The guide does not know that, `src/world/ways.js` knows no rails. Who runs down one that is 1.2 to 1.3 m lower drops on to the stairs, up to 1.4 m.
-- **Other walks along raised ways still stop,** at the same places as before: 545 of 6,390 on footpaths and stairs, 770 of 26,130 on roads. 384 of them stop at a house, 138 at the end of a way that goes on nowhere, about 530 where another raised way of the
+- **Stairs that begin in the middle of a road** seemed to end at its side when one looked from below, and the avatar went through the concrete there. Since 30 December 2026 they end at the edge of the road, as high as that, and come down from there:
+  [stairs-at-roads.md](stairs-at-roads.md). `DROP` and `KNEE`, see above, are still needed where that is not possible.
+- **Three stairs and footpaths are open only up on to the road:** -4377.1, 4537.9; -4359.3, 18579.6; -21852.7, -6723.6. Before the stairs were repaired it were twelve. The guide does not know that, `src/world/ways.js` knows no rails.
+- **Other walks along raised ways still stop,** at the same places as before: 454 of 7,302 on footpaths and stairs, 768 of 26,130 on roads. Looked at when it were 545 and 770: 384 of them stop at a house, 138 at the end of a way that goes on nowhere, about 530 where another raised way of the
   map is only half a metre to 3 m higher or lower, 30 at a column, 22 at a step. The other 209 were not looked at.
 - **Raised roads that 155 closed, and that are still closed or nearly closed:** at -4776, -7939 a ramp leaves a motorway 0.7 to 1.3 m below its edge. Before 155 one got down on one side of the ramp and up on the other, and fell in between. Now a wall
   stands along that step. At 4863, 14316 one gets past only in one direction. Another program, which runs along all raised roads over their whole breadth, names three more that have become narrower with 155: -5401.5, 4765.5, 145 m from
