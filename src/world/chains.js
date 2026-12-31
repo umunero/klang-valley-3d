@@ -6,6 +6,7 @@
 //   y, was       how high over the sea, and the same before, as long as something is tried
 //   road, low    it is at the edge of this road, and the way was so high there before, as long as it does not come down from there yet
 //   whole        the end of a way that lies on a road with all its breadth. There it needs no rail: no `part`, see ends.js
+//   lean         how it leans there, if it lies on a road that goes up, see reachRoads() in stairs.js
 // and about the way from there to the next one: cls: what it is, zebra: is it a crossing, sunk: it lies on a road, gone: it is not there any more.
 // No road for cars is changed. New parts of a way come behind all others: the streets of the jams are known by their number, see src/roads/pieces.js.
 
@@ -43,7 +44,7 @@ export function chainsOf(tile, ground) {
     if (chains.has(e)) return chains.get(e);
     const list = Array.from({ length: e.n }, (_, i) => ({
       e, i, x: e.pts[i * 2], z: e.pts[i * 2 + 1], y: floorOf(e, i || 1, i ? 1 : 0), was: null, low: null, road: null, prev: null, next: null,
-      cls: e.cls, zebra: !!(e.flags & ZEBRA), sunk: !!e.sunk, gone: false, whole: false,
+      cls: e.cls, zebra: !!(e.flags & ZEBRA), sunk: !!e.sunk, gone: false, whole: false, lean: e.lean ? [e.lean[i * 2], e.lean[i * 2 + 1]] : null,
     }));
     for (let i = 1; i < e.n; i++) [list[i].prev, list[i - 1].next] = [list[i - 1], list[i]];
     chains.set(e, list);
@@ -80,8 +81,8 @@ export function chainsOf(tile, ground) {
   const settle = () => { while (settled < log.length) log[settled++][0].was = null; };
   // A new point of a way, so many metres from its point a in the direction dir
   const cut = (a, dir, metres, y) => {
-    const b = a[dir], t = metres / long(a, b), [prev, next] = dir === 'next' ? [a, b] : [b, a];
-    const p = { ...prev, i: -1, was: null, low: null, road: null, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, y, prev, next };
+    const b = a[dir], t = metres / long(a, b), [prev, next] = dir === 'next' ? [a, b] : [b, a], lean = a.lean && a.lean.map((v, k) => v + (b.lean[k] - v) * t);
+    const p = { ...prev, i: -1, was: null, low: null, road: null, lean, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, y, prev, next };
     change(prev, { next: p });
     change(next, { prev: p });
     return p;
@@ -123,6 +124,7 @@ export function chainsOf(tile, ground) {
         n: to - from + 1,
         pts: Float32Array.from(points.slice(from, to + 1).flatMap(({ x, z }) => [x, z])),
         lift: heights.slice(from, to + 1).some((h) => h > LOW) ? Float32Array.from(heights.slice(from, to + 1)) : null,
+        ...(e.lean && { lean: Float32Array.from(points.slice(from, to + 1).flatMap(({ lean }) => lean)) }),
       });
       follow(tile, old, way(0, points.length - 1));
       // It becomes several ways where it is another thing now

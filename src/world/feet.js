@@ -7,7 +7,7 @@
 //   - Corner: if there is no room for all steps they turn at a landing beside the street, and the last ones go along it.
 //   - Up: the foot is beside the street, but the way was too low over it. So it is steeper there, from the same foot.
 //   - A bridge that comes down over a street and goes up again at once stays up.
-// Where houses, water, other ways, a station or the border of the tile are in the way of all that they stay as they were, see docs/handover/pavement.md.
+// Where houses, water, other ways, a station or the border of the tile are in the way of all that they stay as they were, see docs/handover/stairs-in-streets.md.
 // How a way gets other heights and parts: see chains.js.
 
 import { ROAD } from '../../shared/kinds.js';
@@ -20,7 +20,7 @@ import { pavementWidth } from './roads.js';
 
 const STANDS = 3; // metres: a way that is lower than this over a street stands in it
 const CLEAR = 4.9; // metres: and one that was higher than this over a street does not get lower
-const FLAT = 0.3; // metres: a street lies on the ground if it is no higher
+const FLAT = 0.3; // metres: a street lies on the ground if it is no higher, and a way that is lower everywhere is left alone
 const KERB = 0.1; // metres: so much of the breadth may lie on the asphalt of a street, but no new foot does that
 const BEAT = 0.25; // metres between two places that are looked at, and four times as many on ways that only turn a bit
 const FAR = 60; // metres: no longer way up is looked at
@@ -354,15 +354,18 @@ export function leaveStreets(tile, terrain = null) {
         make: () => {
           was ??= sum(look(legsOf(line), own));
           for (let i = 1; i < k; i++) raise(line[i].p, ground(line[i].p.x, line[i].p.z));
-          const [a, to] = line[k - 1].on, points = [], cuts = room < SHORT ? 3 : 4; // the foot, both ends of the landing below it, and where the stairs go on: all first on the line, then at their places
+          // A place beside the foot, so that the way there does not lead through the rail, the foot, both ends of the landing, and where the stairs go on: all first on the line, then at their places
+          const [a, to] = line[k - 1].on, points = [], cuts = room < SHORT ? 4 : 5;
           for (let q = a, s = line[k - 1].s, i = 1; i <= cuts; i++) {
-            const next = line[k - 1].s + ((last - line[k - 1].s) * i) / 4;
+            const next = line[k - 1].s + ((last - line[k - 1].s) * i) / 5;
             points.push(q = cut(q, to, next - s, 0));
             s = next;
           }
-          const [f, m, c, u = line[k].p] = points;
-          for (const [q, qx, qz, y] of [[f, x + vx * foot, z + vz * foot, 0], [m, x + vx * half, z + vz * half, h], [c, x, z, h], ...(cuts > 3 ? [[u, u.x, u.z, h]] : [])]) change(q, { x: qx, z: qz, y: ground(qx, qz) + y });
-          const parts = [[a, ROAD.path], [f, ROAD.steps], [m, ROAD.path], [c, ROAD.path]].map(([q, cls]) => [[q, to], cls]);
+          const [g, f, m, c, u = line[k].p] = points, far = foot + ROOMS[2];
+          for (const [q, qx, qz, y] of [[g, x + vx * far - nx * w, z + vz * far - nz * w, 0], [f, x + vx * foot, z + vz * foot, 0], [m, x + vx * half, z + vz * half, h], [c, x, z, h], ...(cuts > 4 ? [[u, u.x, u.z, h]] : [])]) {
+            change(q, { x: qx, z: qz, y: ground(qx, qz) + y });
+          }
+          const parts = [[a, ROAD.path], [g, ROAD.path], [f, ROAD.steps], [m, ROAD.path], [c, ROAD.path]].map(([q, cls]) => [[q, to], cls]);
           for (const [one, cls] of [...legsOf(line).slice(0, k - 1).map((leg) => [leg, ROAD.path]), ...parts]) change(first(one), { zebra: false, cls });
           return !points.some(outside) && fits(sum(look(legsOf(lineUp(p, dir)), own)), was);
         },
@@ -405,7 +408,7 @@ export function leaveStreets(tile, terrain = null) {
     const p = chain(e)[i];
     if (outside(p) || above(p) > LOW || !p[dir] || above(p[dir]) <= LOW) continue;
     const line = lineUp(p, dir);
-    if (line.length < 2 || !stands(line)) continue;
+    if (line.length < 2 || line.every(({ h }) => h < FLAT) || !stands(line)) continue; // some are only as high as a kerb
     const own = ownOf(line);
     if (mend([goBack, up, aside, corner].flatMap((way) => way(line, own)))) settle();
   }

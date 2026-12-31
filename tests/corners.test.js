@@ -55,7 +55,7 @@ async function pressAt({ x, z, h, ways, border }, turns, how) {
 }
 
 // Where one fell on 29 December 2026: the ten places of the note, one that stayed open at the first try, and a very sharp turn
-const FOUND = [[591.4, -291.7], [-1015.7, 181.4], [-1689, -282.6], [-1823.7, -369.6], [1901.5, -274.4], [-729.7, 1973.7], [-358.5, 2169.8], [-2017.1, -949.3], [-256.2, 2245.7], [-2155.8, -1000.5], [-875.7, -4531.5], [-28885, 13695]];
+const FOUND = [[591.3, -297.3], [-1015.7, 181.4], [-1689, -282.6], [-1823.7, -369.6], [1901.5, -274.4], [-729.7, 1973.7], [-358.5, 2169.8], [-2017.1, -949.3], [-256.2, 2245.7], [-2155.8, -1000.5], [-875.7, -4531.5], [-28885, 13695]];
 
 test('at the corners where one fell nobody falls any more, neither walking nor running', async () => {
   const falls = [];
