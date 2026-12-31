@@ -80,7 +80,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 14:52.
+Kept by the leader, since 26 December a session in the cloud. As of 31 December 2026, 19:07.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -111,10 +111,11 @@ ramps, footbridges and stairs with [sides from the ground on](handover/ramps.md)
 [Jalan Sultan, the second street with real shapes](places/jalansultan.md), with a new gate of Petaling Street (162; its drawing came with 159),
 [a picture that no longer stands still at a new place](devices.md#at-a-new-place) (161, with 164),
 [stairs and footpaths that end at the edge of a raised road](handover/stairs-at-roads.md), with walls below them and paths around them (163, with 166),
-and [stairs and ramps beside a street with rails down to the ground](handover/low-rails.md) (168).
+[stairs and ramps beside a street with rails down to the ground](handover/low-rails.md) (168),
+and [Jalan Hang Lekir, the third street with real shapes](places/jalanhanglekir.md) (170).
 
 **In work:** nothing at the moment.
-**Finished, and waiting for the owner:** [Jalan Hang Lekir](places/jalanhanglekir.md), the third street with real shapes, on the branch `main-q0kjph` ("Build plan 1", 31 December 2026).
+**Finished, and waiting for the owner:** stairs and ramps of footbridges that end beside the street ("End stairs at pavement", 31 December 2026), [169](https://github.com/umunero/klang-valley-3d/pull/169) on the branch `claude/laughing-hopper-424ok7`.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -808,7 +809,7 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
    and the covered walkway at Entrance A. It is in `main` and online since 31 December 2026, 0:28 ([162](https://github.com/umunero/klang-valley-3d/pull/162)). What is a guess stands in [its notes](places/jalansultan.md#not-known-so-it-is-a-guess-or-left-empty).
    **The third street:** [Jalan Hang Lekir](places/jalanhanglekir.md), the way from the LRT station Pasar Seni to Petaling Street, its north side between Jalan Hang Kasturi and Jalan Tun H.S. Lee ("Build next street", 31 December 2026; the owner named no street). Measured from six photos and the map, and drawn.
    The owner looked at [the drawing](pictures/jalan-hang-lekir-plan-1.jpg) and said "Build plan 1". **Built on 31 December 2026:** seven houses, across from them the foot of the tall tower with a restaurant, the pavements, lamps and lights, and the corner house that closes the view. The ground of the quarter was a hump that is not there
-   in reality; it is flat now. The branch is `main-q0kjph`; it is not in `main` yet. What is a guess stands in [its notes](places/jalanhanglekir.md#not-known-so-it-is-a-guess-or-left-empty). For the street after it the owner has named none.
+   in reality; it is flat now. It is in `main` since 31 December 2026 ([170](https://github.com/umunero/klang-valley-3d/pull/170)). What is a guess stands in [its notes](places/jalanhanglekir.md#not-known-so-it-is-a-guess-or-left-empty). For the street after it the owner has named none.
 
 **What stays as it is**
 

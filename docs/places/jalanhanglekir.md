@@ -4,7 +4,7 @@ The third street with real shapes, step 5 of [job 15](../NEXT.md#15-buildings-an
 
 ## Where it stands (31 December 2026)
 
-- **Built like plan 1,** after the yes of the owner ("Build plan 1", 31 December 2026). On the branch `main-q0kjph`, not in `main` yet.
+- **Built like plan 1,** after the yes of the owner ("Build plan 1", 31 December 2026). In `main` since 31 December 2026 ([170](https://github.com/umunero/klang-valley-3d/pull/170)).
 - The street: the north side of Jalan Hang Lekir, from the corner of Jalan Hang Kasturi to the corner of Jalan Tun H.S. Lee, 85 m. Seven houses, with an open space and a lane between house 5 and house 6. Across from houses 1 to 5 the foot of the tall tower with a restaurant.
   With it the pavements on both sides, the crossing at Jalan Hang Kasturi, posts, signs and lamps, the wall of a building behind the south lane, and the red corner house beyond Jalan Tun H.S. Lee that closes the view.
 - Why this one: from the LRT station one walks through it to Petaling Street, as KL Walk Guide shows. It begins 170 m from Exit D, in a straight line. Central Market, the gates and the roof of Petaling Street, and Jalan Sultan, all close by, have real shapes already. And almost every house can be seen in photos.
