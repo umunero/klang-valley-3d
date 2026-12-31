@@ -34,7 +34,7 @@ const SLOPE = 0.328; // how far the plate with the dials leans back on one metre
 // Around what each turns, and where
 export const AXES = { dial: unit([-1, SLOPE, 0]), across: [0, 0, 1], column: [Math.cos(TILT), -Math.sin(TILT), 0], lamps: unit(STALK[4].map((v, i) => v - STALK[3][i])), key: way(-0.893, 0.421, -0.158) };
 // The right lever turns around a place on the line of its own end. So the switch there turns on the spot, wherever the lever stands.
-export const PIVOTS = { stick: [0.42, 0.33, 0], hand: [-0.03, 0.335, -0.0375], clutch: [0.837, 0.68], brake: [0.837, 0.68], gas: [0.837, 0.67], stalk: STALK[4].map((v, i) => v - AXES.lamps[i] * 0.134), wiper: behind(0.098, -0.03, -0.0095) };
+export const PIVOTS = { stick: [0.465, 0.365, -0.012], hand: [-0.03, 0.365, -0.005], clutch: [0.837, 0.68], brake: [0.837, 0.68], gas: [0.837, 0.67], stalk: STALK[4].map((v, i) => v - AXES.lamps[i] * 0.134), wiper: behind(0.098, -0.03, -0.0095) };
 // Where the needles point, in degrees from the right end over the top to the left, as measured on the photo. The two small ones lie further down while the key is off.
 export const speedAt = (kmh) => (kmh < 10 ? 179.6 - kmh * 0.16 : 90 - (Math.min(kmh, 185) - 80) * 1.2575);
 export const revsAt = (thousands) => 180.6 - Math.min(thousands, 8) * 25.7;

@@ -63,7 +63,7 @@ bool cabin = false, looksBack = false;
 float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and how blurred they are in it
 float grit = 0.2, spot = 0.0; // how much its grain disturbs what it mirrors, and how sharp the sun shines on it, 0: not at all
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
-varying vec2 vCloth;    // the place on a cloth, across and along; on all others the first number is 2 where the skin is rough, and the second is how far the door is open to which they belong
+varying vec2 vCloth;    // the place on a cloth, across and along; on all others the first number is 2 where the skin is rough, 3 on plastic that is as smooth as satin and 4 where that is polished, and the second is how far the door is open to which they belong
 bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed} && k < ${ROAD}; }
 ${FACE}// Both cloths are the same twill, measured on a photo of the bench that was laid flat: pale wool along, a thread every 0.87 mm, dark wool across, one every 0.9 mm. Each goes over two of the others and under two,
 // and one further in every row, so its rows slant, 2.5 mm from one to the next. In the light cloth they all slant to the same side. In the dark one the side changes every 16 threads: a fishbone. There pale lines go up
@@ -214,7 +214,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     if (vinyl) {
       // Soft vinyl has cushions of about a millimetre, and behind the seats, where it is stretched, long creases across. It shines, but wide and soft. Hard plastic has a grain like fine sand. Only what is black is smooth, and shines as if it were wet.
       bool hard = k == ${C.hard};
-      float many = hard ? 700.0 : k == ${C.skin} ? 620.0 : 850.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) : 1.0, near = sand * (1.0 - smoothstep(0.3, 0.95, dotSize * many));
+      float many = hard ? 700.0 : k == ${C.skin} ? 620.0 : 850.0, sand = hard ? smoothstep(0.009, 0.03, base.g) * (1.0 - smoothstep(0.12, 0.3, base.g)) * (vCloth.x > 2.5 ? 0.3 : 1.0) : 1.0, near = sand * (1.0 - smoothstep(0.3, 0.95, dotSize * many));
       vec4 wide = texture2D(uNoise, at2 * 2.3 + 0.13) - 0.5;
       vec3 h = near > 0.0 ? grainOf(k == ${C.skin} ? flat2 * vec2(0.5, 1.0) : flat2, many) : vec3(0.0, 0.0, 0.75);
       vec2 lean = -(hard ? 0.13 : k == ${C.skin} ? 0.07 : 0.15) * near * h.xy + (hard ? 0.02 : k == ${C.skin} ? 0.05 : 0.04) * sand * wide.gb;
@@ -222,7 +222,8 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       base *= 1.0 + (k == ${C.skin} ? 0.12 : 0.24) * near * (h.z - 0.75);
       sheen = (hard ? 1.0 : k == ${C.skin} ? 0.9 : 1.5) * (1.0 + (k == ${C.skin} ? 0.3 : 0.7) * near * (h.z - 0.75));
       dull = hard ? mix(0.14, 0.45, sand) : k == ${C.skin} ? 0.36 : 0.46;
-      if (vCloth.x > 1.5) { dull = 0.62; sheen *= 1.4; } // as on the steering wheel: such a skin catches light from all sides
+      if (vCloth.x > 2.5) dull = vCloth.x > 3.5 ? 0.2 : 0.55;
+      else if (vCloth.x > 1.5) { dull = 0.62; sheen *= 1.4; } // as on the steering wheel: such a skin catches light from all sides
       grit = 1.0;
       spot = hard ? mix(90.0, 22.0, sand) : 16.0;
     } else if (k == ${C.strap}) {
