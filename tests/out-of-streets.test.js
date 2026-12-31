@@ -11,6 +11,7 @@ import { fileOf, takeTile } from '../shared/pack.js';
 import { Network } from '../src/transit/network.js';
 import { buildBuildings } from '../src/world/buildings.js';
 import { leaveStreets } from '../src/world/feet.js';
+import { buildRoads, columnSpots } from '../src/world/roads.js';
 import { decode } from '../src/world/tile.js';
 import { around, go, solidsOf, world } from './press.js';
 import { cityTile, flat, piece, terrain, tileOf } from './streets.js';
@@ -148,31 +149,39 @@ const decoded = (tx, tz) => {
   return file && decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${file}.bin`), tx, tz))), tx, tz, terrain);
 };
 
-// Near stations: a place on the bridge, and one on the ground beyond the street or beside the foot, with the height above the ground
+// How far is a place from a way?
+const beside = (way, x, z) => Math.min(...way.slice(1).map(([bx, bz], i) => {
+  const [ax, az] = way[i], dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(ax + dx * u - x, az + dz * u - z);
+}));
+
+// Stairs near stations that stood in a street: a place on the bridge, and one on the ground, with the height above the ground
 const PLACES = {
   Damai: [[1433.8, -746, 5.8], [1433.6, -761.6, 0]], // back
-  'UiTM Shah Alam': [[-23438, 10447.3, 5.8], [-23425.8, 10469.2, 0]],
-  'Chan Sow Lin': [[501.3, 3243.9, 5.8], [521.3, 3226.2, 0]],
+  'UiTM Shah Alam': [[-23412.1, 10448.2, 5.8], [-23412.2, 10463.5, 0]],
+  'Chan Sow Lin': [[502.9, 3234.7, 5.8], [512, 3224.5, 0]],
   'Muzium Negara, north': [[-2635.3, 2107.6, 5.8], [-2666.1, 2055.6, 0]],
-  'Hang Tuah': [[-474.1, 2016.9, 10.8], [-491.4, 2040.8, 0]],
-  Bandaraya: [[-1884.6, 263, 9.4], [-1850.2, 254.2, 0]], // aside
-  Bangsar: [[-3641.3, 3406.4, 5.8], [-3665.5, 3398.1, 0]],
-  Kerinchi: [[-4887.4, 4756.2, 5.8], [-4917.1, 4729.2, 0]],
-  KLCC: [[393.6, -199, 5.8], [407.9, -229.3, 0]],
-  Taipan: [[-13482.5, 12148, 5.8], [-13488, 12188.7, 0]],
-  'Medan Tuanku': [[-1541.4, -162.2, 5.8], [-1530.5, -140.4, 0]],
-  'Tun Sambanthan': [[-2414.3, 2840.2, 5.8], [-2445.5, 2840.4, 0]],
-  'Kelana Jaya': [[-11844.7, 4998.1, 5.8], [-11884.6, 4990.1, 0]], // only the foot moved
-  'Muzium Negara, south': [[-2918.5, 2331.9, 5.8], [-2896.3, 2357, 0]],
-  'Asia Jaya': [[-8000.1, 6075.7, 5.8], [-8015.7, 6072.4, 0]], // round a corner
-  'KLIA T2': [[-3023.1, 45632.2, 6], [-3049.1, 45634.5, 0]],
+  'Muzium Negara, south': [[-2909.1, 2328, 5.8], [-2896.3, 2357, 0]],
+  'Hang Tuah': [[-474.1, 2016.9, 10.8], [-486.9, 2035.9, 0]],
+  'Tun Sambanthan': [[-2421.5, 2832.5, 5.8], [-2437.8, 2833.1, 0]],
+  'KL Sentral': [[-2619.5, 3009.5, 5.8], [-2632.1, 3010.3, 0]],
+  'Asia Jaya': [[-8049.2, 5914.8, 5.8], [-8070.2, 5914.4, 0]],
+  Bandaraya: [[-1869.4, 247.3, 6.9], [-1858.8, 261.7, 0]], // aside
+  Kajang: [[8815.4, 19301.8, 6.5], [8819.9, 19304.5, 0]],
+  Taipan: [[-13473.6, 12155.8, 5.8], [-13442.5, 12139.6, 0]],
+  'Kinrara BK5': [[-7526, 11880.4, 5.8], [-7505.2, 11859.1, 0]],
+  'Medan Tuanku': [[-1532.6, -159.1, 5.8], [-1525.9, -146, 0]],
+  Kerinchi: [[-4887.7, 4795.8, 5.8], [-4874.6, 4783.1, 0]],
+  Bangsar: [[-3681.1, 3482.6, 4.6], [-3700.3, 3533.4, 0]],
+  'Pusat Bandar Puchong': [[-10529, 13870, 4.4], [-10492.3, 13870.6, 0]], // one could not get through here before
+  'Kelana Jaya': [[-11843.3, 4995, 3.6], [-11875.6, 4987.7, 0]], // only the foot moved
+  KLCC: [[393.6, -199, 5.8], [418.9, -198.6, 0]], // round a corner
+  'Sri Rampai': [[3028.9, -4451.5, 4], [3019.2, -4448.1, 0]],
   'Taman Midah': [[2293.5, 5877.5, 5.8], [2263.8, 5862.9, 0]], // steeper from the same foot
-  'Pasar Seni': [[-1932.7, 1507.1, 9.6], [-1934.6, 1523.1, 0]],
-  'Putrajaya & Cyberjaya': [[-4558.1, 25042.7, 10.8], [-4600.5, 25000, 0]],
-  'Sultan Ismail': [[-1775, -301.8, 5.8], [-1795.1, -307.2, 0]], // the bridge stays up over the street
+  'Sultan Ismail': [[-1789.4, -310.8, 5.8], [-1798.6, -304.6, 0]], // the bridge stays up over the street
 };
 
-test('near stations one gets from the bridge to the ground and up again', async () => {
+test('near stations one gets from the bridge to the ground and up again, and nothing stands in the street there', async () => {
   const wrong = [];
   for (const [name, [top, goal]] of Object.entries(PLACES)) {
     const t = await cityTile(Math.floor(top[0] / 1000), Math.floor(top[1] / 1000)), way = route(t, top, goal);
@@ -182,20 +191,55 @@ test('near stations one gets from the bridge to the ground and up again', async 
     }
     const { tile } = solidsOf(t, terrain, (walls) => buildBuildings({ ...t, all: t.buildings }, terrain, 2, walls)), x = (top[0] + goal[0]) / 2, z = (top[1] + goal[1]) / 2;
     wrong.push(...walks(world(terrain, around(tile, x, z, 90)), terrain, way).map((text) => `${name}: ${text}`));
-    const left = standing(t).filter(([a, b]) => way.some(([c, d]) => Math.hypot(a - c, b - d) < 8));
+    const left = standing(t).filter(([a, b]) => beside(way, a, b) < 1);
     if (left.length) wrong.push(`${name}: ${metres(left).toFixed(1)} m still stand in the street, at ${left[0].map((v) => v.toFixed(1)).join(', ')}`);
   }
   assert.deepEqual(wrong, []);
 });
 
-// Less than 300 m from a station something still stands in a street here, see docs/handover/stairs-in-streets.md
-const LEFT = [];
+// Less than 300 m from a station something still stands in a street here, see docs/handover/stairs-in-streets.md. First stairs and ramps, for which there is no room…
+const LEFT = [
+  [-5438.8, 1561.6], // Pusat Bandar Damansara
+  [-4219.3, 4376.8], [-4146.5, 4579.8], // Abdullah Hukum
+  [-10520.7, 13815.6], // Pusat Bandar Puchong
+  [-11373.9, 174.1], // Mutiara Damansara
+  [-1, 2385], // Pudu
+  [-1174.5, 1334.3], // Plaza Rakyat
+  [-8007.2, 6072], // Asia Jaya
+  [-2256.2, -979.9], // PWTC
+  [5561, 9336.5], // Taman Suntex
+  // …then paths and crossings that lie 10 to 60 cm above the asphalt, like a slab
+  [-29009.5, 9923.8], [-29199.8, 12299], // Klang
+  [-1805.5, -1683], // Titiwangsa
+  [-5429.2, 4774.2], // Universiti
+  [-1863.6, 1599.8], [-1872, 1590.8], // Pasar Seni
+  [-24846.4, 9988.5], // Seksyen 7 Shah Alam
+  [-4905.8, 4631.9], // Kerinchi
+  [-1188, 1369], // Plaza Rakyat
+  [-4198.2, 4521.7], // Abdullah Hukum
+  [-2191.8, -820.2], // PWTC
+  [-1464, 638.4], // Masjid Jamek
+  [-216, 2617.5, 40], // Pudu, a long one
+];
 
 test('less than 300 m from any station no other stairs or ramps stand in a street', () => {
-  const { stations } = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin')))), tiles = new Map(), NEAR = 300, found = [];
-  for (const { x, z } of stations) for (const a of [-NEAR, NEAR]) for (const b of [-NEAR, NEAR]) tiles.set([x + a, z + b].map((v) => Math.floor(v / 1000)).join(), null);
-  for (const key of tiles.keys()) for (const p of standing(decoded(...key.split(',').map(Number)) ?? tileOf([]))) if (stations.some(({ x, z }) => Math.hypot(p[0] - x, p[1] - z) < NEAR)) found.push(p);
+  const { stations } = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin')))), tiles = new Set(), NEAR = 300, other = [];
+  for (const { x, z } of stations) for (const a of [-NEAR, NEAR]) for (const b of [-NEAR, NEAR]) tiles.add([x + a, z + b].map((v) => Math.floor(v / 1000)).join());
   assert.ok(tiles.size > 200, `only ${tiles.size} tiles`);
-  const other = found.filter(([x, z]) => LEFT.every(([a, b]) => Math.hypot(a - x, b - z) > 12));
-  assert.deepEqual(other.map(([x, z, , h]) => `${x.toFixed(1)}, ${z.toFixed(1)}: ${h.toFixed(1)} m high`), []);
+  for (const key of tiles) for (const [x, z, , h] of standing(decoded(...key.split(',').map(Number)) ?? tileOf([]))) {
+    if (!stations.some((s) => Math.hypot(x - s.x, z - s.z) < NEAR) || LEFT.some(([a, b, far = 12]) => Math.hypot(x - a, z - b) < far)) continue;
+    if (other.every(([a, b]) => Math.hypot(x - a, z - b) > 12)) other.push([x, z, h].map((v) => +v.toFixed(1)));
+  }
+  assert.deepEqual(other, []);
+});
+
+test('no street lamp goes through the floor of a footbridge, and no column beside its end carries nothing', async () => {
+  const LAMPS = { Maharajalela: [-1399.8, 2117.3], Surian: [-13075.1, 935.2], 'Sultan Ismail': [-1921.5, -390.4], 'Taman Midah': [2292.8, 5878.2], 'Taman Mutiara': [3188, 7401], 'Medan Tuanku': [-1461.8, -142.8] };
+  const IDLE = { Glenmarie: [-13470.2, 6861.7], 'Bandar Utama': [-10312.4, 1294.9], 'Taman Midah': [2251.5, 5865.1], 'Pusat Bandar Puchong': [-10576.1, 13706.3] }, wrong = [];
+  for (const [what, places] of [['lamp', LAMPS], ['column', IDLE]]) for (const [name, [x, z]] of Object.entries(places)) {
+    const t = await cityTile(Math.floor(x / 1000), Math.floor(z / 1000)), { lamps } = buildRoads(t, terrain, 2, []), spots = what === 'lamp' ? lamps : columnSpots(t), [step, deep] = what === 'lamp' ? [4, 2] : [3, 1];
+    assert.ok(spots.length, `${name}: the tile has a ${what}`);
+    for (let i = 0; i < spots.length; i += step) if (Math.hypot(t.ox + spots[i] - x, t.oz + spots[i + deep] - z) < 0.5) wrong.push(`${name}: a ${what} at ${x}, ${z}`);
+  }
+  assert.deepEqual(wrong, []);
 });

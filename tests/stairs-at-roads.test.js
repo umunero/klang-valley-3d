@@ -97,7 +97,7 @@ const PLACES = {
   "Dato' Keramat": [[2582.3, -698.7], [2582.2, -685.5]],
   Bangsar: [[-3276, 3681.6], [-3290.2, 3683]],
   'Taman Jaya': [[-7168.3, 5712.4], [-7172.8, 5722.5]],
-  'Phileo Damansara': [[-7567.8, 3231.8], [-7571.6, 3222.7]],
+  'Phileo Damansara': [[-7567.8, 3231.8], [-7570.8, 3221]],
 };
 const made = new Map();
 async function tileOver(x, z) {
