@@ -23,8 +23,9 @@ picture in the place of the glass.
 4. **A frame for each front:** `facing(t, front, (o) => …)`. In it `x` runs along the front from its left end, `y` up from the pavement, `z` out to the street. `o.wide` is how long the front is.
 5. **`far` gets everything that one sees from the other end of the street,** also the boards with names. `near` gets what is smaller than a hand, and it is added to `far`. `o.plain` is a weak device: less of all, and it draws nothing in `near` but the
    ends of the roof tiles.
-6. **Write a test for the street** with the helpers of [tests/shapes.js](../../../tests/shapes.js), as in `tests/jalansultan.test.js`: `cutBoards` finds what goes through a sign, `holes` walls that one sees from behind, `painted` windows and signs that lie behind
-   their wall or inside a house of the city, `stands` ground above or below the feet; `flicker` of `scripts/stations/faces.js` finds two surfaces in one plane. Each for strong and for weak devices.
+6. **Write a test for the street** with the helpers of [tests/shapes.js](../../../tests/shapes.js), as in `tests/jalansultan.test.js`: `cutBoards` finds what goes through a sign, `holes` walls that one sees from behind, `covered` walls of the city
+   that come through the side of a house, `painted` windows and signs that lie behind their wall or inside a house of the city, `stands` ground above or below the feet; `flicker` of `scripts/stations/faces.js` finds two surfaces in one plane. Each for strong and
+   for weak devices.
 7. **Compare with the photos from the same places,** by day and by night, and look at it once on the level "lowest".
 
 ## What to know

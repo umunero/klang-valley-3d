@@ -13,7 +13,7 @@ import { BACK, FRONTS, place } from '../src/stations/jalansultan/plan.js';
 import { ALONG, BOLLARDS, BOXES, CORNER, CORNER_EDGE, EDGE, KERBS, LAMPS, LIGHTS, LINE, PAIR, PAIR_EDGE, ROW_EDGE, SETTS } from '../src/stations/jalansultan/street.js';
 import { EAST, POSTS, ROOF, ROW, SQUARE } from '../src/stations/jalansultan/walkway.js';
 import { buildRoads } from '../src/world/roads.js';
-import { against, before, beside, bodies, build, cutBoards, faces, holes, land, lineOf, over, painted, road, stands, terrain, tile } from './shapes.js';
+import { against, before, beside, bodies, build, covered, cutBoards, faces, holes, land, lineOf, over, painted, road, stands, terrain, tile } from './shapes.js';
 import { above } from './streets.js';
 
 const site = SITES.find((s) => s.id === 'jalansultan'), row = (front, from, to, step, out) => Array.from({ length: Math.floor((to - from) / step + 1.001) }, (_, i) => before(front, from + i * step, out));
@@ -156,7 +156,7 @@ test('no window and no board lies behind the wall that it belongs to', () => {
   }
 });
 
-test('nobody looks into a wall through its back', () => {
+test('nobody looks into a wall through its back, and no wall of the city comes through one of the street', () => {
   // From the pavements, the walkway of house 1, the road, the covered walkway of the station and the way into Petaling Street.
   const eyes = [
     ...row(FRONTS[1], 1, 23, 3.6, 1.6), ...row(FRONTS[1], 2, 22, 5, -1.2), ...row(FRONTS[1], 0, 24, 5, 9), ...row(PAIR, 1, 50, 3.5, 1.6), ...row(PAIR, 2, 50, 6, 8), ...row(FRONTS[8], -11, 37, 3.2, 1.3), ...row(FRONTS[8], -8, 37, 5, 8),
@@ -164,5 +164,8 @@ test('nobody looks into a wall through its back', () => {
   ];
   const { all: city, houses } = bodies(jalansultan, site);
   assert.equal(houses, site.tall.length);
-  for (const plain of [false, true]) assert.deepEqual(holes(jalansultan, { city, fronts: FRONTS, eyes, plain }), []);
+  for (const plain of [false, true]) {
+    assert.deepEqual(holes(jalansultan, { city, fronts: FRONTS, eyes, plain }), []);
+    assert.deepEqual(covered(jalansultan, { city, eyes, plain }), []);
+  }
 });

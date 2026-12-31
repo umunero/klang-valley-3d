@@ -137,6 +137,26 @@ export function bodies(file, site, more = []) {
   return { all, houses: houses.size };
 }
 
+// Where somebody in the street sees a wall of the city less than 25 cm before a wall of the file: a body that reaches out through the side of its house (what stands farther before it is another house).
+// eyes: places in the street, [x, z]. It looks at one place every 25 cm, across and up, on every wall that is wider and higher than 30 cm.
+export function covered(file, { city, eyes, plain, step = 0.25, near = 0.25 }) {
+  const all = faces(file, plain), meets = raysOf([...city, ...all.filter((t) => !(t.board in LEAVES))]), town = raysOf(city), found = new Set(), from = eyes.map(([x, z]) => [x - file.x, land(x, z) + 1.7, z - file.z]);
+  for (const t of all) {
+    const l = Math.hypot(t.n[0], t.n[2]), [a, b, c] = t.pts.map((p) => [(p[2] * t.n[0] - p[0] * t.n[2]) / l, p[1]]), low = [0, 1].map((k) => Math.min(a[k], b[k], c[k])), top = [0, 1].map((k) => Math.max(a[k], b[k], c[k]));
+    if (t.board || Math.abs(t.n[1]) > 0.3 || top[0] - low[0] < 0.3 || top[1] - low[1] < 0.3) continue; // walls only, no edges and no signs
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    for (let y = low[1] + step / 2; y < top[1]; y += step) for (let x = low[0] + step / 2; x < top[0]; x += step) {
+      const u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area, v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      const p = t.pts[0].map((w, k) => w + (t.pts[1][k] - w) * u + (t.pts[2][k] - w) * v), [first] = town(p.map((w, k) => w + t.n[k] * near), t.n.map((w) => -w));
+      if (!first || !first[2] || first[0] > near - 0.0005 || first[1].top[1] - p[1] < 0.1) continue; // the last hand of a body below the edge of a roof is no fault
+      const wall = p.map((w, k) => w + t.n[k] * (near - first[0]));
+      if (from.some((eye) => { const way = minus(wall, eye), far = Math.hypot(...way), [one] = meets(eye, way.map((w) => w / far)); return one && one[2] && one[1] === first[1] && Math.abs(one[0] - far) < 0.02; })) found.add(`${(p[0] + file.x).toFixed(1)}, ${p[1].toFixed(1)}, ${(p[2] + file.z).toFixed(1)}: ${(near - first[0]).toFixed(2)} m`);
+    }
+  }
+  return [...found];
+}
+
 // Looks around from places in the street. What one meets first has to be the front of something: backs are not drawn, there one sees through the house. Leaves have holes anyway. fronts: by the name of the house,
 // deep: so many metres behind its front the parts of a house in the file reach. Gives the holes that are as wide as a hand in all directions.
 export function holes(file, { city, fronts, eyes, plain, deep = 13, step = Math.PI / 60 }) {

@@ -211,4 +211,6 @@ From these places the photos were taken. Heights over the pavement at the corner
 - **A photo along the street shows the sides of whatever stands out,** and they look like fronts. The fins of house 4 were drawn five times too wide because of it. Measure such a thing in two photos from different angles.
 - **An entry of `tall` finds a house by the middle of its corners in the map.** House 5 was missed by 3 m, and its body stayed too low. The test of this street counts the houses now.
 - **`painted` in `tests/shapes.js` knows the walls of the city,** too. It found a window that a wall of the city hid by half; by day one did not see it, only by night.
+- **A body of the city can come out through the side of a house,** when only its corners at the street are moved (`corners` in `shared/stations.js`). Here a pale patch stood on the green side wall of house 6. Move the corner behind it as well. `covered` in `tests/shapes.js`
+  finds that now. It also found it in the two older streets: a pale strip beside the dark blue house in Jalan Sultan, and a wall with windows over the bare brown side of house 4 in Jalan Panggong. All three are mended.
 - **On the level "lowest" the first two pictures of a list are too dark in the shade.** How much sky a street sees is worked out in the background after arriving. The third picture is right.

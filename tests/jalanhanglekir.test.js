@@ -11,7 +11,7 @@ import { BACK, BEND, EAST, FRONTS, OVER, WEST, level } from '../src/stations/jal
 import { ALONG, BOLLARDS, CROSSING, DASHES, EAST_EDGE, EDGE, GREY, HALF, LAMPS, LINE, SIDE_EDGE, SIGNAL, SQUARE, TOWER_EDGE, YELLOWS } from '../src/stations/jalanhanglekir/street.js';
 import { place } from '../src/stations/kit/shapes.js';
 import { buildRoads } from '../src/world/roads.js';
-import { against, before, beside, bodies, build, cutBoards, faces, holes, land, lineOf, over, painted, road, stands, terrain, tile } from './shapes.js';
+import { against, before, beside, bodies, build, covered, cutBoards, faces, holes, land, lineOf, over, painted, road, stands, terrain, tile } from './shapes.js';
 import { above } from './streets.js';
 
 const site = SITES.find((s) => s.id === 'jalanhanglekir'), [TOWER, SIDE] = [FRONTS[8], FRONTS[9]], tower = [-1742.3, 1508.6, 2];
@@ -28,7 +28,7 @@ test('the ground is flat, as in the street', () => {
 
 test('the bodies of the houses stand back behind the open shops', () => {
   for (let n = 1; n <= 7; n++) {
-    const own = site.corners.map(([, to]) => against(FRONTS[n], ...to)).filter((p) => p.along > -0.6 && p.along < long(FRONTS[n]) + 0.6 && p.back > 0 && p.back < 6);
+    const own = site.corners.map(([, to]) => against(FRONTS[n], ...to)).filter((p) => p.along > -0.6 && p.along < long(FRONTS[n]) + 0.6 && p.back > 0 && p.back < 4.5);
     assert.ok(own.length >= 2, `house ${n}: ${own.length} of its corners are in SITES`);
     for (const { back, along: at } of own) assert.ok(Math.abs(back - BACK) < 0.12, `house ${n}, ${at.toFixed(1)} m along: ${back.toFixed(2)} m back, not ${BACK}`);
   }
@@ -163,7 +163,7 @@ test('no window and no board lies behind the wall that it belongs to', () => {
   }
 });
 
-test('nobody looks into a wall through its back', () => {
+test('nobody looks into a wall through its back, and no wall of the city comes through one of the street', () => {
   // From both pavements, below the tower, the lane, both crossings and the way on to Petaling Street.
   const eyes = [
     ...row(WEST, 1, 40, 3.9, 1.6), ...row(WEST, 2, 36, 8, 8.6), ...row(EAST, 1, 40, 3.9, 1.8), ...row(EAST, 4, 40, 9, 8.8), ...row(TOWER, 1, 30, 4.2, 2.6), ...row(SIDE, 2, 17, 5, 2.2), [-1712.6, 1483], [-1712.6, 1474], [-1718.6, 1501], [-1718.6, 1512],
@@ -171,5 +171,8 @@ test('nobody looks into a wall through its back', () => {
   ];
   const { all: city, houses } = bodies(jalanhanglekir, site, [tower, ...behind]);
   assert.equal(houses, site.tall.length + 1 + behind.length);
-  for (const plain of [false, true]) assert.deepEqual(holes(jalanhanglekir, { city, fronts: FRONTS, eyes, plain }), []);
+  for (const plain of [false, true]) {
+    assert.deepEqual(holes(jalanhanglekir, { city, fronts: FRONTS, eyes, plain }), []);
+    assert.deepEqual(covered(jalanhanglekir, { city, eyes, plain }), []);
+  }
 });

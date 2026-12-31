@@ -145,6 +145,7 @@ While it was built, more points of the photos were laid on the ground and on the
 - **The hedge** across the road, at the square, 0.9 m high, loose and round: from -1616.75, 1707.6 to -1616.85, 1738.
 - **House 6 has an awning** over its open shop, thin, pale and almost flat, 3.05 to 3.2 m high and 1.25 m deep. The drawing left it out.
 - **The stripes of the crossing** lie between the kerbs only (`stripes` of `SITES`). They were yellow here, as in the photos of 2021. Newer photos show small grey stones with white stripes, so that is how it is built since 30 December 2026, see [jalansultan.md](jalansultan.md).
+- **The bare brown side of house 4** over house 3 goes all the way back since 31 December 2026. Before, from 10 m behind the street on, a wall of the city with windows stood a few centimetres before it.
 
 ## Not known, so it is a guess or left empty
 
