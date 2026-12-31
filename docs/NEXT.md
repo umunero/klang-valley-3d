@@ -950,8 +950,13 @@ since 30 December 2026, 12:44 ([151](https://github.com/umunero/klang-valley-3d/
 a step on to the ground, up to 1.6 m deep; 16 are left, none deeper than 1.13 m, where another way leads on. All ways on to the stairs are still open: [handover/low-rails.md](handover/low-rails.md). In `main`
 since 31 December 2026 ([168](https://github.com/umunero/klang-valley-3d/pull/168)).
 
-**Seen on the way, a possible next job:** many of these stairs come down in the middle of the street, because the map draws them so: 227 of 360 feet stand in the asphalt, 41 of them less than 300 m from a station. They could end at the pavement. Nothing has begun, and the owner has not
-asked for it.
+**Done when** the owner has looked at the pictures.
+
+### Stairs end beside the street: done
+
+**The stairs and ramps of many footbridges came down in the lanes of a street,** because the map joins all ways on its middle line. "End stairs at pavement", the owner said on 31 December 2026. Now they end beside the asphalt, and where there is room the pavement stays free, too. At 344 places
+of the whole map something more than 60 cm high stood in a street, 75 of them less than 300 m from a station; 52 and 10 are left, where a house, another way or the border of a tile leaves no room. The guide knows all ways as before: [handover/stairs-in-streets.md](handover/stairs-in-streets.md).
+On the branch `claude/laughing-hopper-424ok7`, not in `main` yet.
 
 **Done when** the owner has looked at the pictures.
 
