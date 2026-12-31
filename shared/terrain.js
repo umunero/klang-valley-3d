@@ -2,9 +2,23 @@
 // Each grid cell is split along the same diagonal as the ground mesh, so at() returns
 // exactly the height that is drawn.
 
+// Points of the grid whose height is known better than satellites saw it: [x, z, metres above the sea]. From above they see the roofs where houses stand wall to wall.
+export const KNOWN = [
+  // Around Jalan Hang Lekir. In photos this street is flat, here it rose by 3.9 m within 85 m. The points lie as smoothly between their neighbours as a flat street allows,
+  // see docs/places/jalanhanglekir.md.
+  [-1750, 1437.5, 38.3], [-1687.5, 1437.5, 38.2], [-1625, 1437.5, 38.6], [-1562.5, 1437.5, 40.5],
+  [-1750, 1500, 37.6], [-1687.5, 1500, 37.6], [-1625, 1500, 37.8], [-1562.5, 1500, 39.9],
+  [-1750, 1562.5, 36.5], [-1687.5, 1562.5, 37.5], [-1625, 1562.5, 37.8],
+];
+
 export class Terrain {
+  // heights: see unpackHeights(). What is KNOWN is put right in them, so everybody who hands them on hands on the right ones.
   constructor({ x0, z0, step, cols, rows }, heights) {
     Object.assign(this, { x0, z0, step, cols, rows, h: heights });
+    for (const [x, z, y] of KNOWN) {
+      const i = (x - x0) / step, j = (z - z0) / step;
+      if (Number.isInteger(i) && Number.isInteger(j) && i >= 0 && j >= 0 && i < cols && j < rows) heights[j * cols + i] = Math.round(y * 10);
+    }
   }
 
   // Height in metres.
