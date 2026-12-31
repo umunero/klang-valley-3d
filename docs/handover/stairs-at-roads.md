@@ -100,7 +100,7 @@ Two things came to light when the leader joined it and looked at the pictures (3
 - **Two landings have no path around them:** Pasar Seni (-1861.4, 1701.2), where other stairs are in the way, and Semantan (-4976.2, 699.4), where the motorway ends. There one climbs over the landing.
 - **One slit beside a road is still open,** in Putrajaya at the border of a tile (-3725.4, 25000), 736 m from the station.
 - **Small things that one sees only from close by:** where several rails meet at Asia Jaya (-7974, 6063) some corners stand out of a post, and at Maharajalela (-1759, 2342) 3 m of the old path are left on the ground below the new landing.
-- **Beside stairs that are lower than 1.6 m there is no rail,** as everywhere beside a street.
+- **Beside stairs that are lower than 1.6 m there was no rail,** as everywhere beside a street. Since 31 December 2026 there is one: [low-rails.md](low-rails.md).
 - **How these stairs really look is not known.** The map only has a line and says "stairs" or "footpath". Heights, landings and how steep they are follow from the height of the road and the room beside it. Nobody has compared them with
   photos.
 

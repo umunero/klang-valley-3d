@@ -118,6 +118,10 @@ through, on 12 of the footpaths only upwards. Below the rails of 1,139 raised ju
 through the concrete, and at Pasar Seni and Dang Wangi nobody got up. Now they are as high as the road at its edge, and come down from there, some of them over a landing. Within 3 km of the Petronas Towers all 66 places are mended, on the whole
 map 253 of 266. Where they stand in the way of a pavement a path on the ground leads around them, and the guide leads there: 14 places. How the real ones look is not known. Not checked: a real phone, and how smooth it is. [handover/stairs-at-roads.md](handover/stairs-at-roads.md)
 
+**New: stairs and ramps beside a street have rails down to the ground** ("Add low rails", 31 December 2026; not in `main` yet, on the branch `claude/laughing-hopper-424ok7`). Where they were lower than 1.6 m they had none, and one could walk off them at the side and drop on to
+the asphalt. That was so at 587 places of the whole map, now at 16, where another way leads on. The ways on to the stairs are still open. Many of these stairs come down in the middle of the street, because the map draws them so. How the real rails look is not known.
+Not checked: a real phone, and how smooth it is. [handover/low-rails.md](handover/low-rails.md)
+
 **New: whole tunnels, and trains that stay on their rails** ("Fix the tunnels"; in `main` and online since 30 December 2026, 16:29, [157](https://github.com/umunero/klang-valley-3d/pull/157)). Behind KL Sentral the train to KLIA T2 drove through a wall and through 40 m of black nothing: now it changes the
 track in a wide hall. At Pasar Seni a footpath lay across the tracks: now it leads over the tunnel. Grass on the tracks, a blue strip on the walls of the cuttings, a black sky at Ampang Park and gaps at the ends of the halls below ground are
 gone, too. Found on the way and mended: the walls of a cutting stood across a street at Hang Tuah and Sri Rampai, trains drove through low walls at 38 places, 91 columns of other bridges stood on the rails, and on 48 km one looked through a slit between two tracks. Heights, columns and the place at Pasar Seni follow from the

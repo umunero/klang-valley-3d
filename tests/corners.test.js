@@ -8,11 +8,10 @@ import { BRIDGE, ROAD } from '../shared/kinds.js';
 import { buildBuildings } from '../src/world/buildings.js';
 import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { indexWalls } from '../src/world/walls.js';
-import { around, go, press, solidsOf, world } from './press.js';
+import { DEEP, around, go, press, solidsOf, world } from './press.js';
 import { hollow, looks } from './rails.js';
 import { above, below, cityTile, flat, piece, terrain, tileOf } from './streets.js';
 
-const LOW = 1.6; // metres: less deep than that are places beside a street on the ground. There the rail ends where a way is lower than 1.6 m, see raise() in roads.js
 const show = ({ x, z, deep }) => `${x.toFixed(1)}, ${z.toFixed(1)}: ${deep.toFixed(1)} m`;
 
 // ---------- the real city ----------
@@ -34,7 +33,7 @@ function corners({ roads, ox, oz }) {
   const all = new Map();
   for (const { cls, lift, steel, pts, n } of roads) for (let i = 0; i < n && lift && !steel && cls >= ROAD.path; i++) for (const k of [i - 1, i + 1]) {
     const x = pts[i * 2], z = pts[i * 2 + 1], dx = pts[k * 2] - x, dz = pts[k * 2 + 1] - z, long = Math.hypot(dx, dz);
-    if (k < 0 || k >= n || long < 0.1 || lift[i] < LOW) continue;
+    if (k < 0 || k >= n || long < 0.1 || lift[i] < DEEP) continue;
     const key = [x * 5, z * 5, lift[i] * 2].map(Math.round).join();
     if (!all.has(key)) all.set(key, { x: ox + x, z: oz + z, h: lift[i], ways: [], border: Math.min(x, z, 1000 - x, 1000 - z) });
     all.get(key).ways.push({ dx: dx / long, dz: dz / long, up: (lift[k] - lift[i]) / long, long });
@@ -75,7 +74,7 @@ test('nor at any other corner of their tiles', async () => {
   for (const [x, z] of FOUND) for (const c of (await tileOver(x, z)).corners.splice(0)) {
     if (c.border < REACH) continue; // there one would need the next tile
     count++;
-    falls.push(...(await pressAt(c, 12)).filter((f) => f.deep > LOW).map((f) => `${c.x.toFixed(1)}, ${c.z.toFixed(1)}: ${show(f)}`));
+    falls.push(...(await pressAt(c, 12)).map((f) => `${c.x.toFixed(1)}, ${c.z.toFixed(1)}: ${show(f)}`));
   }
   assert.ok(count > 450, `only ${count} corners`);
   assert.deepEqual([...new Set(falls)], []);
