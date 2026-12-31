@@ -8,7 +8,7 @@ import { hardOf, strapOf } from './cabinpaint.js';
 import { around } from './sagalight.js';
 import { bar, panel, pebble, plane, spline, strap, turned } from './shaping.js';
 
-export const WEBBING = strapOf(0x5d4e47); // the front ones are of the same webbing
+export const WEBBING = strapOf(0x5a453d); // the front ones are of the same webbing
 export const RED = hardOf(0x4a1410); // the button of a buckle
 const SHELL = hardOf(0x131314), STEEL = { hex: 0x8d9092, kind: K.cast };
 // Where the two outer ones hang at the pillars behind the doors: a plate on the cover of the pillar, and to where it looks. up: its long way. to: where the webbing goes from there, face: to where its broad side looks at the plate

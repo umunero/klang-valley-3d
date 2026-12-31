@@ -9,8 +9,8 @@ import { LEFT, TURN, Twin, loft, panel, pebble, turned } from './shaping.js';
 
 const ARM = hardOf(0x302c2a), SOOT = hardOf(0x131415), DARK = hardOf(0x242221);
 
-const LEAN = 0.52;
-export const AXLE = [-0.3555, 0.634], LONG = 0.085, TURNS = 3.5; // TURNS: for the whole way of the window
+const LEAN = 0.55;
+export const AXLE = [-0.3878, 0.6437], LONG = 0.082, TURNS = 3.5; // TURNS: for the whole way of the window
 export const KNOB = [AXLE[0] + LONG * Math.cos(LEAN), AXLE[1] + LONG * Math.sin(LEAN)];
 
 // The arm at some places, from its broad end over the axle to the knob: how far along, half its width, how far its back is from the door, how thick it is

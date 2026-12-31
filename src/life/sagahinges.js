@@ -48,7 +48,7 @@ const HALF = (() => {
 // Both hooks, in front of the front and of the rear door's lock: the middle of the plate on the sheet, which way that looks, seen from the side, and how much it looks out of the car, and how far above that middle the loop is. The sheet is flat there
 export const HOOKS = [{ o: [-0.1445, 0.6065, 0.7205], look: [0.987, 0.162], out: 0.298, high: 0.0035 }, { o: [-1.0508, 0.8034, 0.714], look: [0.86, 0.51], out: 0.2, high: 0.002 }];
 // The loop: how thick, and how far it stands out. Where its middle is, and which way it points: on the front one straight ahead, also where the plate does not quite look there
-const LOOP = { thick: 0.0029, far: 0.029 }, loopOf = (i) => { const { o, look: [a, b], high } = HOOKS[i]; return { mid: add(o, [-b, a, 0], high), legs: i ? unit([a, b, 0]) : AHEAD }; };
+const LOOP = { thick: 0.0029, far: [0.029, 0.0268] }, loopOf = (i) => { const { o, look: [a, b], high } = HOOKS[i]; return { mid: add(o, [-b, a, 0], high), legs: i ? unit([a, b, 0]) : AHEAD }; };
 
 // An oval plate, pressed so that it stands higher between two round hollows, a dark screw in each of them, and a black loop with golden collars at its feet
 export function hook(pen, i, out) {
@@ -70,7 +70,7 @@ export function hook(pen, i, out) {
     for (const [mat, high2, more] of [[STEEL, 0.0033, 0.00035], [BLACK, 0.0034, 0]]) for (const [w, h] of [[0.0034 + more, 0.0007 + more], [0.0007 + more, 0.0034 + more]]) flat(pen, mat, teeth, high2, [[-w, -h], [w, -h], [w, h], [-w, h]]);
   }
   const side = unit(add(across, legs, -dot(across, legs))), feet = [-1, 1].map((s) => sub(face(s * 0.0122, high, 0.003), mid)), [[a0, l0], [a1, l1]] = feet.map((p) => [dot(p, side), dot(p, legs)]);
-  const line = arcs([[a0, l0], [a0, LOOP.far, 0.0088], [a1, LOOP.far, 0.0088], [a1, l1]], 5).map(([a, l]) => add(add(mid, side, a), legs, l));
+  const line = arcs([[a0, l0], [a0, LOOP.far[i], 0.0088], [a1, LOOP.far[i], 0.0088], [a1, l1]], 5).map(([a, l]) => add(add(mid, side, a), legs, l));
   out.dim = () => 0.2;
   bar(pen, SOOT, line, LOOP.thick, { n: 9 });
   out.dim = () => 0.04;
@@ -92,7 +92,7 @@ export function latch(pen, a, b, out, i) {
   const o = mix3(A, B, 0.5), long = Math.min(...[[a, A], [b, B]].map(([ring, q]) => dot(sub(ring[8], q), way))), half = Math.hypot(...sub(A, B)) / 2, face = plane(o, way, sub(up, way.map((v) => v * dot(up, way)))), block = i ? CREAM : AMBER;
   const piece = (mat, pts, h, shade) => { out.dim = () => shade; pebble(pen, mat, face, pts, [[0, 0], [0, h - 0.001], [0.0008, h]]); };
   // The loop comes in from the wall as far as tip, between low and high: there all is left free for it
-  const { mid, legs } = loopOf(i), upright = unit(sub(up, way.map((v) => v * dot(up, way)))), tipAt = add(mid, legs, LOOP.far + LOOP.thick), spot2 = (p) => { const q = sub(p, o); return [dot(q, way), dot(q, upright)]; }, [tip, y0] = spot2(tipAt), y1 = spot2(add(tipAt, legs, tip - long))[1], room = LOOP.thick + 0.0011;
+  const { mid, legs } = loopOf(i), upright = unit(sub(up, way.map((v) => v * dot(up, way)))), tipAt = add(mid, legs, LOOP.far[i] + LOOP.thick), spot2 = (p) => { const q = sub(p, o); return [dot(q, way), dot(q, upright)]; }, [tip, y0] = spot2(tipAt), y1 = spot2(add(tipAt, legs, tip - long))[1], room = LOOP.thick + 0.0011;
   const [foot, top, end, under, over, step] = [-half + 0.0006, half - 0.0006, long - 0.0065, Math.min(y0, y1) - room, Math.max(y0, y1) + room, tip - 0.0015];
   piece(block, [[0.0006, foot], [end, foot], [end, under - 0.0014], [step, under - 0.001], [step - 0.002, 0.0002], [0.0006, 0.0006]], deep - 0.0085, 0.2);
   piece(i ? BLACK : block, [[0.0006, 0.001], [step - 0.002, 0.001], [step - 0.002, top], [0.0006, top]], deep - 0.018, 0.62);
@@ -195,7 +195,7 @@ export function stopStrap(pen, o, way, to, out) {
   out.dim = () => 0.3;
   const from = face(0, 0, 0.0085), dir = unit(sub(to, from)), side = cross(UP, dir), eye = Array.from({ length: 7 }, (_, k) => { const t = mix(0.36, 1.64, k / 6) * Math.PI; return add(add(from, dir, Math.cos(t) * 0.0056), side, Math.sin(t) * 0.0056); });
   strap(pen, SOOT, eye, 0.0125, 0.0032, UP);
-  strap(pen, SOOT, [add(from, dir, 0.0045), mix3(from, to, 0.5), add(to, dir, 0.03)], 0.0145, 0.0058, UP);
+  strap(pen, SOOT, [add(from, dir, 0.0045), mix3(from, to, 0.5), add(to, dir, 0.009)], 0.0145, 0.0058, UP); // not longer, or it comes through the paint of the shut door
 }
 
 // The cable to the lights and switches of the door, in a rubber hose. It leaves the pillar through a thick ring, runs down along the line around which the door turns, and there its other half goes on with the door

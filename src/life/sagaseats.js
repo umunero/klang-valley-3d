@@ -45,7 +45,8 @@ export function poured(pen, shape, x0, z, around = (draw) => draw(), put = null)
   for (const piece of piecesOf(shape)) {
     const { mat, pts, laid, at } = put?.flip ? { ...piece, pts: piece.pts.toReversed(), at: piece.at.toReversed() } : piece;
     const ns = put ? (put.flip ? piece.ns.toReversed() : piece.ns).map(put.way) : piece.ns, places = put ? pts.map(put.at) : pts.map(([x, y, q]) => [x + x0, y, q + z]);
-    const most = mat.kind === C.flesh ? 0.22 : 0.6, dim = places.map((p, i) => { const less = 1 - (1 - shade(p, ns[i])) * (shape === FRONT ? 1 - gap(pts[i]) : 1); return less + (1 - less) * Math.min(most, Math.max(0, at[i].deep - 0.05) * 1.7); });
+    // The vinyl of the front seats shines the same all around, as on every photo
+    const most = mat.kind === C.flesh ? 0.22 : 0.6, dim = places.map((p, i) => { const got = shade(p, ns[i]), less = 1 - (1 - (mat.kind === C.skin && shape === FRONT ? 0.3 + 0.26 * got : got)) * (shape === FRONT ? 1 - gap(pts[i]) : 1); return less + (1 - less) * Math.min(most, Math.max(0, at[i].deep - 0.05) * 1.7); });
     around(() => pen.face(mat, places, ns, dim.map((v, i) => (laid ? [v, ...laid[i]] : [v, pts[i][1]]))), mat, places);
   }
 }

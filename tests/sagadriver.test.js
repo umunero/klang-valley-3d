@@ -79,14 +79,16 @@ test('he wears his belt: from the pillar over his chest to the buckle, and over 
   // On his chest and his lap it lies close to him, and nothing of him comes through it
   const him = { triangles: he.filter((t) => kindOf(t) !== C.strap) }, on = belt.map((t) => [t, middleOf(t)]).filter(([t, [x, y, z]]) => lengthOf(t.n) > 1e-8 && Math.abs(z - SEAT_Z) < 0.1 && (y > 0.7 ? y < 0.9 : x > 0.02));
   assert.ok(on.length > 60);
-  let through = 0, close = 0;
+  let through = 0, close = 0, seen = 0;
   for (const [t, p] of on) {
     const out = t.n.map((v) => v / lengthOf(t.n)), front = first(him, p, out), behind = first(him, p, out.map((v) => -v));
     if (front && !front.outside && front.away < 0.03) through++;
+    if (front?.outside && front.away < 0.08 && !behind) continue; // where it stands off him one sees its back too: that looks at him
+    seen++;
     if (behind?.outside && behind.away < 0.03) close++;
   }
   assert.equal(through, 0, `${through} of ${on.length} pieces lie in him`);
-  assert.ok(close > on.length * 0.75, `only ${close} of ${on.length} pieces lie on him`);
+  assert.ok(seen > 60 && close > seen * 0.85, `only ${close} of ${seen} pieces lie on him`);
 });
 
 test('the belt that hangs at the pillar is a part of its own: it goes when he wears it', () => {

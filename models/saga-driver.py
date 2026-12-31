@@ -359,8 +359,8 @@ def trousers(p):
 
 # ---------- the belt he wears ----------
 
-LOOP, BUCKLE, BOLT = np.array([-0.203, 1.085, 0.2015]), np.array([0.0925, 0.5335, -0.2395]), np.array([-0.0635, 0.4, 0.3105])  # see belts() in src/life/sagacabin.js and buckles() in sagaconsole.js
-WAY = np.array([0.562, 0.827, 0])  # how the buckle stands
+LOOP, BUCKLE, BOLT = np.array([-0.2069, 1.0606, 0.2297]), np.array([0.0975, 0.54, -0.2865]), np.array([-0.0635, 0.4, 0.3105])  # see belts() in src/life/sagacabin.js and buckles() in sagaconsole.js
+WAY = np.array([0.6245, 0.7569, -0.1957])  # how the buckle stands
 WIDE, OVER = 0.047, 0.0038
 
 
@@ -452,8 +452,8 @@ def belt(patch):
     shoulder = np.array([-0.04, 0.985, 0.112])
     shoulder = shoulder - (shirt(shoulder[None]) - OVER) * unit(slope(shirt, shoulder[None], 0.004))[0]
     leaf = collar_net()[2:].reshape(-1, 3)
-    chest = strap([(LOOP, shoulder, (0, 0.03, 0)), (shoulder, BUCKLE + WAY * 0.03, (0.2, 0.05, 0))], (0.498, 0, 0.867), (0.827, -0.562, 0), 27, leaf)  # the loop turns to where he pulls: WORN in src/life/sagacabin.js
-    lap = strap([(BUCKLE + WAY * 0.03, BOLT, (0.14, 0.2, 0))], (0.827, -0.562, 0), (1, 0, 0), 20, leaf)
+    chest = strap([(LOOP, shoulder, (0, 0.03, 0)), (shoulder, BUCKLE + WAY * 0.03, (0.2, 0.05, 0))], (0.498, 0, 0.867), (0.772, -0.637, 0), 27, leaf)  # the loop turns to where he pulls: WORN in src/life/sagacabin.js
+    lap = strap([(BUCKLE + WAY * 0.03, BOLT, (0.14, 0.2, 0))], (0.772, -0.637, 0), (1, 0, 0), 20, leaf)
     for grid, look, laid in (chest, lap):
         many, tri, p, n = len(grid), np.array(ringed(grid, False)), grid.reshape(-1, 3), look.reshape(-1, 3)
         a, b, c = (p[tri[:, k]] for k in range(3))
