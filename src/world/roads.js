@@ -173,11 +173,11 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     return road && { wide, road };
   };
 
-  // Is a place below a footbridge, or on stairs? A street lamp would go through the floor. h: how high the foot of the lamp is
+  // Is a place below a footbridge, or on stairs or right before their foot? A street lamp would go through the floor or stand in the way. h: how high the foot of the lamp is
   const under = (x, z, h) => footways.some((map) => (map.get(cell(x, z)) ?? []).some((s) => {
     const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1)));
     const far = Math.hypot(s[0] + dx * t - x, s[1] + dz * t - z), up = s[5] + (s[6] - s[5]) * t - h;
-    return far < (s[7].steel ? 2.6 : s[4] + 0.3) && up > 0.06 && up < LAMP;
+    return far < (s[7].steel ? 2.6 : s[4] + 0.3) && up > -0.06 && up < LAMP && Math.max(s[5], s[6]) - h > 0.06;
   }));
 
   // Does a footpath that lies on the ground lead over this edge of a raised road, where it is only a step high? Not one that runs along it. ex, ez, y: the edge, x, z: a little
@@ -1425,6 +1425,13 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       }
       const foot = way.length;
       if (final) arm(n - 1, [way.at(-1).ix, way.at(-1).iz], final);
+      // No stump of a rail stays between two openings where one can step down as well
+      if (near && !drive) for (let i = 2; i < way.length; i++) if (way[i].open === 0 && way[i - 1].open === 1) {
+        let to = i, long = 0, high = way[i - 1].h;
+        for (; way[to]?.open === 0; to++) [long, high] = [long + Math.hypot(way[to].ix - way[to - 1].ix, way[to].iz - way[to - 1].iz), Math.max(high, way[to].h)];
+        if (way[to]?.open === 1 && long < NARROW && high < HUMP) for (let k = i; k < to; k++) way[k].open = 1;
+        i = to;
+      }
       // The rail round a post, see cutCorners(). From there an arm leads to the end of the rail before the short flight, at the height of its first point, and one to the
       // beginning of the rail after it, at the height of its last point: without the lower arm people would walk on below the upper flight, and without the upper one they
       // would drop on to the lower flight. The next flight may be as short, then there is one post after the other
@@ -1705,18 +1712,49 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   }
 
   function rail(part, way, d, off) {
-    let last = -1;
-    for (const i of part) {
-      const [px, pz] = off(i, d), y = ground(px, pz), along = mid(way.s, i);
-      const nx = -mid(way.dir, i, 2), nz = -mid(way.dir, i, 2, 1);
-      const v = put(px, y + 0.42, pz, nx, 0, nz, 0, along, 0.4, SURFACE.rail << 8);
-      put(px, y + 0.76, pz, nx, 0, nz, 0.34, along, 0.4, SURFACE.rail << 8);
-      if (last >= 0) {
-        mesh.quad(last, last + 1, v + 1, v);
-        mesh.quad(last + 1, last, v, v + 1);
+    const places = part.map((i) => [mid(way.s, i), ...off(i, d), -mid(way.dir, i, 2), -mid(way.dir, i, 2, 1)]); // how far along the road, x and z, and where it looks to
+    const at = (s) => {
+      let i = 1;
+      while (i < places.length - 1 && places[i][0] < s) i++;
+      const [p, q] = [places[i - 1], places[i]], t = (s - p[0]) / (q[0] - p[0] || 1);
+      return p.map((v, k) => v + (q[k] - v) * t);
+    };
+    const ends = [places[0][0], ...gaps(places).flat(), places.at(-1)[0]]; // it stands from the first to the second one, from the third to the fourth one…
+    for (let k = 0; k < ends.length; k += 2) {
+      const [from, to] = [ends[k], ends[k + 1]];
+      let last = -1;
+      if (to - from > 0.01) for (const [along, x, z, nx, nz] of [at(from), ...places.filter(([s]) => s > from + 0.01 && s < to - 0.01), at(to)]) {
+        const y = ground(x, z), v = put(x, y + 0.42, z, nx, 0, nz, 0, along, 0.4, SURFACE.rail << 8);
+        put(x, y + 0.76, z, nx, 0, nz, 0.34, along, 0.4, SURFACE.rail << 8);
+        if (last >= 0) {
+          mesh.quad(last, last + 1, v + 1, v);
+          mesh.quad(last + 1, last, v, v + 1);
+        }
+        last = v;
       }
-      last = v;
     }
+  }
+
+  // Where footpaths on the ground and the feet of stairs lead through such a rail: from how many metres along it to how many, one after the other. One that runs along it does not
+  function gaps(places) {
+    const list = [], open = [];
+    for (let i = 1; i < places.length; i++) {
+      const [from, ax, az] = places[i - 1], [to, bx, bz] = places[i], ex = bx - ax, ez = bz - az, steep = Math.hypot(ex, ez) / 2, at = (t) => from + (to - from) * Math.max(0, Math.min(1, t));
+      for (const c of cells(ax, az, bx, bz, 0)) for (const map of [trails, decks, roofs]) for (const s of map.get(c) ?? []) {
+        const ux = (s[2] - s[0]) / s[11], uz = (s[3] - s[1]) / s[11], turn = ez * ux - ex * uz; // so far one gets away from the middle of the way
+        if (!(Math.abs(turn) > steep)) continue;
+        const middle = ((ax - s[0]) * uz - (az - s[1]) * ux) / turn, wide = Math.abs((s[4] + 0.15) / turn), room = 0.1 / s[11];
+        if (middle - wide > 1 || middle + wide < 0) continue;
+        const t = Math.max(0, Math.min(1, middle)), along = ((ax + ex * t - s[0]) * ux + (az + ez * t - s[1]) * uz) / s[11];
+        if (along > -room && along < 1 + room && s[5] + (s[6] - s[5]) * along < 0.8) list.push([at(middle - wide), at(middle + wide)]);
+      }
+    }
+    for (const [a, b] of list.sort((p, q) => p[0] - q[0])) {
+      const last = open.at(-1);
+      if (last && a < last[1] + NARROW) last[1] = Math.max(last[1], b); // no stump stays between two of them
+      else open.push([a, b]);
+    }
+    return open;
   }
 
   // Columns under flyovers and train tracks.

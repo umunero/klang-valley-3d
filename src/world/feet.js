@@ -454,8 +454,8 @@ export function leaveStreets(tile, terrain = null) {
     while (edge < end && deepAt(...on(edge)) > 0) edge += 0.1;
     if (edge >= end) return tries;
     // k: the landing lies before this point of the line or on it, x, z, h: its middle, vx, vz: this way the stairs lead down from there, nx, nz: away from the street, after: so many metres
-    // from the foot it ends on the line, or null if the bridge begins there, shift: so far the end of the bridge moves
-    const turn = (k, x, z, h, [vx, vz], [nx, nz], after, shift = null) => () => {
+    // from the foot it ends on the line, or null if the bridge begins there, shift: does the end of the bridge move to it
+    const turn = (k, x, z, h, [vx, vz], [nx, nz], after, shift = false) => () => {
       was ??= sum(look(legsOf(line), own));
       if (shift) {
         const all = meeting(line[k].p);

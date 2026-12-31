@@ -11,7 +11,7 @@ import { fileOf, takeTile } from '../shared/pack.js';
 import { Network } from '../src/transit/network.js';
 import { buildBuildings } from '../src/world/buildings.js';
 import { leaveStreets } from '../src/world/feet.js';
-import { buildRoads, columnSpots } from '../src/world/roads.js';
+import { SURFACE, buildRoads, columnSpots } from '../src/world/roads.js';
 import { decode } from '../src/world/tile.js';
 import { around, go, solidsOf, world } from './press.js';
 import { cityTile, flat, piece, terrain, tileOf } from './streets.js';
@@ -234,7 +234,7 @@ test('less than 300 m from any station no other stairs or ramps stand in a stree
 });
 
 test('no street lamp goes through the floor of a footbridge, and no column beside its end carries nothing', async () => {
-  const LAMPS = { Maharajalela: [-1399.8, 2117.3], Surian: [-13075.1, 935.2], 'Sultan Ismail': [-1921.5, -390.4], 'Taman Midah': [2292.8, 5878.2], 'Taman Mutiara': [3188, 7401], 'Medan Tuanku': [-1461.8, -142.8] };
+  const LAMPS = { Maharajalela: [-1399.8, 2117.3], Surian: [-13075.1, 935.2], 'Sultan Ismail': [-1921.5, -390.4], 'Taman Midah': [2292.8, 5878.2], 'Taman Mutiara': [3188, 7401], 'Medan Tuanku': [-1461.8, -142.8], 'Taman Midah, right before a foot': [2444.5, 6040.8] };
   const IDLE = { Glenmarie: [-13470.2, 6861.7], 'Bandar Utama': [-10312.4, 1294.9], 'Taman Midah': [2251.5, 5865.1], 'Pusat Bandar Puchong': [-10576.1, 13706.3] }, wrong = [];
   for (const [what, places] of [['lamp', LAMPS], ['column', IDLE]]) for (const [name, [x, z]] of Object.entries(places)) {
     const t = await cityTile(Math.floor(x / 1000), Math.floor(z / 1000)), { lamps } = buildRoads(t, terrain, 2, []), spots = what === 'lamp' ? lamps : columnSpots(t), [step, deep] = what === 'lamp' ? [4, 2] : [3, 1];
@@ -242,4 +242,42 @@ test('no street lamp goes through the floor of a footbridge, and no column besid
     for (let i = 0; i < spots.length; i += step) if (Math.hypot(t.ox + spots[i] - x, t.oz + spots[i + deep] - z) < 0.5) wrong.push(`${name}: a ${what} at ${x}, ${z}`);
   }
   assert.deepEqual(wrong, []);
+});
+
+// What stands beside a place of a tile, x and z in metres of the tile: all corners of such a surface, no further away than that, as heights above the ground
+function heights({ mesh: { pos, a } }, land, { ox, oz }, kind, x, z, far) {
+  const list = [];
+  for (let i = 0; i < pos.length / 3; i++) {
+    const [px, y, pz] = pos.subarray(i * 3, i * 3 + 3);
+    if ((a[i * 4 + 3] & 0xffff) >> 8 === kind && Math.hypot(px - x, pz - z) < far) list.push(y - land.at(ox + px, oz + pz));
+  }
+  return list;
+}
+
+test('no stump of a rail stands in the middle of an opening', async () => {
+  const [x, z] = [-13469.2, 12169.5], t = await cityTile(Math.floor(x / 1000), Math.floor(z / 1000)); // Taipan: between the stairs and the path beside them, at their foot
+  const list = heights(buildRoads(t, terrain, 2, []), terrain, t, SURFACE.concrete, x - t.ox, z - t.oz, 0.4);
+  assert.ok(list.length > 3, 'the edge of the stairs is there');
+  assert.ok(Math.max(...list) < 0.7, `it is ${Math.max(...list).toFixed(2)} m high`);
+});
+
+test('a crash barrier has a gap where a footpath on the ground or the foot of stairs leads through, and none where a path runs along it', () => {
+  const road = piece(0, 1, [100, 500, 300, 500, 900, 500], { cls: ROAD.trunk, width: 8 }), Z = 504.35; // it stands 35 cm beside the asphalt
+  const ways = [path([200, 480, 200, 520]), path([400, 480, 408, 520]), path([600, 504.6, 700, 504.6]), stairs([800, 505, 800, 513], [0, TOP]), stairs([850, 503.8, 850, 511], [0, TOP]), path([298.5, 480, 298.5, 520]), path([301.4, 480, 301.4, 520])];
+  const { mesh: { pos, a, idx } } = buildRoads(tileOf([road, ...ways]), flat, 2, null), rail = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const list = [0, 1, 2].map((k) => idx[i + k]);
+    if (list.every((v) => (a[v * 4 + 3] & 0xffff) >> 8 === SURFACE.rail && Math.abs(pos[v * 3 + 2] - Z) < 0.01)) rail.push([Math.min(...list.map((v) => pos[v * 3])), Math.max(...list.map((v) => pos[v * 3]))]);
+  }
+  const open = [];
+  let to = 100;
+  for (const [from, end] of rail.sort((p, q) => p[0] - q[0])) {
+    if (from > to + 0.05) open.push([to, from]);
+    to = Math.max(to, end);
+  }
+  const W = 1.2 + 0.15, S = 1.1 + 0.15, slant = 400 + ((Z - 480) * 8) / 40, wide = W * Math.hypot(1, 8 / 40);
+  const gaps = [[200 - W, 200 + W], [298.5 - W, 301.4 + W], [slant - wide, slant + wide], [850 - S, 850 + S]]; // the second one is one for two paths, at a bend of the road
+  assert.ok(Math.abs(to - 900) < 0.05, `it ends at ${to}`);
+  assert.equal(open.length, gaps.length, `gaps at ${open.map((p) => p.map((v) => v.toFixed(1)).join(' to ')).join(', ')}`);
+  for (const [i, gap] of gaps.entries()) for (const k of [0, 1]) assert.ok(Math.abs(open[i][k] - gap[k]) < 0.02, `the gap at ${gap[0]} goes from ${open[i].join(' to ')}`);
 });
