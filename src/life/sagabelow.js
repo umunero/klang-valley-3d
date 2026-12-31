@@ -47,7 +47,8 @@ export function below(out, { BONE }) {
   out.dim = () => 0;
   for (const [line, wide, thick] of [[[[-1.303, 0.585], [-1.351, 0.512], [-1.404, 0.425], [-1.426, 0.345], [-1.438, 0.28], [-1.455, 0.208]], [[0.555, 0.781], [0.567, 0.771]], 0.006], [[[0.927, 0.41], [0.915, 0.33], [0.9, 0.25], [0.888, 0.178]], [[0.56, 0.745], [0.565, 0.738]], 0.005]]) {
     const n = line.length - 1, rows = spline(line, 2).map(([x, y], i, all) => { const [a, b] = [all[Math.max(0, i - 1)], all[Math.min(all.length - 1, i + 1)]], w = unit([b[0] - a[0], b[1] - a[1], 0]); return { p: [x, y, 0], out: [w[1], -w[0], 0], t: i / (n * 2) }; });
-    const rings = rows.map(({ p, out: way, t }, i) => { const [z0, z1] = [0, 1].map((k) => mix(wide[0][k], wide[1][k], t)), round = i === rows.length - 1 ? 0.02 : i === rows.length - 2 ? 0.004 : 0, [a, b] = [z0 + round, z1 - round]; return [[a, thick / 2], [mix(a, b, 0.5), thick / 2], [b, thick / 2], [b + 0.0015, 0], [b, -thick / 2], [mix(a, b, 0.5), -thick / 2], [a, -thick / 2], [a - 0.0015, 0]].map(([z, h]) => add([p[0], p[1], z], way, h)); });
+    const rings = rows.map(({ p, out: way, t }, i) => { const felt = p[0] < -1.2 && p[1] > 0.4 ? 0.572 - 1.32 * (p[0] + 1.285) : 0, [z0, z1] = [Math.max(felt, mix(wide[0][0], wide[1][0], t)), mix(wide[0][1], wide[1][1], t)], // behind the rear wheel it stands outside the felt of the boot
+         round = i === rows.length - 1 ? 0.02 : i === rows.length - 2 ? 0.004 : 0, [a, b] = [z0 + round, z1 - round]; return [[a, thick / 2], [mix(a, b, 0.5), thick / 2], [b, thick / 2], [b + 0.0015, 0], [b, -thick / 2], [mix(a, b, 0.5), -thick / 2], [a, -thick / 2], [a - 0.0015, 0]].map(([z, h]) => add([p[0], p[1], z], way, h)); });
     const last = rings.at(-1), end = [...last].map((p) => { const m = mix3(last[0], last[4], 0.5); return [mix(p[0], m[0], 1) + 0, m[1] - 0.004, mix(p[2], m[2], 0.06)]; });
     loft(twin, FLAP, [...rings, end]);
   }
@@ -82,7 +83,7 @@ export function below(out, { BONE }) {
   const half = [...roof, [-1.4, HIGH, 0.7], [-1.385, HIGH, 0.65]];
   pen.look(ROOM, [...half, ...backwards(half).slice(0, -1).map(([x, y, z]) => [x, y, -z])], [0, -1, 0]);
   pen.look(ROOM, [[-1.385, -0.65], [-1.385, 0.65], [-1.3, 0.65], [-1.3, -0.65]].map(([x, z]) => [x, HIGH, z]), [0, -1, 0]);
-  twin.look(ROOM, [[-1.3, HIGH, 0.41], [-1.3, HIGH, 0.65], [-1.309, 0.608, 0.65], [-1.309, 0.608, 0.41]], [1, 0, 0]); // or one looks past the wheel into the boot
+  twin.look(ROOM, [[-1.3, HIGH, 0.575], [-1.3, HIGH, 0.65], [-1.309, 0.608, 0.65], [-1.309, 0.608, 0.585]], [1, 0, 0]); // or one looks past the wheel into the boot
   pen.look(ROOM, [[-0.553, 0.305], [0.553, 0.305], [0.553, HIGH], [-0.553, HIGH]].map(([z, y]) => [-1.456, y, z]), [-1, 0, 0]);
   // Above the axle it goes up below the rear bench
   loft(pen, ROOM, [[-0.738, 0.254], [-0.752, 0.324], [-0.79, 0.332], [-0.955, 0.334], [-0.982, 0.35], [-1, 0.43], [-1.03, HIGH], [-1.3, HIGH]].map(([x, y]) => [-0.421, 0, 0.421].map((z) => [x, y, z])), { closed: false, out: [0, -1, 0] });

@@ -23,6 +23,7 @@ import { wipers } from './sagawipers.js';
 import { LEFT, RIGHT, Twin, UP, arcs, bar, edge, filled, flat, half, loft, panel, pebble, plane, rect, spline, strap, stroke, turned } from './shaping.js';
 
 const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827); // the shelf behind the seats, the pillars
+const GLOSS = hardOf(0x0c0c0d), MESH = { ...hardOf(0x2b2d30), satin: 3 }; // the loudspeakers on it
 const CARPET = feltOf(0x3d3a36), MAT = feltOf(0x1f2023), HEM = hideOf(0x1c1b1b), SEAM = feltOf(0x6e2420), HEEL = feltOf(0x2d2d2f), HOLLOW = feltOf(0x121213), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), SHEATH = strapOf(0x2b2321), STITCHED = strapOf(0x5a5048);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
 
@@ -179,6 +180,13 @@ function floor(pen, { wall, belt, sill }) {
   // The shelf behind the seats, from their back to the rear window
   const wide = wall(-1.2) + 0.04, end = lineOf(sill), high = belt(-1.375) - 0.004, rows = [[-1.062, 0.905], [-1.065, 0.925], [-1.078, 0.934], [-1.15, 0.937], [-1.25, 0.94], [-1.34, high - 0.002]];
   loft(pen, COCOA, [...rows.map(([x, y]) => across(-wide, wide, 0.11).map((z) => [x, y, z * mix(1, 0.645 / wide, soft(-1.25, -1.15, x))])), ...[0.3, 0.65, 1].map((s) => across(-wide, wide, 0.11).map((z) => { const [x, y] = end(z); return [mix(-1.34, x, s), mix(high - 0.002, y, s), z * mix(1, Math.min(1, end.half / wide), s)]; }))], { closed: false, out: UP });
+  // Two round loudspeakers stand on it, black, with a cover of fine mesh and a hole in the middle
+  for (const z of [-0.368, 0.368]) {
+    const on = [-1.243, 0.9375, z];
+    turned(pen, GLOSS, on, UP, [[0, 0.0995], [0.005, 0.101], [0.0165, 0.0988], [0.0212, 0.0962], [0.0226, 0.0935], [0.0216, 0.0922]], 30, 0);
+    turned(pen, MESH, on, UP, [[0.0216, 0.0922], [0.0232, 0.068], [0.0225, 0.0405]], 30, 0);
+    turned(pen, GLOSS, on, UP, [[0.0225, 0.0405], [0.0205, 0.0375], [0.006, 0.0345], [0.005, 0.001]], 24, 0);
+  }
 }
 // Three pads that are all alike, of black rubber with eight ribs from top to bottom. The arm of the clutch comes down from the right, that of the gas is a thin rod. slope: how far the pad leans back, in radians
 const PEDALS = [

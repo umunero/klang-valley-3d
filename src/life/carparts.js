@@ -410,13 +410,14 @@ export function movingShape({ id, dressed = true }) {
     }
     // Between the rear wheels is the boot, if the car has one of its own that is deeper than the wheel arches
     if (own && f.what === 'under' && m[0] < ways.last[0][0] + 0.45 && m[0] > -1.45 && f.pts.some((p) => p[1] > 0.45) && f.pts.some((p) => p[2] > 0.43) && f.pts.some((p) => p[2] < -0.43)) {
+      if (m[0] < own.housed) continue; // the black sheet around the wheel is enough there, see housings() in sagaskin.js
       for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put({ ...half, pts: half.pts.map(own.arch) }, BONE.body); }
       continue;
     }
     if (f.what === 'gate') { put(f, BONE.lid); continue; } // the inner side of the tailgate of a bed
     if (f.what === 'bonnet') { put(f, BONE.bonnet); continue; } // the edge of an opening that reaches up to it
     if (own && (f.what === 'raised' || f.what === 'back')) continue; // its boot goes on to the seats
-    if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { put(own && f.what === 'under' && Math.abs(m[2]) > 0.4 ? { ...f, pts: f.pts.map(m[0] < 0 ? own.arch : Math.abs(Math.abs(m[2]) - 0.42) < 1e-4 ? own.well : (p) => p) } : f, BONE.body); continue; }
+    if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { const kept = own && f.what === 'under' && Math.abs(m[2]) > 0.4 && m[0] < 0 ? clip(f, (p) => p[0] - own.housed) : f; put(own && f.what === 'under' && Math.abs(m[2]) > 0.4 ? { ...kept, pts: kept.pts.map(m[0] < 0 ? own.arch : Math.abs(Math.abs(m[2]) - 0.42) < 1e-4 ? own.well : (p) => p) } : f, BONE.body); continue; }
     const i = base.indexOf(f), near = i < 0 ? rubbered(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
       if (spec.slide && bone >= BONE.door + 2) { put(f, bone); continue; } // the pane of a sliding door is fixed
@@ -522,6 +523,7 @@ function doorsOf({ spec, body, ways, both, block, joints, on, skin, own, out }) 
     for (const y of [0.36, 0.45, 0.55, 0.65, 0.74, 0.81]) list = parted(list, 1, y);
     for (const x of [-1.2, -0.95, -0.7, -0.45, -0.17, 0.1, 0.35, 0.55, 0.7]) list = parted(list, 0, x);
     for (const pts of list) {
+      if (pts.every(([x, y]) => x < -1.1999 && y < 0.8101)) continue; // there is the boot
       const seen = (spread(pts)[2] > 0 ? backwards(pts) : pts).map(([x, y]) => [x, y, wall(x)]);
       out.part(bone).face(own.lining, seen, [0, 0, -1]);
       out.part(bone + step2).face(own.lining, backwards(seen).map(mirror), [0, 0, 1]);
@@ -686,7 +688,12 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
     const deep = rim(edge, far), centre = middle(edge.map((p) => [p[0], p[1], 0]));
     for (let i = 1; i < edge.length; i++) {
       const to = inner(edge, edge[i - 1], edge[i]);
-      both(BONE.body, mat, [edge[i - 1], edge[i], deep[i], deep[i - 1]], to, 0, lined([edge[i - 1], edge[i], deep[i], deep[i - 1]]));
+      if (seal === false && edge[i - 1][1] < 0.85) continue; // behind, the first Saga has an edge of its own, see sagaboot.js
+      const front = seal === false && i < 4, before = out.dim; // in front of the boot of the first Saga it lies in the shade of the lid
+      if (front) out.dim = () => 0.72;
+      both(BONE.body, front ? own.sheet : mat, [edge[i - 1], edge[i], deep[i], deep[i - 1]], to, 0, front ? undefined : lined([edge[i - 1], edge[i], deep[i], deep[i - 1]]));
+      out.dim = before;
+      if (seal === false) continue;
       // The rubber on which it rests
       const lip = (p) => add(p, unit(sub(centre, p)), 0.018);
       both(BONE.body, seal?.(i) ?? SEAL, [deep[i - 1], deep[i], lip(deep[i]), lip(deep[i - 1])], inwards(edge[i]).map((v) => -v));
@@ -740,7 +747,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, skin, whos
   }
 
   // The boot. With a tailgate the cabin goes on to its opening, otherwise it is a tub below the lid.
-  const mouth = gutter(lid.edge, PAINT, joints.hatch ? 0.035 : 0.04);
+  const mouth = gutter(lid.edge, PAINT, joints.hatch ? 0.035 : 0.04, own ? false : undefined); // the first Saga has a rubber of its own
   const wallOf = (pts, mat = INSIDE) => both(BONE.body, mat, pts, unit(spread(pts)));
   if (own) own.boot({ out, both, rim: lid.edge, mouth, BONE, LOOSE });
   else if (joints.hatch) {

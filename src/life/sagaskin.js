@@ -10,7 +10,7 @@ import { BOWLS, SHADE, lamps } from './sagalamps.js';
 import { HOLE, petrolOf } from './sagaflap.js';
 import { BENDS, DOORS, look as lookAt, sharesOf, sides, upTo } from './sagasides.js';
 import { below } from './sagabelow.js';
-import { BACK, HEM, OPENS, REST, RIBBON, corner, isOpen, lidLines, tail } from './sagatail.js';
+import { BACK, HEM, OPENS, REST, RIBBON, corner, isGap, isOpen, lidLines, tail } from './sagatail.js';
 import { MARKS, roofNet, roofOf } from './sagatop.js';
 import { wheels } from './sagawheels.js';
 import { AHEAD, TURN, Twin, UP, bar, edge, flat, loft, moulding, panel, pebble, plane, spline, turned } from './shaping.js';
@@ -31,7 +31,8 @@ function across(line) {
 }
 // Between the lamps the nose of the body is left out: there is the panel with its openings. Behind all below the boot lid is left out, see sagatail.js
 // The roof has a finer net, see sagatop.js. Behind the bars below the lamps it is grey paint in the shade
-const skin = (parts, r, c) => { if ((r < 4 && c < 4) || (r > parts.top && r <= parts.high && c < 4) || isOpen(r, c)) return null; const mat = KNOWN.saga.skin(parts, r, c); return mat === BLINK ? AMBER : r === 1 && mat === TRIM ? { ...SHADE, open: true } : mat; };
+const GAP = { hex: 0x0e0f10, kind: K.vinyl };
+const skin = (parts, r, c) => { if ((r < 4 && c < 4) || (r > parts.top && r <= parts.high && c < 4) || isOpen(r, c)) return null; if (isGap(r, c)) return GAP; const mat = KNOWN.saga.skin(parts, r, c); return mat === BLINK ? AMBER : r === 1 && mat === TRIM ? { ...SHADE, open: true } : mat; };
 // The arches of the wheels are round lines through measured places. Their ends stay where the sill and the bumpers meet them. Around the front one the paint bulges out: softly at first,
 // then from a crisp line on like a round lip, which stands nearly upright at the edge. The third number says how far out it is there, the fourth how wide all of it is, the fifth how wide the lip is.
 const ARCHES = [

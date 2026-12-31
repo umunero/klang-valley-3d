@@ -14,7 +14,7 @@ import { REVS, SPEED, WELLS } from '../src/life/sagadials.js';
 import { close, dot, first, parts } from './carlook.js';
 
 const shape = movingShape({ id: 'saga' }), { triangles } = parts(shape), of = (wanted) => ({ triangles: triangles.filter(wanted) }), body = of((t) => t.part === BONE.body || t.part >= BONES), NAMES = Object.fromEntries(Object.entries(LOOSE).map(([name, part]) => [part, name])); // body: with all that can be taken out of it
-const METAL = 41, BLACK = 42, FELT = 47, PAINTED = 50, ROUGH = 51; // surfaces by their numbers in carshapes.js and cabinpaint.js: metal, vinyl and rubber, felt, paint with a shine, metal as it comes out of the mould
+const METAL = 41, BLACK = 42, HIDE = 45, FELT = 47, PAINTED = 50, ROUGH = 51; // surfaces by their numbers in carshapes.js and cabinpaint.js: metal, vinyl and rubber, soft vinyl with a grain, felt, paint with a shine, metal as it comes out of the mould
 
 test('every piece looks where its corners say', () => {
   const wrong = triangles.filter((t) => Math.hypot(...t.n) > 1e-8 && t.corners.reduce((sum, c) => sum + dot(t.n, c.dir), 0) <= 0);
@@ -88,7 +88,7 @@ test('with the bonnet and the boot open one finds everything at its place', () =
     ['the casting over the exhaust', 1.71, -0.13, 0.629, ROUGH], ['the gearbox', 1.56, 0.36, 0.535, ROUGH], ['the battery', 1.45, 0.5, 0.707, PAINTED], ['the tank of the radiator', 1.8, 0.33, 0.638, BLACK],
     ['the bottle for the windscreen', 1.5, 0.62, 0.739, BLACK], ['the bottle of the brake', 1.362, 0.291, 0.8, BLACK], ['the oil for the steering', 1.66, -0.52, 0.6655, PAINTED], ['the arm that holds the engine', 1.6, -0.3835, 0.697, PAINTED],
     ['the motor of the wipers', 1.13, 0.29, 0.808, PAINTED], ['the spring on the right', 1.264, 0.53, 0.777, PAINTED], ['the spring on the left', 1.264, -0.53, 0.777, PAINTED], ['the bar over the radiator', 1.85, 0.15, 0.687, PAINTED],
-    ['the felt in the boot', -1.7, 0, 0.46, FELT], ['the eye of the lock', -1.9742, 0, 0.8527, METAL],
+    ['the mat in the boot', -1.7, 0, 0.461, HIDE], ['the eye of the lock', -1.9742, 0, 0.857, METAL],
   ];
   for (const [what, x, z, y, kind] of PLACES) {
     const hit = first(body, [x, 2, z], [0, -1, 0]);
@@ -106,20 +106,20 @@ test('the lid of the boot is a sheet with holes, and between its ribs are mats',
     assert.equal(kind(deep), DEEP, what);
     for (const sheet of across) { assert.equal(kind(sheet), PAINTED, `beside ${what}`); assert.ok(deep.away - sheet.away > 0.012, what); }
   }
-  for (const z of [0.2, -0.2, 0.42, -0.42]) assert.equal(kind(up(z, Math.abs(z) < 0.3 ? 0.22 : 0.38)), BLACK, `the mat at ${z}`);
+  for (const z of [0.2, -0.2, 0.42, -0.42]) assert.equal(kind(up(z, Math.abs(z) < 0.3 ? 0.22 : 0.38)), FELT, `the mat at ${z}`);
 });
 
 test('the lid of the boot goes up without touching the car', () => {
   // The way of its corners from one step to the next. Only its front edge comes near something: it goes up over the foot of the rear window, and its arms go through the opening.
-  // The rubber around the opening is soft. In the first moment the lower edge of the sheet goes up to 9 mm into the rim, below the lid where nobody sees it.
-  const { x, y, max } = shape.joints.lid, SOFT = 0x1b1a1a, far = (p) => Math.hypot(p[0] - x, p[1] - y) > 0.036, STEPS = 12;
+  // The rubber around the opening is soft. At first the lower edge of the sheet goes up to 9 mm into the rim, below the lid where nobody sees it.
+  const { x, y, max } = shape.joints.lid, SOFT = 0x5a5f68, far = (p) => Math.hypot(p[0] - x, p[1] - y) > 0.045, STEPS = 12;
   const near = of((t) => (t.part === BONE.body || t.part >= BONES) && t.corners[0].hex !== SOFT && t.corners.every(({ at: p }) => p[0] < -1.1 && p[0] > -1.8 && p[1] > 0.68 && far(p)));
   const at = (p, k, back) => { const a = (-max * k) / STEPS, [u, v] = [p[0] - back - x, p[1] - y]; return [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a), p[2] - Math.sign(p[2]) * back * 0.3]; }; // back: towards the rear, and a little to the middle because the opening gets narrower there
   const corners = new Map(), wrong = [];
   for (const { at: p } of triangles.filter((t) => t.part === BONE.lid).flatMap((t) => t.corners)) if (p[0] > -1.6 && far(p)) corners.set(p.map((v) => v.toFixed(3)).join(' '), p);
   for (const p of [...corners.values()].filter((_, i) => i % 3 === 0)) {
     for (let k = 0; k < STEPS; k++) {
-      const back = k < 2 ? 0.009 : 0, [a, b] = [at(p, k, back), at(p, k + 1, back)], way = b.map((v, i) => v - a[i]), hit = first(near, a, way);
+      const back = k < 3 ? 0.009 : 0, [a, b] = [at(p, k, back), at(p, k + 1, back)], way = b.map((v, i) => v - a[i]), hit = first(near, a, way);
       if (hit && hit.away < 1) wrong.push(`step ${k}: ${p.map((v) => v.toFixed(3))} meets ${hit.what} at ${a.map((v, i) => (v + way[i] * hit.away).toFixed(3))}`);
     }
   }

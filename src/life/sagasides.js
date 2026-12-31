@@ -6,7 +6,7 @@
 
 import { CHROME, K, KNOWN, PAINT, SHADED, add, at, clamp01, cross, dot, mix, soft, sub, unit } from './carshapes.js';
 import { Twin, flat, loft, moulding, panel, pebble, plane, rect, shrink, spline, turned } from './shaping.js';
-import { screens } from './sagatop.js';
+import { MARKS, screens } from './sagatop.js';
 
 const BLACK = { hex: 0x17181a, kind: K.vinyl }, BRIGHT = { hex: 0x525457, kind: K.vinyl }, WORN = { hex: 0x2a2c2f, kind: K.vinyl }, SKY = { hex: 0x45484c, kind: K.vinyl }; // the strip stands in the sun: its rubber is greyer than that of the windows
 const CHANNEL = { hex: 0x2d2f32, kind: K.vinyl };
@@ -106,7 +106,7 @@ const ROOF = 3, SIDE = 6;
 // Where the rows beside both windows end: [x, y, z] at the rubber, and [x, y] on the side
 const BESIDE = new Map([
   [0.9, [0.818, 0.906, 0.683, 0.8165, 0.9035]], [0.836, [0.751, 0.9533, 0.6705, 0.735, 0.947]], [0.7, [0.6171, 1.0478, 0.6377, 0.6, 1.044]], [0.532, [0.462, 1.1621, 0.5835, 0.445, 1.1535]], [0.385, [0.3205, 1.2606, 0.522, 0.305, 1.254]],
-  [-1.055, [-1.0058, 1.2655, 0.5085, -0.975, 1.2156]], [-1.195, [-1.1474, 1.1665, 0.5563, -1.095, 1.1122]], [-1.359, [-1.3126, 1.051, 0.6066, -1.175, 1.0369]], [-1.452, [-1.407, 0.985, 0.629, -1.39, 0.96]],
+  [-1.055, [-1.0058, 1.2655, 0.5085, -0.975, 1.2156]], [-1.195, [-1.1474, 1.1665, 0.5563, -1.095, 1.1122]], [-1.359, [-1.3126, 1.051, 0.6066, -1.175, 1.0369]], [MARKS.low, [-1.407, 0.985, 0.629, -1.39, 0.96]],
 ]);
 // The round corner between such an edge and the side is pulled to the place where the way on from the roof, or from the glass, meets the way up from the side: so nothing sticks out there. fall: how much the first of both falls on its way out.
 const wideAt = (x, y) => at(WIDTH, x) * share(x, y) * at(LEAN, level(x, y));

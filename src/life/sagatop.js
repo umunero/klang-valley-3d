@@ -16,7 +16,7 @@ export const ROOF = [
 ].map((r) => [...r, 0]);
 // One row more at the foot of the wide pillar: there its panel ends, and the shoulder of the wing begins
 export const PILLAR_FOOT = [-1.437, 1.0105, -1.3905, 0.9966, 0.6243, 0.87, -1.226, 0.9889, 0];
-export const MARKS = { top: EDGE, head: -0.24, rear: -0.81, high: BACK };
+export const MARKS = { top: EDGE, head: -0.24, rear: -0.81, high: BACK, low: -1.481 }; // low: the foot of the rear window. Its rubber reaches down almost to the lid
 // The front edge is a soft bow. Beside the doors it turns back, and the rubber of the windscreen fills the wedge between it and the door: how far each row leaves the bow there, [back, up]
 const TIP = new Map([[EDGE, [-0.0321, 0.0038]], [0.3272, [-0.0354, 0.0031]], [0.3185, [-0.0386, 0.0038]], [0.295, [-0.0428, 0.0032]], [0.255, [-0.0427, 0.0036]], [0.205, [-0.0375, 0.0042]], [0.145, [-0.0295, 0.0024]], [0.07, [-0.013, 0.0011]]]);
 // The places of a row on the right half of the roof: more than elsewhere on the body, because sky and trees are seen in it
@@ -85,7 +85,7 @@ const LIP = [[0, 0], [0.09, 0.0011], [0.3, 0.0016], [0.6, 0.0009], [0.85, -0.002
 export function roofOf({ out, rows, skin: { above }, BONE }, ribbon) {
   const twin = new Twin(out, BONE.body), pen = out.part(BONE.body), at = (x) => ribbon.findIndex((r) => r[0] <= x);
   out.dim = () => 0;
-  for (const [upper, lower, far] of [[at(EDGE), at(0.9), 4], [at(BACK), at(-1.452), 4]]) {
+  for (const [upper, lower, far] of [[at(EDGE), at(0.9), 4], [at(BACK), at(MARKS.low), 4]]) {
     const own = outline(ribbon, rows, upper, lower), { outer, turns, n, wide } = own, flat = into(own, wide, 0, 0.009);
     loft(twin, BLACK, pairs(outer, turns[1], flat.ring, flat.turns).map(([p, q]) => LIP.map(([t, h]) => add(mix3(p, q, t), n, h))), { closed: false, out: n });
     // Only along the edge of the roof a thin light line lies on it. It ends before the corners

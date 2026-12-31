@@ -225,7 +225,16 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       base *= 1.0 + (k == ${C.skin} ? 0.12 : 0.16) * near * (h.z - 0.75);
       sheen = (hard ? 1.0 : k == ${C.skin} ? 0.9 : 1.5) * (1.0 + (k == ${C.skin} ? 0.3 : 0.5) * near * (h.z - 0.75));
       dull = hard ? mix(0.14, 0.45, sand) : k == ${C.skin} ? 0.36 : 0.46;
-      if (vCloth.x > 2.5) dull = vCloth.x > 3.5 ? 0.2 : 0.55;
+      if (vCloth.x > 4.5) {
+        // The mat in the boot: thin vinyl with long wrinkles across the car. Their edges catch the light
+        near = 1.0 - smoothstep(0.4, 1.2, dotSize * 260.0);
+        h = near > 0.0 ? grainOf(q.xz * vec2(1.0, 0.33) + (texture2D(uNoise, q.xz * 1.3).gb - 0.5) * 0.01, 300.0) : vec3(0.0, 0.0, 0.75);
+        bump = vec3(-0.2 * h.x, 0.0, -0.07 * h.y) * near + 0.05 * vec3(wide.g, 0.0, wide.b);
+        float lit = near * smoothstep(0.35, 1.0, -h.x) * smoothstep(0.95, 0.4, h.z) * (0.4 + 1.6 * smoothstep(-0.12, 0.2, wide.r));
+        base *= (1.0 + 0.35 * near * (h.z - 0.75)) * (1.0 + 0.5 * wide.g);
+        glow += (vec3(dot(uSkyPower, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.95, 1.0, 1.08)) * (0.05 * lit + 0.012 * (1.0 - near)) * room;
+        dull = 0.6;
+      } else if (vCloth.x > 2.5) dull = vCloth.x > 3.5 ? 0.2 : 0.55;
       else if (vCloth.x > 1.5) { dull = 0.62; sheen *= 1.4; } // as on the steering wheel: such a skin catches light from all sides
       grit = 1.0;
       spot = hard ? mix(90.0, 22.0, sand) : 16.0;
@@ -284,8 +293,10 @@ uniform vec4 uDoors; // the right one in front, the left one, and those behind: 
 float glassAhead(vec3 p) { return 1.2577 - 0.13 * p.z * p.z - dot(vec2(0.58, 0.8146), p.xy); }
 // 1 in the cabin, 0 for what is outside of its windows, in front of the dashboard or below the shelf behind the rear bench
 float within(vec3 p) {
-  return p.x < (p.y > 0.88 ? 0.91 : 0.87) && (p.x > -1.2 || p.y > 0.86) && p.y < 1.4 && dot(vec2(-0.5737, 0.8193), p.xy) < 1.66 && glassAhead(p) > -0.014 && 0.438 * p.y + 0.899 * abs(p.z) < 1.04 ? 1.0 : 0.0;
+  return p.x < (p.y > 0.88 ? 0.91 : 0.87) && (p.x + 0.3043 * p.y > -0.8413 || p.y > 0.86 || (p.x > -1.2 && abs(p.z) > 0.64)) && p.y < 1.4 && dot(vec2(-0.5737, 0.8193), p.xy) < 1.66 && glassAhead(p) > -0.014 && 0.438 * p.y + 0.899 * abs(p.z) < 1.04 ? 1.0 : 0.0;
 }
+// 1 in the boot, on the rubber around it and on the lower side of its lid: what lies there does not mirror the windows, but the sky behind the open lid
+float aft(vec3 p) { return p.x + 0.3043 * p.y < -0.8413 && p.x > -2.04 && p.y > 0.44 && p.y < 0.985 && (p.y < 0.924 || p.x < -1.45) ? 1.0 : 0.0; }
 // How far the door is open beside a place in the cabin. hand: 1 on the right, -1 on the left
 float opened(float x, float hand) {
   vec2 two = hand > 0.0 ? uDoors.xz : uDoors.yw;
@@ -293,6 +304,13 @@ float opened(float x, float hand) {
 }
 // How much of the windows a surface mirrors that is not polished. It does not look along one line but into a cone around it, wide: half its angle. So the edges of a window are as soft as the cone is broad where the line meets its plane.
 float step2(float far, float soft2) { return smoothstep(-soft2, soft2, far); }
+// How much of the sky a surface in the boot mirrors: the look has to go out through the opening, and behind the rear edge of the lid or past its sides
+float hatch(vec3 p, vec3 d, float wide) {
+  float t = clamp(max(0.93 - p.y, 0.0) / max(d.y, 0.05), 0.0, 2.2), up = clamp((1.5 - p.y) / max(d.y, 0.05), 0.0, 4.0), e = 0.02 + 1.7 * wide * t, e2 = 0.02 + 1.7 * wide * up;
+  vec2 h = p.xz + d.xz * t, high = p.xz + d.xz * up;
+  float through = p.y > 0.93 ? 1.0 : step2(-1.47 - h.x, e) * step2(h.x + 1.98, e) * step2(0.6 - abs(h.y), e);
+  return step2(d.y, 0.12) * through * max(step2(-1.69 - high.x, e2), step2(abs(high.y) - 0.62, e2));
+}
 // How much of it goes through the windows on one side. Where a door is open there is light down to the sill
 float beside(vec3 p, vec3 d, float hand, float wide) {
   float to = 0.438 * d.y + 0.899 * d.z * hand, t = clamp((1.0236 - 0.438 * p.y - 0.899 * p.z * hand) / max(to, 0.05), 0.0, 2.2), e = 0.015 + 1.7 * wide * t;
@@ -398,7 +416,7 @@ if (underHood && dot(bump, bump) > 0.0) {
 }
 if (cabin) {
   vec2 way2 = ${way};
-  float inside = within(${skin});
+  float inside = within(${skin}), rear = aft(${skin});
   townLeft *= room;
   // Where the surface turns much from one dot of the picture to the next, a narrow edge, its shine is spread: or a row of bright dots would stand there
   float bend = length(fwidth(wn));
@@ -417,10 +435,10 @@ if (cabin) {
   } else if (sheen > 0.0) {
     float brush = max(0.0, 1.0 - clamp(-dot(dir, wn), 0.0, 1.0) - bend * 0.7);
     vec3 turned = vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y);
-    bool soft = dull > 0.3 && inside > 0.0;
-    float ajar = int(vInfo.x + 0.5) == ${C.strap} ? 0.0 : clamp(vCloth.y, 0.0, 1.0); // an open door does not mirror the windows of the cabin, but what is around the car
-    vec4 seen = soft ? vec4(vec3(0.03), windows(${skin}, turned, 1.05 * dull * dull)) : cabinSeen(${skin}, turned, dull);
-    seen.a = mix(seen.a, 1.0, ajar);
+    bool soft = dull > 0.3 && inside + rear > 0.0;
+    float ajar = int(vInfo.x + 0.5) == ${C.strap} ? 0.0 : clamp(max(vCloth.y, rear), 0.0, 1.0); // an open door does not mirror the windows of the cabin, but what is around the car
+    vec4 seen = rear > 0.0 ? vec4(vec3(0.03), hatch(${skin}, turned, 1.05 * dull * dull)) : soft ? vec4(vec3(0.03), windows(${skin}, turned, 1.05 * dull * dull)) : cabinSeen(${skin}, turned, dull);
+    if (rear == 0.0) seen.a = mix(seen.a, 1.0, ajar);
     // Above the trees the sky is far brighter than a picture can show, and so all vinyl on the photos has a cool shine where it throws the look upwards. Level with it there are trees, and below the road: those hardly shine
     float bright = soft ? 24.0 * mix(0.04 + 0.12 * clamp(vM.y, 0.0, 1.0), 1.0, smoothstep(0.42, 0.8, turned.y)) : 2.0;
     if (soft) r = normalize(vec3(r.x, mix(max(r.y, 0.4), r.y, ajar), r.z));
@@ -430,7 +448,12 @@ if (cabin) {
   // What looks down gets its light from the ground outside only by way of the seats and the floor, and so it is less coloured
   vec3 dust = uEarthPower / max(dot(uEarthPower, vec3(0.3333)), 1e-4);
   diffuseColor.rgb /= mix(vec3(1.0), max(dust, vec3(0.2)), 0.75 * (0.5 - 0.5 * wn.y));
-  skyLeft *= inside > 0.0 ? sqrt(room) : room; // in the cabin the light goes from one lining to the next, so that it is not quite dark in the corners
+  skyLeft *= inside + rear > 0.0 ? sqrt(room) : room; // in the cabin the light goes from one lining to the next, so that it is not quite dark in the corners
+  if (rear > 0.0) {
+    // The yard behind the car lies in the sun and lights the boot too
+    vec3 blue = uSkyPower * (0.5 + 0.5 * wn.y) * skyLeft;
+    glow += diffuseColor.rgb * ((vec3(dot(blue, vec3(0.2126, 0.7152, 0.0722))) - blue) * 0.55 + dot(uSunPower, vec3(0.2126, 0.7152, 0.0722)) * max(uSun.y, 0.0) * 0.12 * sqrt(room));
+  }
   if (inside > 0.0) {
     // The light of the sky comes in from the side, past trees and houses and over pale linings: as bright, but less blue
     vec3 blue = uSkyPower * (0.5 + 0.5 * wn.y) * skyLeft;
