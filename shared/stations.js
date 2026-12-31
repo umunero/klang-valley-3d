@@ -16,7 +16,7 @@
 // gone. For those of a track a third number is the new legs, 0 for one column right below it, see feet() in src/world/roads.js.
 // In oneway, stripes, broad, roads and columns a place is always where the map has it, not where one of these fields puts it.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
-// stripes: a crossing whose stripes are only between the kerbs, by its first point: [x, z, metres without stripes at its beginning, and at its end].
+// stripes: a crossing whose stripes are only between the kerbs, by its first point: [x, z, metres without stripes at its beginning, and at its end]. Without the two numbers it has none at all.
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // stones: the same for white ones that the file of the street covers with small stones. The stripes of the map show only from high up there. At both kinds the file lays the ground beside the road.
 // unlit: street lamps of the city that do not stand there, as circles [x, z, radius]. lit: where the file sets up lamps of its own, [x, z]: their light falls on the ground at night.
@@ -576,6 +576,43 @@ export const SITES = [
       [[-1569.52, 1707.5], [-1569.3, 1704.71], [-1580.74, 1703.6], [-1605.98, 1700.6], [-1606.27, 1704.24]],
     ],
   },
+  // Jalan Hang Lekir from Jalan Hang Kasturi to Jalan Tun H.S. Lee, the way from the LRT station Pasar Seni to Petaling Street. Measured in photos, see docs/places/jalanhanglekir.md.
+  {
+    id: 'jalanhanglekir', codes: [],
+    // The seven houses from left to right, the building behind the south lane, and the corner house beyond Jalan Tun H.S. Lee, which closes the view.
+    tall: [
+      [-1751.2, 1479.3, 2, 6], [-1745.4, 1477.4, 2, 6], [-1739.9, 1475.5, 2, 18.2], [-1734, 1473.5, 2, 16.4], [-1724.5, 1470.5, 2, 18.6], [-1695.8, 1484.8, 2, 13], [-1679.3, 1484.8, 2, 8.1],
+      [-1695.3, 1512, 2, 19], [-1638.2, 1483.4, 2, 15.8],
+    ],
+    // The bodies stand 3 m behind the fronts of the file, which has walls, windows and open shops there. The fronts of houses 1 to 5 are 1 m farther out than the map has them: in the
+    // photos it is 1.5 m, and the pavement gets as wide as it is. The same numbers are in src/stations/jalanhanglekir/plan.js, and a test compares them. House 3 is a little wider at
+    // its back, its free west wall is drawn by the file.
+    corners: [
+      [[-1754.4, 1486.3], [-1754.4, 1484.4]], [[-1748.5, 1486.4], [-1748.6, 1484.4]], [[-1742.8, 1486.4], [-1742.3, 1484.4]], [[-1742.6, 1466.5], [-1742.3, 1466.4]], [[-1737.3, 1486.4], [-1736.3, 1484.4]],
+      [[-1731.1, 1486.4], [-1730, 1484.4]], [[-1718.7, 1486.5], [-1719, 1484.4]], [[-1718.4, 1452.5], [-1719.05, 1452.6]], [[-1703.6, 1487.2], [-1703.6, 1484.2]], [[-1687.9, 1487.3], [-1688.1, 1484.3]],
+      [[-1670.8, 1487.4], [-1670.8, 1484.4]],
+    ],
+    // The upper floors of the tower across the street stand out over the pavement on both sides. The lowest 9.6 m of them have a slanting edge and are drawn by the file.
+    // And the low part of house 6 ends at 7.5 m.
+    through: [[-1757, 1502.02, -1719.5, 1502.5, 1.6, 30, 47.4], [-1753, 1502.5, -1753.5, 1520.85, 1.7, 30, 47.4], [-1702.2, 1482.25, -1702.2, 1488, 1.5, 45.3, 99]],
+    // The road is as wide as in the photos, from kerb to kerb.
+    broad: [[-1762.2, 1493, -1754.5, 1493.2, 6], [-1718, 1493.7, -1710.3, 1493.8, 6], [-1710.3, 1493.8, -1687.4, 1493.8, 6], [-1687.4, 1493.8, -1669, 1494.3, 6]],
+    stones: [-1754.4, 1487.8, 1, 4.6], // the crossing at Jalan Hang Kasturi: one smooth pale slab, no stripes
+    stripes: [[-1719.8, 1498.2]], // none at the south lane, as photos show
+    move: [[[-1754.4, 1487.8], [-1753.4, 1487.8]], [[-1754.5, 1493.2], [-1753.45, 1493.2]], [[-1754.5, 1498.1], [-1753.5, 1498.1]]], // that crossing lies 1 m further east
+    // Three brown lamps with two arms and a grey one at the corner, see LAMPS and GREY in src/stations/jalanhanglekir/street.js.
+    unlit: [[-1750.6, 1489.2, 2], [-1699.9, 1489.7, 2], [-1679.3, 1489.9, 2]],
+    lit: [[-1736, 1490], [-1703.8, 1490.36], [-1679, 1490.6], [-1756.9, 1497.25]],
+    town: [-1712, 1494, 62],
+    // The ground that the file lays: before the houses 1 to 5 and up to the lane, before 6 and 7, and across the street before the tower and along its west side.
+    floors: [
+      [[-1758.22, 1487.33], [-1754.9, 1487.35], [-1754.5, 1489.89], [-1758.3, 1489.8]], [[-1754.9, 1484.4], [-1718.9, 1484.4], [-1718.9, 1490.38], [-1754.5, 1489.89], [-1754.9, 1487.35]],
+      [[-1718.9, 1487.5], [-1713.05, 1487.5], [-1713.05, 1490.46], [-1718.9, 1490.38]],
+      [[-1706.5, 1484.2], [-1669.8, 1484.4], [-1669.8, 1490.98], [-1687.2, 1490.51], [-1707.55, 1490.51], [-1707.55, 1487.18]], [[-1669.8, 1487.41], [-1665.58, 1487.45], [-1665.67, 1491.1], [-1669.8, 1490.98]],
+      [[-1751.7, 1496.55], [-1720.5, 1496.96], [-1720.45, 1503.7], [-1751.7, 1503.3]], [[-1758.6, 1496.39], [-1751.7, 1496.55], [-1751.7, 1503.3], [-1759.13, 1503.3], [-1758.67, 1496.6]],
+      [[-1759.13, 1503.3], [-1751.7, 1503.3], [-1752.2, 1520.85], [-1758.83, 1520.85], [-1759.83, 1513]],
+    ],
+  },
   // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.
   // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
   // exit A the street is higher, so it ends up as a big white slab at waist height.
@@ -709,7 +746,7 @@ export function mend(tile, sites = SITES) {
       }
     }
     for (const [x, z, from, to] of site.stripes?.filter(near) ?? []) {
-      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && at(e.pts[0], e.pts[1], [x, z])) Object.assign(e, { ta: from, tb: to });
+      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && at(e.pts[0], e.pts[1], [x, z])) Object.assign(e, from === undefined ? { flags: e.flags & ~ZEBRA } : { ta: from, tb: to });
     }
     const wider = new Map();
     for (const [x1, z1, x2, z2, width] of site.broad?.filter(near) ?? []) {

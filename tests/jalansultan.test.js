@@ -82,7 +82,7 @@ test('the lamps that the photos do not show are gone, and the light at night fal
   const all = lamps();
   tile.unlit = unlit;
   for (const ring of site.unlit) assert.equal(near(all, ring), 1, `the map has no lamp at ${ring}`);
-  assert.equal(all.length - now.length, site.unlit.length);
+  assert.equal(all.length - now.length, SITES.flatMap((s) => s.unlit ?? []).filter((ring) => near(all, ring)).length); // all streets of this tile together
   const ours = LAMPS.map(([front, x, z]) => place(front, x, z));
   assert.equal(site.lit.length, ours.length);
   for (const [i, [x, z]] of ours.entries()) assert.ok(Math.hypot(site.lit[i][0] - x, site.lit[i][1] - z) < 0.12, `lamp ${i} stands at ${x.toFixed(1)}, ${z.toFixed(1)}, its light falls at ${site.lit[i]}`);

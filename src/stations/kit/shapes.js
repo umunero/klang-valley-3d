@@ -13,6 +13,18 @@ export function facing(t, [p, q], make, up = 0.1) {
   standing(t, p[0], y, p[1], Math.atan2(dz, dx), (o) => make({ ...o, wide: Math.hypot(dx, dz), low: (x, z) => t.ground(...o.at(x, z)) - y }));
 }
 
+// A place of the world in the metres of a front: [along, out].
+export function local([[ax, az], [bx, bz]], [x, z]) {
+  const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
+  return [(x - ax) * dx + (z - az) * dz, (z - az) * dx - (x - ax) * dz];
+}
+
+// The other way round: a place in the metres of a front as a place of the world.
+export function place([[ax, az], [bx, bz]], along, out) {
+  const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
+  return [ax + along * dx - out * dz, az + along * dz + out * dx];
+}
+
 // A wall at another angle, such as the side of a house at a lane: from the place p to q (both [x, z] in the metres of the front), left to right as one sees it.
 // make(s) gets the same as a front: x along this wall, z out of it.
 export function beside(o, p, q, make) {
@@ -40,6 +52,15 @@ export function arc(x0, x1, y, rise, n = 8) {
 
 // The outline of an opening, counter-clockwise from its lower left corner. rise: how high its round head is, or 0 for a straight one.
 export const opening = (x0, x1, y0, y1, rise = 0, n = 8) => [[x0, y0], [x1, y0], ...(rise ? arc(x0, x1, y1 - rise, rise, n).reverse() : [[x1, y1], [x0, y1]])];
+
+// A closed line through some places [x, y], bent softly at each of them: n pieces from one to the next. For fields of colour on a wall.
+export function curved(points, n = 5) {
+  const l = points.length;
+  return points.flatMap((p, i) => {
+    const [a, c, d] = [points[(i + l - 1) % l], points[(i + 1) % l], points[(i + 2) % l]];
+    return Array.from({ length: n }, (_, k) => { const t = k / n; return [0, 1].map((j) => 0.5 * (2 * p[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * p[j] + 4 * c[j] - d[j]) * t * t + (3 * p[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)); });
+  });
+}
 
 // The way out of the wall as face() wants it: a direction that one hands over is not turned with the frame of the front.
 export function ahead(b) {
@@ -85,7 +106,7 @@ export function niche(b, ...[left, right, low, high, z0, z1, light = 0.7, floor 
 }
 
 // For every corner of a line of places the way that all lines beside it take there, so that bends meet in one edge.
-function bends(line) {
+export function bends(line) {
   const n = line.slice(1).map((q, i) => {
     const p = line[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
     return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l];
@@ -240,10 +261,13 @@ export function arched(o, { x0, x1, y0, y1, rise = (x1 - x0) / 2, z = -0.08, sid
 }
 
 // A sloping roof of clay tiles from the eaves at z0, y0 up to the ridge at z1, y1 (z1 lies behind, so it is less). The rows of tiles run down it.
-export function tiles(b, x0, x1, z0, y0, z1, y1, color, night = 0.1) {
+export function tiles(b, x0, x1, z0, y0, z1, y1, color, night = 0.1, kind = KIND.clay) {
   const long = Math.hypot(z1 - z0, y1 - y0), [l, r] = z1 < z0 ? [x0, x1] : [x1, x0]; // a slope to the back looks the other way
-  b.use(color, KIND.clay, { night }).face([[l, y0, z0], [r, y0, z0], [r, y1, z1], [l, y1, z1]], null, [[l, 0], [r, 0], [r, long], [l, long]]);
+  b.use(color, kind, { night }).face([[l, y0, z0], [r, y0, z0], [r, y1, z1], [l, y1, z1]], null, [[l, 0], [r, 0], [r, long], [l, long]]);
 }
+
+// The same of metal sheets, whose ribs run down the slope.
+export const tin = (b, x0, x1, z0, y0, z1, y1, color, night = 0.12) => tiles(b, x0, x1, z0, y0, z1, y1, color, night, KIND.ribs);
 
 // The lower ends of its rows, as round as they are: half pipes that stick out of the slope, each with its pale mouth, and what one sees of them from below. every: metres from row to row.
 export function eaves(b, x0, x1, z0, y0, z1, y1, color, { every = 0.21, long = 0.7, mouth = 0x81766f, r = 0.075 } = {}) {
