@@ -10,7 +10,7 @@ import jalanhanglekir from '../src/stations/jalanhanglekir.js';
 import { BACK, BEND, EAST, FRONTS, OVER, WEST, level } from '../src/stations/jalanhanglekir/plan.js';
 import { ALONG, BOLLARDS, CROSSING, DASHES, EAST_EDGE, EDGE, GREY, HALF, LAMPS, LINE, SIDE_EDGE, SIGNAL, SQUARE, TOWER_EDGE, YELLOWS } from '../src/stations/jalanhanglekir/street.js';
 import { place } from '../src/stations/kit/shapes.js';
-import { buildRoads } from '../src/world/roads.js';
+import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { against, before, beside, bodies, build, covered, cutBoards, faces, holes, land, lineOf, over, painted, road, stands, terrain, tile } from './shapes.js';
 import { above } from './streets.js';
 
@@ -83,6 +83,16 @@ test('the pale crossing and the paint lie where the road is', () => {
   assert.ok(way.width <= HALF * 2 + 0.3, `${way.width}`);
   for (const line of YELLOWS) for (const [x, z] of along(line)) assert.ok(road(x, z) > -0.45 && road(x, z) < -0.1, `the yellow line at ${x.toFixed(1)}, ${z.toFixed(1)}: ${road(x, z).toFixed(2)}`);
   for (const line of DASHES) for (const [x, z] of along(line)) assert.ok(road(x, z) < -1.5, `the white dash at ${x.toFixed(1)}, ${z.toFixed(1)}: ${road(x, z).toFixed(2)}`);
+});
+
+test('the city paints no stripes where the crossing is a slab', () => {
+  // From below one does not see them through the slab, but from a raised train: the road material pulls paint towards the eye.
+  const [[x, from], [, to]] = CROSSING, places = Array.from({ length: 9 }, (_, i) => from + 0.3 + ((to - from - 0.6) * i) / 8);
+  for (const plain of [false, true]) {
+    const city = above([buildRoads(tile, terrain, 2, null, plain).mesh, tile.ox, tile.oz]), striped = (px, pz) => city(px, pz).some(([, kind]) => kind === SURFACE.zebra);
+    for (const z of places) for (const side of [-2, -1, 0, 1, 2]) assert.ok(city(x + side, z).length && !striped(x + side, z), `stripes at ${x + side}, ${z.toFixed(1)}${plain ? ' on weak devices' : ''}`);
+    assert.ok(striped(-1762, 1486.1), 'the crossing over Jalan Hang Kasturi keeps its stripes');
+  }
 });
 
 const lights = [...LAMPS.map(([front, x, z]) => place(front, x, z)), GREY];

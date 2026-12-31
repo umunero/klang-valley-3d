@@ -19,6 +19,7 @@
 // stripes: a crossing whose stripes are only between the kerbs, by its first point: [x, z, metres without stripes at its beginning, and at its end]. Without the two numbers it has none at all.
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // stones: the same for white ones that the file of the street covers with small stones. The stripes of the map show only from high up there. At both kinds the file lays the ground beside the road.
+// smooth: the same for a crossing without stripes. The city paints nothing there, the file draws all of it.
 // unlit: street lamps of the city that do not stand there, as circles [x, z, radius]. lit: where the file sets up lamps of its own, [x, z]: their light falls on the ground at night.
 // crossing: one that was measured and is not made from the roads of the map, see shared/crossing.js. The zebra crossings of the map there stay as ways on foot,
 // and `roads`, `broad` and `move` have to lead the streets and these ways to it.
@@ -606,7 +607,7 @@ export const SITES = [
     through: [[-1757, 1501.55, -1719.5, 1502.05, 2, 30, 47.4], [-1753, 1502.5, -1753.5, 1520.93, 1.7, 30, 47.4], [-1702.2, 1478, -1702.2, 1488, 1.75, 45.3, 99]],
     // The road is as wide as in the photos, from kerb to kerb.
     broad: [[-1762.2, 1493, -1754.5, 1493.2, 6], [-1718, 1493.7, -1710.3, 1493.8, 6], [-1710.3, 1493.8, -1687.4, 1493.8, 6], [-1687.4, 1493.8, -1669, 1494.3, 6]],
-    stones: [-1754.4, 1487.8, 1, 4.6], // the crossing at Jalan Hang Kasturi: one smooth pale slab, no stripes
+    smooth: [-1754.4, 1487.8, 1, 4.6], // the crossing at Jalan Hang Kasturi: one pale slab
     stripes: [[-1719.8, 1498.2]], // none at the south lane, as photos show
     move: [[[-1754.4, 1487.8], [-1753.4, 1487.8]], [[-1754.5, 1493.2], [-1753.45, 1493.2]], [[-1754.5, 1498.1], [-1753.5, 1498.1]]], // that crossing lies 1 m further east
     // Three brown lamps with two arms and a grey one at the corner, see LAMPS and GREY in src/stations/jalanhanglekir/street.js.
@@ -708,10 +709,10 @@ export function mend(tile, sites = SITES) {
     }
     const ways = site.through?.filter(([ax, az, bx, bz]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(az, bz) > z0 && Math.min(az, bz) < z1) ?? [];
     if (ways.length) through(tile, ways);
-    for (const [place, flag] of [[site.yellow, ONEWAY], [site.stones, 0]]) { // see roadMaterial
+    for (const [place, flag, done] of [[site.yellow, ONEWAY, 'laid'], [site.stones, 0, 'laid'], [site.smooth, 0, 'measured']]) { // see roadMaterial, and cross() in src/world/roads.js
       if (!place || !near(place)) continue;
       const [x, z, r, width] = place;
-      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && within(e.pts[0], e.pts[1])([x, z, r])) Object.assign(e, { width, flags: e.flags | flag, laid: true });
+      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && within(e.pts[0], e.pts[1])([x, z, r])) Object.assign(e, { width, flags: e.flags | flag, [done]: true });
     }
     for (const [x, z, r] of site.unlit?.filter(near) ?? []) (tile.unlit ??= []).push([x - ox, z - oz, r]);
     for (const [x, z] of site.lit?.filter(mine) ?? []) (tile.lit ??= []).push([x - ox, z - oz]);
