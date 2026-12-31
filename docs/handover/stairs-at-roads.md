@@ -43,7 +43,8 @@ Near stations, those that were more than 1.5 m too low at the edge of the road. 
 
 ## How it works
 
-Nearly all of it is in `reachRoads()` in `src/world/stairs.js`, what a landing needs besides stairs in `src/world/landings.js`. It is the last step when a tile is unpacked, see `decode()` in `src/world/tile.js`. So what is drawn, what one bumps into and the guide all know the same.
+Nearly all of it is in `reachRoads()` in `src/world/stairs.js`, what a landing needs besides stairs in `src/world/landings.js`, and how a way gets other heights and parts in `src/world/chains.js`. It is one of the last steps when a tile is unpacked, see `decode()` in `src/world/tile.js`:
+after it only the stairs that stand in a street are moved out of it, see [stairs-in-streets.md](stairs-in-streets.md). So what is drawn, what one bumps into and the guide all know the same.
 
 - **Over the road,** up to the outside of its rail, a footpath lies 3 cm below the asphalt, and a crossing 3 cm above it, so one sees its stripes. Both lean as the road does. On a road there are no steps. The marks are `sunk` and `lean`,
   and `src/world/roads.js` reads them: no kerb, no wall at the side, and the surface follows the slope of the road.

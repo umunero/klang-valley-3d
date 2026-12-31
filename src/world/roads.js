@@ -24,7 +24,7 @@ const UP = 0.5, DOWN = 1.2; // metres: from a raised footpath one gets on to a f
 const DROP = 1.3; // metres: the same from a raised road for cars. On the map stairs begin in its middle, so at its edge they are lower
 const KNEE = 0.42; // metres: a wall that begins so high above a floor still holds those who stand there, see LEG in solids.js. Who is more than DROP lower passes below it, see stop()
 const TALL = 1.8; // metres: who walks below something that is so much higher does not touch it
-const LAMP = 8.2; // metres: so high is a street lamp, see lamps.js
+const LAMP = 8.2, ASIDE = [0, 3, -3, 6, -6]; // metres: so high is a street lamp, see lamps.js. If a footbridge or stairs are in its way it stands so much further along the road
 const TOUCH = 1.6; // metres: two roads whose heights differ by more are not in each other's way
 const STEP = 0.4; // metres: beside a road that lies so much lower there is a rail
 const AGREE = 0.3; // metres: two ends of ways at the same place of the map meet there if one is no more than this higher
@@ -544,17 +544,23 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const two = !(e.flags & ONEWAY) && e.width > 9;
       for (let d = 8, k = 0; d < s[n - 1] - 4; d += every, k++) { // the road material paints the light on the same spots
         const side = two && k % 2 ? 1 : -1;
-        let i = 1;
-        while (i < n - 1 && s[i] < d) i++;
-        const l = s[i] - s[i - 1] || 1, t = (d - s[i - 1]) / l;
-        const nx = (-side * (z[i] - z[i - 1])) / l, nz = (side * (x[i] - x[i - 1])) / l; // to this side of the road
-        const px = x[i - 1] + (x[i] - x[i - 1]) * t, pz = z[i - 1] + (z[i] - z[i - 1]) * t;
-        const lift = h[i - 1] + (h[i] - h[i - 1]) * t;
-        const o = half + (lift > 0.5 ? 0.25 : 0.9);
-        const lx = px + nx * o, lz = pz + nz * o;
-        if (blocked(lx, lz, lift, e, 0.3) || under(lx, lz, lift) || (lift < 0.5 && measured.some((site) => onCrossing(site, ox + lx, oz + lz)))) continue;
-        if (tile.unlit?.some(([x, z, r]) => Math.hypot(lx - x, lz - z) < r)) continue; // it does not stand there in reality
-        lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-nz, -nx));
+        for (const on of ASIDE) {
+          const at = d + on;
+          if (at < 2 || at > s[n - 1] - 2) continue;
+          let i = 1;
+          while (i < n - 1 && s[i] < at) i++;
+          const l = s[i] - s[i - 1] || 1, t = (at - s[i - 1]) / l;
+          const nx = (-side * (z[i] - z[i - 1])) / l, nz = (side * (x[i] - x[i - 1])) / l; // to this side of the road
+          const px = x[i - 1] + (x[i] - x[i - 1]) * t, pz = z[i - 1] + (z[i] - z[i - 1]) * t;
+          const lift = h[i - 1] + (h[i] - h[i - 1]) * t;
+          const o = half + (lift > 0.5 ? 0.25 : 0.9);
+          const lx = px + nx * o, lz = pz + nz * o;
+          const none = blocked(lx, lz, lift, e, 0.3) || (lift < 0.5 && measured.some((site) => onCrossing(site, ox + lx, oz + lz))) || tile.unlit?.some(([x, z, r]) => Math.hypot(lx - x, lz - z) < r); // or it does not stand there in reality
+          if (none && !on) break;
+          if (none || under(lx, lz, lift)) continue;
+          lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-nz, -nx));
+          break;
+        }
       }
     }
   }

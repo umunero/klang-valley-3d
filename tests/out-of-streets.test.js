@@ -233,13 +233,15 @@ test('less than 300 m from any station no other stairs or ramps stand in a stree
   assert.deepEqual(other, []);
 });
 
-test('no street lamp goes through the floor of a footbridge, and no column beside its end carries nothing', async () => {
+test('no street lamp goes through the floor of a footbridge, it stands 3 m further along, and no column beside its end carries nothing', async () => {
   const LAMPS = { Maharajalela: [-1399.8, 2117.3], Surian: [-13075.1, 935.2], 'Sultan Ismail': [-1921.5, -390.4], 'Taman Midah': [2292.8, 5878.2], 'Taman Mutiara': [3188, 7401], 'Medan Tuanku': [-1461.8, -142.8], 'Taman Midah, right before a foot': [2444.5, 6040.8] };
   const IDLE = { Glenmarie: [-13470.2, 6861.7], 'Bandar Utama': [-10312.4, 1294.9], 'Taman Midah': [2251.5, 5865.1], 'Pusat Bandar Puchong': [-10576.1, 13706.3] }, wrong = [];
   for (const [what, places] of [['lamp', LAMPS], ['column', IDLE]]) for (const [name, [x, z]] of Object.entries(places)) {
     const t = await cityTile(Math.floor(x / 1000), Math.floor(z / 1000)), { lamps } = buildRoads(t, terrain, 2, []), spots = what === 'lamp' ? lamps : columnSpots(t), [step, deep] = what === 'lamp' ? [4, 2] : [3, 1];
     assert.ok(spots.length, `${name}: the tile has a ${what}`);
-    for (let i = 0; i < spots.length; i += step) if (Math.hypot(t.ox + spots[i] - x, t.oz + spots[i + deep] - z) < 0.5) wrong.push(`${name}: a ${what} at ${x}, ${z}`);
+    const far = Array.from({ length: spots.length / step }, (_, i) => Math.hypot(t.ox + spots[i * step] - x, t.oz + spots[i * step + deep] - z));
+    if (far.some((l) => l < 0.5)) wrong.push(`${name}: a ${what} at ${x}, ${z}`);
+    if (what === 'lamp' && name !== 'Medan Tuanku' && !far.some((l) => l < 3.5)) wrong.push(`${name}: it is dark there`); // at Medan Tuanku there is no room beside the bridge
   }
   assert.deepEqual(wrong, []);
 });
