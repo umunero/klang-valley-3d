@@ -13,7 +13,7 @@ import { BACK, FRONTS } from '../src/stations/panggong/plan.js';
 import { EDGE, GABLE_EDGE, HEDGE, ROW, ROW_EDGE, TREES, YELLOWS } from '../src/stations/panggong/street.js';
 import { Signs } from '../src/transit/signs.js';
 import { Build } from '../src/world/build.js';
-import { against, before, bodies, cutBoards, faces, holes, land, painted, road, stands, tile } from './shapes.js';
+import { against, before, bodies, covered, cutBoards, faces, holes, land, painted, road, stands, tile } from './shapes.js';
 
 const site = SITES.find((s) => s.id === 'panggong');
 
@@ -127,12 +127,15 @@ test('no window and no board lies behind the wall that it belongs to', () => {
   }
 });
 
-test('nobody looks into a wall through its back', () => {
+test('nobody looks into a wall through its back, and no wall of the city comes through one of the street', () => {
   // From the pavements, the covered walkway and the road.
   const row = (from, to, step, out, front = ROW) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => before(front, from + i * step, out));
   const lane = [-15, -12, -9, -6, -3, 0].map((d) => [-1606 - d, 1803.6 + (d > -4 ? 0 : -d * 0.02)]); // between the houses 9 and 10
   const eyes = [...lane, ...row(1, 33, 4, 1.95, FRONTS[1]), ...row(1, 33, 4, 9, FRONTS[1]), ...row(1, 53, 2.6, 1), ...row(0, 54, 4.5, 8), ...row(38, 53, 2.5, -1.4), ...row(1, 17, 4, 1.3, FRONTS[10]), ...row(1, 17, 4, 7, FRONTS[10]), ...row(2, 16, 3.5, -1.4, FRONTS[10])];
-  const { all: city } = bodies(panggong, site);
-  assert.equal(city.length, 15 * 10 + 3);
-  for (const plain of [false, true]) assert.deepEqual(holes(panggong, { city, fronts: FRONTS, eyes, plain }), []);
+  const { all: city } = bodies(panggong, site, [[-1590.2, 1817.4, 1]]); // the house in the lane behind house 10 hides the back of that one
+  assert.equal(city.length, 16 * 10 + 3);
+  for (const plain of [false, true]) {
+    assert.deepEqual(holes(panggong, { city, fronts: FRONTS, eyes, plain }), []);
+    assert.deepEqual(covered(panggong, { city, eyes, plain }), []);
+  }
 });

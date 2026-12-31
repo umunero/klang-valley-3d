@@ -1,4 +1,4 @@
-// What the tests of the streets with real shapes share, Jalan Panggong and Jalan Sultan: the map around them, and what the file of a street draws there, as triangles. The numbers of
+// What the tests of the streets with real shapes share, Jalan Panggong, Jalan Sultan and Jalan Hang Lekir: the map around them, and what the file of a street draws there, as triangles. The numbers of
 // these streets were measured in photos, see docs/places.
 
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.
 const heights = zlib.gunzipSync(data('ground.bin'));
 export const terrain = new Terrain(grid, unpackHeights(new Int16Array(heights.buffer, heights.byteOffset, heights.length / 2), grid.cols));
 export const land = (x, z) => terrain.at(x, z);
-// Both streets lie in this square kilometre.
+// All these streets lie in this square kilometre.
 export const tile = decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(-2, 1, packs)}.bin`), -2, 1))), -2, 1);
 
 // How far a place is behind the front of a house (less than 0: before it), and how far along it.
@@ -100,38 +100,61 @@ export function cutBoards(file) {
   return { found, boards: boards.length };
 }
 
-// The windows and boards that nobody sees, because a wall lies less than 6 cm before them. city: as bodies() gives it. Gives their names and places.
+// The windows and boards that nobody sees, because a wall lies less than 6 cm before them, and those that a house of the city hides, if only in part. city: as bodies() gives it. Gives their names and places.
 export function painted(file, { city, plain }) {
-  const all = faces(file, plain), meets = raysOf([...city, ...all.filter((t) => !(t.board in LEAVES))]), found = new Set();
+  const all = faces(file, plain), meets = raysOf([...city, ...all.filter((t) => !(t.board in LEAVES))]), town = raysOf(city), found = new Set();
   let seen = 0;
   for (const t of all) {
     if (t.board in LEAVES || (!t.board && t.kind !== KIND.room)) continue;
-    // Seven places on it: can one of them be seen from 6 cm before it?
-    const free = [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [5, 5, 1], [5, 1, 5], [1, 5, 5]].some((w) => {
-      const sum = w[0] + w[1] + w[2], p = [0, 1, 2].map((k) => t.pts.reduce((v, q, i) => v + (q[k] * w[i]) / sum, 0) + t.n[k] * 0.06), [first] = meets(p, t.n.map((v) => -v));
+    // Seven places on it: can one of them be seen from 6 cm before it? And does one lie inside a house, so that one looks at the back of its wall from there?
+    const places = [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [5, 5, 1], [5, 1, 5], [1, 5, 5]].map((w) => [0, 1, 2].map((k) => t.pts.reduce((v, q, i) => v + (q[k] * w[i]) / (w[0] + w[1] + w[2]), 0)));
+    const free = places.some((p) => {
+      const [first] = meets(p.map((v, k) => v + t.n[k] * 0.06), t.n.map((v) => -v));
       return !first || first[0] > 0.0595 || first[1].kind === KIND.room; // or the pane of a wing before it
     });
-    if (free) seen++;
+    const inside = places.some((p) => { const [first] = town(p, t.n); return first && !first[2]; });
+    if (free && !inside) seen++;
     else found.add(`${t.board ?? 'a window'} at ${(t.pts[0][0] + file.x).toFixed(1)}, ${(t.pts[0][2] + file.z).toFixed(1)}, ${(t.pts[0][1] - land(t.pts[0][0] + file.x, t.pts[0][2] + file.z)).toFixed(1)} m high`);
   }
   return { found: [...found], seen };
 }
 
-// The walls and the flat tops of the houses that the city draws behind the fronts, as faces() gives them: those whose height is in SITES. Their floor lies half way between their lowest
-// and their highest corner, see buildings.js.
-export function bodies(file, site) {
+// The walls and the flat tops of the houses that the city draws behind the fronts, as faces() gives them: those whose height is in SITES, and more: [x, z, radius]. Their floor lies half way
+// between their lowest and their highest corner, see buildings.js. Of a house that a way leads through there are pieces, some only up to a height or from a height on.
+export function bodies(file, site, more = []) {
   const all = [], { x: ox, z: oz } = file, corners = (ring) => Array.from({ length: ring.length / 2 }, (_, i) => [ring[i * 2] + tile.ox, ring[i * 2 + 1] + tile.oz]), add = (...pts) => { const t = face(pts); if (t) all.push(t); };
-  let houses = 0;
+  const houses = new Set();
   for (const b of tile.buildings) {
     const outline = corners(b.whole ?? b.rings[0]), [x, z] = [0, 1].map((k) => outline.reduce((v, p) => v + p[k] / outline.length, 0));
-    if (!site.tall.some(([a, c, r]) => Math.hypot(a - x, c - z) < r)) continue;
-    houses++;
-    const low = outline.map(([a, c]) => land(a, c)), top = (Math.min(...low) + Math.max(...low)) / 2 + b.h, foot = Math.min(...low) - 0.5, ring = corners(b.rings[0]).map(([a, c]) => [a - ox, c - oz]);
+    if (![...site.tall, ...more].some(([a, c, r]) => Math.hypot(a - x, c - z) < r)) continue;
+    houses.add(`${x}, ${z}`);
+    const low = outline.map(([a, c]) => land(a, c)), top = b.to ?? (Math.min(...low) + Math.max(...low)) / 2 + b.h, foot = b.from ?? Math.min(...low) - 0.5, ring = corners(b.rings[0]).map(([a, c]) => [a - ox, c - oz]);
+    if (top <= foot) continue;
     if (ring.reduce((v, [a, c], i) => { const [d, e] = ring[(i + 1) % ring.length]; return v + a * e - d * c; }, 0) > 0) ring.reverse(); // so that the walls look outwards
     ring.forEach(([a, c], i) => { const [d, e] = ring[(i + 1) % ring.length]; add([a, foot, c], [d, foot, e], [d, top, e]); add([a, foot, c], [d, top, e], [a, top, c]); });
     for (let i = 2; i < ring.length; i++) add([ring[0][0], top, ring[0][1]], [ring[i - 1][0], top, ring[i - 1][1]], [ring[i][0], top, ring[i][1]]);
   }
-  return { all, houses };
+  return { all, houses: houses.size };
+}
+
+// Where somebody in the street sees a wall of the city less than 25 cm before a wall of the file: a body that reaches out through the side of its house (what stands farther before it is another house).
+// eyes: places in the street, [x, z]. It looks at one place every 25 cm, across and up, on every wall that is wider and higher than 30 cm.
+export function covered(file, { city, eyes, plain, step = 0.25, near = 0.25 }) {
+  const all = faces(file, plain), meets = raysOf([...city, ...all.filter((t) => !(t.board in LEAVES))]), town = raysOf(city), found = new Set(), from = eyes.map(([x, z]) => [x - file.x, land(x, z) + 1.7, z - file.z]);
+  for (const t of all) {
+    const l = Math.hypot(t.n[0], t.n[2]), [a, b, c] = t.pts.map((p) => [(p[2] * t.n[0] - p[0] * t.n[2]) / l, p[1]]), low = [0, 1].map((k) => Math.min(a[k], b[k], c[k])), top = [0, 1].map((k) => Math.max(a[k], b[k], c[k]));
+    if (t.board || Math.abs(t.n[1]) > 0.3 || top[0] - low[0] < 0.3 || top[1] - low[1] < 0.3) continue; // walls only, no edges and no signs
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    for (let y = low[1] + step / 2; y < top[1]; y += step) for (let x = low[0] + step / 2; x < top[0]; x += step) {
+      const u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area, v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      const p = t.pts[0].map((w, k) => w + (t.pts[1][k] - w) * u + (t.pts[2][k] - w) * v), [first] = town(p.map((w, k) => w + t.n[k] * near), t.n.map((w) => -w));
+      if (!first || !first[2] || first[0] > near - 0.0005 || first[1].top[1] - p[1] < 0.1) continue; // the last hand of a body below the edge of a roof is no fault
+      const wall = p.map((w, k) => w + t.n[k] * (near - first[0]));
+      if (from.some((eye) => { const way = minus(wall, eye), far = Math.hypot(...way), [one] = meets(eye, way.map((w) => w / far)); return one && one[2] && one[1] === first[1] && Math.abs(one[0] - far) < 0.02; })) found.add(`${(p[0] + file.x).toFixed(1)}, ${p[1].toFixed(1)}, ${(p[2] + file.z).toFixed(1)}: ${(near - first[0]).toFixed(2)} m`);
+    }
+  }
+  return [...found];
 }
 
 // Looks around from places in the street. What one meets first has to be the front of something: backs are not drawn, there one sees through the house. Leaves have holes anyway. fronts: by the name of the house,

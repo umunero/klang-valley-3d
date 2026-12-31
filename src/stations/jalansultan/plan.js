@@ -26,14 +26,4 @@ export const level = (n, ground) => {
 // So far it lies over the ground at the middle of its own front, as facing() wants it.
 export const rise = (n, ground) => { const [p, q] = FRONTS[n]; return level(n, ground) - ground((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); };
 
-// A place of the world in the metres of a front: [along, out].
-export function local([[ax, az], [bx, bz]], [x, z]) {
-  const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
-  return [(x - ax) * dx + (z - az) * dz, (z - az) * dx - (x - ax) * dz];
-}
-
-// The other way round: a place in the metres of a front as a place of the world.
-export function place([[ax, az], [bx, bz]], along, out) {
-  const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
-  return [ax + along * dx - out * dz, az + along * dz + out * dx];
-}
+export { local, place } from '../kit/shapes.js';

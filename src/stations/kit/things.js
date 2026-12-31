@@ -174,11 +174,21 @@ export function lamp(o, x, y, z) {
   b.use(0xffe2ae, 0, { glow: 0.35 }).face(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2; return [x + Math.cos(a) * 0.034, y + 0.09, z - Math.sin(a) * 0.034]; }));
 }
 
-// Bars before a window: nx fields across, ny up.
-export function grille(b, x0, x1, y0, y1, z, nx, ny, color, bar = 0.02) {
+// Thin bars before a window. up, level: where they are, as parts of the opening from 0 to 1. rings: [how far along, how far up, how big in metres], a little higher than wide.
+export function bars(b, { x0, x1, y0, y1, z, up = [], level = [], rings = [], color, bar = 0.02 }) {
+  const x = (f) => x0 + (x1 - x0) * f, y = (f) => y0 + (y1 - y0) * f, n = 10;
   b.use(color, 0, { night: 0.18 });
-  for (let i = 0; i <= nx; i++) { const x = x0 + ((x1 - x0) * i) / nx; strip(b, x - bar / 2, x + bar / 2, y0, y1, z); }
-  for (let i = 0; i <= ny; i++) { const y = y0 + ((y1 - y0) * i) / ny; strip(b, x0, x1, y - bar / 2, y + bar / 2, z + 0.002); }
+  for (const f of up) strip(b, x(f) - bar / 2, x(f) + bar / 2, y0, y1, z);
+  for (const f of level) strip(b, x0, x1, y(f) - bar / 2, y(f) + bar / 2, z + 0.002);
+  for (const [f, g, r] of rings) {
+    const at = (i, q) => { const a = (i / n) * Math.PI * 2; return [x(f) + Math.cos(a) * q, y(g) + Math.sin(a) * (q + r * 0.35), z + 0.004]; };
+    for (let i = 0; i < n; i++) b.face([at(i, r - bar), at(i, r), at(i + 1, r), at(i + 1, r - bar)]);
+  }
+}
+// The same with nx even fields across and ny up.
+export function grille(b, x0, x1, y0, y1, z, nx, ny, color, bar = 0.02) {
+  const even = (n) => Array.from({ length: n + 1 }, (_, i) => i / n);
+  bars(b, { x0, x1, y0, y1, z, up: even(nx), level: even(ny), color, bar });
 }
 
 // A flat sign: a box with a name on its front. The frame is the colour of its sides.

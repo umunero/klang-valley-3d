@@ -149,7 +149,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
   for (let at = 0; at < houses.length; at++) {
     if (unseen.house[at]) continue;
     const { b, area, cx, cz, floor, top, bottom, grounded } = houses[at], outer = b.rings[0], steep = grounded && floor - bottom > SLOPE / 2 + UNDER;
-    const seed = noise(ox + cx, oz + cz);
+    const seed = b.seed ?? noise(ox + cx, oz + cz);
     const row = noise(Math.floor((ox + cx) / 58), Math.floor((oz + cz) / 58), 3); // the same for a whole row of houses
     const style = lookOf(b, area, ox + cx, oz + cz, seed);
     const color = pick(WALLS[style], style === STYLE.house || style === STYLE.shop ? (seed < 0.35 ? noise(cx, cz, 5) : row) : seed);

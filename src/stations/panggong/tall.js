@@ -8,7 +8,7 @@ import { HAN, SERIF, across, aircon, awning, bamboo, bed, lantern, pipe, planter
 import { BACK } from './plan.js';
 
 const LONG = 33.4; // how long these houses are, from the street to the lane behind
-const SKEW = 0.026; // metres that a wall between two houses goes to the south with every metre away from the street
+const SKEW = 0.026; // metres that a wall between two houses goes to the south with every metre away from the street, about: see flank()
 
 export function far(o, n) {
   ({ 2: brick, 4: tower, 5: balconies })[n](o);
@@ -38,9 +38,9 @@ function names(o, n) {
 }
 
 // The bare wall of a tall house over its low neighbour, 5 cm before the wall that the city draws. left: the north side. make(s, long) paints it: x runs to the back on the south
-// side, and from the back to the street on the north side.
-function flank(o, left, long, make) {
-  const x = left ? -0.05 : o.wide + 0.05, back = [x + long * SKEW, -long], street = [x, 0];
+// side, and from the back to the street on the north side. On the north side of house 4 the wall of the city goes to the south less: with SKEW it came out before this one.
+function flank(o, left, long, make, skew = SKEW) {
+  const x = left ? -0.05 : o.wide + 0.05, back = [x + long * skew, -long], street = [x, 0];
   beside(o, ...(left ? [back, street] : [street, back]), (s) => make(s, long));
 }
 
@@ -216,7 +216,7 @@ function tower(o) {
   // The bare side over house 3: brown render in lifts of 1.2 m.
   flank(o, true, LONG, (s, long) => {
     for (let i = 0, h = 8; h < 22.4; i++, h += 1.2) { b.use([0xa88d76, 0xb0957d, 0xa38973][i % 3], KIND.plaster, { night: 0.08, tint: 0.5 }); strip(b, 0, long, h, Math.min(22.4, h + 1.2), 0, 0.86, 1.02); }
-  });
+  }, 0.0208);
   flank(o, false, LONG, (s, long) => { b.use(0xb5b3ae, KIND.plaster, { night: 0.05, tint: 0.5 }); strip(b, 0, long, 20, 22.42, 0); });
   // The awning over the plants, the grey sheet over the shops, the picture that hangs across the street.
   awning(b, 0.55, w - 0.45, 7.55, 8.7, 0.95, 0x5e2430, { z, plain, stripe: 0x561f2a, hem: 0.16 });
