@@ -60,6 +60,7 @@ The price is nothing: in 144 tiles within 6 km there are 0.05 % fewer triangles,
 - `tests/low-rails.test.js`: made-up stairs and ramps beside a street, in it and away from it at a slant, on weak devices, too; two ways side by side; short stairs to the lowest place of a footbridge; and all stairs and ramps in twelve tiles with
   stations, 4,680 places at their sides and 69 feet, up and down. With the code of before all four tests fail, and the last one names 243 places.
 - `tests/corners.test.js` and `tests/road-rails.test.js` are stricter now. They had left out falls of up to 1.6 m because of the old rule. Now they count from 1.35 m on (`DEEP` in `tests/press.js`), and none is left there.
+- `npm test`: 3,159 tests, all pass, begun at `main` with [167](https://github.com/umunero/klang-valley-3d/pull/167). `npm run build` works. `npm run check:stations`: 175 stations, nothing new.
 - The whole map, before and after: both sides of all raised footpaths; walks along all of them; all 3,747 feet, up and down in several lanes; and 8,024 walks on the ground around the places that changed. 201 of these meet stairs now that stand in the street, before one walked
   over their low end. At 184 there is another way close by, 16 begin or end inside of the stairs, and one goes along a big road at -8009, 6077. Nobody gets shut in, and nobody falls.
 - In the running city, with its columns, lamps, trees and stations: at all 363 feet of the ways that changed one gets up and down.
